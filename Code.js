@@ -8316,6 +8316,8 @@ function sendVisitSummaryImagesToLine_(imagesData) {
 
       var fullText = item.messageText ? item.messageText : "📊 สรุปการเข้าพบลูกค้า\n";
       fullText += "\n🔗 ดูรูปภาพตารางฉบับเต็ม:\n" + fileUrl;
+      // ข้อความท้ายสุด (เช่น ลิงก์เข้าระบบ — ผู้ใช้ขอ 2026-11-29) ต่อหลังลิงก์รูป
+      if (item.footerText) fullText += "\n\n" + String(item.footerText).slice(0, 500);
 
       // พยายามส่งรูปภาพและข้อความ
       var messages = [

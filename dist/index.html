@@ -1102,7 +1102,7 @@
     // ตัวอย่างเช่น วันที่ 5 มิ.ย. 2026 เวลา 14:30 น. -> Ver. 2026.06.05.1430
     // เวลาอัพเดตโค้ดครั้งใหญ่ ควรเปลี่ยนเลขเวอร์ชันนี้ด้วย เพื่อล้างแคชเก่าออก
     // ---------------------------------------------------------
-    var APP_VERSION = 'Ver. 2026.1129.2125';
+    var APP_VERSION = 'Ver. 2026.1129.2127';
 
     // ฟังก์ชันซ่อน/แสดงข้อมูลส่วนตัวและ Footer ใน Sidebar
     function toggleSidebarInfo() {
@@ -21808,11 +21808,11 @@
                     }).withFailureHandler(function (err) {
                         if (btn) btn.disabled = false; if (typeof hideGlobalLoader === 'function') hideGlobalLoader();
                         Swal.fire('ส่งเข้า LINE ไม่สำเร็จ', String(err && err.message || err), 'error');
-                    }).sendVisitSummaryImagesToLine([{ base64: png, messageText: rnText(D, sy) }]);
+                    }).sendVisitSummaryImagesToLine([{ base64: png, messageText: rnText(D, sy), footerText: '🌐 เข้าดูข้อมูลในระบบ:\nhttps://salesreg10.vercel.app/' }]); // ลิงก์ท้ายข้อความ (ผู้ใช้ขอ 2026-11-29)
                 }).catch(function (e) { if (btn) btn.disabled = false; Swal.fire('สร้างรูปไม่สำเร็จ', String(e && e.message || e), 'error'); });
             };
             if (!send) { go(); return; }
-            Swal.fire({ title: 'ส่งสรุปการต่อสัญญาปี ' + sy + ' เข้า LINE?', html: '<pre style="text-align:left;white-space:pre-wrap;font-size:12px;max-height:260px;overflow:auto;background:#f9fafb;padding:10px;border-radius:8px">' + esc(rnText(D, sy)) + '</pre><div style="font-size:12px;color:#6b7280">พร้อมรูปตารางสรุป</div>',
+            Swal.fire({ title: 'ส่งสรุปการต่อสัญญาปี ' + sy + ' เข้า LINE?', html: '<pre style="text-align:left;white-space:pre-wrap;font-size:12px;max-height:260px;overflow:auto;background:#f9fafb;padding:10px;border-radius:8px">' + esc(rnText(D, sy) + '\n🔗 ดูรูปภาพตารางฉบับเต็ม: (ลิงก์รูป)\n\n🌐 เข้าดูข้อมูลในระบบ:\nhttps://salesreg10.vercel.app/') + '</pre><div style="font-size:12px;color:#6b7280">พร้อมรูปตารางสรุป</div>',
                 showCancelButton: true, confirmButtonText: '<i class="fab fa-line"></i> ส่งเลย', cancelButtonText: 'ยกเลิก', confirmButtonColor: '#06c755' }).then(function (r) { if (r.isConfirmed) go(); });
         };
         window.thpCfRender = function () {
