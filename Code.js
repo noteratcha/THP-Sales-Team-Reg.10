@@ -7215,13 +7215,36 @@ function contractCancelledMap_() {
 // ส่งสัญญาฉบับใหม่ปี 2570 แล้วหรือยัง (ผู้ใช้ขอ 2026-11-26): ลูกค้าที่คอลัมน์ R (ไฟล์แนบ) ของชีตรายชื่อมีไฟล์ที่อยู่ในโฟลเดอร์
 // "สัญญาขนส่ง › ปี 2570" (อัปโหลดจากหน้าเพิ่มข้อมูลลูกค้า) → { byId: {idไฟล์สัญญา: info}, byKey: {"zip|ชื่อ": info} } info = { n จำนวนไฟล์, at วันเวลาล่าสุด }
 var CONTRACT_SIGN_YEAR = 2570;
+// เปิด/ดาวน์โหลดไฟล์สัญญาฉบับใหม่ที่แนบ (ผู้ใช้ขอ 2026-11-29) — ไฟล์ต้องอยู่ในโฟลเดอร์ ปี 2570 และแนบอยู่ในแถวลูกค้า
+// สิทธิ์: admin ทั้งหมด / ที่ทำการจังหวัด = แถวในจังหวัด / ที่ทำการ = แถวของตน (เหมือนไฟล์สัญญา)
+function getSignedFileData_(payload, actor) {
+  try {
+    if (!actor || !actor.user) return { status: 'error', message: 'กรุณาเข้าสู่ระบบใหม่' };
+    var scope = contractFileScope_(actor);
+    if (!scope) return { status: 'error', message: 'บัญชีนี้ไม่มีสิทธิ์ดูไฟล์สัญญา' };
+    var id = String(payload && payload.id || '');
+    if (!/^[\w-]{10,}$/.test(id)) return { status: 'error', message: 'ไม่พบไฟล์' };
+    var zips = Object.keys((contractSignedMap_().zipsById || {})[id] || {});
+    if (!zips.length) return { status: 'error', message: 'ไม่พบไฟล์แนบนี้ในโฟลเดอร์ ปี ' + CONTRACT_SIGN_YEAR };
+    var ok = !!scope.all || zips.some(function (z) { return z === scope.zip || (scope.prov && contractProvinceOfZip_(z) === scope.prov); });
+    if (!ok) return { status: 'error', message: 'ไม่มีสิทธิ์ดูไฟล์นี้' };
+    var f = DriveApp.getFileById(id);
+    if (f.isTrashed()) return { status: 'error', message: 'ไฟล์ถูกลบแล้ว' };
+    if (f.getSize() > 20 * 1024 * 1024) return { status: 'error', message: 'ไฟล์ใหญ่เกิน 20 MB เปิดผ่านระบบไม่ได้' };
+    var blob = f.getBlob();
+    return { status: 'success', name: f.getName(), mime: blob.getContentType() || f.getMimeType(), data: Utilities.base64Encode(blob.getBytes()) };
+  } catch (e) {
+    if (typeof sendErrorToLine_ === 'function') sendErrorToLine_(e, 'getSignedFileData_');
+    return { status: 'error', message: e.toString() };
+  }
+}
 function contractSignedMap_() {
-  var out = { byId: {}, byKey: {}, files: 0 };
+  var out = { byId: {}, byKey: {}, files: 0, zipsById: {} }; // zipsById: ไฟล์แนบ → รหัสที่ทำการของแถวที่แนบ (ใช้ตรวจสิทธิ์เปิดไฟล์)
   var yFiles = {}, fit = DriveApp.getFolderById(CUSTOMER_ATTACH_BASE_ID).getFoldersByName('ปี ' + CONTRACT_SIGN_YEAR);
   while (fit.hasNext()) {
     var fo = fit.next(); if (fo.isTrashed()) continue;
     var it = fo.getFiles();
-    while (it.hasNext()) { var f = it.next(); if (!f.isTrashed()) { yFiles[f.getId()] = Utilities.formatDate(f.getDateCreated(), 'Asia/Bangkok', 'yyyy-MM-dd HH:mm'); out.files++; } }
+    while (it.hasNext()) { var f = it.next(); if (!f.isTrashed()) { yFiles[f.getId()] = { at: Utilities.formatDate(f.getDateCreated(), 'Asia/Bangkok', 'yyyy-MM-dd HH:mm'), name: f.getName(), mime: f.getMimeType() }; out.files++; } }
   }
   if (!out.files) return out;
   var sh = renewalSheet_(); if (!sh || sh.getLastRow() < 2) return out;
@@ -7248,8 +7271,14 @@ function contractSignedMap_() {
     var hit = Object.keys(ids).filter(function (id) { return id && yFiles[id]; });
     if (!hit.length) return;
     var row = data[i + 1] || [], zip = String(row[2] || '').replace(/\D/g, '').slice(0, 5), name = String(row[5] || '').trim();
-    var info = { n: hit.length, at: hit.map(function (id) { return yFiles[id]; }).sort().pop() };
-    var put = function (map, k) { var o = map[k]; if (!o) map[k] = { n: info.n, at: info.at }; else { o.n += info.n; if (info.at > o.at) o.at = info.at; } };
+    var info = { n: hit.length, at: hit.map(function (id) { return yFiles[id].at; }).sort().pop(),
+      files: hit.map(function (id) { return { id: id, name: yFiles[id].name, at: yFiles[id].at, mime: yFiles[id].mime }; }) };
+    hit.forEach(function (id) { (out.zipsById[id] || (out.zipsById[id] = {}))[zip] = 1; });
+    var put = function (map, k) {
+      var o = map[k]; if (!o) { map[k] = { n: info.n, at: info.at, files: info.files.slice() }; return; }
+      info.files.forEach(function (x) { if (!o.files.some(function (y) { return y.id === x.id; })) { o.files.push(x); o.n++; } });
+      if (info.at > o.at) o.at = info.at;
+    };
     if (zip && name) put(out.byKey, zip + '|' + contractSafeName_(name));
     var cid = lc >= 0 ? idOf(row[lc]) : ''; if (cid) put(out.byId, cid);
   });
@@ -7464,7 +7493,7 @@ var API_ALLOWED_FUNCTIONS = [
   'generateTransportContract', 'getContractTemplatePdf', 'getContractTemplateFile',
   'getRenewalCustomers', 'getRenewalCustomer', 'setRenewalEnabled', 'createRenewalArchive',
   'findCustomerForSheet', 'saveCustomerToSheets', 'getRenewalBulk', 'generateContractBulk',
-  'listContractFiles', 'getContractFileData', 'checkContractExisting', 'getPackageDashboard', 'uploadCustomerAttachment', 'deleteCustomerAttachment'
+  'listContractFiles', 'getContractFileData', 'getSignedFileData', 'checkContractExisting', 'getPackageDashboard', 'uploadCustomerAttachment', 'deleteCustomerAttachment'
 ];
 
 
@@ -7505,6 +7534,7 @@ var AUTH_SESSION_USER_ARG = {
   generateContractBulk: 1,       // (payload, actor) — admin เท่านั้น
   listContractFiles: 0,          // (actor) — admin ทั้งหมด / ปจ. ทั้งจังหวัด / ที่ทำการ เฉพาะของตน
   getPackageDashboard: 0,        // (actor) — สิทธิ์เหมือน listContractFiles
+  getSignedFileData: 1,          // (payload, actor) — สิทธิ์ตามที่ทำการของแถวที่แนบไฟล์
   getContractFileData: 1,        // (payload, actor) — ตรวจสิทธิ์จากโฟลเดอร์ของไฟล์
   checkContractExisting: 1       // (payload, actor) — admin เท่านั้น
 };

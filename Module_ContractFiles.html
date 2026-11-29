@@ -88,6 +88,17 @@
     #page-contract-files .cf-cancel { display: inline-block; margin-left: 6px; padding: 1px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; color: #6b7280; background: #f3f4f6; border: 1px solid #e5e7eb; vertical-align: 1px; white-space: nowrap; }
     #page-contract-files .cf-row.is-cancel .cf-title b { color: #9ca3af; text-decoration: line-through; text-decoration-color: #d1d5db; }
     #page-contract-files .cf-row.is-cancel .cf-ic { color: #d1d5db; }
+    #page-contract-files .cf-att { margin-top: 8px; padding: 8px 10px; border-radius: 10px; background: #faf5ff; border: 1px solid #e9d5ff; display: flex; flex-direction: column; gap: 6px; }
+    #page-contract-files .cf-att-h { font-size: 11px; font-weight: 700; color: #6b21a8; display: flex; align-items: center; gap: 6px; }
+    #page-contract-files .cf-att-i { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-width: 0; }
+    #page-contract-files .cf-att-ic { color: #7c3aed; }
+    #page-contract-files .cf-att-n { font-size: 13px; font-weight: 600; color: #111827; min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 0 1 auto; }
+    #page-contract-files .cf-att-i small { font-size: 11px; color: #9ca3af; }
+    #page-contract-files .cf-att-b { display: inline-flex; gap: 6px; margin-left: auto; }
+    #page-contract-files .cf-att-b button { display: inline-flex; align-items: center; gap: 5px; height: 28px; padding: 0 10px; border-radius: 8px; border: 1px solid #d8b4fe; background: #fff; color: #6b21a8; font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+    #page-contract-files .cf-att-b button:hover { background: #f3e8ff; }
+    #page-contract-files .cf-att-b button:disabled { opacity: .7; cursor: wait; }
+    #page-contract-files .cf-att-b button:focus-visible { outline: 2px solid #7c3aed; outline-offset: 2px; }
     #page-contract-files .cf-seen { display: inline-flex; align-items: center; gap: 3px; margin-left: 8px; font-weight: 600; }
     #page-contract-files .cf-seen i { font-size: 11px; opacity: .8; }
     #page-contract-files .cf-group-h .cf-seen { color: #c2410c; }
@@ -387,12 +398,22 @@
                 var all = []; P.oOrder.forEach(function (k) { all = all.concat(P.offices[k]); });
                 return seenFiles(all);
             };
+            // ไฟล์สัญญาฉบับใหม่ที่แนบ (ผู้ใช้ขอ 2026-11-29): ชื่อไฟล์ + วันที่แนบ + เปิดดู/ดาวน์โหลด
+            var attIcon = function (m, n) { m = String(m || ''); n = String(n || '').toLowerCase(); return /pdf/.test(m) || /\.pdf$/.test(n) ? 'fa-file-pdf' : /^image\//.test(m) ? 'fa-file-image' : /word|document/.test(m) ? 'fa-file-word' : /sheet|excel/.test(m) ? 'fa-file-excel' : 'fa-file'; };
+            var attBtn = function (x, dl) { return '<button type="button" data-id="' + esc(x.id) + '" data-name="' + esc(x.name) + '" onclick="thpCfOpenAtt(this, ' + dl + ')" aria-label="' + (dl ? 'ดาวน์โหลด ' : 'เปิดดู ') + esc(x.name) + '"><i class="fas ' + (dl ? 'fa-download' : 'fa-eye') + '"></i>' + (dl ? 'ดาวน์โหลด' : 'เปิดดู') + '</button>'; };
+            var attList = function (f) {
+                var L = (f.signed && f.signed.files) || []; if (!L.length) return '';
+                return '<div class="cf-att"><span class="cf-att-h"><i class="fas fa-paperclip"></i>ไฟล์ฉบับใหม่ที่แนบ (' + fmt(L.length) + ')</span>' + L.map(function (x) {
+                    return '<div class="cf-att-i"><i class="fas ' + attIcon(x.mime, x.name) + ' cf-att-ic" aria-hidden="true"></i><span class="cf-att-n" title="' + esc(x.name) + '">' + esc(x.name) + '</span><small>แนบเมื่อ ' + esc(thDate(x.at)) + '</small>' +
+                        '<span class="cf-att-b">' + attBtn(x, false) + attBtn(x, true) + '</span></div>';
+                }).join('') + '</div>';
+            };
             var row = function (f, i) {
                 return '<div class="cf-row' + (f.cancelled ? ' is-cancel' : '') + '"><span class="cf-no">' + (i + 1) + '</span>' +
                     (f.signed ? '<i class="fas fa-check-circle cf-ic cf-ok" title="ต่อสัญญาปี ' + sy + ' แล้ว" aria-label="ต่อสัญญาแล้ว"></i>' : '<i class="fas fa-file-pdf cf-ic" aria-hidden="true"></i>') + '<div class="cf-name"><div class="cf-title"><b>' + esc(show(f.name)) + '</b>' + pkgBadge(f.pkg) +
                     (f.signed ? ' <span class="cf-sign" title="มีไฟล์แนบในโฟลเดอร์ ปี ' + sy + ' ' + fmt(f.signed.n) + ' ไฟล์ · ล่าสุด ' + esc(thDate(f.signed.at)) + '"><i class="fas fa-file-signature"></i> ส่งฉบับใหม่ปี ' + sy + ' แล้ว</span>' : '') + (f.cancelled ? ' <span class="cf-cancel" title="ลูกค้ายกเลิกสัญญา (ชีตรายชื่อ) — ไม่นับในสรุป">ยกเลิกสัญญา</span>' : '') + '</div>' +
                     '<div class="cf-meta">' + (f.signed ? '<span class="cf-hist cf-hist-ok"><i class="fas fa-check"></i>ต่อสัญญาเมื่อ ' + esc(thDate(f.signed.at)) + (f.signed.n > 1 ? ' · ' + fmt(f.signed.n) + ' ไฟล์' : '') + '</span>' : '') +
-                    '<span class="cf-hist"><i class="fas fa-clock"></i>สร้าง/อัปเดต ' + esc(thDate(f.at)) + '</span>' + hist(f.view, 'fa-eye', 'เปิดดูล่าสุด', f.nView) + hist(f.dl, 'fa-download', 'ดาวน์โหลดล่าสุด', f.nDl) + '</div></div>' +
+                    '<span class="cf-hist"><i class="fas fa-clock"></i>สร้าง/อัปเดต ' + esc(thDate(f.at)) + '</span>' + hist(f.view, 'fa-eye', 'เปิดดูล่าสุด', f.nView) + hist(f.dl, 'fa-download', 'ดาวน์โหลดล่าสุด', f.nDl) + '</div>' + attList(f) + '</div>' +
                     '<div class="cf-act"><button type="button" class="cf-view" data-id="' + esc(f.id) + '" onclick="thpCfOpen(this, false)"><i class="fas fa-eye"></i>เปิดดู</button>' +
                     '<button type="button" data-id="' + esc(f.id) + '" onclick="thpCfOpen(this, true)"><i class="fas fa-download"></i>ดาวน์โหลด</button></div></div>';
             };
@@ -443,6 +464,27 @@
                 '<div class="f"><span>ไฟล์จะเปิดในแท็บนี้อัตโนมัติ</span><span id="t">0 วินาที</span></div></main>' +
                 '<script>var t0=Date.now(),st=function(a,b){var x=document.getElementById(a),y=document.getElementById(b);if(x)x.className="ok";if(y)y.className="on"};' +
                 'setTimeout(function(){st("s1","s2")},900);setTimeout(function(){st("s2","s3")},2600);setInterval(function(){var e=document.getElementById("t");if(e)e.textContent=Math.floor((Date.now()-t0)/1000)+" วินาที"},500);<\/script></body></html>';
+        };
+        // เปิด/ดาวน์โหลดไฟล์ฉบับใหม่ที่แนบ — หลังบ้านตรวจสิทธิ์ตามที่ทำการของแถวที่แนบ (getSignedFileData)
+        window.thpCfOpenAtt = function (btn, dl) {
+            var id = btn.getAttribute('data-id'), nm = btn.getAttribute('data-name') || 'ไฟล์แนบ'; if (!id) return;
+            var w = dl ? null : window.open('', '_blank');
+            if (w) { try { w.document.open(); w.document.write(loadingPage({ name: nm, office: 'ไฟล์ฉบับใหม่ที่แนบ' })); w.document.close(); } catch (e) { } }
+            var btnHtml = btn.innerHTML;
+            btn.disabled = true; btn.innerHTML = '<i class="fas fa-circle-notch fa-spin"></i>' + (dl ? 'กำลังเตรียม...' : 'กำลังเปิด...');
+            google.script.run.withSuccessHandler(function (res) {
+                btn.disabled = false; btn.innerHTML = btnHtml;
+                if (!(res && res.status === 'success')) { if (w) w.close(); Swal.fire('เปิดไฟล์ไม่สำเร็จ', (res && res.message) || 'ไม่ทราบสาเหตุ', 'error'); return; }
+                var bin = atob(res.data), u8 = new Uint8Array(bin.length);
+                for (var i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+                var url = URL.createObjectURL(new Blob([u8], { type: res.mime || 'application/octet-stream' }));
+                if (dl || !w) { var a = document.createElement('a'); a.href = url; a.download = res.name || nm; document.body.appendChild(a); a.click(); a.remove(); }
+                else w.location.href = url;
+                setTimeout(function () { URL.revokeObjectURL(url); }, 120000);
+            }).withFailureHandler(function (err) {
+                btn.disabled = false; btn.innerHTML = btnHtml; if (w) w.close();
+                Swal.fire('เปิดไฟล์ไม่สำเร็จ', err && err.message ? err.message : String(err), 'error');
+            }).getSignedFileData({ id: id }, currentUserInfo);
         };
         window.thpCfOpen = function (btn, dl) {
             var id = btn.getAttribute('data-id'); if (!id) return;
