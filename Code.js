@@ -7242,8 +7242,60 @@ function getSignedFileData_(payload, actor) {
 function signKeyName_(name) {
   return contractSafeName_(String(name || '').replace(/_\d{8}_\d{4,6}$/, '').replace(/^\s*(นางสาว|นาง|นาย|น\.ส\.|ด\.ช\.|ด\.ญ\.)\s*/, ''));
 }
+// ===== ย้ายไฟล์ฉบับใหม่ที่แนบผิดที่ทำการ (ผู้ใช้ขอ 2026-11-29) =====
+// ต่อท้ายชิปไฟล์ในคอลัมน์ R ของแถว (คงชิป/ข้อความเดิม ไม่ได้ → สร้างช่องใหม่จากลิงก์ทั้งหมด) — คืน '' เมื่อสำเร็จ
+function customerListAppendChip_(listSh, row, uri) {
+  var errs = [], val = customerListCell_(listSh, row, errs);
+  if (!val) return 'อ่านช่องไฟล์แนบไม่ได้: ' + errs.join(' | ');
+  var text = String((val.userEnteredValue && val.userEnteredValue.stringValue) || '');
+  var runs = (val.chipRuns || []).filter(function (r) { return r.chip; }).map(function (r) { return { startIndex: r.startIndex || 0, chip: r.chip }; });
+  var t1 = text ? text + '\n@' : '@';
+  var err = customerListWriteChips_(listSh, row, t1, runs.concat([{ startIndex: t1.length - 1, chip: { richLinkProperties: { uri: uri } } }]));
+  if (!err) return '';
+  var uris = customerListAttachments_(listSh, row).map(function (f) { return f.url; }).concat([uri]);
+  return customerListWriteChips_(listSh, row, uris.map(function () { return '@'; }).join('\n'), uris.map(function (u, i) { return { startIndex: i * 2, chip: { richLinkProperties: { uri: u } } }; }));
+}
+// เอาไฟล์ id ออกจากช่อง R ของแถว (ไฟล์อื่นคงไว้ เป็นชิปละบรรทัด)
+function customerListRemoveChip_(listSh, row, id) {
+  var keep = customerListAttachments_(listSh, row).filter(function (f) { return f.id !== id; }).map(function (f) { return f.url; });
+  if (!keep.length) { listSh.getRange(row, colIndex_('R')).clearContent(); return ''; }
+  return customerListWriteChips_(listSh, row, keep.map(function () { return '@'; }).join('\n'), keep.map(function (u, i) { return { startIndex: i * 2, chip: { richLinkProperties: { uri: u } } }; }));
+}
+// payload = { id: ไฟล์แนบ, toZip: รหัสที่ทำการปลายทาง, toName: ชื่อลูกค้า (จากไฟล์สัญญาปลายทาง) }
+function moveSignedAttachment_(payload, actor) {
+  var lock = LockService.getScriptLock();
+  try {
+    if (!renewalIsAdmin_(actor)) return { status: 'error', message: 'เฉพาะผู้ดูแลระบบ (admin)' };
+    payload = payload || {};
+    var id = String(payload.id || ''), toZip = String(payload.toZip || '').trim(), toKey = signKeyName_(payload.toName);
+    if (!/^[\w-]{10,}$/.test(id)) return { status: 'error', message: 'ไม่พบไฟล์' };
+    if (!/^\d{5}$/.test(toZip) || !toKey) return { status: 'error', message: 'กรุณาระบุรหัสที่ทำการ 5 หลักและชื่อลูกค้า' };
+    lock.waitLock(20000);
+    var map = contractSignedMap_(), from = (map.rowsById || {})[id] || [];
+    if (!from.length) return { status: 'error', message: 'ไม่พบไฟล์นี้ในคอลัมน์ไฟล์แนบของชีตรายชื่อ' };
+    var listSh = renewalSheet_(), data = listSh.getRange(1, 1, listSh.getLastRow(), 8).getDisplayValues();
+    var to = -1, toLive = false;
+    for (var i = 1; i < data.length; i++) {
+      if (String(data[i][2] || '').replace(/\D/g, '').slice(0, 5) !== toZip || signKeyName_(data[i][5]) !== toKey) continue;
+      var live = !isCancelledSvc_(data[i][7]);
+      if (to < 0 || live || !toLive) { to = i + 1; toLive = live; }
+    }
+    if (to < 0) return { status: 'error', message: 'ไม่พบแถวลูกค้า "' + payload.toName + '" ของที่ทำการ ' + toZip + ' ในชีตรายชื่อ' };
+    if (from.indexOf(to) !== -1 && from.length === 1) return { status: 'error', message: 'ไฟล์อยู่ที่แถวของที่ทำการ ' + toZip + ' อยู่แล้ว' };
+    var err = customerListAppendChip_(listSh, to, 'https://drive.google.com/file/d/' + id + '/view');
+    if (err) return { status: 'error', message: 'เพิ่มไฟล์ในแถวปลายทางไม่ได้: ' + err };
+    var moved = [];
+    from.forEach(function (r) { if (r === to) return; var e = customerListRemoveChip_(listSh, r, id); if (!e) moved.push(r); else err = e; });
+    SpreadsheetApp.flush();
+    if (err) return { status: 'error', message: 'เพิ่มที่แถวปลายทางแล้ว แต่ลบออกจากแถวเดิมไม่ได้: ' + err + ' — กรุณาลบชิปในคอลัมน์ R ของแถวเดิมเอง' };
+    return { status: 'success', toRow: to, fromRows: moved };
+  } catch (e) {
+    if (typeof sendErrorToLine_ === 'function') sendErrorToLine_(e, 'moveSignedAttachment_');
+    return { status: 'error', message: e.toString() };
+  } finally { try { lock.releaseLock(); } catch (eL) { } }
+}
 function contractSignedMap_() {
-  var out = { byId: {}, byKey: {}, files: 0, zipsById: {} }; // zipsById: ไฟล์แนบ → รหัสที่ทำการของแถวที่แนบ (ใช้ตรวจสิทธิ์เปิดไฟล์)
+  var out = { byId: {}, byKey: {}, files: 0, zipsById: {}, rowsById: {} }; // rowsById: ไฟล์แนบ → แถวในชีตรายชื่อที่แนบ (ใช้ย้ายที่ทำการ) // zipsById: ไฟล์แนบ → รหัสที่ทำการของแถวที่แนบ (ใช้ตรวจสิทธิ์เปิดไฟล์)
   var yFiles = {}, fit = DriveApp.getFolderById(CUSTOMER_ATTACH_BASE_ID).getFoldersByName('ปี ' + CONTRACT_SIGN_YEAR);
   while (fit.hasNext()) {
     var fo = fit.next(); if (fo.isTrashed()) continue;
@@ -7277,7 +7329,7 @@ function contractSignedMap_() {
     var row = data[i + 1] || [], zip = String(row[2] || '').replace(/\D/g, '').slice(0, 5), name = String(row[5] || '').trim();
     var info = { n: hit.length, at: hit.map(function (id) { return yFiles[id].at; }).sort().pop(),
       files: hit.map(function (id) { return { id: id, name: yFiles[id].name, at: yFiles[id].at, mime: yFiles[id].mime }; }) };
-    hit.forEach(function (id) { (out.zipsById[id] || (out.zipsById[id] = {}))[zip] = 1; });
+    hit.forEach(function (id) { (out.zipsById[id] || (out.zipsById[id] = {}))[zip] = 1; (out.rowsById[id] || (out.rowsById[id] = [])).push(i + 2); });
     var put = function (map, k) {
       var o = map[k]; if (!o) { map[k] = { n: info.n, at: info.at, files: info.files.slice() }; return; }
       info.files.forEach(function (x) { if (!o.files.some(function (y) { return y.id === x.id; })) { o.files.push(x); o.n++; } });
@@ -7501,7 +7553,7 @@ var API_ALLOWED_FUNCTIONS = [
   'generateTransportContract', 'getContractTemplatePdf', 'getContractTemplateFile',
   'getRenewalCustomers', 'getRenewalCustomer', 'setRenewalEnabled', 'createRenewalArchive',
   'findCustomerForSheet', 'saveCustomerToSheets', 'getRenewalBulk', 'generateContractBulk',
-  'listContractFiles', 'getContractFileData', 'getSignedFileData', 'checkContractExisting', 'getPackageDashboard', 'uploadCustomerAttachment', 'deleteCustomerAttachment'
+  'listContractFiles', 'getContractFileData', 'getSignedFileData', 'moveSignedAttachment', 'checkContractExisting', 'getPackageDashboard', 'uploadCustomerAttachment', 'deleteCustomerAttachment'
 ];
 
 
@@ -7542,6 +7594,7 @@ var AUTH_SESSION_USER_ARG = {
   generateContractBulk: 1,       // (payload, actor) — admin เท่านั้น
   listContractFiles: 0,          // (actor) — admin ทั้งหมด / ปจ. ทั้งจังหวัด / ที่ทำการ เฉพาะของตน
   getPackageDashboard: 0,        // (actor) — สิทธิ์เหมือน listContractFiles
+  moveSignedAttachment: 1,       // (payload, actor) — admin เท่านั้น
   getSignedFileData: 1,          // (payload, actor) — สิทธิ์ตามที่ทำการของแถวที่แนบไฟล์
   getContractFileData: 1,        // (payload, actor) — ตรวจสิทธิ์จากโฟลเดอร์ของไฟล์
   checkContractExisting: 1       // (payload, actor) — admin เท่านั้น
