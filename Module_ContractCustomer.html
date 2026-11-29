@@ -113,6 +113,11 @@
     #page-contract-customer .cc-mf { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
     #page-contract-customer .cc-mf > span { font-size: 12.5px; font-weight: 600; color: #374151; }
     #page-contract-customer .cc-mf > span em { font-style: normal; font-weight: 600; color: #9ca3af; font-size: 11px; margin-left: 4px; }
+    #page-contract-customer .cc-multi { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; margin-bottom: 12px; border-radius: 12px; background: #fffbeb; border: 1px solid #fcd34d; color: #92400e; font-size: 13px; line-height: 1.6; }
+    #page-contract-customer .cc-multi > i { color: #d97706; margin-top: 3px; }
+    #page-contract-customer .cc-multi span { color: #a16207; }
+    #page-contract-customer .cc-office-chip { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; color: #1e40af; background: #eff6ff; border: 1px solid #bfdbfe; white-space: nowrap; }
+    #page-contract-customer .cc-office-chip.is-multi { color: #92400e; background: #fef3c7; border-color: #fcd34d; font-size: 13px; }
 </style>
 
 <script>
@@ -319,14 +324,20 @@
         var render = function () {
             var el = box(); if (!el) return;
             if (!last.items.length) { pending = []; el.innerHTML = manualForm(last.q); setupManual(el); var first = el.querySelector('.cc-fill[data-k="ชื่อลูกค้า"]'); if (first) setTimeout(function () { first.focus(); }, 50); return; }
-            el.innerHTML = last.items.map(function (it, i) {
+            // ลูกค้ามีหลายที่ทำการ (ผู้ใช้ขอ 2026-11-29): ป้ายเตือน + รหัส/ชื่อที่ทำการเด่นบนหัวการ์ด
+            var zipsAll = {}; last.items.forEach(function (it) { var z = String(it.v['รหัสที่ทำการ'] || '').trim(); if (z) zipsAll[z] = it.v['ที่ทำการรับฝาก'] || ''; });
+            var nZip = Object.keys(zipsAll).length;
+            var warn = nZip > 1 ? '<div class="cc-multi" role="note"><i class="fas fa-triangle-exclamation"></i><div><b>ลูกค้ารายนี้มี ' + nZip + ' ที่ทำการ</b> — ' + Object.keys(zipsAll).map(function (z) { return esc(z + (zipsAll[z] ? ' ' + zipsAll[z] : '')); }).join(' · ') +
+                '<br><span>เลือกการ์ดให้ตรงที่ทำการก่อนบันทึกหรือแนบไฟล์ แต่ละการ์ดบันทึกลงแถวของที่ทำการนั้นเท่านั้น</span></div></div>' : '';
+            el.innerHTML = warn + last.items.map(function (it, i) {
                 var v = it.v;
+                var zz = String(v['รหัสที่ทำการ'] || '').trim(), offChip = zz ? '<span class="cc-office-chip' + (nZip > 1 ? ' is-multi' : '') + '"><i class="fas fa-building"></i> ' + esc(zz + (v['ที่ทำการรับฝาก'] ? ' ' + v['ที่ทำการรับฝาก'] : '')) + '</span>' : '';
                 var st = it.listRow > 0 ? '<span class="cc-chip ok"><i class="fas fa-check"></i> มีในชีตรายชื่อแล้ว (แถว ' + it.listRow + ')</span>'
                     : '<span class="cc-chip new"><i class="fas fa-plus"></i> ยังไม่มีในชีตรายชื่อ — จะเพิ่มแถวในแบบฟอร์ม' + (it.formRow > 0 ? ' (มีในแบบฟอร์มแล้ว แถว ' + it.formRow + ')' : '') + '</span>';
                 var blanks = GROUPS.reduce(function (n, g) { return n + g[2].filter(function (d) { return d[0] !== 'ไฟล์สัญญา PDF' && !String(v[d[0]] || '').trim(); }).length; }, 0);
-                return '<div class="cc-card cc-found" data-i="' + i + '"><div class="cc-head"><b><i class="fas fa-user-check"></i> ' + esc(v['ชื่อลูกค้า'] || '-') + '</b>' +
+                return '<div class="cc-card cc-found" data-i="' + i + '"><div class="cc-head">' + offChip + '<b><i class="fas fa-user-check"></i> ' + esc(v['ชื่อลูกค้า'] || '-') + '</b>' +
                     (v['ประเภทสัญญา'] ? '<span class="cc-chip">' + esc(v['ประเภทสัญญา']) + '</span>' : '') + st +
-                    '<span class="cc-note">' + (it.src === 'list' ? 'ไม่อยู่ในทะเบียนสัญญาปี 2570 · ข้อมูลจากชีตรายชื่อ (เพิ่มเองจากฟอร์มลูกค้าใหม่)' : 'ดึงข้อมูลจากทะเบียนสัญญา') + ' แก้ไขได้ทุกช่องก่อนบันทึก' + (blanks ? ' · ช่องที่ว่าง ' + blanks + ' ช่อง' : '') + '</span></div>' +
+                    '<span class="cc-note">' + (it.src === 'list' ? 'ไม่อยู่ในทะเบียนสัญญาปี 2570 · ข้อมูลจากชีตรายชื่อ' : 'ดึงข้อมูลจากทะเบียนสัญญา') + ' แก้ไขได้ทุกช่องก่อนบันทึก' + (blanks ? ' · ช่องที่ว่าง ' + blanks + ' ช่อง' : '') + '</span></div>' +
                     formGroups(v) + filesBox(it.files || [], it.listRow, it.filesErr, i) +
                     '<div class="cc-actions"><button type="button" class="cc-btn" data-i="' + i + '" onclick="thpCcSave(this)"><i class="fas fa-save"></i> บันทึกลงชีต</button>' +
                     '<span class="cc-note">' + (it.src === 'list' ? 'ชีตรายชื่อแถว ' + it.listRow : 'ทะเบียนแถว ' + it.rowNo) + ' · บันทึกเมื่อ ' + esc(v['บันทึกเมื่อ'] || '-') + ' · ช่องที่เว้นว่างไม่เขียนทับข้อมูลเดิมในชีต</span></div></div>';

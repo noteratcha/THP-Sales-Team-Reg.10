@@ -6129,9 +6129,10 @@ function customerListFind_(listSh, q) {
   var last = listSh.getLastRow(); if (last < 2) return out;
   var data = listSh.getRange(1, 1, last, Math.max(listSh.getLastColumn(), colIndex_('AP'))).getDisplayValues();
   var kc = colIndex_(key.length === 13 ? 'U' : 'G') - 1, lc = data[0].map(function (h) { return String(h).trim(); }).indexOf(CONTRACT_LINK_COL);
-  var map = [['C', 'รหัสที่ทำการ'], ['F', 'ชื่อลูกค้า'], ['G', 'หมายเลขสมาชิก THP-']].concat(CUSTOMER_LIST_MAP);
+  var map = [['C', 'รหัสที่ทำการ'], ['D', 'ที่ทำการรับฝาก'], ['F', 'ชื่อลูกค้า'], ['G', 'หมายเลขสมาชิก THP-']].concat(CUSTOMER_LIST_MAP);
   for (var i = 1; i < data.length; i++) {
     if (String(data[i][kc] || '').replace(/\D/g, '') !== key) continue;
+    if (isCancelledSvc_(data[i][colIndex_('H') - 1])) continue; // ไม่แสดงแถวที่ยกเลิกสัญญา
     var v = {}; map.forEach(function (m) { v[m[1]] = String(data[i][colIndex_(m[0]) - 1] || '').trim(); });
     if (!v['ชื่อลูกค้า']) continue;
     v['ไฟล์สัญญา PDF'] = lc >= 0 ? String(data[i][lc] || '').trim() : ''; // คอลัมน์ ไฟล์สัญญาจากระบบ
@@ -6355,13 +6356,14 @@ function findCustomerForSheet_(payload, actor) {
       return { rowNo: it.rowNo, v: it.v, listRow: lr, formRow: formSh ? customerFormRow_(formSh, it.v) : -1, files: files.slice ? files.slice() : [], filesErr: filesErr,
         contract: customerDriveFileMeta_(it.v['ไฟล์สัญญา PDF']) };
     });
-    // ไม่พบในทะเบียน → ค้นในชีตรายชื่อ (ลูกค้าที่เพิ่มเองจากฟอร์มลูกค้าใหม่) — ผู้ใช้ขอ 2026-11-23
-    if (!items.length && listSh) items = customerListFind_(listSh, payload && payload.q).map(function (x) {
+    // ชีตรายชื่อ: แถวของลูกค้าที่ทะเบียนยังไม่ครอบคลุม (ลูกค้าที่เพิ่มเอง หรือมีหลายที่ทำการ) → การ์ดแยกทุกที่ทำการ (ผู้ใช้ขอ 2026-11-23, 2026-11-29)
+    var covered = {}; items.forEach(function (it) { if (it.listRow > 0) covered[it.listRow] = 1; });
+    if (listSh) items = items.concat(customerListFind_(listSh, payload && payload.q).filter(function (x) { return !covered[x.listRow]; }).map(function (x) {
       var files = [], filesErr = '';
       try { files = customerListAttachments_(listSh, x.listRow); filesErr = files.err || ''; } catch (eF) { filesErr = String(eF && eF.message || eF).slice(0, 200); }
       return { rowNo: 0, src: 'list', v: x.v, listRow: x.listRow, formRow: formSh ? customerFormRow_(formSh, x.v) : -1, files: files.slice ? files.slice() : [], filesErr: filesErr,
         contract: customerDriveFileMeta_(x.v['ไฟล์สัญญา PDF']) };
-    });
+    }));
     return { status: 'success', items: items, formSheet: !!formSh };
   } catch (e) {
     if (typeof sendErrorToLine_ === 'function') sendErrorToLine_(e, 'findCustomerForSheet_');
