@@ -266,9 +266,10 @@
         // ข้อความสรุปสำหรับ LINE
         var rnText = function (D, sy) {
             var lines = ['📑 สรุปการต่อสัญญาขนส่ง ปี ' + sy + ' (ปข.10)', 'ข้อมูล ณ ' + rnNow(), '',
-                'รวมทั้งหมด: ส่งฉบับใหม่แล้ว ' + fmt(D.tot.s) + '/' + fmt(D.tot.n) + ' ราย (' + rnPct(D.tot.s, D.tot.n) + '%) ยังไม่ส่ง ' + fmt(D.tot.n - D.tot.s) + ' ราย', ''];
+                // ไม่แสดงจำนวน "ยังไม่ส่ง" ในข้อความ LINE (ผู้ใช้ขอ 2026-11-29)
+                'รวมทั้งหมด: ส่งฉบับใหม่แล้ว ' + fmt(D.tot.s) + '/' + fmt(D.tot.n) + ' ราย (' + rnPct(D.tot.s, D.tot.n) + '%)', ''];
             D.rows.forEach(function (r) {
-                lines.push((r.s >= r.n ? '✅ ' : '▫️ ') + rnLabel(r.a) + ': ส่งแล้ว ' + fmt(r.s) + '/' + fmt(r.n) + ' (' + rnPct(r.s, r.n) + '%) ยังไม่ส่ง ' + fmt(r.n - r.s) + ' · ที่ทำการส่งครบ ' + fmt(r.offDone) + '/' + fmt(r.offN));
+                lines.push((r.s >= r.n ? '✅ ' : '▫️ ') + rnLabel(r.a) + ': ส่งแล้ว ' + fmt(r.s) + '/' + fmt(r.n) + ' (' + rnPct(r.s, r.n) + '%) · ที่ทำการส่งครบ ' + fmt(r.offDone) + '/' + fmt(r.offN));
             });
             return lines.join('\n') + '\n';
         };
