@@ -7238,6 +7238,10 @@ function getSignedFileData_(payload, actor) {
     return { status: 'error', message: e.toString() };
   }
 }
+// ชื่อสำหรับจับคู่ไฟล์สัญญากับแถวลูกค้า: ตัดคำนำหน้าชื่อ และวันเวลาที่ต่อท้ายชื่อไฟล์ (เช่น "นางสาวนิภา ด้วงโต้ด_20261125_1633" → "นิภา ด้วงโต้ด")
+function signKeyName_(name) {
+  return contractSafeName_(String(name || '').replace(/_\d{8}_\d{4,6}$/, '').replace(/^\s*(นางสาว|นาง|นาย|น\.ส\.|ด\.ช\.|ด\.ญ\.)\s*/, ''));
+}
 function contractSignedMap_() {
   var out = { byId: {}, byKey: {}, files: 0, zipsById: {} }; // zipsById: ไฟล์แนบ → รหัสที่ทำการของแถวที่แนบ (ใช้ตรวจสิทธิ์เปิดไฟล์)
   var yFiles = {}, fit = DriveApp.getFolderById(CUSTOMER_ATTACH_BASE_ID).getFoldersByName('ปี ' + CONTRACT_SIGN_YEAR);
@@ -7279,8 +7283,10 @@ function contractSignedMap_() {
       info.files.forEach(function (x) { if (!o.files.some(function (y) { return y.id === x.id; })) { o.files.push(x); o.n++; } });
       if (info.at > o.at) o.at = info.at;
     };
-    if (zip && name) put(out.byKey, zip + '|' + contractSafeName_(name));
-    var cid = lc >= 0 ? idOf(row[lc]) : ''; if (cid) put(out.byId, cid);
+    var sk = signKeyName_(name);
+    if (zip && sk) put(out.byKey, zip + '|' + sk);
+    // ลิงก์ไฟล์สัญญาในแถว: จำรหัสที่ทำการของแถวไว้ — นับให้ไฟล์สัญญาได้เฉพาะที่ทำการเดียวกัน (ผู้ใช้แจ้ง 2026-11-29 ไฟล์ของ 48170 ไปโผล่ที่ 48160)
+    var cid = lc >= 0 ? idOf(row[lc]) : ''; if (cid) { put(out.byId, cid); (out.byId[cid].zips || (out.byId[cid].zips = {}))[zip] = 1; }
   });
   return out;
 }
@@ -7326,7 +7332,9 @@ function listContractFiles_(actor) {
       var nm = String(f.name || '').replace(/^(\d{5}_)?สัญญาขนส่ง_/, '').replace(/\.pdf$/i, '');
       var key = (f.zip || '') + '|' + contractSafeName_(nm);
       f.pkg = pkgMap.byId[f.id] || pkgMap.byKey[key] || cancelMap.pkgById[f.id] || cancelMap.pkgByKey[key] || '';
-      f.signed = signMap.byId[f.id] || signMap.byKey[key] || null; // ส่งสัญญาฉบับใหม่ปี 2570 แล้ว (ไฟล์แนบในโฟลเดอร์ ปี 2570)
+      // ส่งสัญญาฉบับใหม่ปี 2570 แล้ว (ไฟล์แนบในโฟลเดอร์ ปี 2570) — แถวที่แนบต้องเป็นที่ทำการเดียวกับไฟล์สัญญา (แก้ 2026-11-29)
+      var sById = signMap.byId[f.id]; if (sById && sById.zips && !sById.zips[f.zip]) sById = null;
+      f.signed = sById || signMap.byKey[(f.zip || '') + '|' + signKeyName_(nm)] || null;
       if (!cancelMap.active[key] && (cancelMap.byId[f.id] || cancelMap.byKey[key])) f.cancelled = true; // ยกเลิกสัญญาจริง (ไม่มีแถวใช้งานอยู่) — ไม่นับในสรุป
     });
     var nCancelled = out.filter(function (f) { return f.cancelled; }).length;
