@@ -5788,13 +5788,18 @@ function fillContractDocx_(templateBlob, values, fileName) {
 // หาแถวลูกค้าจาก THP 8 หลัก หรือ ชื่อ+รหัสที่ทำการ (เลือกแถวที่ไม่ใช่ยกเลิกสัญญา, ล่างสุด) — ทำในแต่ละไฟล์แยกกัน
 var CONTRACT_LINK_COL = 'ไฟล์สัญญาจากระบบ'; // ลิงก์ PDF สัญญาที่ระบบสร้าง (ผู้ใช้ขอ 2026-11-23 — แยกจากคอลัมน์ R ไฟล์แนบ)
 var RENEWAL_EXTRA_COLS = ['ประเภทสิ่งของที่ฝากส่ง', 'Email', 'เบอร์ Wallet@post', 'ชื่อเจ้าของ Wallet@post', 'อาคาร', 'ถนน', 'อัปเดตข้อมูลจากระบบสัญญา', CONTRACT_LINK_COL];
+// มี THP: เลือกแถวที่ THP และรหัสที่ทำการตรงกันก่อน — ลูกค้า THP เดียวกันมีแถวได้หลายที่ทำการ
+// (เดิมจับ THP อย่างเดียว บันทึก/แนบไฟล์ไปแถวของที่ทำการอื่น — ผู้ใช้แจ้ง 2026-11-29: แนบที่ 48170 แต่ไปนับที่ 48160)
+// คะแนน: รหัสที่ทำการตรง (เมื่อจับด้วย THP) +2, ไม่ยกเลิก +1 · เท่ากัน = แถวที่ไม่ยกเลิกล่างสุดชนะ (เหมือนเดิม)
 function renewalFindRow_(data, c, thpDigits, name, zip) {
-  var hit = -1;
+  var hit = -1, best = -1, useThp = !!(thpDigits && thpDigits.length === 8), z0 = String(zip || '').trim();
   for (var i = 1; i < data.length; i++) {
     var r = data[i], t = c.thp >= 0 ? String(r[c.thp] || '').replace(/\D/g, '') : '';
-    var ok = thpDigits && thpDigits.length === 8 ? t === thpDigits : (String(r[c.name] || '').trim() === name && String(r[c.zip] || '').trim() === zip);
+    var zipOk = String(r[c.zip] || '').trim() === z0;
+    var ok = useThp ? t === thpDigits : (String(r[c.name] || '').trim() === name && zipOk);
     if (!ok) continue;
-    if (hit < 0 || !isCancelledSvc_(r[c.svc])) hit = i;
+    var live = !isCancelledSvc_(r[c.svc]), score = (useThp && zipOk ? 2 : 0) + (live ? 1 : 0);
+    if (score > best || (score === best && live)) { best = score; hit = i; }
   }
   return hit;
 }
