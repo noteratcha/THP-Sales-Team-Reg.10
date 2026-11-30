@@ -226,14 +226,14 @@
             }).listContractFiles(currentUserInfo);
         };
         // ===== สรุปการต่อสัญญาปี 2570 รายจังหวัด + ศป. (ผู้ใช้ขอ 2026-11-26) — นับทั้งขอบเขตสิทธิ์ ไม่ขึ้นกับช่องค้นหา =====
-        var RN_ORDER = ['ศรีสะเกษ', 'อุบลราชธานี', 'ยโสธร', 'อำนาจเจริญ', 'นครพนม', 'สกลนคร', 'มุกดาหาร', 'ศป.อุบลราชธานี', 'ศป.สกลนคร'];
+        var RN_ORDER = ['ศรีสะเกษ', 'อุบลราชธานี', 'ยโสธร', 'อำนาจเจริญ', 'สกลนคร', 'นครพนม', 'มุกดาหาร', 'ศป.อุบลราชธานี', 'ศป.สกลนคร'];
         var rnArea = function (f) { return f.zip === '34010' ? 'ศป.อุบลราชธานี' : f.zip === '47010' ? 'ศป.สกลนคร' : String(f.prov || 'ไม่ระบุจังหวัด').replace(/^จังหวัด\s*|^จ\.\s*/, '').trim(); };
         var rnLabel = function (a) { return /^ศป\./.test(a) || a === 'ไม่ระบุจังหวัด' ? a : 'จ.' + a; };
         // ไม่ต่อสัญญาปี 2570 (ผู้ใช้ขอ 2026-11-30) — ส่งฉบับใหม่แล้วถือว่าต่อ · ไม่นับเป็นสัญญาที่ต้องต่อ
         var isNr = function (f) { return !!f.noRenew && !f.signed; };
-        var rnData = function () {
+        var rnData = function (list) {
             var g = {}, order = [], tot = { n: 0, s: 0, off: {}, offDone: 0 }, nNr = 0;
-            (st.list || []).forEach(function (f) {
+            (list || st.list || []).forEach(function (f) {
                 if (f.cancelled || f.superseded) return;
                 if (isNr(f)) { nNr++; return; }
                 var a = rnArea(f);
@@ -291,6 +291,8 @@
             lines.push('', '✅ ครบแล้ว · 🟢 ตั้งแต่ 50% · 🟡 ต่ำกว่า 50% · ⚪ ยังไม่เริ่ม', RN_HR);
             return lines.join('\n');
         };
+        // ใช้ร่วมกับ popup หน้าหลัก (ผู้ใช้ขอ 2026-11-30 ส่งรูป popup + สรุปรายจังหวัดเข้า LINE)
+        window.thpRnSummary = function (list, sy) { var D = rnData(list || []); return { D: D, text: rnText(D, sy || 2570), footer: RN_FOOTER }; };
         // รูปตารางสรุป (วาดใหม่ด้วยสไตล์ inline ให้ภาพคมและไม่ขึ้นกับหน้าจอ)
         var rnCanvas = function (D, sy) {
             var off = document.createElement('div');
@@ -380,7 +382,8 @@
             }
             var hits = st.status ? base.filter(function (f) { return !f.cancelled && !f.superseded && STATUS[st.status].fn(f); }) : base;
             var filtered = q || off || st.status;
-            if (tot) tot.innerHTML = (filtered ? 'พบ ' : 'ทั้งหมด ') + '<b>' + fmt(hits.length) + '</b> ไฟล์' + (filtered ? ' จาก ' + fmt(st.list.length) : '') +
+            var nOld = hits.filter(function (f) { return f.superseded && !f.cancelled; }).length; // ฉบับเก่า (ไฟล์ซ้ำ) แสดงในรายการแต่ไม่นับ (ผู้ใช้ถาม 2026-11-30 ตัวเลขไม่ตรงกัน)
+            if (tot) tot.innerHTML = (filtered ? 'พบ ' : 'ทั้งหมด ') + '<b>' + fmt(hits.length - nOld) + '</b> ไฟล์' + (nOld ? ' <small style="color:#6b7280">(+ฉบับเก่าไม่นับ ' + fmt(nOld) + ')</small>' : '') + (filtered ? ' จาก ' + fmt(st.list.filter(function (f) { return !f.superseded; }).length) : '') +
                 (st.status ? ' <button type="button" class="cf-chip-x" onclick="thpCfStatus(\'\')" aria-label="ล้างตัวกรองสถานะ">' + STATUS[st.status].t + ' <i class="fas fa-times"></i></button>' : '');
             if (!hits.length) { list.innerHTML = '<div class="cf-empty">' + (st.list.length ? 'ไม่พบไฟล์ที่ตรงกับการค้นหา' : 'ยังไม่มีไฟล์สัญญา') + '</div>'; return; }
             // จัดกลุ่ม จังหวัด › ที่ทำการ — จังหวัดเป็นแบบพับได้ เปิดจังหวัดหนึ่งแล้วจังหวัดอื่นพับเอง (ผู้ใช้ขอ 2026-11-20)
@@ -395,7 +398,7 @@
                 P.offices[f.office].push(f);
             });
             // ลำดับจังหวัดตามที่ผู้ใช้กำหนด (2026-11-20) — จังหวัดอื่น/ไม่ระบุ ต่อท้าย
-            var PROV_ORDER = ['ศรีสะเกษ', 'อุบลราชธานี', 'ยโสธร', 'อำนาจเจริญ', 'นครพนม', 'สกลนคร', 'มุกดาหาร', 'ศป.อุบลราชธานี', 'ศป.สกลนคร'];
+            var PROV_ORDER = ['ศรีสะเกษ', 'อุบลราชธานี', 'ยโสธร', 'อำนาจเจริญ', 'สกลนคร', 'นครพนม', 'มุกดาหาร', 'ศป.อุบลราชธานี', 'ศป.สกลนคร'];
             var provRank = function (p) {
                 var name = String(p).replace(/^จังหวัด\s*|^จ\.\s*/, '').trim();
                 var i = PROV_ORDER.indexOf(name);
@@ -425,6 +428,8 @@
                     '<span class="cf-seen' + (d ? '' : ' is-zero') + '" title="ดาวน์โหลดแล้ว ' + fmt(d) + ' จาก ' + fmt(nAll) + ' ไฟล์"><i class="fas fa-download"></i>' + fmt(d) + '</span>' +
                     '<span class="cf-seen' + (s ? ' is-sign' : ' is-zero') + '" title="ส่งสัญญาฉบับใหม่ปี ' + sy + ' แล้ว ' + fmt(s) + ' จาก ' + fmt(all.length) + ' ราย' + (all.nr ? ' (ไม่รวมไม่ต่อสัญญา ' + fmt(all.nr) + ' ราย)' : '') + '"><i class="fas fa-file-signature"></i>' + fmt(s) + '/' + fmt(all.length) + '</span>';
             };
+            // จำนวนไฟล์ที่นับ (ไม่รวมฉบับเก่า) + บอกจำนวนฉบับเก่าแยก — ให้ตรงกับการ์ด/ตารางสรุป
+            var cntTxt = function (arr) { var o = arr.filter(function (f) { return f.superseded; }).length; return fmt(arr.length - o) + ' ไฟล์' + (o ? ' (+ฉบับเก่า ' + fmt(o) + ')' : ''); };
             var seen = function (P) {
                 var all = []; P.oOrder.forEach(function (k) { all = all.concat(P.offices[k]); });
                 return seenFiles(all);
@@ -453,11 +458,11 @@
             list.innerHTML = pOrder.map(function (p) {
                 var P = provs[p], open = openAll || p === st.openProv;
                 return '<details class="cf-prov" data-prov="' + esc(p) + '"' + (open ? ' open' : '') + '><summary class="cf-prov-h"><i class="fas fa-chevron-right cf-chev" aria-hidden="true"></i><i class="fas ' + (/^ศป\./.test(p) ? 'fa-warehouse' : 'fa-map-marker-alt') + '"></i>' + (/^ศป\./.test(p) ? '' : 'จังหวัด') + esc(p) +
-                    '<small>' + fmt(P.oOrder.length) + ' ที่ทำการ · ' + fmt(P.n) + ' ไฟล์' + seen(P) + '</small></summary><div class="cf-prov-body">' +
+                    '<small>' + fmt(P.oOrder.length) + ' ที่ทำการ · ' + cntTxt([].concat.apply([], P.oOrder.map(function (k) { return P.offices[k]; }))) + seen(P) + '</small></summary><div class="cf-prov-body">' +
                     P.oOrder.map(function (k) {
                         // ที่ทำการพับได้เช่นกัน: เปิดทีละ 1 ที่ทำการ (ผู้ใช้ขอ 2026-11-20); ค้นหา/กรองที่ทำการ = เปิดทั้งหมดที่พบ; จังหวัดมีที่ทำการเดียว = เปิดเลย
                         var g = P.offices[k], oOpen = openAll || !!off || P.oOrder.length === 1 || st.openOffice === k;
-                        return '<details class="cf-group" data-office="' + esc(k) + '"' + (oOpen ? ' open' : '') + '><summary class="cf-group-h"><i class="fas fa-chevron-right cf-chev" aria-hidden="true"></i><i class="fas fa-folder"></i>' + esc(k) + '<small>' + fmt(g.length) + ' ไฟล์' + seenFiles(g) + '</small></summary>' + g.map(row).join('') + '</details>';
+                        return '<details class="cf-group" data-office="' + esc(k) + '"' + (oOpen ? ' open' : '') + '><summary class="cf-group-h"><i class="fas fa-chevron-right cf-chev" aria-hidden="true"></i><i class="fas fa-folder"></i>' + esc(k) + '<small>' + cntTxt(g) + seenFiles(g) + '</small></summary>' + g.map(row).join('') + '</details>';
                     }).join('') + '</div></details>';
             }).join('');
             // accordion: เปิดอันหนึ่ง อันอื่นระดับเดียวกันพับเอง

@@ -412,7 +412,7 @@
     // ตัวอย่างเช่น วันที่ 5 มิ.ย. 2026 เวลา 14:30 น. -> Ver. 2026.06.05.1430
     // เวลาอัพเดตโค้ดครั้งใหญ่ ควรเปลี่ยนเลขเวอร์ชันนี้ด้วย เพื่อล้างแคชเก่าออก
     // ---------------------------------------------------------
-    var APP_VERSION = 'Ver. 2026.1130.1431';
+    var APP_VERSION = 'Ver. 2026.1130.1501';
 
     // ฟังก์ชันซ่อน/แสดงข้อมูลส่วนตัวและ Footer ใน Sidebar
     function toggleSidebarInfo() {
@@ -1436,10 +1436,99 @@
                     <style>
                         .thp-promo { position: fixed; inset: 0; z-index: 9999; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(15, 23, 42, .62); backdrop-filter: blur(3px); opacity: 0; transition: opacity .2s; }
                         .thp-promo.is-on { opacity: 1; }
-                        .thp-promo-box { position: relative; width: min(1100px, 100%, calc((100vh - 96px) * 1.414)); max-height: calc(100vh - 32px); display: flex; flex-direction: column; background: #fff; border-radius: 18px; box-shadow: 0 30px 80px rgba(0, 0, 0, .35); overflow: hidden; transform: translateY(10px) scale(.98); transition: transform .25s; }
+                        .thp-promo-box { position: relative; width: min(1100px, 100%); max-height: calc(100vh - 32px); display: flex; flex-direction: column; background: #fff; border-radius: 18px; box-shadow: 0 30px 80px rgba(0, 0, 0, .35); overflow: hidden; transform: translateY(10px) scale(.98); transition: transform .25s; }
                         .thp-promo.is-on .thp-promo-box { transform: none; }
-                        .thp-promo-img { position: relative; overflow: auto; line-height: 0; }
+                        .thp-promo-sc { flex: 1 1 auto; overflow: auto; overscroll-behavior: contain; background: #fff; }
+                        .thp-promo-img { position: relative; overflow: hidden; line-height: 0; }
                         .thp-promo-img img { display: block; width: 100%; height: auto; }
+                        /* แถบความคืบหน้า + นับถอยหลัง (ผู้ใช้ขอ 2026-11-30 — แบบ artifact XJEwPmjAoPnp5BDveCKjNo) */
+                        .tps { position: relative; color: #fff; font-family: Prompt, Sarabun, Tahoma, sans-serif; line-height: 1.5; background: radial-gradient(600px 220px at 12% 0%, rgba(139, 92, 246, .35), transparent 70%), radial-gradient(520px 220px at 88% 10%, rgba(249, 115, 22, .3), transparent 70%), linear-gradient(135deg, #0b1224, #1e1b4b); padding: 18px 64px 14px 22px; display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 12px 26px; align-items: center; }
+                        .tps::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: linear-gradient(90deg, #8b5cf6, #f97316, #ef4444); }
+                        .tps-pr { display: flex; align-items: center; gap: 18px; }
+                        .tps-ring { position: relative; width: 104px; height: 104px; flex-shrink: 0; }
+                        .tps-ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+                        .tps-ring .c { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1; }
+                        .tps-ring .c b { font-size: 22px; font-weight: 800; font-variant-numeric: tabular-nums; }
+                        .tps-ring .c small { font-size: 11px; color: #c4b5fd; margin-top: 4px; }
+                        .tps-lb { font-size: 13px; color: #cbd5e1; font-weight: 600; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+                        .tps-pill { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; padding: 2px 10px; border-radius: 999px; background: #ef4444; color: #fff; }
+                        .tps-pill.ok { background: #16a34a; }
+                        .tps-pill i { width: 7px; height: 7px; border-radius: 50%; background: #fff; animation: tpsPl 1.2s ease-in-out infinite; }
+                        @keyframes tpsPl { 50% { opacity: .25; } }
+                        .tps-big { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; margin: 2px 0 6px; }
+                        .tps-big > b { font-size: 46px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; color: #ddd6fe; }
+                        .tps-big span { font-size: 16px; color: #e2e8f0; }
+                        .tps-chips { display: flex; gap: 6px; flex-wrap: wrap; }
+                        .tps-chip { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; padding: 3px 10px; border-radius: 999px; background: rgba(255, 255, 255, .08); border: 1px solid rgba(255, 255, 255, .12); white-space: nowrap; color: #e2e8f0; }
+                        .tps-chip b { font-weight: 800; color: #fff; }
+                        .tps-chip.r { background: rgba(239, 68, 68, .18); border-color: rgba(248, 113, 113, .5); }
+                        .tps-chip.r b { color: #fecaca; }
+                        .tps-chip i { width: 8px; height: 8px; border-radius: 50%; }
+                        .tps-cd .tps-lb { justify-content: space-between; }
+                        .tps-cd .tps-lb em { font-style: normal; font-weight: 400; }
+                        .tps-cd .tps-lb em b { color: #fdba74; font-size: 15px; }
+                        .tps-tiles { display: grid; grid-template-columns: 1.25fr 1fr 1fr 1fr; gap: 8px; margin: 6px 0; }
+                        .tps-tile { position: relative; border-radius: 14px; text-align: center; padding: 8px 4px 6px; background: linear-gradient(180deg, #1f2a44, #141c31); border: 1px solid #2d3a58; }
+                        .tps-tile::before { content: ""; position: absolute; left: 8px; right: 8px; top: 50%; border-top: 1px solid rgba(0, 0, 0, .35); }
+                        .tps-tile b { display: block; font-size: 34px; font-weight: 800; line-height: 1.1; font-variant-numeric: tabular-nums; }
+                        .tps-tile small { font-size: 12px; color: #94a3b8; }
+                        .tps-tile.d { background: linear-gradient(180deg, #fb923c, #ea580c); border-color: #fdba74; box-shadow: 0 8px 24px -8px rgba(249, 115, 22, .7); }
+                        .tps-tile.d b { font-size: 40px; }
+                        .tps-tile.d small { color: #fff7ed; font-weight: 700; }
+                        .tps-tile.s b { color: #fdba74; }
+                        .tps-due { font-size: 13px; color: #cbd5e1; }
+                        .tps-due b { color: #fff; }
+                        .tps-pace { grid-column: 1 / -1; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 4px 12px; align-items: center; font-size: 12.5px; color: #cbd5e1; padding-top: 10px; border-top: 1px solid rgba(255, 255, 255, .1); }
+                        .tps-trk { position: relative; height: 10px; border-radius: 999px; background: rgba(255, 255, 255, .1); overflow: hidden; }
+                        .tps-trk i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 999px; background: linear-gradient(90deg, #a78bfa, #f472b6); min-width: 6px; }
+                        .tps-pace b { color: #fff; font-variant-numeric: tabular-nums; white-space: nowrap; }
+                        .tps-warn { grid-column: 1 / -1; font-size: 13px; color: #fecaca; }
+                        .tps-warn b { color: #fff; }
+                        .tps-sk { display: inline-block; width: 60px; height: 1em; border-radius: 6px; background: rgba(255, 255, 255, .15); vertical-align: middle; }
+                        .tps.no-data .tps-pr, .tps.no-data .tps-pace { display: none; }
+                        .tps.no-data { grid-template-columns: minmax(0, 1fr); }
+                        .thp-promo-box .thp-promo-x { top: 12px; right: 12px; z-index: 3; width: 36px; height: 36px; border: 1px solid rgba(255, 255, 255, .25); background: rgba(255, 255, 255, .08); }
+                        .thp-promo-box .thp-promo-x:hover { background: rgba(255, 255, 255, .2); }
+                        /* หัวข้อ 3: Package A1–A10 (แทรกระหว่างภาพส่วนบน/ล่าง) */
+                        .tp3w { background: #f6f8fc; padding: 4px 3.6% 18px; font-family: Prompt, Sarabun, Tahoma, sans-serif; line-height: 1.5; }
+                        .tp3 { border-radius: 16px; overflow: hidden; background: #fff; border: 2px solid #5eead4; box-shadow: 0 10px 24px -14px rgba(13, 148, 136, .55); }
+                        .tp3-h { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 12px 18px; background: linear-gradient(100deg, #0f766e, #0d9488 60%, #14b8a6); color: #fff; }
+                        .tp3-n { width: 40px; height: 40px; border-radius: 10px; background: #fff; color: #0f766e; font-size: 24px; font-weight: 800; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+                        .tp3-h > div { flex: 1 1 300px; line-height: 1.3; }
+                        .tp3-h > div b { display: block; font-size: 20px; font-weight: 800; }
+                        .tp3-h small { font-size: 14px; color: #ccfbf1; }
+                        .tp3-dl { padding: 6px 14px; border-radius: 999px; background: #dc2626; border: 2px solid #fecaca; font-size: 14px; white-space: nowrap; }
+                        .tp3-dl b { font-size: 16px; }
+                        .tp3-b { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 2fr); gap: 12px; padding: 14px 18px; }
+                        .tp3-if { display: flex; align-items: flex-start; gap: 8px; padding: 10px 14px; border-radius: 12px; border: 1.5px dashed #5eead4; background: #f0fdfa; color: #134e4a; font-size: 14.5px; }
+                        .tp3-ck { width: 22px; height: 22px; border-radius: 50%; background: #0d9488; color: #fff; font-size: 12px; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; margin-top: 2px; }
+                        .tp3-st { padding: 10px 14px; border-radius: 12px; border: 1px solid #e2e8f0; background: #f8fafc; }
+                        .tp3-sl { display: block; font-size: 13px; font-weight: 700; color: #334155; margin-bottom: 6px; }
+                        .tp3-flow { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+                        .tp3-flow > span:not(.tp3-ar) { padding: 8px 12px; border-radius: 10px; font-size: 14px; font-weight: 700; line-height: 1.25; text-align: center; }
+                        .tp3-flow small { font-weight: 500; font-size: 12px; }
+                        .tp3-s1 { background: #1e293b; color: #fff; }
+                        .tp3-s2 { background: #fff; border: 1.5px solid #99f6e4; color: #0f766e; }
+                        .tp3-s3 { background: #0d9488; color: #fff; }
+                        .tp3-ar { color: #64748b; font-weight: 800; }
+                        /* แถบติดต่อ */
+                        .tpc { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 12px 20px; background: linear-gradient(90deg, #ea580c, #f97316); font-size: 15px; color: #fff; font-family: Prompt, Sarabun, Tahoma, sans-serif; line-height: 1.5; }
+                        .tpc b { font-weight: 800; }
+                        .tpc-i { width: 34px; height: 34px; border-radius: 50%; background: #fff; color: #ea580c; display: inline-flex; align-items: center; justify-content: center; font-size: 15px; flex-shrink: 0; }
+                        .tpc-n { display: flex; flex-wrap: wrap; gap: 8px; margin-left: auto; }
+                        .tpc-n a { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 14px; border-radius: 999px; background: #fff; color: #c2410c; font-size: 15px; font-weight: 800; text-decoration: none; white-space: nowrap; font-variant-numeric: tabular-nums; box-shadow: 0 4px 10px -4px rgba(124, 45, 18, .5); }
+                        .tpc-n a:hover { background: #fff7ed; }
+                        .thp-promo-ft button.b3 { background: #06c755; border-color: #06c755; color: #fff; }
+                        @media (max-width: 760px) {
+                            .tps { grid-template-columns: minmax(0, 1fr); padding: 16px 16px 14px; }
+                            .tps-pr { padding-right: 44px; }
+                            .tps-ring { width: 84px; height: 84px; }
+                            .tps-big > b { font-size: 36px; }
+                            .tps-tile b { font-size: 24px; } .tps-tile.d b { font-size: 28px; }
+                            .tp3-b { grid-template-columns: minmax(0, 1fr); }
+                            .tpc-n { margin-left: 0; }
+                        }
+                        @media (prefers-reduced-motion: reduce) { .tps-pill i { animation: none; } }
                         .thp-promo-hot { position: absolute; display: block; border-radius: 14px; cursor: pointer; transition: box-shadow .15s, background .15s; }
                         .thp-promo-hot:hover, .thp-promo-hot:focus-visible { background: rgba(255, 255, 255, .08); box-shadow: 0 0 0 3px rgba(234, 88, 12, .85); outline: none; }
                         .thp-promo-x { position: absolute; top: 10px; right: 10px; z-index: 2; width: 38px; height: 38px; border-radius: 50%; border: 0; background: rgba(15, 23, 42, .7); color: #fff; font-size: 16px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
@@ -1465,7 +1554,77 @@
                                 var el = document.getElementById('thpPromo'); if (!el) return;
                                 var cb = el.querySelector('#thpPromoSkip'); if (cb && cb.checked) set('localStorage', KEY_D, today());
                                 el.classList.remove('is-on'); document.removeEventListener('keydown', onKey);
+                                clearInterval(cdTimer); document.removeEventListener('thp-contract-data', fill);
                                 setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 200);
+                            };
+                            // ===== แถบความคืบหน้า + นับถอยหลัง (ผู้ใช้ขอ 2026-11-30) =====
+                            var START = Date.parse('2026-11-18T00:00:00+07:00'), cdTimer = null, last = null; // START = วันเริ่มใช้แบบฟอร์มสัญญาใหม่ (คิดจำนวนตามแผน)
+                            var esc = function (s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+                            var fmtN = function (n) { return Number(n || 0).toLocaleString('th-TH'); };
+                            var $p = function (id) { return document.getElementById(id); };
+                            var stats = function (res) {
+                                var L0 = (res.data || []).filter(function (f) { return !f.cancelled && !f.superseded; });
+                                var L = L0.filter(function (f) { return !(f.noRenew && !f.signed); });
+                                var sg = L.filter(function (f) { return !!f.signed; }).length;
+                                return { L: L0, n: L.length, sg: sg, nr: L0.length - L.length, sy: res.signYear || 2570, all: res.scope === 'all',
+                                    scope: res.scope === 'all' ? 'ทุกที่ทำการ ปข.10' : res.scope === 'province' ? 'ที่ทำการในจังหวัด' + (res.prov || '') : 'ที่ทำการ ' + (res.zip || '') };
+                            };
+                            var tick = function () {
+                                var now = Date.now(), s = Math.max(0, Math.floor((UNTIL - now) / 1000)), d = Math.floor(s / 86400), pad = function (x) { return ('0' + x).slice(-2); };
+                                s %= 86400;
+                                if (!$p('tpsD')) { clearInterval(cdTimer); return; }
+                                $p('tpsD').textContent = d; $p('tpsH').textContent = pad(Math.floor(s / 3600)); $p('tpsM').textContent = pad(Math.floor(s % 3600 / 60)); $p('tpsS').textContent = pad(s % 60);
+                                if (last) {
+                                    var left = last.n - last.sg; $p('tpsAvg').textContent = fmtN(Math.ceil(left / Math.max(1, d + 1)));
+                                    var used = Math.min(1, Math.max(0, (now - START) / (UNTIL - START))), plan = Math.round(last.n * used);
+                                    $p('tpsWarn').innerHTML = plan > last.sg ? '⚠️ ตามแผนควรส่งแล้วประมาณ <b>' + fmtN(plan) + '</b> ราย แต่ส่งแล้ว <b>' + fmtN(last.sg) + '</b> ราย — ต้องเร่งดำเนินการ' : '✅ ส่งสัญญาได้ตามแผน ทำต่อเนื่องได้ดี';
+                                    var pl = $p('tpsPill'); if (pl) { pl.className = 'tps-pill' + (plan > last.sg ? '' : ' ok'); pl.innerHTML = '<i></i>' + (plan > last.sg ? 'ต้องเร่ง' : 'ตามแผน'); }
+                                }
+                            };
+                            var fill = function () {
+                                var R = window.thpContractRes, box = $p('tpsBox'); if (!box) return;
+                                if (!R || !R.res || R.u !== who()) return;
+                                last = stats(R.res);
+                                var pc = last.n ? last.sg * 100 / last.n : 0, pcT = pc.toFixed(pc && pc < 10 ? 2 : 1) + '%';
+                                box.classList.remove('no-data');
+                                $p('tpsPct').textContent = pcT; $p('tpsPct2').textContent = pc.toFixed(2) + '%';
+                                $p('tpsArc').setAttribute('stroke-dasharray', Math.max(4, 314 * pc / 100) + ' 314');
+                                $p('tpsBar').style.width = Math.min(100, pc) + '%';
+                                $p('tpsDone').textContent = fmtN(last.sg); $p('tpsTot').textContent = fmtN(last.n);
+                                $p('tpsLeft').textContent = fmtN(last.n - last.sg); $p('tpsNr').textContent = fmtN(last.nr);
+                                $p('tpsScope').textContent = last.scope;
+                                var lb = $p('tpsLine'); if (lb) lb.hidden = !last.all;
+                                tick();
+                            };
+                            // admin: ส่งรูป popup + สรุปรายจังหวัด/ศป. เข้า LINE (ผู้ใช้ขอ 2026-11-30 — เหมือนปุ่มหน้าไฟล์สัญญา)
+                            window.thpPromoLine = function (btn) {
+                                var R = window.thpContractRes;
+                                if (!last || !R || !R.res) { Swal.fire('ยังโหลดข้อมูลไม่เสร็จ', 'รอสักครู่แล้วลองใหม่', 'info'); return; }
+                                if (typeof html2canvas === 'undefined' || typeof window.thpRnSummary !== 'function') { Swal.fire('ข้อผิดพลาด', 'ไม่พบตัวสร้างรูปภาพ', 'error'); return; }
+                                var sum = window.thpRnSummary(last.L, last.sy);
+                                Swal.fire({ title: 'ส่ง popup + สรุปการต่อสัญญาเข้า LINE?', html: '<pre style="text-align:left;white-space:pre-wrap;font-size:12px;max-height:260px;overflow:auto;background:#f9fafb;padding:10px;border-radius:8px">' + esc(sum.text + '\n\n' + sum.footer) + '</pre><div style="font-size:12px;color:#6b7280">พร้อมรูป popup ฉบับเต็ม</div>',
+                                    showCancelButton: true, confirmButtonText: '<i class="fab fa-line"></i> ส่งเลย', cancelButtonText: 'ยกเลิก', confirmButtonColor: '#06c755' }).then(function (a) {
+                                    if (!a.isConfirmed) return;
+                                    var sc = document.querySelector('#thpPromo .thp-promo-sc'); if (!sc) return;
+                                    var off = document.createElement('div');
+                                    off.style.cssText = 'position:absolute;left:-12000px;top:0;width:1100px;background:#fff';
+                                    off.innerHTML = sc.innerHTML.replace(/ id="[^"]*"/g, '');
+                                    off.querySelectorAll('.thp-promo-hot').forEach(function (h) { h.remove(); });
+                                    document.body.appendChild(off);
+                                    if (btn) btn.disabled = true;
+                                    if (typeof showGlobalLoader === 'function') showGlobalLoader('กำลังสร้างรูปและส่งเข้า LINE...');
+                                    var done = function () { if (btn) btn.disabled = false; if (typeof hideGlobalLoader === 'function') hideGlobalLoader(); if (off.parentNode) off.parentNode.removeChild(off); };
+                                    var imgs = off.querySelectorAll('img'), wait = Array.prototype.map.call(imgs, function (im) { return im.complete ? Promise.resolve() : new Promise(function (r) { im.onload = im.onerror = r; }); });
+                                    Promise.all(wait).then(function () { return html2canvas(off, { scale: 1.5, useCORS: true, backgroundColor: '#ffffff', logging: false }); }).then(function (c) {
+                                        var png = c.toDataURL('image/png');
+                                        google.script.run.withSuccessHandler(function (res) {
+                                            done();
+                                            if (res && res.status === 'success') Swal.fire({ icon: 'success', title: 'ส่งเข้า LINE แล้ว', text: res.message || '', confirmButtonColor: '#10b981' });
+                                            else Swal.fire('ส่งเข้า LINE ไม่สำเร็จ', (res && res.message) || 'ไม่ทราบสาเหตุ', 'error');
+                                        }).withFailureHandler(function (err) { done(); Swal.fire('ส่งเข้า LINE ไม่สำเร็จ', String(err && err.message || err), 'error'); })
+                                            .sendVisitSummaryImagesToLine([{ base64: png, messageText: sum.text, footerText: sum.footer }]);
+                                    }).catch(function (e) { done(); Swal.fire('สร้างรูปไม่สำเร็จ', String(e && e.message || e), 'error'); });
+                                });
                             };
                             var onKey = function (e) { if (e.key === 'Escape') close(); };
                             window.thpPromoClose = close;
@@ -1482,17 +1641,42 @@
                                 var el = document.createElement('div');
                                 el.id = 'thpPromo'; el.className = 'thp-promo';
                                 el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'การจัดทำและดาวน์โหลดสัญญาขนส่งภายในประเทศ ปี 2570');
+                                // ภาพแบ่ง 2 ส่วนที่แถว 1060/1414 (ใต้การ์ด 1–2) เพื่อแทรกหัวข้อ 3 (Package A1–A10) — ผู้ใช้ขอ 2026-11-30
+                                var SPLIT = 1060, pic = function (cls, ar, mt, alt) {
+                                    return '<div class="thp-promo-img" style="aspect-ratio:2000/' + ar + '"><picture><source srcset="' + IMG + '.webp" type="image/webp"><img src="' + IMG + '.jpg" width="2000" height="1414" alt="' + alt + '"' + (mt ? ' style="margin-top:-' + mt + '%"' : '') + '></picture>';
+                                };
+                                var tps = '<div class="tps no-data" id="tpsBox">' +
+                                    '<div class="tps-pr"><div class="tps-ring" aria-hidden="true"><svg viewBox="0 0 120 120"><defs><linearGradient id="tpsG"><stop offset="0" stop-color="#a78bfa"/><stop offset="1" stop-color="#f472b6"/></linearGradient></defs><circle cx="60" cy="60" r="50" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="14"/><circle id="tpsArc" cx="60" cy="60" r="50" fill="none" stroke="url(#tpsG)" stroke-width="14" stroke-linecap="round" stroke-dasharray="4 314"/></svg><div class="c"><b id="tpsPct">0%</b><small>ส่งแล้ว</small></div></div>' +
+                                    '<div><div class="tps-lb">ส่งสัญญาฉบับใหม่ปี 2570 กลับมาแล้ว <span class="tps-pill" id="tpsPill"><i></i>ต้องเร่ง</span></div>' +
+                                    '<div class="tps-big"><b id="tpsDone">0</b><span>จาก <b id="tpsTot">0</b> ราย</span></div>' +
+                                    '<div class="tps-chips"><span class="tps-chip r"><i style="background:#f87171"></i>ยังไม่ส่ง <b id="tpsLeft">0</b> ราย</span><span class="tps-chip"><i style="background:#94a3b8"></i>ไม่ต่อสัญญา <b id="tpsNr">0</b></span></div></div></div>' +
+                                    '<div class="tps-cd"><div class="tps-lb"><span>⏳ เหลือเวลาอีก</span><em>ต้องได้วันละ <b id="tpsAvg">–</b> ราย</em></div>' +
+                                    '<div class="tps-tiles" role="timer" aria-live="off"><div class="tps-tile d"><b id="tpsD">0</b><small>วัน</small></div><div class="tps-tile"><b id="tpsH">00</b><small>ชั่วโมง</small></div><div class="tps-tile"><b id="tpsM">00</b><small>นาที</small></div><div class="tps-tile s"><b id="tpsS">00</b><small>วินาที</small></div></div>' +
+                                    '<div class="tps-due">ครบกำหนด <b>20 ธ.ค. 2569 เวลา 23:59 น.</b> · <span id="tpsScope">กำลังโหลดข้อมูล…</span></div></div>' +
+                                    '<div class="tps-pace"><span>งานที่ส่งแล้ว</span><div class="tps-trk"><i id="tpsBar" style="width:0"></i></div><b id="tpsPct2">0%</b><div class="tps-warn" id="tpsWarn"></div></div></div>';
+                                var card3 = '<div class="tp3w"><div class="tp3"><div class="tp3-h"><span class="tp3-n">3</span><div><b>ลูกค้าที่จะต่อสัญญา Package A1–A10</b><small>(ต้องทำบันทึกข้อความเสนอ ปข.10 พิจารณา)</small></div><span class="tp3-dl">ส่งภายใน <b>20 ธ.ค. 2569</b></span></div>' +
+                                    '<div class="tp3-b"><div class="tp3-if"><span class="tp3-ck">✔</span><span><b>เงื่อนไข:</b> ลูกค้าที่จะต่อสัญญาในอัตรา Package A1–A10</span></div>' +
+                                    '<div class="tp3-st"><span class="tp3-sl">ขั้นตอนการดำเนินการ:</span><div class="tp3-flow"><span class="tp3-s1">📝 ทำบันทึกข้อความ</span><span class="tp3-ar">+</span><span class="tp3-s2">📊 สถิติจำนวนชิ้นงาน<br><small>3 เดือนย้อนหลัง</small></span><span class="tp3-ar">+</span><span class="tp3-s2">💰 รายได้<br><small>3 เดือนย้อนหลัง</small></span><span class="tp3-ar">➜</span><span class="tp3-s3">📮 ส่งมาที่ ปข.10</span></div></div></div></div></div>';
+                                var contact = '<div class="tpc"><span class="tpc-i"><i class="fas fa-phone-alt"></i></span><span>หากต้องการสอบถามข้อมูลเพิ่มเติม กรุณาติดต่อ <b>ส่วนทีมขายและดูแลลูกค้า</b></span>' +
+                                    '<span class="tpc-n">' + ['0917722468', '0917718790', '0917718792'].map(function (t) { return '<a href="tel:' + t + '"><i class="fas fa-phone"></i>' + t.replace(/(\d{3})(\d{3})(\d{4})/, '$1-$2-$3') + '</a>'; }).join('') + '</span></div>';
                                 el.innerHTML = '<div class="thp-promo-box"><button type="button" class="thp-promo-x" onclick="thpPromoClose()" aria-label="ปิด"><i class="fas fa-times"></i></button>' +
-                                    '<div class="thp-promo-img"><picture><source srcset="' + IMG + '.webp" type="image/webp"><img src="' + IMG + '.jpg" width="2000" height="1414" alt="แนวทางปฏิบัติ: การจัดทำและดาวน์โหลดสัญญาขนส่งภายในประเทศ ปี 2570 — ลูกค้าปัจจุบันใช้เมนู ไฟล์สัญญา, ลูกค้ารายใหม่หรือปรับราคาใช้เมนู สร้างสัญญาขนส่ง, ดำเนินการให้เสร็จภายใน 20 ธ.ค. 2569"></picture>' +
-                                    hot(3.6, 29.7, 45.2, 43.3, 'contract-files', 'ลูกค้าปัจจุบัน: ไปที่เมนู ไฟล์สัญญา') +
-                                    hot(51.25, 29.7, 45.2, 43.3, 'contract', 'ลูกค้ารายใหม่/ปรับราคา: ไปที่เมนู สร้างสัญญาขนส่ง') + '</div>' +
+                                    '<div class="thp-promo-sc">' + tps +
+                                    pic('t', SPLIT, 0, 'แนวทางปฏิบัติ: การจัดทำและดาวน์โหลดสัญญาขนส่งภายในประเทศ ปี 2570 — ลูกค้าปัจจุบันใช้เมนู ไฟล์สัญญา, ลูกค้ารายใหม่หรือปรับราคาใช้เมนู สร้างสัญญาขนส่ง') +
+                                    hot(3.6, 39.62, 45.2, 57.76, 'contract-files', 'ลูกค้าปัจจุบัน: ไปที่เมนู ไฟล์สัญญา') +
+                                    hot(51.25, 39.62, 45.2, 57.76, 'contract', 'ลูกค้ารายใหม่/ปรับราคา: ไปที่เมนู สร้างสัญญาขนส่ง') + '</div>' +
+                                    card3 + pic('b', 1414 - SPLIT, (SPLIT / 20).toFixed(2), 'ดำเนินการต่อสัญญาขนส่งปี 2570 ให้แล้วเสร็จภายในวันที่ 20 ธ.ค. 2569') + '</div>' + contact + '</div>' +
                                     '<div class="thp-promo-ft"><label><input type="checkbox" id="thpPromoSkip"> ไม่ต้องแสดงอีกในวันนี้</label>' +
-                                    '<span class="go"><button type="button" class="b1" onclick="thpPromoGo(\'contract-files\')"><i class="fas fa-folder-open"></i> ไฟล์สัญญา</button>' +
+                                    '<span class="go"><button type="button" class="b3" id="tpsLine" hidden onclick="thpPromoLine(this)"><i class="fab fa-line"></i> ส่งเข้า LINE</button>' +
+                                    '<button type="button" class="b1" onclick="thpPromoGo(\'contract-files\')"><i class="fas fa-folder-open"></i> ไฟล์สัญญา</button>' +
                                     '<button type="button" class="b2" onclick="thpPromoGo(\'contract\')"><i class="fas fa-file-signature"></i> สร้างสัญญาขนส่ง</button>' +
                                     '<button type="button" onclick="thpPromoClose()">ปิด</button></span></div></div>';
                                 el.addEventListener('click', function (e) { if (e.target === el) close(); });
                                 document.body.appendChild(el);
                                 document.addEventListener('keydown', onKey);
+                                // ข้อมูลความคืบหน้า: ใช้ผลที่การ์ดหน้าหลักโหลด (listContractFiles) — ผู้ใช้ที่ไม่มีสิทธิ์ดูสัญญา แสดงเฉพาะนับถอยหลัง
+                                last = null; document.addEventListener('thp-contract-data', fill);
+                                if (u === 'viewer' || u === 'prepost') { var sp = $p('tpsScope'); if (sp) sp.textContent = 'ทุกที่ทำการ ปข.10'; }
+                                fill(); clearInterval(cdTimer); tick(); cdTimer = setInterval(tick, 1000);
                                 requestAnimationFrame(function () { el.classList.add('is-on'); var x = el.querySelector('.thp-promo-x'); if (x) x.focus(); });
                             };
                         })();
@@ -1787,7 +1971,7 @@
                                     aCache = { u: u, at: Date.now(), res: res }; renderActive(res);
                                 }).withFailureHandler(function () { if (my === aSeq) { var ac = document.getElementById('homeActiveCard'); if (ac) ac.classList.add('hidden'); } }).getPackageDashboard(currentUserInfo);
                             };
-                            window.clearHomeContractSummary = function () { cache = null; seq++; aCache = null; aSeq++; var ea = document.getElementById('hcfActive'); if (ea) ea.innerHTML = ''; ['homeContractCard', 'homeActiveCard'].forEach(function (id) { var c = document.getElementById(id); if (c) c.classList.add('hidden'); }); };
+                            window.clearHomeContractSummary = function () { window.thpContractRes = null; cache = null; seq++; aCache = null; aSeq++; var ea = document.getElementById('hcfActive'); if (ea) ea.innerHTML = ''; ['homeContractCard', 'homeActiveCard'].forEach(function (id) { var c = document.getElementById(id); if (c) c.classList.add('hidden'); }); };
                             // force = กดโหลดใหม่ · ไม่ force = ใช้ข้อมูลเดิมถ้าโหลดไว้ไม่เกิน 5 นาที
                             window.loadHomeContractSummary = function (force) {
                                 var u = who(), card = document.getElementById('homeContractCard');
@@ -1795,13 +1979,15 @@
                                 if (!u || u === 'viewer' || u === 'prepost') { card.classList.add('hidden'); var ac0 = document.getElementById('homeActiveCard'); if (ac0) ac0.classList.add('hidden'); return; }
                                 card.classList.remove('hidden');
                                 loadActive(force, u);
-                                if (!force && cache && cache.u === u && Date.now() - cache.at < 300000) { render(cache.res); return; }
+                                if (!force && cache && cache.u === u && Date.now() - cache.at < 300000) { render(cache.res); window.thpContractRes = { u: u, res: cache.res }; try { document.dispatchEvent(new CustomEvent('thp-contract-data')); } catch (eEv) { } return; }
                                 var my = ++seq, btn = card.querySelector('.hcf-ref'); if (btn) btn.disabled = true;
                                 if (!cache || cache.u !== u) document.getElementById('hcfBody').innerHTML = '<div class="hcf-sk" style="height:180px"></div>';
                                 google.script.run.withSuccessHandler(function (res) {
                                     if (my !== seq || who() !== u) return; if (btn) btn.disabled = false;
                                     if (!(res && res.status === 'success')) { if (res && /สิทธิ์/.test(res.message || '')) { card.classList.add('hidden'); return; } document.getElementById('hcfBody').innerHTML = '<div class="hcf-err">โหลดข้อมูลสัญญาไม่สำเร็จ: ' + esc((res && res.message) || '') + '</div>'; return; }
                                     cache = { u: u, at: Date.now(), res: res }; render(res);
+                                    window.thpContractRes = { u: u, res: res }; // ใช้ร่วมกับ popup สัญญาปี 2570
+                                    try { document.dispatchEvent(new CustomEvent('thp-contract-data')); } catch (eEv) { }
                                 }).withFailureHandler(function (err) {
                                     if (my !== seq) return; if (btn) btn.disabled = false;
                                     document.getElementById('hcfBody').innerHTML = '<div class="hcf-err">โหลดข้อมูลสัญญาไม่สำเร็จ: ' + esc(err && err.message ? err.message : err) + '</div>';
