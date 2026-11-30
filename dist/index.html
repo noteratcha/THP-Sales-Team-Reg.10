@@ -1122,7 +1122,7 @@
     // ตัวอย่างเช่น วันที่ 5 มิ.ย. 2026 เวลา 14:30 น. -> Ver. 2026.06.05.1430
     // เวลาอัพเดตโค้ดครั้งใหญ่ ควรเปลี่ยนเลขเวอร์ชันนี้ด้วย เพื่อล้างแคชเก่าออก
     // ---------------------------------------------------------
-    var APP_VERSION = 'Ver. 2026.1130.1622';
+    var APP_VERSION = 'Ver. 2026.1130.1627';
 
     // ฟังก์ชันซ่อน/แสดงข้อมูลส่วนตัวและ Footer ใน Sidebar
     function toggleSidebarInfo() {
@@ -21429,6 +21429,7 @@
     #page-contract-customer .cc-files-group { transition: background .15s, border-color .15s; }
     #page-contract-customer .cc-files-group.is-drop { outline: 2px dashed #ea580c; outline-offset: -2px; background: #fff7ed; }
     #page-contract-customer .cc-file-fd { display: inline-flex; align-items: center; gap: 4px; margin-right: 6px; padding: 1px 8px; border-radius: 999px; background: #f1f5f9; color: #475569; font-weight: 700; }
+    #page-contract-customer .cc-file-ow { display: inline-flex; align-items: center; gap: 4px; margin-left: 8px; padding: 1px 8px; border-radius: 999px; background: #eef2ff; color: #3730a3; font-weight: 600; white-space: nowrap; }
     #page-contract-customer .cc-file-fd.is-new { background: #ffedd5; color: #c2410c; }
     #page-contract-customer .cc-year + .cc-file-add { margin-left: 0; }
     #page-contract-customer .cc-file-del { color: #dc2626 !important; border-color: #fca5a5 !important; background: #fff; cursor: pointer; }
@@ -21596,7 +21597,9 @@
                 var meta = [x.size >= 0 ? fmtSize(x.size) : '', x.created ? (isCt ? 'สร้างเมื่อ ' : 'แนบเมื่อ ') + x.created : '', x.updated && x.updated !== x.created ? 'แก้ไข ' + x.updated : ''].filter(Boolean).join(' · ');
                 return '<div class="cc-file' + (isCt ? ' cc-file-ct' : '') + '">' + (isCt ? '<span class="cc-file-tag"><i class="fas fa-star"></i> สัญญาจากระบบ</span>' : '<span class="cc-file-no">' + no + '</span>') +
                     '<i class="fas ' + ic(x.name) + ' cc-file-ic"></i><span class="cc-file-name">' + esc(x.name) +
-                    (meta || x.folder ? '<small class="cc-file-meta">' + (!isCt && x.folder ? '<span class="cc-file-fd' + (x.folder === 'ปี ' + DEF_YEAR ? ' is-new' : '') + '" title="โฟลเดอร์ที่เก็บไฟล์ใน Drive"><i class="fas fa-folder"></i> ' + esc(x.folder) + '</span>' : '') + esc(meta) + '</small>' : '') + '</span>' +
+                    (meta || x.folder ? '<small class="cc-file-meta">' + (!isCt && x.folder ? '<span class="cc-file-fd' + (x.folder === 'ปี ' + DEF_YEAR ? ' is-new' : '') + '" title="โฟลเดอร์ที่เก็บไฟล์ใน Drive"><i class="fas fa-folder"></i> ' + esc(x.folder) + '</span>' : '') + esc(meta) +
+                        // เจ้าของไฟล์ใน Drive (ผู้ใช้ขอ 2026-11-30)
+                        (x.owner ? '<span class="cc-file-ow" title="เจ้าของไฟล์ใน Google Drive"><i class="fas fa-user-circle"></i> ' + esc(x.owner) + '</span>' : '') + '</small>' : '') + '</span>' +
                     // สัญญาจากระบบ: เปิดผ่านระบบ (ไม่ต้องมีสิทธิ์ไฟล์ใน Drive) — ผู้ใช้ขอ 2026-11-30 ให้ทุกคนเปิดดูได้
                     (isCt && x.id ? '<button type="button" class="cc-file-btn" data-id="' + esc(x.id) + '" onclick="thpCcOpenCt(this,false)"><i class="fas fa-eye"></i> เปิดดู</button><button type="button" class="cc-file-btn" data-id="' + esc(x.id) + '" onclick="thpCcOpenCt(this,true)"><i class="fas fa-download"></i> ดาวน์โหลด</button>' :
                     '<a class="cc-file-btn" href="' + esc(view) + '" target="_blank" rel="noopener"><i class="fas fa-eye"></i> เปิดดู</a>' +

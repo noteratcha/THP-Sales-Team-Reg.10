@@ -6167,6 +6167,7 @@ function customerDriveFileMeta_(url) {
   try {
     var f = DriveApp.getFileById(id), fmt = function (d) { return d ? Utilities.formatDate(d, 'Asia/Bangkok', 'dd/MM/yyyy HH:mm') : ''; };
     o.name = f.getName(); o.size = f.getSize(); o.created = fmt(f.getDateCreated()); o.updated = fmt(f.getLastUpdated());
+    try { var ow = f.getOwner(); o.owner = ow ? String(ow.getEmail() || '') : ''; } catch (eO) { } // เจ้าของไฟล์ (2026-11-30)
   } catch (e) { }
   return o;
 }
@@ -6179,7 +6180,7 @@ function customerListAttachments_(listSh, row) {
     var m = /\/d\/([\w-]{10,})|[?&]id=([\w-]{10,})/.exec(url), id = m ? (m[1] || m[2]) : '';
     var key = id || url; if (seen[key]) return; seen[key] = true;
     name = String(name || '').replace(/\s+/g, ' ').trim();
-    var size = -1, created = '', updated = '', folder = '';
+    var size = -1, created = '', updated = '', folder = '', owner = '';
     if (id) { // ขนาด + วันเวลาไฟล์ (ผู้ใช้ขอ 2026-11-23)
       try {
         var f = DriveApp.getFileById(id), fmt = function (d) { return d ? Utilities.formatDate(d, 'Asia/Bangkok', 'dd/MM/yyyy HH:mm') : ''; };
@@ -6187,10 +6188,12 @@ function customerListAttachments_(listSh, row) {
         size = f.getSize(); created = fmt(f.getDateCreated()); updated = fmt(f.getLastUpdated());
         // โฟลเดอร์ที่เก็บไฟล์ (เช่น "ปี 2570") — ผู้ใช้ขอ 2026-11-30
         try { var pit = f.getParents(); if (pit.hasNext()) folder = String(pit.next().getName() || ''); } catch (eP) { }
+        // เจ้าของไฟล์ใน Drive (อีเมล) — ผู้ใช้ขอ 2026-11-30 (ไฟล์ของคนอื่นอาจย้าย/ลบไม่ได้)
+        try { var ow = f.getOwner(); owner = ow ? String(ow.getEmail() || '') : ''; } catch (eO) { }
       } catch (e) { }
     }
     if ((!name || name.length < 3) && chipText) name = chipText;
-    out.push({ name: name || 'ไฟล์แนบ', url: url, id: id, size: size, created: created, updated: updated, folder: folder });
+    out.push({ name: name || 'ไฟล์แนบ', url: url, id: id, size: size, created: created, updated: updated, folder: folder, owner: owner });
   };
   // 1) ชิปไฟล์ (smart chip) อ่านได้ผ่าน Sheets API เท่านั้น: values.chipRuns[].chip.richLinkProperties.uri
   var errs = [], val = customerListCell_(listSh, row, errs);
