@@ -1122,7 +1122,7 @@
     // ตัวอย่างเช่น วันที่ 5 มิ.ย. 2026 เวลา 14:30 น. -> Ver. 2026.06.05.1430
     // เวลาอัพเดตโค้ดครั้งใหญ่ ควรเปลี่ยนเลขเวอร์ชันนี้ด้วย เพื่อล้างแคชเก่าออก
     // ---------------------------------------------------------
-    var APP_VERSION = 'Ver. 2026.1130.1542';
+    var APP_VERSION = 'Ver. 2026.1130.1550';
 
     // ฟังก์ชันซ่อน/แสดงข้อมูลส่วนตัวและ Footer ใน Sidebar
     function toggleSidebarInfo() {
@@ -2372,6 +2372,8 @@
                                     var step = function (n) { ov.querySelectorAll('li').forEach(function (li) { var s = +li.getAttribute('data-s'); li.className = s < n ? 'ok' : s === n ? 'on' : ''; }); };
                                     var done = function () { if (btn) btn.disabled = false; clearInterval(ovT); if (ov.parentNode) ov.parentNode.removeChild(ov); if (off.parentNode) off.parentNode.removeChild(off); };
                                     var imgs = off.querySelectorAll('img'), wait = Array.prototype.map.call(imgs, function (im) { return im.complete ? Promise.resolve() : new Promise(function (r) { im.onload = im.onerror = r; }); });
+                                    // รอฟอนต์ Prompt โหลดเสร็จ — ถ้าใช้ฟอนต์สำรอง html2canvas จะวางตัวอักษรไทยเว้นช่องผิด (ผู้ใช้แจ้ง 2026-11-30)
+                                    if (document.fonts && document.fonts.ready) wait.push(document.fonts.ready);
                                     Promise.all(wait).then(function () { return html2canvas(off, { scale: 1.5, useCORS: true, backgroundColor: '#ffffff', logging: false }); }).then(function (c) {
                                         var png = c.toDataURL('image/png'); step(2);
                                         google.script.run.withSuccessHandler(function (res) {
@@ -2401,6 +2403,8 @@
                             window.thpPromoShow = function (force) {
                                 if (Date.now() > UNTIL || document.getElementById('thpPromo')) return;
                                 var u = who(); if (!u) return;
+                                // ฟอนต์ Prompt ให้ข้อความ (แถบบน/หัวข้อ 3/ติดต่อ) เหมือนอินโฟกราฟิก — แอปหลักใช้ฟอนต์ระบบ (ผู้ใช้แจ้ง 2026-11-30)
+                                if (!document.getElementById('thpPromptFont')) { var lk = document.createElement('link'); lk.id = 'thpPromptFont'; lk.rel = 'stylesheet'; lk.href = 'https://fonts.googleapis.com/css2?family=Prompt:wght@400;500;600;700;800&display=swap'; document.head.appendChild(lk); }
                                 if (!force && (get('sessionStorage', KEY_S) === u || get('localStorage', KEY_D) === today())) return;
                                 set('sessionStorage', KEY_S, u);
                                 var hot = function (l, t, w, h, page, label) {
