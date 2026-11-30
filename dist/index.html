@@ -1099,12 +1099,18 @@
     // 💾 ค่าล่าสุดที่บันทึกไว้ในเบราว์เซอร์ (ผู้ใช้ขอ 2026-11-30 ให้ดึงข้อมูลเร็ว)
     // แสดงข้อมูลที่บันทึกไว้ก่อนทันที แล้วโหลดข้อมูลใหม่เบื้องหลังมาแทน — เก็บแยกตามผู้ใช้, ล้างเมื่อออกจากระบบ
     // ==========================================
+    // สรุปสัญญาแบบย่อสำหรับเก็บในเบราว์เซอร์: ตัดชื่อลูกค้า/ชื่อไฟล์/รหัสไฟล์/ไฟล์แนบ ออก เหลือเฉพาะที่ใช้คำนวณตัวเลข
+    window.thpSnapLite = function (res) {
+        var o = {}; Object.keys(res || {}).forEach(function (k) { if (k !== 'data') o[k] = res[k]; });
+        o.data = (res.data || []).map(function (f) { return { zip: f.zip, prov: f.prov, office: f.office, pkg: f.pkg, signed: f.signed ? 1 : 0, noRenew: f.noRenew ? 1 : 0, cancelled: f.cancelled ? 1 : 0, superseded: f.superseded ? 1 : 0, existing: f.existing ? 1 : 0, self: f.self ? 1 : 0, nView: f.nView || 0, nDl: f.nDl || 0, view: f.view ? 1 : 0, dl: f.dl ? 1 : 0 }; });
+        return o;
+    };
     window.thpSnap = (function () {
         var P = 'thpSnap:', u = function (user) { return String(user || '').trim().toLowerCase(); };
         return {
             get: function (name, user) { try { var o = JSON.parse(localStorage.getItem(P + name + ':' + u(user)) || 'null'); return o && o.res ? o : null; } catch (e) { return null; } },
             put: function (name, user, res) { try { localStorage.setItem(P + name + ':' + u(user), JSON.stringify({ at: Date.now(), res: res })); } catch (e) { } },
-            clear: function () { try { Object.keys(localStorage).forEach(function (k) { if (k.indexOf(P) === 0) localStorage.removeItem(k); }); } catch (e) { } },
+            clear: function (name) { try { Object.keys(localStorage).forEach(function (k) { if (k.indexOf(P + (name ? name + ':' : '')) === 0) localStorage.removeItem(k); }); } catch (e) { } },
             // "บันทึกไว้เมื่อ 14:32 น." / "เมื่อวาน 14:32 น."
             label: function (at) { var d = new Date(at), n = new Date(), hm = ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2) + ' น.'; return d.toDateString() === n.toDateString() ? hm : d.getDate() + '/' + (d.getMonth() + 1) + ' ' + hm; }
         };
@@ -1116,7 +1122,7 @@
     // ตัวอย่างเช่น วันที่ 5 มิ.ย. 2026 เวลา 14:30 น. -> Ver. 2026.06.05.1430
     // เวลาอัพเดตโค้ดครั้งใหญ่ ควรเปลี่ยนเลขเวอร์ชันนี้ด้วย เพื่อล้างแคชเก่าออก
     // ---------------------------------------------------------
-    var APP_VERSION = 'Ver. 2026.1130.1532';
+    var APP_VERSION = 'Ver. 2026.1130.1538';
 
     // ฟังก์ชันซ่อน/แสดงข้อมูลส่วนตัวและ Footer ใน Sidebar
     function toggleSidebarInfo() {
@@ -2223,6 +2229,17 @@
                         .tpc-n a { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 14px; border-radius: 999px; background: #fff; color: #c2410c; font-size: 15px; font-weight: 800; text-decoration: none; white-space: nowrap; font-variant-numeric: tabular-nums; box-shadow: 0 4px 10px -4px rgba(124, 45, 18, .5); }
                         .tpc-n a:hover { background: #fff7ed; }
                         .thp-promo-ft button.b3 { background: #06c755; border-color: #06c755; color: #fff; }
+                        /* ล็อกปุ่มจนกว่าจะเลื่อนอ่านถึงด้านล่าง (2026-11-30) */
+                        .thp-promo-box.is-lock .thp-promo-ft .go button, .thp-promo-box.is-lock .thp-promo-x { opacity: .35; cursor: not-allowed; filter: grayscale(.4); }
+                        .thp-promo-box.is-lock .thp-promo-hot { cursor: default; }
+                        .thp-promo-box.is-lock .thp-promo-hot:hover { box-shadow: none; background: none; }
+                        .tps-read { display: none; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; color: #c2410c; }
+                        .thp-promo-box.is-lock .tps-read { display: inline-flex; }
+                        .tps-read i { animation: tpsBob 1.2s ease-in-out infinite; }
+                        @keyframes tpsBob { 50% { transform: translateY(3px); } }
+                        .tps-read.is-pulse { animation: tpsPulse .6s ease 2; }
+                        @keyframes tpsPulse { 50% { color: #fff; background: #ea580c; border-radius: 999px; box-shadow: 0 0 0 6px #ea580c; } }
+                        @media (prefers-reduced-motion: reduce) { .tps-read i, .tps-read.is-pulse { animation: none; } }
                         /* กล่องยืนยัน/แจ้งผล (SweetAlert) ต้องอยู่หน้า popup — เดิมอยู่ด้านหลังมองไม่เห็น (ผู้ใช้แจ้ง 2026-11-30) */
                         body.thp-promo-open .swal2-container { z-index: 10050 !important; }
                         /* หน้ากำลังส่งเข้า LINE (ทับใน popup) */
@@ -2294,7 +2311,7 @@
                                 var L0 = (res.data || []).filter(function (f) { return !f.cancelled && !f.superseded; });
                                 var L = L0.filter(function (f) { return !(f.noRenew && !f.signed); });
                                 var nr = L0.length - L.length, sg = L.filter(function (f) { return !!f.signed; }).length;
-                                return { L: L0, n: L0.length, sg: sg + nr, s: sg, nr: nr, // ดำเนินการแล้ว = ส่งฉบับใหม่ + ไม่ต่อ (2026-11-30) sy: res.signYear || 2570, all: res.scope === 'all',
+                                return { L: L0, n: L0.length, sg: sg + nr, s: sg, nr: nr, sy: res.signYear || 2570, all: res.scope === 'all', // sg = ดำเนินการแล้ว (ส่งฉบับใหม่ + ไม่ต่อ 2026-11-30)
                                     scope: res.scope === 'all' ? 'ทุกที่ทำการ ปข.10' : res.scope === 'province' ? 'ที่ทำการในจังหวัด' + (res.prov || '') : 'ที่ทำการ ' + (res.zip || '') };
                             };
                             var tick = function () {
@@ -2311,6 +2328,8 @@
                             };
                             var fill = function () {
                                 var R = window.thpContractRes, box = $p('tpsBox'); if (!box) return;
+                                // ยังไม่มีข้อมูลรอบนี้ → ใช้ค่าล่าสุดที่บันทึกไว้ในเบราว์เซอร์ก่อน (ผู้ใช้ถาม 2026-11-30)
+                                if ((!R || !R.res || R.u !== who()) && window.thpSnap) { var sn = window.thpSnap.get('contractFiles', who()); if (sn) R = { u: who(), res: sn.res, snapAt: sn.at }; }
                                 if (!R || !R.res || R.u !== who()) return;
                                 last = stats(R.res);
                                 var pc = last.n ? last.sg * 100 / last.n : 0, pcT = pc.toFixed(pc && pc < 10 ? 2 : 1) + '%';
@@ -2320,14 +2339,16 @@
                                 $p('tpsBar').style.width = Math.min(100, pc) + '%';
                                 $p('tpsDone').textContent = fmtN(last.sg); $p('tpsTot').textContent = fmtN(last.n);
                                 $p('tpsLeft').textContent = fmtN(last.n - last.sg); $p('tpsSent').textContent = fmtN(last.s); $p('tpsNr').textContent = fmtN(last.nr);
-                                $p('tpsScope').textContent = last.scope;
+                                $p('tpsScope').innerHTML = esc(last.scope) + (R.snapAt ? ' · <span style="color:#fdba74"><i class="fas fa-circle-notch fa-spin"></i> ข้อมูลที่บันทึกไว้ ' + esc(window.thpSnap.label(R.snapAt)) + ' · กำลังอัปเดต…</span>' : '');
                                 var lb = $p('tpsLine'); if (lb) lb.hidden = !last.all;
                                 tick();
                             };
                             // admin: ส่งรูป popup + สรุปรายจังหวัด/ศป. เข้า LINE (ผู้ใช้ขอ 2026-11-30 — เหมือนปุ่มหน้าไฟล์สัญญา)
                             window.thpPromoLine = function (btn) {
+                                if (locked()) { nudge(); return; }
                                 var R = window.thpContractRes;
-                                if (!last || !R || !R.res) { Swal.fire('ยังโหลดข้อมูลไม่เสร็จ', 'รอสักครู่แล้วลองใหม่', 'info'); return; }
+                                // ส่ง LINE ต้องใช้ข้อมูลล่าสุดจริง (ไม่ใช้ค่าที่บันทึกไว้)
+                                if (!last || !R || !R.res || R.snapAt) { Swal.fire('ยังโหลดข้อมูลล่าสุดไม่เสร็จ', 'รอสักครู่ให้ข้อมูลอัปเดตแล้วลองใหม่', 'info'); return; }
                                 if (typeof html2canvas === 'undefined' || typeof window.thpRnSummary !== 'function') { Swal.fire('ข้อผิดพลาด', 'ไม่พบตัวสร้างรูปภาพ', 'error'); return; }
                                 var sum = window.thpRnSummary(last.L, last.sy);
                                 Swal.fire({ title: 'ส่ง popup + สรุปการต่อสัญญาเข้า LINE?', html: '<pre style="text-align:left;white-space:pre-wrap;font-size:12px;max-height:260px;overflow:auto;background:#f9fafb;padding:10px;border-radius:8px">' + esc(sum.text + '\n\n' + sum.footer) + '</pre><div style="font-size:12px;color:#6b7280">พร้อมรูป popup ฉบับเต็ม</div>',
@@ -2362,9 +2383,20 @@
                                     }).catch(function (e) { done(); Swal.fire('สร้างรูปไม่สำเร็จ', String(e && e.message || e), 'error'); });
                                 });
                             };
-                            var onKey = function (e) { if (e.key === 'Escape') close(); };
-                            window.thpPromoClose = close;
-                            window.thpPromoGo = function (page) { close(); if (typeof switchPage === 'function') switchPage(page); };
+                            // ต้องเลื่อนอ่านให้สุดก่อน จึงปิด/กดปุ่มอื่นได้ — ระหว่างนั้นปุ่มเป็นสีจาง (ผู้ใช้ขอ 2026-11-30)
+                            var locked = function () { var b = document.querySelector('#thpPromo .thp-promo-box'); return !!(b && b.classList.contains('is-lock')); };
+                            var nudge = function () {
+                                var sc = document.querySelector('#thpPromo .thp-promo-sc'), h = document.getElementById('tpsReadHint');
+                                if (sc) sc.scrollBy({ top: Math.round(sc.clientHeight * .8), behavior: 'smooth' });
+                                if (h) { h.classList.remove('is-pulse'); void h.offsetWidth; h.classList.add('is-pulse'); }
+                            };
+                            var checkRead = function () {
+                                var sc = document.querySelector('#thpPromo .thp-promo-sc'), b = document.querySelector('#thpPromo .thp-promo-box'); if (!sc || !b) return;
+                                if (sc.scrollTop + sc.clientHeight >= sc.scrollHeight - 12) b.classList.remove('is-lock');
+                            };
+                            var onKey = function (e) { if (e.key === 'Escape') { if (locked()) nudge(); else close(); } };
+                            window.thpPromoClose = function () { if (locked()) { nudge(); return; } close(); };
+                            window.thpPromoGo = function (page) { if (locked()) { nudge(); return; } close(); if (typeof switchPage === 'function') switchPage(page); };
                             // force = เปิดเองจากปุ่ม (ไม่สนว่าเคยแสดงแล้ว)
                             window.thpPromoShow = function (force) {
                                 if (Date.now() > UNTIL || document.getElementById('thpPromo')) return;
@@ -2402,17 +2434,25 @@
                                     hot(51.25, 39.62, 45.2, 57.76, 'contract', 'ลูกค้ารายใหม่/ปรับราคา: ไปที่เมนู สร้างสัญญาขนส่ง') + '</div>' +
                                     card3 + pic('b', 1414 - SPLIT, (SPLIT / 20).toFixed(2), 'ดำเนินการต่อสัญญาขนส่งปี 2570 ให้แล้วเสร็จภายในวันที่ 20 ธ.ค. 2569') + '</div>' + contact + '</div>' +
                                     '<div class="thp-promo-ft"><label><input type="checkbox" id="thpPromoSkip"> ไม่ต้องแสดงอีกในวันนี้</label>' +
+                                    '<span class="tps-read" id="tpsReadHint"><i class="fas fa-arrow-down"></i> เลื่อนอ่านให้ครบก่อน จึงจะปิดหรือกดปุ่มได้</span>' +
                                     '<span class="go"><button type="button" class="b3" id="tpsLine" hidden onclick="thpPromoLine(this)"><i class="fab fa-line"></i> ส่งเข้า LINE</button>' +
                                     '<button type="button" class="b1" onclick="thpPromoGo(\'contract-files\')"><i class="fas fa-folder-open"></i> ไฟล์สัญญา</button>' +
                                     '<button type="button" class="b2" onclick="thpPromoGo(\'contract\')"><i class="fas fa-file-signature"></i> สร้างสัญญาขนส่ง</button>' +
                                     '<button type="button" onclick="thpPromoClose()">ปิด</button></span></div></div>';
-                                el.addEventListener('click', function (e) { if (e.target === el) close(); });
+                                el.addEventListener('click', function (e) { if (e.target === el) window.thpPromoClose(); });
                                 document.body.appendChild(el); document.body.classList.add('thp-promo-open');
                                 document.addEventListener('keydown', onKey);
                                 // ข้อมูลความคืบหน้า: ใช้ผลที่การ์ดหน้าหลักโหลด (listContractFiles) — ผู้ใช้ที่ไม่มีสิทธิ์ดูสัญญา แสดงเฉพาะนับถอยหลัง
                                 last = null; document.addEventListener('thp-contract-data', fill);
                                 if (u === 'viewer' || u === 'prepost') { var sp = $p('tpsScope'); if (sp) sp.textContent = 'ทุกที่ทำการ ปข.10'; }
                                 fill(); clearInterval(cdTimer); tick(); cdTimer = setInterval(tick, 1000);
+                                // ล็อกปุ่มจนกว่าจะเลื่อนอ่านถึงด้านล่าง (ถ้าเนื้อหาไม่ต้องเลื่อน = ปลดทันที; รูปโหลดเสร็จตรวจซ้ำ)
+                                var bx0 = el.querySelector('.thp-promo-box'), sc0 = el.querySelector('.thp-promo-sc');
+                                if (bx0 && sc0) {
+                                    bx0.classList.add('is-lock'); sc0.addEventListener('scroll', checkRead, { passive: true });
+                                    el.querySelectorAll('.thp-promo-img img').forEach(function (im) { im.addEventListener('load', checkRead); });
+                                    setTimeout(checkRead, 600);
+                                }
                                 requestAnimationFrame(function () { el.classList.add('is-on'); var x = el.querySelector('.thp-promo-x'); if (x) x.focus(); });
                             };
                         })();
@@ -2620,7 +2660,7 @@
                                     '<div class="hcf2-due">' + due + '</div>' +
                                     // เปิดดู / ดาวน์โหลด / สร้างใหม่เอง (ผู้ใช้ขอ 2026-11-30) — สร้างใหม่เอง = ไฟล์จากเมนูสร้างสัญญาขนส่ง (ชื่อลงท้าย _ปปปปดดวว_ชชนน) ไม่ใช่สร้างทั้งหมด
                                     (function () {
-                                        var nv = L.filter(seen).length, nd = L.filter(dled).length, nn = L.filter(function (f) { return /_\d{8}_\d{4,6}\.pdf$/i.test(String(f.name || '')); }).length;
+                                        var nv = L.filter(seen).length, nd = L.filter(dled).length, nn = L.filter(function (f) { return f.self || /_\d{8}_\d{4,6}\.pdf$/i.test(String(f.name || '')); }).length;
                                         var tv = L.reduce(function (a, f) { return a + (f.nView || 0); }, 0), td = L.reduce(function (a, f) { return a + (f.nDl || 0); }, 0);
                                         var m = function (icon, label, v, sub) { return '<div><span class="hcf2-k"><i class="fas ' + icon + '" style="background:none;width:auto;color:#fdba74"></i>' + label + '</span><b class="hcf2-mid">' + fmt(v) + ' <small>ไฟล์</small></b><span class="hcf2-sub">' + sub + '</span></div>'; };
                                         return '<div class="hcf2-act">' + m('fa-eye', 'เปิดดูแล้ว', nv, 'รวม ' + fmt(tv) + ' ครั้ง') + m('fa-download', 'ดาวน์โหลดแล้ว', nd, 'รวม ' + fmt(td) + ' ครั้ง') + m('fa-file-circle-plus', 'สร้างเองจากเมนู', nn, 'ต่อสัญญาเดิม ' + fmt(L.filter(function (f) { return f.self && f.existing; }).length) + ' · รายใหม่ ' + fmt(L.filter(function (f) { return f.self && !f.existing; }).length)) + '</div>';
@@ -2731,7 +2771,7 @@
                                 google.script.run.withSuccessHandler(function (res) {
                                     if (my !== seq || who() !== u) return; if (btn) btn.disabled = false;
                                     if (!(res && res.status === 'success')) { if (res && /สิทธิ์/.test(res.message || '')) { card.classList.add('hidden'); return; } if (snap) { render(snap.res, null); var sc0 = document.getElementById('hcfScope'); if (sc0) sc0.insertAdjacentHTML('beforeend', ' <span style="color:#b91c1c">· อัปเดตไม่สำเร็จ แสดงข้อมูลที่บันทึกไว้</span>'); return; } document.getElementById('hcfBody').innerHTML = '<div class="hcf-err">โหลดข้อมูลสัญญาไม่สำเร็จ: ' + esc((res && res.message) || '') + '</div>'; return; }
-                                    res._at = Date.now(); if (window.thpSnap) window.thpSnap.put('contractFiles', u, res);
+                                    res._at = Date.now(); if (window.thpSnap) window.thpSnap.put('contractFiles', u, window.thpSnapLite(res));
                                     cache = { u: u, at: Date.now(), res: res }; render(res);
                                     window.thpContractRes = { u: u, res: res }; // ใช้ร่วมกับ popup สัญญาปี 2570
                                     try { document.dispatchEvent(new CustomEvent('thp-contract-data')); } catch (eEv) { }
@@ -32681,7 +32721,7 @@
         { const elCp = document.getElementById('menu-contract-packages'); if (elCp) elCp.classList.add('hidden'); }
         if (typeof window.thpCpClear === 'function') window.thpCpClear(); // ล้างข้อมูลลูกค้าตาม Package ของผู้ใช้ก่อน
         if (typeof window.clearHomeContractSummary === 'function') window.clearHomeContractSummary(); // ล้างสรุปสัญญาบนหน้าหลัก
-        if (window.thpSnap) window.thpSnap.clear(); // ค่าล่าสุดที่บันทึกไว้ในเบราว์เซอร์
+        if (window.thpSnap) window.thpSnap.clear('pkgDash'); // ล้างเฉพาะค่าที่มีรายชื่อลูกค้า — สรุปสัญญา (ไม่มีชื่อ/รหัสไฟล์) เก็บไว้ให้เข้าครั้งหน้าแสดงได้ทันที (ผู้ใช้ถาม 2026-11-30)
 
         // 💡 ล้างข้อมูลแคชเก่าทั้งหมด เพื่อไม่ให้ปนกับ User ใหม่เวลา Login เข้ามา
         if (typeof window !== 'undefined') {
