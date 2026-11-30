@@ -7418,6 +7418,19 @@ function listContractFiles_(actor) {
     var nCancelled = out.filter(function (f) { return f.cancelled; }).length;
     out = out.filter(function (f) { return !f.cancelled; }); // ไม่แสดงไฟล์ของลูกค้าที่ยกเลิกสัญญา (ผู้ใช้ขอ 2026-11-24)
     if (!scope.all) out = out.filter(function (f) { return !contractPkgAdminOnly_(f.pkg); }); // A1–A10 เห็นเฉพาะ admin (ผู้ใช้ขอ 2026-11-26)
+    // แยกลูกค้าเดิม / ลูกค้ารายใหม่ (สร้างเอง) + ไฟล์ซ้ำ (ผู้ใช้ขอ 2026-11-30):
+    // self = สร้างจากเมนูสร้างสัญญาขนส่ง (ชื่อลงท้าย _ปปปปดดวว_ชชนน) · existing = มีลูกค้าในชีตรายชื่อที่ใช้งาน (รหัส|ชื่อไม่รวมคำนำหน้า)
+    // superseded = ลูกค้าเดียวกันในที่ทำการเดียวกันมีหลายไฟล์ → นับไฟล์เดียว (ส่งฉบับใหม่แล้วก่อน แล้วไฟล์ล่าสุด) ที่เหลือเป็นฉบับเก่า ไม่นับในสรุป
+    var actSign = {};
+    Object.keys(cancelMap.active || {}).forEach(function (k) { var p = k.indexOf('|'); actSign[k.slice(0, p) + '|' + signKeyName_(k.slice(p + 1))] = 1; });
+    var keepOf = {};
+    out.forEach(function (f) {
+      f.self = /_\d{8}_\d{4,6}\.pdf$/i.test(String(f.name || ''));
+      var k = (f.zip || '') + '|' + signNm(f); f.existing = !!actSign[k];
+      var cur = keepOf[k];
+      if (!cur || (!!f.signed !== !!cur.signed ? !!f.signed : f.at > cur.at)) keepOf[k] = f;
+    });
+    out.forEach(function (f) { if (keepOf[(f.zip || '') + '|' + signNm(f)] !== f) f.superseded = true; });
     out.sort(function (a, b) { return a.zip === b.zip ? a.name.localeCompare(b.name, 'th') : (a.zip || '99999').localeCompare(b.zip || '99999'); });
     return { status: 'success', data: out, cancelled: nCancelled, signYear: CONTRACT_SIGN_YEAR, signErr: signErr, scope: scope.all ? 'all' : (scope.only ? 'office' : 'province'), prov: scope.prov || '', zip: scope.zip || '' };
   } catch (e) {

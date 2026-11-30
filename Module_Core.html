@@ -412,7 +412,7 @@
     // ตัวอย่างเช่น วันที่ 5 มิ.ย. 2026 เวลา 14:30 น. -> Ver. 2026.06.05.1430
     // เวลาอัพเดตโค้ดครั้งใหญ่ ควรเปลี่ยนเลขเวอร์ชันนี้ด้วย เพื่อล้างแคชเก่าออก
     // ---------------------------------------------------------
-    var APP_VERSION = 'Ver. 2026.1130.1003';
+    var APP_VERSION = 'Ver. 2026.1130.1040';
 
     // ฟังก์ชันซ่อน/แสดงข้อมูลส่วนตัวและ Footer ใน Sidebar
     function toggleSidebarInfo() {
@@ -1596,6 +1596,9 @@
                         .hcf2-k i { width: 10px; height: 10px; border-radius: 3px; flex-shrink: 0; }
                         .hcf2-big { display: block; font-size: 26px; font-weight: 800; line-height: 1.25; }
                         .hcf2-acc { color: #fdba74; }
+                        .hcf2-split { display: flex; flex-wrap: wrap; gap: 6px 8px; margin-top: -4px; }
+                        .hcf2-split span { font-size: 12px; color: #cbd5e1; background: #1e293b; border: 1px solid #334155; border-radius: 999px; padding: 3px 10px; }
+                        .hcf2-split b { color: #fff; font-weight: 700; margin-left: 2px; }
                         .hcf2-act { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; padding-top: 14px; border-top: 1px solid #263248; }
                         .hcf2-mid { display: block; font-size: 22px; font-weight: 800; line-height: 1.25; font-variant-numeric: tabular-nums; }
                         .hcf2-mid small { font-size: 12px; font-weight: 500; color: #94a3b8; }
@@ -1672,7 +1675,8 @@
                             var render = function (res) {
                                 var body = document.getElementById('hcfBody'), sc = document.getElementById('hcfScope'); if (!body) return;
                                 var nc = res.cancelled || 0; // ไม่นับลูกค้าที่ยกเลิกสัญญา (ผู้ใช้ขอ 2026-11-23)
-                                var L = (res.data || []).filter(function (f) { return !f.cancelled; }), n = L.length, sy = res.signYear || 2570;
+                                var L = (res.data || []).filter(function (f) { return !f.cancelled && !f.superseded; }), n = L.length, sy = res.signYear || 2570; // ฉบับเก่า (ไฟล์ซ้ำ) ไม่นับ (2026-11-30)
+                                var nDup = (res.data || []).filter(function (f) { return !f.cancelled && f.superseded; }).length, nOld = L.filter(function (f) { return f.existing; }).length;
                                 var now = new Date(), stamp = now.getDate() + ' ' + ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'][now.getMonth()] + ' ' + (now.getFullYear() + 543) + ' เวลา ' + ('0' + now.getHours()).slice(-2) + ':' + ('0' + now.getMinutes()).slice(-2) + ' น.';
                                 if (sc) sc.textContent = (res.scope === 'all' ? 'ทุกที่ทำการ ปข.10' : res.scope === 'province' ? 'ที่ทำการในจังหวัด' + (res.prov || '') : 'ที่ทำการ ' + (res.zip || '')) + ' · ข้อมูล ณ ' + stamp + (nc ? ' · ไม่รวมยกเลิกสัญญา ' + fmt(nc) + ' ไฟล์' : '');
                                 if (!n) { body.innerHTML = '<div class="hcf-err">ยังไม่มีไฟล์สัญญาที่ต้องขยายในพื้นที่ของคุณ</div>'; return; }
@@ -1687,13 +1691,15 @@
                                 var html = '<div class="hcf2-top">' +
                                     '<div class="hcf2-hero"><div class="hcf2-hh"><span>ส่งสัญญาฉบับใหม่ปี ' + sy + ' กลับมาแล้ว</span><em>เป้าหมายหลัก</em></div>' +
                                     '<div class="hcf2-num"><b>' + fmt(sg) + '</b><span>จาก ' + fmt(n) + ' สัญญา</span><strong>' + pct(sg, n) + '%</strong></div>' +
+                                    // แยกลูกค้าเดิม / ลูกค้ารายใหม่ที่สร้างเอง (ผู้ใช้ขอ 2026-11-30)
+                                    '<div class="hcf2-split"><span>ลูกค้าเดิม <b>' + fmt(nOld) + '</b></span><span>ลูกค้ารายใหม่ (สร้างเอง) <b>' + fmt(n - nOld) + '</b></span>' + (nDup ? '<span title="ลูกค้าเดียวกันในที่ทำการเดียวกันมีหลายไฟล์ นับไฟล์เดียว">ไม่นับไฟล์ซ้ำ ' + fmt(nDup) + '</span>' : '') + '</div>' +
                                     '<div class="hcf2-due">' + due + '</div>' +
                                     // เปิดดู / ดาวน์โหลด / สร้างใหม่เอง (ผู้ใช้ขอ 2026-11-30) — สร้างใหม่เอง = ไฟล์จากเมนูสร้างสัญญาขนส่ง (ชื่อลงท้าย _ปปปปดดวว_ชชนน) ไม่ใช่สร้างทั้งหมด
                                     (function () {
                                         var nv = L.filter(seen).length, nd = L.filter(dled).length, nn = L.filter(function (f) { return /_\d{8}_\d{4,6}\.pdf$/i.test(String(f.name || '')); }).length;
                                         var tv = L.reduce(function (a, f) { return a + (f.nView || 0); }, 0), td = L.reduce(function (a, f) { return a + (f.nDl || 0); }, 0);
                                         var m = function (icon, label, v, sub) { return '<div><span class="hcf2-k"><i class="fas ' + icon + '" style="background:none;width:auto;color:#fdba74"></i>' + label + '</span><b class="hcf2-mid">' + fmt(v) + ' <small>ไฟล์</small></b><span class="hcf2-sub">' + sub + '</span></div>'; };
-                                        return '<div class="hcf2-act">' + m('fa-eye', 'เปิดดูแล้ว', nv, 'รวม ' + fmt(tv) + ' ครั้ง') + m('fa-download', 'ดาวน์โหลดแล้ว', nd, 'รวม ' + fmt(td) + ' ครั้ง') + m('fa-file-circle-plus', 'สร้างใหม่เอง', nn, 'จากเมนูสร้างสัญญาขนส่ง') + '</div>';
+                                        return '<div class="hcf2-act">' + m('fa-eye', 'เปิดดูแล้ว', nv, 'รวม ' + fmt(tv) + ' ครั้ง') + m('fa-download', 'ดาวน์โหลดแล้ว', nd, 'รวม ' + fmt(td) + ' ครั้ง') + m('fa-file-circle-plus', 'สร้างเองจากเมนู', nn, 'ต่อสัญญาเดิม ' + fmt(L.filter(function (f) { return f.self && f.existing; }).length) + ' · รายใหม่ ' + fmt(L.filter(function (f) { return f.self && !f.existing; }).length)) + '</div>';
                                     })() +
                                     (res.signErr ? '<p class="hcf2-err">ตรวจไฟล์แนบปี ' + sy + ' ไม่ได้: ' + esc(res.signErr) + '</p>' : '') + '</div>' +
                                     '<div class="hcf2-pipe"><div class="hcf2-ph"><h4>สัญญาทั้ง ' + fmt(n) + ' ฉบับ อยู่ขั้นไหนแล้ว</h4><span>แต่ละสัญญานับขั้นล่าสุดขั้นเดียว</span></div>' +
