@@ -432,7 +432,7 @@
     // ตัวอย่างเช่น วันที่ 5 มิ.ย. 2026 เวลา 14:30 น. -> Ver. 2026.06.05.1430
     // เวลาอัพเดตโค้ดครั้งใหญ่ ควรเปลี่ยนเลขเวอร์ชันนี้ด้วย เพื่อล้างแคชเก่าออก
     // ---------------------------------------------------------
-    var APP_VERSION = 'Ver. 2026.1130.1644';
+    var APP_VERSION = 'Ver. 2026.1130.1649';
 
     // ฟังก์ชันซ่อน/แสดงข้อมูลส่วนตัวและ Footer ใน Sidebar
     function toggleSidebarInfo() {
@@ -676,13 +676,13 @@
             <div id="menu-group-revenue"
                 class="hidden flex-col mt-1 space-y-0.5 bg-black/20 mx-3 rounded-xl py-2 border-l-2 border-theme-green/30 ml-4 pl-1 shadow-inner">
                 <div onclick="switchPage('revenue')" id="menu-revenue"
-                    class="hidden nav-item group flex items-center px-3 py-2.5 my-0.5 rounded-lg text-[11px] font-medium transition-all duration-300 cursor-pointer text-gray-400 hover:bg-white/5 hover:text-white">
+                    class="hidden nav-item nav-admin group flex items-center px-3 py-2.5 my-0.5 rounded-lg text-[11px] font-medium transition-all duration-300 cursor-pointer">
                     <div
                         class="w-6 flex justify-center transition-all duration-300 group-hover:scale-125 group-hover:-translate-y-1">
-                        <i class="fas fa-file-invoice-dollar text-xs text-red-500"></i>
+                        <i class="fas fa-file-invoice-dollar text-xs"></i>
                     </div>
-                    <span class="tracking-wide ml-2 flex-1 whitespace-nowrap leading-[20px] pt-1">นำเข้าข้อมูลรายได้
-                        (Admin)</span>
+                    <span class="tracking-wide ml-2 flex-1 whitespace-nowrap leading-[20px] pt-1">นำเข้าข้อมูลรายได้</span>
+                    <span class="ml-1 px-1.5 py-[1px] rounded-md bg-amber-400 text-[9px] font-bold text-slate-900 tracking-wider leading-[14px]">ADMIN</span>
                 </div>
                 <div onclick="switchPage('revenue-report')" id="menu-revenue-report"
                     class="nav-item group flex items-center px-3 py-2.5 my-0.5 rounded-lg text-[11px] font-medium transition-all duration-300 cursor-pointer text-gray-400 hover:bg-white/5 hover:text-white">
@@ -718,10 +718,11 @@
                 class="hidden flex-col mt-1 space-y-0.5 bg-black/20 mx-3 rounded-xl py-2 border-l-2 border-theme-green/30 ml-4 pl-1 shadow-inner">
                 <style>
                     /* เมนูเฉพาะ admin: สีเหลืองอำพัน (ผู้ใช้ขอ 2026-11-30) — ใช้ !important เพราะ switchPage ใส่คลาสสีเทา/ส้มของเมนูปกติ */
-                    #menu-contract-customer.nav-admin { color: #fcd34d !important; background: rgba(251, 191, 36, .1) !important; border: 1px solid rgba(251, 191, 36, .35) !important; }
-                    #menu-contract-customer.nav-admin:hover { background: rgba(251, 191, 36, .2) !important; color: #fde68a !important; }
-                    #menu-contract-customer.nav-admin.font-bold { background: linear-gradient(90deg, rgba(251, 191, 36, .35), rgba(251, 191, 36, .08)) !important; border-left: 4px solid #fbbf24 !important; color: #fef3c7 !important; }
+                    .nav-item.nav-admin { color: #fcd34d !important; background: rgba(251, 191, 36, .1) !important; border: 1px solid rgba(251, 191, 36, .35) !important; }
+                    .nav-item.nav-admin:hover { background: rgba(251, 191, 36, .2) !important; color: #fde68a !important; }
+                    .nav-item.nav-admin.font-bold { background: linear-gradient(90deg, rgba(251, 191, 36, .35), rgba(251, 191, 36, .08)) !important; border-left: 4px solid #fbbf24 !important; color: #fef3c7 !important; }
                 </style>
+                <!-- (สไตล์ .nav-admin ใช้กับทุกเมนูเฉพาะ admin: นำเข้าข้อมูลรายได้, เพิ่มข้อมูลลูกค้า — ผู้ใช้ขอให้เหมือนกัน 2026-11-30) -->
                 <!-- เพิ่มข้อมูลลูกค้า: เฉพาะ admin (ผู้ใช้ขอ 2026-11-19) — แสดง/ซ่อนตอนล็อกอิน (restoreSession)
                      ลำดับแรก + สีเหลืองอำพันพร้อมป้าย ADMIN ให้แยกจากเมนูทั่วไป (ผู้ใช้ขอ 2026-11-30) -->
                 <div onclick="switchPage('contract-customer')" id="menu-contract-customer"
