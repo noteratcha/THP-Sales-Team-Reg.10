@@ -1102,7 +1102,7 @@
     // ตัวอย่างเช่น วันที่ 5 มิ.ย. 2026 เวลา 14:30 น. -> Ver. 2026.06.05.1430
     // เวลาอัพเดตโค้ดครั้งใหญ่ ควรเปลี่ยนเลขเวอร์ชันนี้ด้วย เพื่อล้างแคชเก่าออก
     // ---------------------------------------------------------
-    var APP_VERSION = 'Ver. 2026.1129.2129';
+    var APP_VERSION = 'Ver. 2026.1130.0858';
 
     // ฟังก์ชันซ่อน/แสดงข้อมูลส่วนตัวและ Footer ใน Sidebar
     function toggleSidebarInfo() {
@@ -2112,7 +2112,7 @@
                     <section id="homeContractCard" class="hcf hidden" aria-labelledby="hcfTitle">
                         <div class="hcf-h">
                             <span class="hcf-ic" aria-hidden="true"><i class="fas fa-file-signature"></i></span>
-                            <div class="hcf-tt"><h3 id="hcfTitle">สัญญาขนส่งที่ต้องขยายระยะเวลา สำหรับปี 2570</h3><p id="hcfScope">กำลังโหลด...</p></div>
+                            <div class="hcf-tt"><h3 id="hcfTitle">ความคืบหน้าต่อสัญญาขนส่ง ปี 2570</h3><p id="hcfScope">กำลังโหลด...</p></div>
                             <div class="hcf-act">
                                 <button type="button" class="hcf-ref" onclick="loadHomeContractSummary(true)" aria-label="โหลดข้อมูลใหม่" title="โหลดใหม่"><i class="fas fa-sync-alt"></i></button>
                                 <button type="button" class="hcf-go" onclick="switchPage('contract-files')">ไปที่ไฟล์สัญญา <i class="fas fa-arrow-right"></i></button>
@@ -2271,6 +2271,52 @@
                         .hcf-sg-l { font-size: 12px; font-weight: 700; color: #6d28d9; }
                         .hcf-li-s { color: #7c3aed !important; font-weight: 700 !important; }
                         .hcf-li-s.is-zero { color: var(--c-faint) !important; font-weight: 500 !important; }
+                        /* การ์ดสัญญาแบบใหม่ (2026-11-30) */
+                        .hcf2-top { display: grid; grid-template-columns: minmax(300px, 5fr) minmax(0, 7fr); gap: 16px; }
+                        .hcf2-hero { border-radius: 16px; background: #0f172a; color: #fff; padding: 20px 22px; display: flex; flex-direction: column; gap: 14px; }
+                        .hcf2-hh { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; font-size: 13px; font-weight: 600; color: #cbd5e1; }
+                        .hcf2-hh em { font-style: normal; font-size: 12px; font-weight: 700; color: #0f172a; background: #fdba74; border-radius: 999px; padding: 2px 10px; }
+                        .hcf2-num { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+                        .hcf2-num b { font-size: 56px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
+                        .hcf2-num span { font-size: 15px; color: #cbd5e1; }
+                        .hcf2-num strong { font-size: 16px; font-weight: 700; color: #fdba74; }
+                        .hcf2-due { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; padding-top: 14px; border-top: 1px solid #263248; }
+                        .hcf2-k { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--c-mute); }
+                        .hcf2-hero .hcf2-k { color: #94a3b8; }
+                        .hcf2-k i { width: 10px; height: 10px; border-radius: 3px; flex-shrink: 0; }
+                        .hcf2-big { display: block; font-size: 26px; font-weight: 800; line-height: 1.25; }
+                        .hcf2-acc { color: #fdba74; }
+                        .hcf2-err { margin: 0; font-size: 12px; color: #fca5a5; }
+                        .hcf2-pipe { border: 1px solid var(--c-line); border-radius: 16px; padding: 20px 22px; display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+                        .hcf2-ph { display: flex; align-items: baseline; justify-content: space-between; gap: 6px 12px; flex-wrap: wrap; }
+                        .hcf2-ph h4, .hcf2-th h4 { margin: 0; font-size: 15px; font-weight: 800; color: var(--c-ink); }
+                        .hcf2-ph span { font-size: 12px; color: var(--c-mute); }
+                        .hcf2-bar { display: flex; height: 18px; border-radius: 6px; overflow: hidden; background: #e5e7eb; }
+                        .hcf2-bar span { min-width: 4px; }
+                        .hcf2-stg { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+                        .hcf2-stg b { display: block; font-size: 24px; font-weight: 800; color: var(--c-ink); font-variant-numeric: tabular-nums; line-height: 1.3; }
+                        .hcf2-stg small { font-size: 12px; color: var(--c-mute); }
+                        .hcf2-tip { margin: 0; padding: 10px 12px; border-radius: 10px; background: #fff7ed; color: #9a3412; font-size: 13px; line-height: 1.5; }
+                        .hcf2-th { display: flex; align-items: baseline; justify-content: space-between; gap: 6px 12px; flex-wrap: wrap; margin-bottom: 10px; }
+                        .hcf2-th h4 small { font-size: 12px; font-weight: 500; color: var(--c-mute); margin-left: 4px; }
+                        .hcf2-lg { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12px; color: var(--c-mute); }
+                        .hcf2-lg span { display: inline-flex; align-items: center; gap: 6px; }
+                        .hcf2-lg i { width: 10px; height: 10px; border-radius: 3px; }
+                        .hcf2-tw { overflow-x: auto; border: 1px solid var(--c-line); border-radius: 14px; }
+                        .hcf2-t { width: 100%; min-width: 720px; border-collapse: collapse; font-size: 14px; }
+                        .hcf2-t th { padding: 10px 14px; text-align: left; font-size: 12px; font-weight: 700; color: var(--c-mute); background: #f8fafc; white-space: nowrap; }
+                        .hcf2-t td { padding: 10px 14px; border-top: 1px solid var(--c-line); white-space: nowrap; font-variant-numeric: tabular-nums; }
+                        .hcf2-t .r { text-align: right; } .hcf2-t .w { width: 32%; } .hcf2-t .m { color: var(--c-mute); } .hcf2-t .s { color: #6d28d9; font-weight: 700; }
+                        .hcf2-t td small { font-size: 12px; color: var(--c-mute); }
+                        .hcf2-t tbody tr { cursor: pointer; } .hcf2-t tbody tr:hover { background: #fff7ed; }
+                        .hcf2-nm { border: 0; background: none; padding: 0; font: inherit; font-weight: 700; color: var(--c-ink); cursor: pointer; text-align: left; }
+                        .hcf2-nm:hover { color: #c2410c; }
+                        .hcf2-rb { display: flex; height: 10px; border-radius: 999px; overflow: hidden; background: #e5e7eb; }
+                        .hcf2-chip { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; }
+                        .hcf2-chip.c-no { background: #fee2e2; color: #991b1b; } .hcf2-chip.c-low { background: #ffedd5; color: #9a3412; }
+                        .hcf2-chip.c-mid { background: #dbeafe; color: #1e40af; } .hcf2-chip.c-dl { background: #ede9fe; color: #5b21b6; } .hcf2-chip.c-ok { background: #dcfce7; color: #166534; }
+                        @media (max-width: 960px) { .hcf2-top { grid-template-columns: minmax(0, 1fr); } }
+                        @media (max-width: 640px) { .hcf2-stg { grid-template-columns: repeat(2, minmax(0, 1fr)); } .hcf2-num b { font-size: 44px; } .hcf2-big { font-size: 22px; } }
                         .hcf-sk { height: 84px; border-radius: 14px; background: linear-gradient(90deg, #f3f4f6, #fafafa, #f3f4f6); background-size: 200% 100%; animation: hcfSk 1.2s infinite; }
                         @keyframes hcfSk { to { background-position: -200% 0; } }
                         .hcf-err { font-size: 13px; color: var(--c-mute); padding: 8px 0; }
@@ -2299,58 +2345,76 @@
                             var pct = function (a, b) { return (b ? a * 100 / b : 0).toFixed(2); };
                             var seen = function (f) { return f.nView > 0 || !!f.view; }, dled = function (f) { return f.nDl > 0 || !!f.dl; };
                             var pill = function (p, bg, fg) { return '<span class="hcf-pill" style="background:' + bg + ';color:' + fg + '">' + p + '%</span>'; };
+                            // ออกแบบใหม่ (ผู้ใช้อนุมัติตัวอย่าง 2026-11-30): ตัวเลขหลัก = ส่งสัญญาฉบับใหม่แล้ว + นับถอยหลังถึง 20 ธ.ค. 2569
+                            // + แถบขั้นตอน (ยังไม่เปิด → เปิดดูอย่างเดียว → ดาวน์โหลดรอส่งกลับ → ส่งแล้ว) + ตารางพื้นที่เรียงคืบหน้าน้อย→มาก
+                            var DEADLINE = Date.parse('2026-12-20T23:59:59+07:00');
+                            var stageOf = function (f) { return f.signed ? 'sg' : dled(f) ? 'dl' : seen(f) ? 'v' : 'none'; };
+                            var STAGES = [
+                                { k: 'none', t: 'ยังไม่เปิด', c: '#cbd5e1' },
+                                { k: 'v', t: 'เปิดดูอย่างเดียว', c: '#93c5fd' },
+                                { k: 'dl', t: 'ดาวน์โหลด รอส่งกลับ', c: '#2563eb' },
+                                { k: 'sg', t: 'ส่งฉบับใหม่แล้ว', c: '#6d28d9' }
+                            ];
                             var render = function (res) {
                                 var body = document.getElementById('hcfBody'), sc = document.getElementById('hcfScope'); if (!body) return;
                                 var nc = res.cancelled || 0; // ไม่นับลูกค้าที่ยกเลิกสัญญา (ผู้ใช้ขอ 2026-11-23)
-                                var L = (res.data || []).filter(function (f) { return !f.cancelled; }), n = L.length;
-                                var d = L.filter(dled).length, vOnly = L.filter(function (f) { return seen(f) && !dled(f); }).length, v = L.filter(seen).length, none = n - d - vOnly;
-                                var tv = L.reduce(function (a, f) { return a + (f.nView || 0); }, 0), td = L.reduce(function (a, f) { return a + (f.nDl || 0); }, 0);
-                                if (sc) sc.textContent = (res.scope === 'all' ? 'ทุกที่ทำการ ปข.10' : res.scope === 'province' ? 'ที่ทำการในจังหวัด' + (res.prov || '') : 'ที่ทำการ ' + (res.zip || '')) + ' · ไฟล์สัญญาที่สร้างแล้ว รอที่ทำการดาวน์โหลดไปให้ลูกค้าลงนาม';
+                                var L = (res.data || []).filter(function (f) { return !f.cancelled; }), n = L.length, sy = res.signYear || 2570;
+                                var now = new Date(), stamp = now.getDate() + ' ' + ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'][now.getMonth()] + ' ' + (now.getFullYear() + 543) + ' เวลา ' + ('0' + now.getHours()).slice(-2) + ':' + ('0' + now.getMinutes()).slice(-2) + ' น.';
+                                if (sc) sc.textContent = (res.scope === 'all' ? 'ทุกที่ทำการ ปข.10' : res.scope === 'province' ? 'ที่ทำการในจังหวัด' + (res.prov || '') : 'ที่ทำการ ' + (res.zip || '')) + ' · ข้อมูล ณ ' + stamp + (nc ? ' · ไม่รวมยกเลิกสัญญา ' + fmt(nc) + ' ไฟล์' : '');
                                 if (!n) { body.innerHTML = '<div class="hcf-err">ยังไม่มีไฟล์สัญญาที่ต้องขยายในพื้นที่ของคุณ</div>'; return; }
-                                // ----- ภาพรวม: วงแหวน (ดาวน์โหลด / เปิดดูอย่างเดียว / ยังไม่เปิด) + ตัวเลข -----
-                                var pD = d * 100 / n, pV = vOnly * 100 / n;
-                                var ring = 'conic-gradient(var(--c-dl) 0 ' + pD + '%, var(--c-view) ' + pD + '% ' + (pD + pV) + '%, var(--c-none-soft) ' + (pD + pV) + '% 100%)';
-                                var st = function (dot, label, val, unit, p, pbg, pfg, sub, flag) {
-                                    return '<div class="hcf-st"><span class="hcf-st-l">' + (dot ? '<span class="hcf-dot" style="background:' + dot + '"></span>' : '<i class="fas fa-file-contract" style="color:#ea580c"></i>') + label + (flag || '') + '</span>' +
-                                        '<span class="hcf-st-v"><b>' + fmt(val) + '</b><small>' + unit + '</small>' + (p != null ? pill(p, pbg, pfg) : '') + '</span><span class="hcf-st-s">' + sub + '</span></div>';
-                                };
-                                var html = '<div class="hcf-ov"><div><div class="hcf-ring" style="background:' + ring + '" role="img" aria-label="ดาวน์โหลดแล้ว ' + pct(d, n) + ' เปอร์เซ็นต์">' +
-                                    '<div class="hcf-ring-c"><b>' + pct(d, n) + '<small>%</small></b><span>ดาวน์โหลดแล้ว</span><em>' + fmt(d) + ' จาก ' + fmt(n) + ' สัญญา</em></div></div></div>' +
-                                    '<div class="hcf-stats">' +
-                                    st('', 'สัญญาที่ต้องขยาย', n, 'สัญญา', null, '', '', nc ? 'ไม่รวมยกเลิกสัญญา ' + fmt(nc) + ' ไฟล์' : 'ไฟล์สัญญาทั้งหมด') +
-                                    st('var(--c-dl)', 'ดาวน์โหลดแล้ว', d, 'สัญญา', pct(d, n), '#dcfce7', '#15803d', 'รวม ' + fmt(td) + ' ครั้ง') +
-                                    st('var(--c-view)', 'เปิดดูแล้ว', v, 'สัญญา', pct(v, n), '#dbeafe', '#1d4ed8', 'รวม ' + fmt(tv) + ' ครั้ง · เปิดดูอย่างเดียว ' + fmt(vOnly)) +
-                                    st('var(--c-none)', 'ยังไม่มีใครเปิด', none, 'สัญญา', pct(none, n), '#fef3c7', '#b45309', 'ยังไม่เปิดดูหรือดาวน์โหลด', none ? '<span class="hcf-flag"><i class="fas fa-flag"></i>ต้องติดตาม</span>' : '') +
-                                    '</div></div>';
-                                // ----- ส่งสัญญาฉบับใหม่ปี 2570 แล้ว (ไฟล์แนบในโฟลเดอร์ ปี 2570) — ผู้ใช้ขอ 2026-11-26 -----
-                                var sy = res.signYear || 2570, sg = L.filter(function (f) { return f.signed; }).length;
-                                html += '<button type="button" class="hcf-sg" onclick="switchPage(\'contract-files\')" title="ดูรายละเอียดในหน้าไฟล์สัญญา">' +
-                                    '<span class="hcf-sg-ic"><i class="fas fa-file-signature"></i></span><span class="hcf-sg-t"><span class="hcf-sg-l">ส่งสัญญาฉบับใหม่ปี ' + sy + ' แล้ว</span>' +
-                                    '<span class="hcf-st-v"><b>' + fmt(sg) + '</b><small>จาก ' + fmt(n) + ' สัญญา</small>' + pill(pct(sg, n), '#ede9fe', '#6d28d9') + '<small>ยังไม่ส่ง ' + fmt(n - sg) + ' สัญญา</small></span>' +
-                                    '<span class="hcf-bar"><span style="width:' + pct(sg, n) + '%;background:#7c3aed"></span></span>' +
-                                    (res.signErr ? '<span class="hcf-st-s" style="color:#b91c1c">ตรวจไฟล์แนบปี ' + sy + ' ไม่ได้: ' + esc(res.signErr) + '</span>' : '') + '</span></button>';
-                                // ----- แยกตามจังหวัด (admin) / ที่ทำการ (ที่ทำการจังหวัด) -----
+                                var cnt = { none: 0, v: 0, dl: 0, sg: 0 };
+                                L.forEach(function (f) { cnt[stageOf(f)]++; });
+                                var sg = cnt.sg, left = n - sg;
+                                var msLeft = DEADLINE - now.getTime(), days = Math.ceil(msLeft / 86400000);
+                                var due = msLeft > 0
+                                    ? '<div><span class="hcf2-k">เหลือเวลาถึง 20 ธ.ค. 2569</span><b class="hcf2-big">' + fmt(days) + ' วัน</b></div>' +
+                                      '<div><span class="hcf2-k">ต้องได้เฉลี่ยต่อวัน</span><b class="hcf2-big hcf2-acc">' + fmt(left ? Math.ceil(left / Math.max(1, days)) : 0) + ' สัญญา</b></div>'
+                                    : '<div><span class="hcf2-k">กำหนดส่ง 20 ธ.ค. 2569</span><b class="hcf2-big">เลยกำหนดแล้ว</b></div><div><span class="hcf2-k">ยังไม่ส่ง</span><b class="hcf2-big hcf2-acc">' + fmt(left) + ' สัญญา</b></div>';
+                                var html = '<div class="hcf2-top">' +
+                                    '<div class="hcf2-hero"><div class="hcf2-hh"><span>ส่งสัญญาฉบับใหม่ปี ' + sy + ' กลับมาแล้ว</span><em>เป้าหมายหลัก</em></div>' +
+                                    '<div class="hcf2-num"><b>' + fmt(sg) + '</b><span>จาก ' + fmt(n) + ' สัญญา</span><strong>' + pct(sg, n) + '%</strong></div>' +
+                                    '<div class="hcf2-due">' + due + '</div>' +
+                                    (res.signErr ? '<p class="hcf2-err">ตรวจไฟล์แนบปี ' + sy + ' ไม่ได้: ' + esc(res.signErr) + '</p>' : '') + '</div>' +
+                                    '<div class="hcf2-pipe"><div class="hcf2-ph"><h4>สัญญาทั้ง ' + fmt(n) + ' ฉบับ อยู่ขั้นไหนแล้ว</h4><span>แต่ละสัญญานับขั้นล่าสุดขั้นเดียว</span></div>' +
+                                    '<div class="hcf2-bar" role="img" aria-label="' + STAGES.map(function (s) { return s.t + ' ' + cnt[s.k]; }).join(', ') + '">' +
+                                    STAGES.map(function (s) { return cnt[s.k] ? '<span style="width:' + (cnt[s.k] * 100 / n) + '%;background:' + s.c + '"></span>' : ''; }).join('') + '</div>' +
+                                    '<div class="hcf2-stg">' + STAGES.map(function (s) {
+                                        return '<div><span class="hcf2-k"><i style="background:' + s.c + '"></i>' + s.t + '</span><b>' + fmt(cnt[s.k]) + '</b><small>' + pct(cnt[s.k], n) + '%</small></div>';
+                                    }).join('') + '</div>';
+                                var tips = [];
+                                if (cnt.none) tips.push(fmt(cnt.none) + ' สัญญา (' + pct(cnt.none, n) + '%) ยังไม่มีใครเปิด');
+                                if (cnt.dl) tips.push('ดาวน์โหลดไปแล้ว ' + fmt(cnt.dl) + ' ฉบับแต่ยังไม่ส่งกลับ ควรตามเก็บสัญญาที่ลงนามแล้วก่อน');
+                                if (tips.length) html += '<p class="hcf2-tip">' + tips.join(' · ') + '</p>';
+                                html += '</div></div>';
+                                // ----- ตารางพื้นที่: แยกจังหวัด + 2 ศป. (admin) / แยกที่ทำการ (ที่ทำการจังหวัด) — เรียงคืบหน้าน้อยไปมาก -----
                                 if (res.scope !== 'office') {
                                     var byProv = res.scope === 'all', g = {};
                                     L.forEach(function (f) {
-                                        // 34010 / 47010 (ศูนย์ไปรษณีย์) แยกเป็นแถวของตัวเอง ไม่รวมในจังหวัด (ผู้ใช้ขอ 2026-11-23)
-                                        var own = byProv && SEP_ZIPS.indexOf(String(f.zip || '')) !== -1;
+                                        var own = byProv && SEP_ZIPS.indexOf(String(f.zip || '')) !== -1; // 34010 / 47010 แยกแถว (ผู้ใช้ขอ 2026-11-23)
                                         var key = own ? '@' + (f.office || f.zip) : byProv ? (f.prov || 'ไม่ระบุจังหวัด') : (f.office || f.zip || '-');
-                                        var o = g[key] || (g[key] = { k: key, z: own ? String(f.zip) : '', n: 0, v: 0, d: 0, s: 0 }); o.n++; if (f.signed) o.s++; if (dled(f)) o.d++; else if (seen(f)) o.v++;
+                                        var o = g[key] || (g[key] = { k: key, n: 0, dl: 0, sg: 0 }); o.n++;
+                                        var st = stageOf(f); if (st === 'sg') o.sg++; if (st === 'sg' || st === 'dl') o.dl++;
                                     });
-                                    // ลำดับจังหวัดตามที่ผู้ใช้กำหนด (2026-11-23) แล้วต่อด้วย ศป.อุบลราชธานี, ศป.สกลนคร · มุมมองที่ทำการ (ปจ.) เรียงดาวน์โหลดน้อย→มาก
-                                    var ORDER = ['ศรีสะเกษ', 'อุบลราชธานี', 'ยโสธร', 'อำนาจเจริญ', 'สกลนคร', 'นครพนม', 'มุกดาหาร', '@34010', '@47010'];
-                                    var rank = function (r) { var i = ORDER.indexOf(r.z ? '@' + r.z : String(r.k).replace(/^จังหวัด\s*/, '')); return i === -1 ? ORDER.length : i; };
-                                    var rows = Object.keys(g).map(function (x) { return g[x]; }).sort(byProv ? function (a, b) { return rank(a) - rank(b) || String(a.k).localeCompare(String(b.k), 'th'); } : function (a, b) { return pct(a.d, a.n) - pct(b.d, b.n) || b.n - a.n; });
-                                    html += '<div><div class="hcf-sec-h"><h4>ความคืบหน้าแยกตาม' + (byProv ? 'จังหวัด' : 'ที่ทำการ') + ' <small>% = ดาวน์โหลดแล้ว' + (byProv ? '' : ' · เรียงจากน้อยไปมาก') + ' · คลิกเพื่อดูไฟล์</small></h4>' +
-                                        '<div class="hcf-legend"><span><i style="background:var(--c-dl)"></i>ดาวน์โหลดแล้ว</span><span><i style="background:var(--c-view)"></i>เปิดดูอย่างเดียว</span><span><i style="background:var(--c-none-soft)"></i>ยังไม่เปิด</span></div></div>' +
-                                        '<div class="hcf-list">' + rows.map(function (r) {
-                                            var name = r.k.charAt(0) === '@' ? r.k.slice(1) : byProv ? 'จ.' + r.k : r.k, nn = r.n - r.d - r.v;
-                                            return '<button type="button" class="hcf-li" onclick="switchPage(\'contract-files\')" title="' + esc(name) + ': ดาวน์โหลดแล้ว ' + fmt(r.d) + ' · เปิดดูอย่างเดียว ' + fmt(r.v) + ' · ยังไม่เปิด ' + fmt(nn) + ' จาก ' + fmt(r.n) + ' สัญญา">' +
-                                                '<span class="hcf-li-n">' + esc(name) + '<small>' + fmt(r.n) + ' สัญญา</small><small class="hcf-li-s' + (r.s ? '' : ' is-zero') + '" title="ส่งสัญญาฉบับใหม่ปี ' + sy + ' แล้ว"><i class="fas fa-file-signature"></i> ' + fmt(r.s) + '/' + fmt(r.n) + '</small></span>' +
-                                                '<span class="hcf-li-p' + (r.d ? '' : ' is-zero') + '">' + pct(r.d, r.n) + '%<small>' + fmt(r.d) + '/' + fmt(r.n) + '</small></span>' +
-                                                '<span class="hcf-stack" aria-hidden="true"><span class="d" style="width:' + (r.d * 100 / r.n) + '%"></span><span class="v" style="width:' + (r.v * 100 / r.n) + '%"></span></span></button>';
-                                        }).join('') + '</div></div>';
+                                    var rows = Object.keys(g).map(function (x) { var r = g[x]; r.p = r.dl * 100 / r.n; return r; })
+                                        .sort(function (a, b) { return a.p - b.p || (a.sg / a.n) - (b.sg / b.n) || b.n - a.n; });
+                                    var chip = function (r) {
+                                        if (r.sg >= r.n) return '<span class="hcf2-chip c-ok">ส่งครบแล้ว</span>';
+                                        if (r.p === 0) return '<span class="hcf2-chip c-no">ยังไม่เริ่ม</span>';
+                                        if (r.p < 10) return '<span class="hcf2-chip c-low">ต้องเร่ง</span>';
+                                        if (r.p < 100) return '<span class="hcf2-chip c-mid">กำลังดำเนินการ</span>';
+                                        return '<span class="hcf2-chip c-dl">ดาวน์โหลดครบ รอส่งกลับ</span>';
+                                    };
+                                    html += '<div><div class="hcf2-th"><h4>พื้นที่ที่ต้องติดตาม <small>เรียงจากคืบหน้าน้อยไปมาก · คลิกแถวเพื่อดูไฟล์</small></h4>' +
+                                        '<div class="hcf2-lg"><span><i style="background:#2563eb"></i>ดาวน์โหลดแล้ว</span><span><i style="background:#6d28d9"></i>ส่งฉบับใหม่แล้ว</span><span><i style="background:#e5e7eb"></i>ยังไม่ดาวน์โหลด</span></div></div>' +
+                                        '<div class="hcf2-tw"><table class="hcf2-t"><thead><tr><th>' + (byProv ? 'พื้นที่' : 'ที่ทำการ') + '</th><th class="r">สัญญา</th><th class="w">ความคืบหน้า</th><th class="r">ดาวน์โหลด</th><th class="r">ส่งฉบับใหม่</th><th>สถานะ</th></tr></thead><tbody>' +
+                                        rows.map(function (r) {
+                                            var name = r.k.charAt(0) === '@' ? r.k.slice(1) : byProv ? 'จ.' + r.k : r.k, sp = r.sg * 100 / r.n;
+                                            return '<tr onclick="switchPage(\'contract-files\')"><td><button type="button" class="hcf2-nm" onclick="event.stopPropagation();switchPage(\'contract-files\')">' + esc(name) + '</button></td>' +
+                                                '<td class="r m">' + fmt(r.n) + '</td>' +
+                                                '<td><div class="hcf2-rb" aria-hidden="true"><span style="width:' + (r.p - sp) + '%;background:#2563eb"></span><span style="width:' + sp + '%;' + (r.sg ? 'min-width:4px;' : '') + 'background:#6d28d9"></span></div></td>' +
+                                                '<td class="r"><b>' + pct(r.dl, r.n) + '%</b> <small>' + fmt(r.dl) + '/' + fmt(r.n) + '</small></td>' +
+                                                '<td class="r s">' + fmt(r.sg) + '/' + fmt(r.n) + '</td><td>' + chip(r) + '</td></tr>';
+                                        }).join('') + '</tbody></table></div></div>';
                                 }
                                 body.innerHTML = html;
                             };
