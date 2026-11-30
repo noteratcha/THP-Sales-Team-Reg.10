@@ -320,23 +320,24 @@
         // ขั้นล่าสุดของสัญญา (นับขั้นเดียว): ไม่ต่อ → ส่งแล้ว → ดาวน์โหลด → เปิดดู → ยังไม่เปิด
         var stageOf = function (f) { return isNr(f) ? 'nr' : f.signed ? 'sg' : (f.nDl > 0 || f.dl) ? 'dl' : (f.nView > 0 || f.view) ? 'v' : 'none'; };
         var rnData = function (list) {
-            var g = {}, order = [], tot = { n: 0, s: 0, off: {}, offDone: 0 }, nNr = 0;
+            // ดำเนินการแล้ว (d) = ส่งฉบับใหม่ (s) + แจ้งไม่ต่อสัญญา (nr) · n = สัญญาทั้งหมด รวมไม่ต่อ (ผู้ใช้ขอ 2026-11-30)
+            var g = {}, order = [], tot = { n: 0, s: 0, nr: 0, d: 0, offN: 0, offDone: 0 }, nNr = 0;
             (list || st.list || []).forEach(function (f) {
                 if (f.cancelled || f.superseded) return;
                 var a = rnArea(f);
                 if (!g[a]) { g[a] = { a: a, n: 0, s: 0, nr: 0, off: {} }; order.push(a); }
-                if (isNr(f)) { nNr++; g[a].nr++; return; } // ไม่ต่อสัญญา: แสดงแยกคอลัมน์ ไม่นับในสัญญาที่ต้องต่อ (ผู้ใช้ขอ 2026-11-30)
-                var o = g[a].off[f.office] || (g[a].off[f.office] = { n: 0, s: 0 });
-                g[a].n++; o.n++; if (f.signed) { g[a].s++; o.s++; }
+                var o = g[a].off[f.office] || (g[a].off[f.office] = { n: 0, d: 0 });
+                g[a].n++; o.n++;
+                if (isNr(f)) { nNr++; g[a].nr++; o.d++; } else if (f.signed) { g[a].s++; o.d++; }
             });
             var rank = function (a) { var i = RN_ORDER.indexOf(a); return i < 0 ? RN_ORDER.length : i; };
             order.sort(function (x, y) { return rank(x) - rank(y) || x.localeCompare(y, 'th'); });
             var rows = order.map(function (a) {
-                var G = g[a], offs = Object.keys(G.off), done = offs.filter(function (k) { return G.off[k].s >= G.off[k].n; }).length;
-                tot.n += G.n; tot.s += G.s; tot.nr = (tot.nr || 0) + G.nr; tot.offN = (tot.offN || 0) + offs.length; tot.offDone += done;
-                return { a: a, offN: offs.length, offDone: done, n: G.n, s: G.s, nr: G.nr };
+                var G = g[a], offs = Object.keys(G.off), done = offs.filter(function (k) { return G.off[k].d >= G.off[k].n; }).length;
+                tot.n += G.n; tot.s += G.s; tot.nr += G.nr; tot.d += G.s + G.nr; tot.offN += offs.length; tot.offDone += done;
+                return { a: a, offN: offs.length, offDone: done, n: G.n, s: G.s, nr: G.nr, d: G.s + G.nr };
             });
-            return { rows: rows, nNr: nNr, tot: { n: tot.n, s: tot.s, nr: tot.nr || 0, offN: tot.offN || 0, offDone: tot.offDone } };
+            return { rows: rows, nNr: nNr, tot: tot };
         };
         var rnPct = function (s, n) { return n ? (s * 100 / n).toFixed(2) : '0.00'; };
         var rnNow = function () {
@@ -348,30 +349,30 @@
             var D = rnData(), sy = (st.meta && st.meta.signYear) || 2570, isAdmin = st.meta && st.meta.scope === 'all';
             if (!D.rows.length) { box.innerHTML = ''; return; }
             var tr = function (r, foot) {
-                var p = rnPct(r.s, r.n);
-                return '<tr><td>' + (foot ? 'รวมทั้งหมด' : esc(rnLabel(r.a))) + '</td><td>' + fmt(r.offN) + '</td><td>' + fmt(r.offDone) + '</td><td>' + fmt(r.n) + '</td><td class="rn-ok">' + fmt(r.s) + '</td><td class="rn-left">' + fmt(r.n - r.s) + '</td><td class="rn-nr">' + fmt(r.nr || 0) + '</td>' +
+                var p = rnPct(r.d, r.n);
+                return '<tr><td>' + (foot ? 'รวมทั้งหมด' : esc(rnLabel(r.a))) + '</td><td>' + fmt(r.offN) + '</td><td>' + fmt(r.offDone) + '</td><td>' + fmt(r.n) + '</td><td class="rn-ok">' + fmt(r.s) + '</td><td class="rn-nr">' + fmt(r.nr) + '</td><td class="rn-left">' + fmt(r.n - r.d) + '</td>' +
                     '<td>' + p + '%<span class="rn-bar"><span style="width:' + Math.min(100, Number(p)) + '%"></span></span></td></tr>';
             };
             // การ์ดรายพื้นที่ (ออกแบบใหม่ 2026-11-30) — กดการ์ดเพื่อเปิดไฟล์ของพื้นที่นั้น · ตารางเดิมพับไว้ใน "ดูแบบตาราง"
             st.areaKeys = D.rows.map(function (r) { return r.a; });
             var cards = D.rows.map(function (r, i) {
-                var p = r.n ? r.s * 100 / r.n : 0, cls = r.n && r.s >= r.n ? ' is-done' : !r.s ? ' is-zero' : '';
-                return '<button type="button" class="cf-ar' + cls + '" onclick="thpCfArea(' + i + ')" aria-label="ดูไฟล์ของ ' + esc(rnLabel(r.a)) + '"><div class="h"><b>' + esc(rnLabel(r.a)) + '</b><span>' + fmt(r.s) + '/' + fmt(r.n) + ' · ' + p.toFixed(2) + '%</span></div>' +
-                    '<div class="rb"><span style="width:' + Math.min(100, p) + '%;min-width:' + (r.s ? 4 : 0) + 'px"></span></div>' +
-                    '<div class="m"><span>' + fmt(r.offN) + ' ที่ทำการ · เรียบร้อยแล้ว ' + fmt(r.offDone) + '</span><span class="lf">ยังไม่ส่ง ' + fmt(r.n - r.s) + '</span>' + (r.nr ? '<span class="x"><i class="fas fa-ban"></i> ไม่ต่อ ' + fmt(r.nr) + '</span>' : '') + '</div></button>';
+                var p = r.n ? r.d * 100 / r.n : 0, cls = r.n && r.d >= r.n ? ' is-done' : !r.d ? ' is-zero' : '';
+                return '<button type="button" class="cf-ar' + cls + '" onclick="thpCfArea(' + i + ')" aria-label="ดูไฟล์ของ ' + esc(rnLabel(r.a)) + '"><div class="h"><b>' + esc(rnLabel(r.a)) + '</b><span>' + fmt(r.d) + '/' + fmt(r.n) + ' · ' + p.toFixed(2) + '%</span></div>' +
+                    '<div class="rb"><span style="width:' + (r.n ? r.s * 100 / r.n : 0) + '%;min-width:' + (r.s ? 4 : 0) + 'px"></span><span style="width:' + (r.n ? r.nr * 100 / r.n : 0) + '%;min-width:' + (r.nr ? 4 : 0) + 'px;background:#ef4444"></span></div>' +
+                    '<div class="m"><span>' + fmt(r.offN) + ' ที่ทำการ · เรียบร้อยแล้ว ' + fmt(r.offDone) + '</span><span style="color:#6d28d9">ส่งแล้ว ' + fmt(r.s) + '</span>' + (r.nr ? '<span class="x"><i class="fas fa-ban"></i> ไม่ต่อ ' + fmt(r.nr) + '</span>' : '') + '<span class="lf">ยังไม่ดำเนินการ ' + fmt(r.n - r.d) + '</span></div></button>';
             }).join('');
-            box.innerHTML = '<div class="cf-sec"><h3>รายพื้นที่</h3><small>ส่งแล้ว / สัญญาที่ต้องต่อ · กดการ์ดเพื่อดูไฟล์ของพื้นที่นั้น</small>' +
+            box.innerHTML = '<div class="cf-sec"><h3>รายพื้นที่</h3><small>ดำเนินการแล้ว (ส่งฉบับใหม่ + ไม่ต่อสัญญา) / สัญญาทั้งหมด · กดการ์ดเพื่อดูไฟล์ของพื้นที่นั้น</small>' +
                 '<span class="cf-rn-act"><button type="button" onclick="thpCfRnImage(false,this)"><i class="fas fa-image"></i> บันทึกรูป</button>' +
                 (isAdmin ? '<button type="button" class="is-line" onclick="thpCfRnImage(true,this)"><i class="fab fa-line"></i> ส่งเข้า LINE</button>' : '') + '</span></div>' +
                 '<div class="cf-areas">' + cards + '</div>' +
                 '<details class="cf-rn-tbl"' + (st.rnTbl ? ' open' : '') + ' ontoggle="thpCfRnTblT(this)"><summary><i class="fas fa-chevron-right cf-chev" aria-hidden="true"></i><i class="fas fa-table"></i> ดูแบบตาราง</summary>' +
                 '<details class="cf-rn" open><summary><i class="fas fa-file-signature"></i> สรุปการต่อสัญญาปี ' + sy +
-                ' <small style="font-weight:600;color:#6b7280">ส่งแล้ว ' + fmt(D.tot.s) + '/' + fmt(D.tot.n) + ' ราย (' + rnPct(D.tot.s, D.tot.n) + '%)' + (D.nNr ? ' · ไม่ต่อสัญญา ' + fmt(D.nNr) + ' ราย' : '') + '</small>' +
+                ' <small style="font-weight:600;color:#6b7280">ดำเนินการแล้ว ' + fmt(D.tot.d) + '/' + fmt(D.tot.n) + ' ราย (' + rnPct(D.tot.d, D.tot.n) + '%) · ส่งฉบับใหม่ ' + fmt(D.tot.s) + ' · ไม่ต่อสัญญา ' + fmt(D.tot.nr) + '</small>' +
                 '</summary>' +
-                '<div class="cf-rn-wrap"><table><thead><tr><th>พื้นที่</th><th>ที่ทำการ</th><th>ที่ทำการเรียบร้อยแล้ว</th><th>สัญญาที่ต้องต่อ</th><th>ส่งฉบับใหม่แล้ว</th><th>ยังไม่ส่ง</th><th>ไม่ต่อสัญญา</th><th>ร้อยละที่ส่งแล้ว</th></tr></thead><tbody>' +
+                '<div class="cf-rn-wrap"><table><thead><tr><th>พื้นที่</th><th>ที่ทำการ</th><th>ที่ทำการเรียบร้อยแล้ว</th><th>สัญญาทั้งหมด</th><th>ส่งฉบับใหม่แล้ว</th><th>ไม่ต่อสัญญา</th><th>ยังไม่ดำเนินการ</th><th>ร้อยละที่ดำเนินการแล้ว</th></tr></thead><tbody>' +
                 D.rows.map(function (r) { return tr(r); }).join('') + '</tbody><tfoot>' + tr(D.tot, true) + '</tfoot></table>' +
                 (st.meta && st.meta.signErr ? '<div class="cf-kpi-s" style="color:#b91c1c;margin-top:6px">ตรวจไฟล์แนบปี ' + sy + ' ไม่ได้: ' + esc(st.meta.signErr) + '</div>' : '') +
-                '<div class="cf-kpi-s" style="margin-top:6px">นับ "ส่งฉบับใหม่แล้ว" เมื่อลูกค้ามีไฟล์แนบในโฟลเดอร์ สัญญาขนส่ง › ปี ' + sy + ' (หน้าเพิ่มข้อมูลลูกค้า) · ไม่นับลูกค้ายกเลิกสัญญา' + ' · ลูกค้าที่แจ้งไม่ต่อสัญญาปี ' + sy + ' แสดงในคอลัมน์ ไม่ต่อสัญญา และไม่นับในสัญญาที่ต้องต่อ' + '</div></div></details></details>';
+                '<div class="cf-kpi-s" style="margin-top:6px">ดำเนินการแล้ว = ส่งสัญญาฉบับใหม่ (มีไฟล์แนบในโฟลเดอร์ สัญญาขนส่ง › ปี ' + sy + ') + แจ้งไม่ต่อสัญญาปี ' + sy + ' · ไม่นับลูกค้ายกเลิกสัญญา</div></div></details></details>';
         };
         window.thpCfRnToggle = function (d) { st.rnClosed = !d.open; };
         window.thpCfRnTblT = function (d) { st.rnTbl = d.open; };
@@ -400,12 +401,13 @@
         var RN_FOOTER = '🌐 เข้าดูข้อมูลในระบบ\nhttps://salesreg10.vercel.app/';
         var rnText = function (D, sy) {
             var lines = ['📑 สรุปการต่อสัญญาขนส่ง ปี ' + sy, 'ปข.10 · ข้อมูล ณ ' + rnNow(), RN_HR,
-                '📈 ภาพรวม · ส่งสัญญาฉบับใหม่แล้ว', fmt(D.tot.s) + ' จาก ' + fmt(D.tot.n) + ' ราย (' + rnPct(D.tot.s, D.tot.n) + '%)', rnBar(D.tot.s, D.tot.n)].concat(D.nNr ? ['🚫 ไม่ต่อสัญญา ' + fmt(D.nNr) + ' ราย (ไม่นับในเป้า)'] : []).concat([RN_HR,
-                '📍 รายพื้นที่ (ส่งแล้ว / ทั้งหมด)']);
+                '📈 ภาพรวม · ดำเนินการแล้ว', fmt(D.tot.d) + ' จาก ' + fmt(D.tot.n) + ' ราย (' + rnPct(D.tot.d, D.tot.n) + '%)', rnBar(D.tot.d, D.tot.n),
+                '✍️ ส่งฉบับใหม่ ' + fmt(D.tot.s) + ' ราย · 🚫 ไม่ต่อสัญญา ' + fmt(D.tot.nr) + ' ราย', RN_HR,
+                '📍 รายพื้นที่ (ดำเนินการแล้ว / ทั้งหมด)'];
             D.rows.forEach(function (r) {
-                lines.push(rnDot(r.s, r.n) + ' ' + rnLabel(r.a) + '  ' + fmt(r.s) + '/' + fmt(r.n) + ' · ' + rnPct(r.s, r.n) + '%' + (r.nr ? ' · 🚫ไม่ต่อ ' + fmt(r.nr) : ''));
+                lines.push(rnDot(r.d, r.n) + ' ' + rnLabel(r.a) + '  ' + fmt(r.d) + '/' + fmt(r.n) + ' · ' + rnPct(r.d, r.n) + '%' + (r.d ? ' (ส่ง ' + fmt(r.s) + (r.nr ? ' · ไม่ต่อ ' + fmt(r.nr) : '') + ')' : ''));
             });
-            lines.push('', '✅ ครบแล้ว · 🟢 ตั้งแต่ 50% · 🟡 ต่ำกว่า 50% · ⚪ ยังไม่เริ่ม', RN_HR);
+            lines.push('', 'ดำเนินการแล้ว = ส่งสัญญาฉบับใหม่ + แจ้งไม่ต่อสัญญา', '✅ ครบแล้ว · 🟢 ตั้งแต่ 50% · 🟡 ต่ำกว่า 50% · ⚪ ยังไม่เริ่ม', RN_HR);
             return lines.join('\n');
         };
         // ใช้ร่วมกับ popup หน้าหลัก (ผู้ใช้ขอ 2026-11-30 ส่งรูป popup + สรุปรายจังหวัดเข้า LINE)
@@ -416,17 +418,17 @@
             off.style.cssText = 'position:absolute;left:-10000px;top:0;width:980px;padding:28px 32px;background:#fff;font-family:Prompt,Sarabun,Tahoma,sans-serif;color:#111827';
             var td = 'padding:10px 12px;border-bottom:1px solid #ede9fe;text-align:right;font-size:17px';
             var row = function (r, foot) {
-                var p = rnPct(r.s, r.n), bg = foot ? 'background:#f5f3ff;font-weight:800;' : '';
+                var p = rnPct(r.d, r.n), bg = foot ? 'background:#f5f3ff;font-weight:800;' : '';
                 return '<tr><td style="' + td + ';text-align:left;' + bg + '">' + (foot ? 'รวมทั้งหมด' : esc(rnLabel(r.a))) + '</td><td style="' + td + ';' + bg + '">' + fmt(r.offDone) + '/' + fmt(r.offN) + '</td><td style="' + td + ';' + bg + '">' + fmt(r.n) + '</td>' +
-                    '<td style="' + td + ';color:#6d28d9;font-weight:700;' + bg + '">' + fmt(r.s) + '</td><td style="' + td + ';color:#dc2626;' + bg + '">' + fmt(r.n - r.s) + '</td><td style="' + td + ';color:#6b7280;' + bg + '">' + fmt(r.nr || 0) + '</td>' +
+                    '<td style="' + td + ';color:#6d28d9;font-weight:700;' + bg + '">' + fmt(r.s) + '</td><td style="' + td + ';color:#6b7280;' + bg + '">' + fmt(r.nr) + '</td><td style="' + td + ';color:#dc2626;' + bg + '">' + fmt(r.n - r.d) + '</td>' +
                     '<td style="' + td + ';' + bg + '"><b>' + p + '%</b><div style="display:inline-block;width:120px;height:10px;border-radius:6px;background:#ede9fe;margin-left:10px;vertical-align:middle;overflow:hidden"><div style="height:10px;width:' + Math.min(100, Number(p)) + '%;background:#7c3aed"></div></div></td></tr>';
             };
             var th = 'padding:10px 12px;text-align:right;font-size:15px;color:#fff;background:#6d28d9';
             off.innerHTML = '<div style="font-size:26px;font-weight:800;color:#5b21b6">สรุปการต่อสัญญาขนส่ง ปี ' + sy + '</div>' +
                 '<div style="font-size:16px;color:#6b7280;margin:4px 0 16px">ส่วนทีมขายและดูแลลูกค้า ปข.10 · ข้อมูล ณ ' + esc(rnNow()) + '</div>' +
-                '<table style="width:100%;border-collapse:collapse"><thead><tr><th style="' + th + ';text-align:left;border-radius:8px 0 0 0">พื้นที่</th><th style="' + th + '">ที่ทำการเรียบร้อยแล้ว</th><th style="' + th + '">สัญญาที่ต้องต่อ</th><th style="' + th + '">ส่งฉบับใหม่แล้ว</th><th style="' + th + '">ยังไม่ส่ง</th><th style="' + th + '">ไม่ต่อสัญญา</th><th style="' + th + ';border-radius:0 8px 0 0">ร้อยละ</th></tr></thead>' +
+                '<table style="width:100%;border-collapse:collapse"><thead><tr><th style="' + th + ';text-align:left;border-radius:8px 0 0 0">พื้นที่</th><th style="' + th + '">ที่ทำการเรียบร้อยแล้ว</th><th style="' + th + '">สัญญาทั้งหมด</th><th style="' + th + '">ส่งฉบับใหม่แล้ว</th><th style="' + th + '">ไม่ต่อสัญญา</th><th style="' + th + '">ยังไม่ดำเนินการ</th><th style="' + th + ';border-radius:0 8px 0 0">ดำเนินการแล้ว</th></tr></thead>' +
                 '<tbody>' + D.rows.map(function (r) { return row(r); }).join('') + row(D.tot, true) + '</tbody></table>' +
-                '<div style="font-size:13px;color:#9ca3af;margin-top:12px">นับจากไฟล์สัญญาฉบับใหม่ที่แนบในระบบ (โฟลเดอร์ ปี ' + sy + ') · ไม่นับลูกค้ายกเลิกสัญญา · ไม่ต่อสัญญาไม่นับในสัญญาที่ต้องต่อ</div>';
+                '<div style="font-size:13px;color:#9ca3af;margin-top:12px">ดำเนินการแล้ว = ส่งสัญญาฉบับใหม่ (ไฟล์แนบในโฟลเดอร์ ปี ' + sy + ') + แจ้งไม่ต่อสัญญา · ไม่นับลูกค้ายกเลิกสัญญา</div>';
             document.body.appendChild(off);
             return html2canvas(off, { scale: 2, backgroundColor: '#ffffff', logging: false }).then(function (c) { document.body.removeChild(off); return c.toDataURL('image/png'); },
                 function (e) { if (off.parentNode) document.body.removeChild(off); throw e; });
@@ -471,7 +473,7 @@
                 st_dl: { t: 'ดาวน์โหลด รอส่งกลับ', fn: function (f) { return stageOf(f) === 'dl'; } },
                 // ส่งสัญญาฉบับใหม่ปี 2570 แล้ว = มีไฟล์แนบในโฟลเดอร์ "สัญญาขนส่ง › ปี 2570" (หน้าเพิ่มข้อมูลลูกค้า) — ผู้ใช้ขอ 2026-11-26
                 sign: { t: 'ส่งฉบับใหม่แล้ว', fn: function (f) { return !!f.signed; } },
-                nosign: { t: 'ยังไม่ส่งฉบับใหม่', fn: function (f) { return !f.signed && !isNr(f); } },
+                nosign: { t: 'ยังไม่ดำเนินการ', fn: function (f) { return !f.signed && !isNr(f); } },
                 norenew: { t: 'ไม่ต่อสัญญา', fn: isNr }
             };
             var sy = (st.meta && st.meta.signYear) || 2570;
@@ -483,17 +485,17 @@
             var sum = function (k) { return act.reduce(function (a, f) { return a + (Number(f[k]) || 0); }, 0); };
             if (dash) {
                 // เป้าหมายหลัก + ขั้นตอนงาน (ออกแบบใหม่ 2026-11-30) — กดขั้นเพื่อกรองรายการ
-                var nNr = cnt('norenew'), tgt = n - nNr, nSg = cnt('sign'), pS = tgt ? nSg * 100 / tgt : 0;
+                var nNr = cnt('norenew'), tgt = n, nSg = cnt('sign') + nNr, pS = tgt ? nSg * 100 / tgt : 0; // ดำเนินการแล้ว = ส่งฉบับใหม่ + ไม่ต่อสัญญา (ผู้ใช้ขอ 2026-11-30)
                 var msLeft = Date.parse('2026-12-20T23:59:59+07:00') - Date.now(), days = Math.ceil(msLeft / 86400000);
                 var offices = {}; act.forEach(function (f) { offices[f.office] = 1; });
                 var STG = [['none', 'ยังไม่เปิด', '#cbd5e1'], ['st_v', 'เปิดดูอย่างเดียว', '#93c5fd'], ['st_dl', 'ดาวน์โหลด รอส่งกลับ', '#2563eb'], ['sign', 'ส่งฉบับใหม่แล้ว', '#6d28d9'], ['norenew', 'ไม่ต่อสัญญา', '#ef4444']];
                 var sc = STG.map(function (s) { return cnt(s[0]); }), nDlw = sc[2];
-                dash.innerHTML = '<div class="cf-goal"><div class="l"><span>ส่งสัญญาฉบับใหม่ปี ' + sy + ' แล้ว' + (q || off ? ' (ตามตัวกรอง)' : '') + '</span><em>เป้าหมายหลัก</em></div>' +
-                    '<div class="n"><b>' + fmt(nSg) + '</b><span>จาก ' + fmt(tgt) + ' ราย</span><strong>' + pS.toFixed(2) + '%</strong></div>' +
+                dash.innerHTML = '<div class="cf-goal"><div class="l"><span>ดำเนินการต่อสัญญาปี ' + sy + ' แล้ว' + (q || off ? ' (ตามตัวกรอง)' : '') + '</span><em>เป้าหมายหลัก</em></div>' +
+                    '<div class="n"><b>' + fmt(nSg) + '</b><span>จาก ' + fmt(tgt) + ' ราย</span><strong>' + pS.toFixed(2) + '%</strong></div><div class="sub" style="color:#cbd5e1">ส่งฉบับใหม่ ' + fmt(nSg - nNr) + ' · ไม่ต่อสัญญา ' + fmt(nNr) + '</div>' +
                     '<div class="bar"><i style="width:' + Math.min(100, pS) + '%"></i></div>' +
                     '<div class="sub">' + fmt(Object.keys(offices).length) + ' ที่ทำการ' + (nc ? ' · ไม่รวมยกเลิกสัญญา ' + fmt(nc) + ' ไฟล์' : '') + (st.meta && st.meta.signErr ? ' · <span style="color:#fca5a5">ตรวจไฟล์แนบไม่ได้: ' + esc(st.meta.signErr) + '</span>' : '') + '</div>' +
                     '<div class="ft">' + (msLeft > 0 ? '<div><small>เหลือเวลาถึง 20 ธ.ค. 2569</small><b>' + fmt(days) + ' วัน</b></div><div><small>ต้องได้เฉลี่ยวันละ</small><b class="o">' + fmt(Math.ceil((tgt - nSg) / Math.max(1, days))) + ' ราย</b></div>'
-                        : '<div><small>กำหนดส่ง 20 ธ.ค. 2569</small><b>เลยกำหนดแล้ว</b></div><div><small>ยังไม่ส่ง</small><b class="o">' + fmt(tgt - nSg) + ' ราย</b></div>') + '</div></div>' +
+                        : '<div><small>กำหนดส่ง 20 ธ.ค. 2569</small><b>เลยกำหนดแล้ว</b></div><div><small>ยังไม่ดำเนินการ</small><b class="o">' + fmt(tgt - nSg) + ' ราย</b></div>') + '</div></div>' +
                     '<div class="cf-pipe"><h3>สัญญาทั้ง ' + fmt(n) + ' ฉบับ อยู่ขั้นไหน <small>กดที่ขั้นเพื่อกรองรายการด้านล่าง · เปิดดูรวม ' + fmt(sum('nView')) + ' ครั้ง · ดาวน์โหลดรวม ' + fmt(sum('nDl')) + ' ครั้ง</small></h3>' +
                     '<div class="cf-stack" aria-hidden="true">' + STG.map(function (s, i) { return '<span title="' + s[1] + ' ' + fmt(sc[i]) + '" style="width:' + (n ? sc[i] * 100 / n : 0) + '%;background:' + s[2] + '"></span>'; }).join('') + '</div>' +
                     '<div class="cf-stg">' + STG.map(function (s, i) {
@@ -503,7 +505,7 @@
             }
             // ปุ่มกรองสถานะในแถบเครื่องมือ
             var chips = document.getElementById('cfChips');
-            if (chips) chips.innerHTML = [['', 'ทั้งหมด', n], ['none', 'ยังไม่เปิด'], ['view', 'เปิดดูแล้ว'], ['dl', 'ดาวน์โหลดแล้ว'], ['sign', 'ส่งฉบับใหม่แล้ว'], ['nosign', 'ยังไม่ส่ง'], ['norenew', 'ไม่ต่อสัญญา']].map(function (c) {
+            if (chips) chips.innerHTML = [['', 'ทั้งหมด', n], ['none', 'ยังไม่เปิด'], ['view', 'เปิดดูแล้ว'], ['dl', 'ดาวน์โหลดแล้ว'], ['sign', 'ส่งฉบับใหม่แล้ว'], ['nosign', 'ยังไม่ดำเนินการ'], ['norenew', 'ไม่ต่อสัญญา']].map(function (c) {
                 var on = (st.status || '') === c[0];
                 return '<button type="button" class="cf-chip' + (c[0] === 'norenew' ? ' is-nr' : '') + (on ? ' is-on' : '') + '" onclick="thpCfStatus(\'' + c[0] + '\')" aria-pressed="' + on + '">' + c[1] + ' <b>' + fmt(c.length > 2 ? c[2] : cnt(c[0])) + '</b></button>';
             }).join('');
@@ -549,12 +551,11 @@
             var seenFiles = function (all) {
                 all = all.filter(function (f) { return !f.cancelled && !f.superseded; });
                 var v = all.filter(function (f) { return f.nView > 0 || f.view; }).length, d = all.filter(function (f) { return f.nDl > 0 || f.dl; }).length, s = all.filter(function (f) { return f.signed; }).length;
-                var nAll = all.length; all = all.filter(function (f) { return !isNr(f); }); // เป้าต่อสัญญาไม่รวมรายที่ไม่ต่อ
-                if (nAll !== all.length) all.nr = nAll - all.length;
+                var nAll = all.length; s += all.filter(isNr).length; all.nr = all.filter(isNr).length || 0; // ดำเนินการแล้ว = ส่งฉบับใหม่ + ไม่ต่อสัญญา (2026-11-30)
                 return '<span class="cf-seen' + (v ? '' : ' is-zero') + '" title="เปิดดูแล้ว ' + fmt(v) + ' จาก ' + fmt(nAll) + ' ไฟล์"><i class="fas fa-eye"></i>' + fmt(v) + '</span>' +
                     '<span class="cf-seen' + (d ? '' : ' is-zero') + '" title="ดาวน์โหลดแล้ว ' + fmt(d) + ' จาก ' + fmt(nAll) + ' ไฟล์"><i class="fas fa-download"></i>' + fmt(d) + '</span>' +
                     (all.nr ? '<span class="cf-seen is-nr" title="แจ้งไม่ต่อสัญญาปี ' + sy + ' ' + fmt(all.nr) + ' ราย"><i class="fas fa-ban"></i>' + fmt(all.nr) + '</span>' : '') +
-                    '<span class="cf-seen' + (s ? ' is-sign' : ' is-zero') + '" title="ส่งสัญญาฉบับใหม่ปี ' + sy + ' แล้ว ' + fmt(s) + ' จาก ' + fmt(all.length) + ' ราย' + (all.nr ? ' (ไม่รวมไม่ต่อสัญญา ' + fmt(all.nr) + ' ราย)' : '') + '"><i class="fas fa-file-signature"></i>' + fmt(s) + '/' + fmt(all.length) + '</span>';
+                    '<span class="cf-seen' + (s ? ' is-sign' : ' is-zero') + '" title="ดำเนินการต่อสัญญาปี ' + sy + ' แล้ว ' + fmt(s) + ' จาก ' + fmt(all.length) + ' ราย (ส่งฉบับใหม่ ' + fmt(s - (all.nr || 0)) + ' · ไม่ต่อสัญญา ' + fmt(all.nr || 0) + ')"><i class="fas fa-file-signature"></i>' + fmt(s) + '/' + fmt(all.length) + '</span>';
             };
             // จำนวนไฟล์ที่นับ (ไม่รวมฉบับเก่า) + บอกจำนวนฉบับเก่าแยก — ให้ตรงกับการ์ด/ตารางสรุป
             var cntTxt = function (arr) { var o = arr.filter(function (f) { return f.superseded; }).length; return fmt(arr.length - o) + ' ไฟล์' + (o ? ' (+ฉบับเก่า ' + fmt(o) + ')' : ''); };
@@ -590,9 +591,9 @@
             };
             // แถบความคืบหน้าเล็กที่หัวจังหวัด: ม่วง = ส่งแล้ว, น้ำเงิน = ดาวน์โหลดรอส่งกลับ
             var mini = function (arr) {
-                arr = arr.filter(function (f) { return !f.cancelled && !f.superseded && !isNr(f); }); var m = arr.length || 1;
-                var s = arr.filter(function (f) { return f.signed; }).length, d = arr.filter(function (f) { return stageOf(f) === 'dl'; }).length;
-                return '<span class="cf-mini" aria-hidden="true"><span style="width:' + (s * 100 / m) + '%;background:#6d28d9"></span><span style="width:' + (d * 100 / m) + '%;background:#2563eb"></span></span>';
+                arr = arr.filter(function (f) { return !f.cancelled && !f.superseded; }); var m = arr.length || 1;
+                var s = arr.filter(function (f) { return f.signed; }).length, nr = arr.filter(isNr).length, d = arr.filter(function (f) { return stageOf(f) === 'dl'; }).length;
+                return '<span class="cf-mini" aria-hidden="true"><span style="width:' + (s * 100 / m) + '%;background:#6d28d9"></span><span style="width:' + (nr * 100 / m) + '%;background:#ef4444"></span><span style="width:' + (d * 100 / m) + '%;background:#2563eb"></span></span>';
             };
             list.innerHTML = pOrder.map(function (p) {
                 var P = provs[p], open = openAll || p === st.openProv;
