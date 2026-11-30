@@ -8420,7 +8420,9 @@ function sendVisitSummaryImagesToLine_(imagesData) {
     for (var i = 0; i < imagesData.length; i++) {
       var item = imagesData[i];
       var base64Data = item.base64.indexOf(',') !== -1 ? item.base64.split(',')[1] : item.base64;
-      var imageBlob = Utilities.newBlob(Utilities.base64Decode(base64Data), 'image/png', 'visit_summary_' + new Date().getTime() + '_' + i + '.png');
+      // รองรับ JPEG (popup สัญญาปี 2570 ส่งเป็น JPEG ≤1MB — LINE แสดงรูปตัวอย่างได้ไม่เกิน 1MB, ผู้ใช้แจ้งรูปเสีย 2026-11-30)
+      var isJpg = /^data:image\/jpe?g/i.test(String(item.base64));
+      var imageBlob = Utilities.newBlob(Utilities.base64Decode(base64Data), isJpg ? 'image/jpeg' : 'image/png', 'visit_summary_' + new Date().getTime() + '_' + i + (isJpg ? '.jpg' : '.png'));
 
       var file;
       for (var r = 0; r < maxRetries; r++) {

@@ -1122,7 +1122,7 @@
     // ตัวอย่างเช่น วันที่ 5 มิ.ย. 2026 เวลา 14:30 น. -> Ver. 2026.06.05.1430
     // เวลาอัพเดตโค้ดครั้งใหญ่ ควรเปลี่ยนเลขเวอร์ชันนี้ด้วย เพื่อล้างแคชเก่าออก
     // ---------------------------------------------------------
-    var APP_VERSION = 'Ver. 2026.1130.1550';
+    var APP_VERSION = 'Ver. 2026.1130.1557';
 
     // ฟังก์ชันซ่อน/แสดงข้อมูลส่วนตัวและ Footer ใน Sidebar
     function toggleSidebarInfo() {
@@ -2375,7 +2375,10 @@
                                     // รอฟอนต์ Prompt โหลดเสร็จ — ถ้าใช้ฟอนต์สำรอง html2canvas จะวางตัวอักษรไทยเว้นช่องผิด (ผู้ใช้แจ้ง 2026-11-30)
                                     if (document.fonts && document.fonts.ready) wait.push(document.fonts.ready);
                                     Promise.all(wait).then(function () { return html2canvas(off, { scale: 1.5, useCORS: true, backgroundColor: '#ffffff', logging: false }); }).then(function (c) {
-                                        var png = c.toDataURL('image/png'); step(2);
+                                        // LINE แสดงรูปตัวอย่างได้ไม่เกิน 1MB — PNG ~2MB ขึ้นเป็นรูปเสีย → ส่ง JPEG ลดคุณภาพจนไม่เกิน ~950KB (ผู้ใช้แจ้ง 2026-11-30)
+                                        var q = 0.9, png = c.toDataURL('image/jpeg', q);
+                                        while (png.length * 0.75 > 950000 && q > 0.45) { q -= 0.1; png = c.toDataURL('image/jpeg', q); }
+                                        step(2);
                                         google.script.run.withSuccessHandler(function (res) {
                                             if (res && res.status === 'success') { step(4); setTimeout(function () { done(); Swal.fire({ icon: 'success', title: 'ส่งเข้า LINE แล้ว', text: res.message || '', confirmButtonColor: '#10b981' }); }, 700); return; }
                                             done();
@@ -22386,7 +22389,7 @@
             D.rows.forEach(function (r) {
                 lines.push(rnDot(r.d, r.n) + ' ' + rnLabel(r.a) + '  ' + fmt(r.d) + '/' + fmt(r.n) + ' · ' + rnPct(r.d, r.n) + '%' + (r.d ? ' (ส่ง ' + fmt(r.s) + (r.nr ? ' · ไม่ต่อ ' + fmt(r.nr) : '') + ')' : ''));
             });
-            lines.push('', 'ดำเนินการแล้ว = ส่งสัญญาฉบับใหม่ + แจ้งไม่ต่อสัญญา', '✅ ครบแล้ว · 🟢 ตั้งแต่ 50% · 🟡 ต่ำกว่า 50% · ⚪ ยังไม่เริ่ม', RN_HR);
+            lines.push(RN_HR); // ไม่แสดงคำอธิบายสัญลักษณ์ (ผู้ใช้ขอ 2026-11-30)
             return lines.join('\n');
         };
         // ใช้ร่วมกับ popup หน้าหลัก (ผู้ใช้ขอ 2026-11-30 ส่งรูป popup + สรุปรายจังหวัดเข้า LINE)
