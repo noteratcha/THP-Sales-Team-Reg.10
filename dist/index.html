@@ -1102,7 +1102,7 @@
     // ตัวอย่างเช่น วันที่ 5 มิ.ย. 2026 เวลา 14:30 น. -> Ver. 2026.06.05.1430
     // เวลาอัพเดตโค้ดครั้งใหญ่ ควรเปลี่ยนเลขเวอร์ชันนี้ด้วย เพื่อล้างแคชเก่าออก
     // ---------------------------------------------------------
-    var APP_VERSION = 'Ver. 2026.1130.1325';
+    var APP_VERSION = 'Ver. 2026.1130.1339';
 
     // ฟังก์ชันซ่อน/แสดงข้อมูลส่วนตัวและ Footer ใน Sidebar
     function toggleSidebarInfo() {
@@ -21055,6 +21055,19 @@
     #page-contract-customer .cc-result { margin-top: 16px; display: flex; flex-direction: column; gap: 14px; }
     #page-contract-customer .cc-empty { font-size: 14px; color: #6b7280; padding: 14px; border: 1px dashed #d1d5db; border-radius: 12px; text-align: center; }
     #page-contract-customer .cc-card { border: 1px solid #e5e7eb; border-radius: 14px; padding: 14px; }
+    /* หน้ากำลังโหลดตอนค้นหา (ผู้ใช้ขอ 2026-11-30) */
+    #page-contract-customer .cc-load { display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 34px 16px 28px; border: 1px solid #fed7aa; border-radius: 16px; background: linear-gradient(180deg, #fff7ed 0%, #fff 70%); text-align: center; }
+    #page-contract-customer .cc-load-ring { position: relative; width: 64px; height: 64px; }
+    #page-contract-customer .cc-load-ring::before { content: ""; position: absolute; inset: 0; border-radius: 50%; border: 5px solid #ffedd5; border-top-color: #ea580c; animation: ccSpin .9s linear infinite; }
+    #page-contract-customer .cc-load-ring i { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 22px; color: #ea580c; }
+    #page-contract-customer .cc-load b { font-size: 16px; color: #111827; }
+    #page-contract-customer .cc-load p { margin: 0; font-size: 13px; color: #6b7280; }
+    #page-contract-customer .cc-load-bar { width: min(320px, 100%); height: 6px; border-radius: 999px; background: #f3f4f6; overflow: hidden; }
+    #page-contract-customer .cc-load-bar span { display: block; height: 100%; width: 40%; border-radius: 999px; background: #ea580c; animation: ccSlide 1.3s ease-in-out infinite; }
+    #page-contract-customer .cc-load small { font-size: 12px; color: #9ca3af; font-variant-numeric: tabular-nums; }
+    @keyframes ccSpin { to { transform: rotate(360deg); } }
+    @keyframes ccSlide { 0% { transform: translateX(-100%); } 100% { transform: translateX(250%); } }
+    @media (prefers-reduced-motion: reduce) { #page-contract-customer .cc-load-ring::before, #page-contract-customer .cc-load-bar span { animation-duration: 3s; } }
     #page-contract-customer .cc-done { display: flex; align-items: flex-start; gap: 10px; padding: 12px 14px; border: 1px solid #86efac; background: #f0fdf4; border-radius: 12px; color: #166534; }
     #page-contract-customer .cc-done > i { font-size: 20px; margin-top: 1px; }
     #page-contract-customer .cc-done b { display: block; font-size: 15px; }
@@ -21106,6 +21119,8 @@
     #page-contract-customer .cc-files-group h4 { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
     #page-contract-customer .cc-files-group { transition: background .15s, border-color .15s; }
     #page-contract-customer .cc-files-group.is-drop { outline: 2px dashed #ea580c; outline-offset: -2px; background: #fff7ed; }
+    #page-contract-customer .cc-file-fd { display: inline-flex; align-items: center; gap: 4px; margin-right: 6px; padding: 1px 8px; border-radius: 999px; background: #f1f5f9; color: #475569; font-weight: 700; }
+    #page-contract-customer .cc-file-fd.is-new { background: #ffedd5; color: #c2410c; }
     #page-contract-customer .cc-year + .cc-file-add { margin-left: 0; }
     #page-contract-customer .cc-file-del { color: #dc2626 !important; border-color: #fca5a5 !important; background: #fff; cursor: pointer; }
     #page-contract-customer .cc-file-del:hover { background: #fef2f2; }
@@ -21237,11 +21252,25 @@
             }).join('') + PKG_LIST;
         };
         // เลือกปี (พ.ศ.) ของโฟลเดอร์เก็บไฟล์แนบ: สัญญาขนส่ง › ปี xxxx — ค่าเริ่มต้นปีปัจจุบัน (ผู้ใช้ขอ 2026-11-23)
+        // ค่าเริ่มต้นเปลี่ยนเป็น ปี 2570 (ปีสัญญาใหม่) — ผู้ใช้ขอ 2026-11-30
         var curBE = function () { return new Date().getFullYear() + 543; };
+        var DEF_YEAR = 2570;
         var yearSel = function (sel, onch) {
-            var c = curBE(), y = Number(sel) || c;
+            var c = curBE(), y = Number(sel) || DEF_YEAR, ys = [c - 1, c, c + 1];
+            if (ys.indexOf(DEF_YEAR) === -1) ys.push(DEF_YEAR);
+            if (ys.indexOf(y) === -1) ys.push(y);
+            ys.sort();
             return '<select class="cc-year" aria-label="ปีของโฟลเดอร์เก็บไฟล์" title="เก็บไฟล์ในโฟลเดอร์ สัญญาขนส่ง › ปี ที่เลือก"' + (onch ? ' onchange="' + onch + '"' : '') + ' style="margin-left:auto;font-size:13px;padding:3px 6px;border:1px solid #fdba74;border-radius:8px;background:#fff">' +
-                [c - 1, c, c + 1].map(function (x) { return '<option value="' + x + '"' + (x === y ? ' selected' : '') + '>เก็บในโฟลเดอร์ ปี ' + x + '</option>'; }).join('') + '</select>';
+                ys.map(function (x) { return '<option value="' + x + '"' + (x === y ? ' selected' : '') + '>เก็บในโฟลเดอร์ ปี ' + x + '</option>'; }).join('') + '</select>';
+        };
+        // เลือกโฟลเดอร์ปีที่ไม่ใช่ปีปัจจุบัน (เช่น ปี 2570 ขณะยังเป็นปี 2569) → ถามยืนยันก่อนอัปโหลด กันเก็บผิดที่
+        var confirmYear = function (year, n) {
+            var y = Number(year) || DEF_YEAR, c = curBE();
+            if (y === c) return Promise.resolve(true);
+            return Swal.fire({ icon: 'question', title: 'ยืนยันเก็บไฟล์ในโฟลเดอร์ ปี ' + y + '?',
+                html: 'ไฟล์แนบ ' + n + ' ไฟล์ จะถูกเก็บในโฟลเดอร์ <b>สัญญาขนส่ง › ปี ' + y + '</b><br>(ปีปัจจุบันคือ ' + c + ')<br><br>ถ้าเป็นไฟล์สัญญาของปี ' + c + ' ให้กด "ยกเลิก" แล้วเปลี่ยนโฟลเดอร์ก่อน',
+                showCancelButton: true, confirmButtonText: 'ยืนยัน เก็บใน ปี ' + y, cancelButtonText: 'ยกเลิก', confirmButtonColor: '#ea580c', reverseButtons: true, returnFocus: false
+            }).then(function (a) { return !!a.isConfirmed; });
         };
         window.thpCcYear = function (sel) { var g = sel.closest('.cc-files-group'), it = g && last.items[Number(g.getAttribute('data-i'))]; if (it) it.attachYear = sel.value; };
         // ไฟล์แนบจากคอลัมน์ R ชีตรายชื่อ (เปิดดู/ดาวน์โหลดผ่าน Google Drive — ต้องมีสิทธิ์ไฟล์)
@@ -21258,7 +21287,7 @@
                 var meta = [x.size >= 0 ? fmtSize(x.size) : '', x.created ? (isCt ? 'สร้างเมื่อ ' : 'แนบเมื่อ ') + x.created : '', x.updated && x.updated !== x.created ? 'แก้ไข ' + x.updated : ''].filter(Boolean).join(' · ');
                 return '<div class="cc-file' + (isCt ? ' cc-file-ct' : '') + '">' + (isCt ? '<span class="cc-file-tag"><i class="fas fa-star"></i> สัญญาจากระบบ</span>' : '<span class="cc-file-no">' + no + '</span>') +
                     '<i class="fas ' + ic(x.name) + ' cc-file-ic"></i><span class="cc-file-name">' + esc(x.name) +
-                    (meta ? '<small class="cc-file-meta">' + esc(meta) + '</small>' : '') + '</span>' +
+                    (meta || x.folder ? '<small class="cc-file-meta">' + (!isCt && x.folder ? '<span class="cc-file-fd' + (x.folder === 'ปี ' + DEF_YEAR ? ' is-new' : '') + '" title="โฟลเดอร์ที่เก็บไฟล์ใน Drive"><i class="fas fa-folder"></i> ' + esc(x.folder) + '</span>' : '') + esc(meta) + '</small>' : '') + '</span>' +
                     '<a class="cc-file-btn" href="' + esc(view) + '" target="_blank" rel="noopener"><i class="fas fa-eye"></i> เปิดดู</a>' +
                     (dl ? '<a class="cc-file-btn" href="' + esc(dl) + '" target="_blank" rel="noopener"><i class="fas fa-download"></i> ดาวน์โหลด</a>' : '') +
                     (!isCt && canAdd && x.id ? '<button type="button" class="cc-file-btn cc-file-del" data-id="' + esc(x.id) + '" data-name="' + esc(x.name) + '" onclick="thpCcDelFile(this)" title="ลบไฟล์แนบ"><i class="fas fa-trash-alt"></i> ลบ</button>' : '') + '</div>';
@@ -21389,7 +21418,7 @@
                     var file = list[done + fails.length];
                     Swal.fire({ title: 'กำลังอัปโหลดไฟล์แนบ ' + (done + fails.length + 1) + '/' + list.length, text: file.name, allowOutsideClick: false, didOpen: function () { Swal.showLoading(); } });
                     readB64(file).then(function (b64) {
-                        return callGs('uploadCustomerAttachment', { listRow: listRow, v: v, year: Number(year) || curBE(), fileName: file.name, mime: MIME_BY_EXT[(file.name.split('.').pop() || '').toLowerCase()], data: b64 });
+                        return callGs('uploadCustomerAttachment', { listRow: listRow, v: v, year: Number(year) || DEF_YEAR, fileName: file.name, mime: MIME_BY_EXT[(file.name.split('.').pop() || '').toLowerCase()], data: b64 });
                     }).then(function (res) {
                         if (res && res.status === 'success') { done++; if (onOk) onOk(res); }
                         else fails.push([file.name, (res && res.message) || 'ไม่ทราบสาเหตุ']);
@@ -21405,14 +21434,14 @@
             if (!it || !list.length) return;
             var bad = badFiles(list); if (bad.length) return warnBad(bad);
             var ys = grp.querySelector('.cc-year'); it.attachYear = ys ? ys.value : it.attachYear;
-            uploadFiles(list, it.listRow, it.v, it.attachYear, function (res) {
+            confirmYear(it.attachYear, list.length).then(function (ok) { if (!ok) return; uploadFiles(list, it.listRow, it.v, it.attachYear, function (res) {
                 it.files = res.files || it.files; it.filesErr = res.filesErr || '';
                 var g = document.querySelector('#ccResult .cc-files-group[data-i="' + idx + '"]');
                 if (g) g.outerHTML = filesBox(it.files, it.listRow, it.filesErr, idx);
             }).then(function (r) {
                 Swal.fire({ icon: r.fails.length ? (r.done ? 'warning' : 'error') : 'success', title: r.fails.length ? 'เพิ่มไฟล์ได้ ' + r.done + ' จาก ' + list.length + ' ไฟล์' : 'เพิ่มไฟล์แล้ว ' + r.done + ' ไฟล์',
-                    html: r.fails.length ? failHtml(r.fails) : 'บันทึกลงคอลัมน์ "ไฟล์แนบ" ในชีตรายชื่อแล้ว', returnFocus: false });
-            });
+                    html: (r.done ? 'เก็บในโฟลเดอร์ <b>สัญญาขนส่ง › ปี ' + esc(it.attachYear || DEF_YEAR) + '</b><br>' : '') + (r.fails.length ? failHtml(r.fails) : 'บันทึกลงคอลัมน์ "ไฟล์แนบ" ในชีตรายชื่อแล้ว'), returnFocus: false });
+            }); });
         };
         // ลบไฟล์แนบ (ผู้ใช้ขอ 2026-11-23): เอาออกจากคอลัมน์ "ไฟล์แนบ" + ย้ายไฟล์ไปถังขยะ Drive
         window.thpCcDelFile = function (btn) {
@@ -21469,18 +21498,31 @@
             var box2 = document.getElementById('ccPendingList'); if (box2) box2.innerHTML = pendingRows();
         };
 
+        var searchSeq = 0, searchTimer = null;
         window.thpCcSearch = function () {
             if (!isAdmin()) { Swal.fire('เฉพาะผู้ดูแลระบบ', 'หน้านี้ใช้ได้เฉพาะ admin', 'warning'); return; }
             var inp = document.getElementById('ccQuery'), q = String(inp.value || '').replace(/\D/g, '');
             if (q.length !== 13 && q.length !== 8) { Swal.fire({ title: 'กรอกไม่ถูกต้อง', text: 'กรอกเลขบัตรประชาชน 13 หลัก หรือหมายเลข Post Family 8 หลัก', icon: 'warning', returnFocus: false }).then(function () { inp.focus(); }); return; }
-            var btn = document.getElementById('ccSearchBtn'); btn.disabled = true;
-            box().innerHTML = '<div class="cc-empty"><i class="fas fa-circle-notch fa-spin"></i> กำลังค้นหา...</div>';
+            // ค้นหาใหม่ระหว่างที่รายการเดิมยังโหลด → ทิ้งผลของรายการเดิม ใช้ผลรายการล่าสุดเท่านั้น (ผู้ใช้ขอ 2026-11-30)
+            var my = ++searchSeq, t0 = Date.now();
+            clearInterval(searchTimer);
+            var kind = q.length === 13 ? 'เลขบัตรประชาชน' : 'หมายเลข Post Family';
+            box().innerHTML = '<div class="cc-load" role="status" aria-live="polite"><div class="cc-load-ring"><i class="fas fa-search"></i></div>' +
+                '<b>กำลังค้นหาลูกค้า</b><p>ค้นจาก' + kind + ' ในทะเบียนสัญญาปี 2570 และชีตรายชื่อลูกค้า</p>' +
+                '<div class="cc-load-bar"><span></span></div><small id="ccLoadSec">0 วินาที · พิมพ์เลขใหม่แล้วกดค้นหาได้ทันที ระบบจะยกเลิกรายการเดิม</small></div>';
+            searchTimer = setInterval(function () {
+                var s = document.getElementById('ccLoadSec');
+                if (!s || my !== searchSeq) { clearInterval(searchTimer); return; }
+                s.textContent = Math.round((Date.now() - t0) / 1000) + ' วินาที · พิมพ์เลขใหม่แล้วกดค้นหาได้ทันที ระบบจะยกเลิกรายการเดิม';
+            }, 1000);
+            var done = function () { if (my !== searchSeq) return false; clearInterval(searchTimer); return true; };
             google.script.run.withSuccessHandler(function (res) {
-                btn.disabled = false;
+                if (!done()) return;
                 if (!(res && res.status === 'success')) { box().innerHTML = ''; Swal.fire('ค้นหาไม่สำเร็จ', (res && res.message) || 'ไม่ทราบสาเหตุ', 'error'); return; }
                 last = { q: q, items: res.items || [] }; render();
             }).withFailureHandler(function (err) {
-                btn.disabled = false; box().innerHTML = '';
+                if (!done()) return;
+                box().innerHTML = '';
                 Swal.fire('ค้นหาไม่สำเร็จ', err && err.message ? err.message : String(err), 'error');
             }).findCustomerForSheet({ q: q }, currentUserInfo);
         };
@@ -21532,7 +21574,11 @@
             if (ex['หมายเลขสมาชิก THP-'] && !/^\d{8}$/.test(ex['หมายเลขสมาชิก THP-'])) return bad('หมายเลขสมาชิก THP-', 'หมายเลข Post Family ต้องเป็นตัวเลข 8 หลัก');
             if (ex['Email'] && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(ex['Email'])) return bad('Email', 'Email ไม่ถูกต้อง');
             if (ex['เบอร์ Wallet@post'] && !/^\d{10}$/.test(ex['เบอร์ Wallet@post'])) return bad('เบอร์ Wallet@post', 'เบอร์ที่ลงทะเบียน Wallet@post ต้องเป็นตัวเลข 10 หลัก');
-            Swal.fire({ icon: 'question', title: 'เพิ่มลูกค้าใหม่ ' + ex['ชื่อลูกค้า'], text: 'เพิ่มแถวในชีต "การตอบแบบฟอร์ม 1" แล้วบันทึกข้อมูลลงชีต "รายชื่อ/สัญญา A1-A12"', showCancelButton: true, confirmButtonText: 'บันทึก', cancelButtonText: 'ยกเลิก', returnFocus: false }).then(function (a) {
+            var ys0 = card.querySelector('.cc-pending .cc-year');
+            (pending.length ? confirmYear(ys0 ? ys0.value : 0, pending.length) : Promise.resolve(true)).then(function (okY) {
+                if (!okY) return { isConfirmed: false };
+                return Swal.fire({ icon: 'question', title: 'เพิ่มลูกค้าใหม่ ' + ex['ชื่อลูกค้า'], text: 'เพิ่มแถวในชีต "การตอบแบบฟอร์ม 1" แล้วบันทึกข้อมูลลงชีต "รายชื่อ/สัญญา A1-A12"', showCancelButton: true, confirmButtonText: 'บันทึก', cancelButtonText: 'ยกเลิก', returnFocus: false });
+            }).then(function (a) {
                 if (!a.isConfirmed) return;
                 var html = btn.innerHTML; btn.disabled = true; btn.innerHTML = '<i class="fas fa-circle-notch fa-spin"></i> กำลังบันทึก...';
                 google.script.run.withSuccessHandler(function (res) {
@@ -21550,7 +21596,7 @@
                     var ys = card.querySelector('.cc-pending .cc-year');
                     uploadFiles(files, res.listRow, ex, ys ? ys.value : 0).then(function (r) {
                         doneSave(Swal.fire({ icon: r.fails.length ? 'warning' : 'success', title: 'บันทึกเรียบร้อย', returnFocus: false,
-                            html: msg + '<br>ไฟล์แนบ: อัปโหลดแล้ว ' + r.done + ' จาก ' + files.length + ' ไฟล์' + (r.fails.length ? '<br><br>' + failHtml(r.fails) + '<div style="margin-top:6px">ไฟล์ที่ไม่สำเร็จ: ค้นหาลูกค้าอีกครั้งแล้วกด "เพิ่มไฟล์"</div>' : '') }), ex['ชื่อลูกค้า'], res.listRow, r.fails.length > 0);
+                            html: msg + '<br>ไฟล์แนบ: อัปโหลดแล้ว ' + r.done + ' จาก ' + files.length + ' ไฟล์' + (r.done ? ' (โฟลเดอร์ สัญญาขนส่ง › ปี ' + esc((ys && ys.value) || DEF_YEAR) + ')' : '') + (r.fails.length ? '<br><br>' + failHtml(r.fails) + '<div style="margin-top:6px">ไฟล์ที่ไม่สำเร็จ: ค้นหาลูกค้าอีกครั้งแล้วกด "เพิ่มไฟล์"</div>' : '') }), ex['ชื่อลูกค้า'], res.listRow, r.fails.length > 0);
                     });
                 }).withFailureHandler(function (err) {
                     btn.disabled = false; btn.innerHTML = html;
@@ -21573,7 +21619,7 @@
             var inp = document.getElementById('ccQuery'); if (inp) setTimeout(function () { inp.focus(); }, 50);
         };
         // ออกจากระบบ/สลับผู้ใช้: ล้างผลค้นหา (มีข้อมูลส่วนบุคคล)
-        window.thpCcClear = function () { last = { q: '', items: [] }; var el = box(); if (el) el.innerHTML = ''; var i = document.getElementById('ccQuery'); if (i) i.value = ''; };
+        window.thpCcClear = function () { searchSeq++; clearInterval(searchTimer); last ={ q: '', items: [] }; var el = box(); if (el) el.innerHTML = ''; var i = document.getElementById('ccQuery'); if (i) i.value = ''; };
     })();
 </script>
 

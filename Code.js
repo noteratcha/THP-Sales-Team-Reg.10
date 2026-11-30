@@ -6179,16 +6179,18 @@ function customerListAttachments_(listSh, row) {
     var m = /\/d\/([\w-]{10,})|[?&]id=([\w-]{10,})/.exec(url), id = m ? (m[1] || m[2]) : '';
     var key = id || url; if (seen[key]) return; seen[key] = true;
     name = String(name || '').replace(/\s+/g, ' ').trim();
-    var size = -1, created = '', updated = '';
+    var size = -1, created = '', updated = '', folder = '';
     if (id) { // ขนาด + วันเวลาไฟล์ (ผู้ใช้ขอ 2026-11-23)
       try {
         var f = DriveApp.getFileById(id), fmt = function (d) { return d ? Utilities.formatDate(d, 'Asia/Bangkok', 'dd/MM/yyyy HH:mm') : ''; };
         if (!name || name.length < 3) name = f.getName();
         size = f.getSize(); created = fmt(f.getDateCreated()); updated = fmt(f.getLastUpdated());
+        // โฟลเดอร์ที่เก็บไฟล์ (เช่น "ปี 2570") — ผู้ใช้ขอ 2026-11-30
+        try { var pit = f.getParents(); if (pit.hasNext()) folder = String(pit.next().getName() || ''); } catch (eP) { }
       } catch (e) { }
     }
     if ((!name || name.length < 3) && chipText) name = chipText;
-    out.push({ name: name || 'ไฟล์แนบ', url: url, id: id, size: size, created: created, updated: updated });
+    out.push({ name: name || 'ไฟล์แนบ', url: url, id: id, size: size, created: created, updated: updated, folder: folder });
   };
   // 1) ชิปไฟล์ (smart chip) อ่านได้ผ่าน Sheets API เท่านั้น: values.chipRuns[].chip.richLinkProperties.uri
   var errs = [], val = customerListCell_(listSh, row, errs);
@@ -6308,7 +6310,7 @@ function uploadCustomerAttachment_(payload, actor) {
     }
     SpreadsheetApp.flush();
     var files = customerListAttachments_(listSh, row);
-    return { status: 'success', fileName: fileName, url: uri, files: files.slice(), filesErr: files.err || '' };
+    return { status: 'success', fileName: fileName, url: uri, folder: yName, files: files.slice(), filesErr: files.err || '' };
   } catch (e) {
     if (typeof sendErrorToLine_ === 'function') sendErrorToLine_(e, 'uploadCustomerAttachment_');
     return { status: 'error', message: e.toString() };
