@@ -7386,6 +7386,30 @@ function contractSignedMap_() {
   });
   return out;
 }
+// ===== สรุปภาพรวม ปข.10 สำหรับ popup สัญญาปี 2570 (ผู้ใช้ขอ 2026-11-30: ข้อมูลเดียวกันทุกผู้ใช้ แสดงทันทีจากค่าที่บันทึกไว้) =====
+// เก็บแค่ตัวเลขรวม (ไม่มีชื่อลูกค้า) ใน Script Properties — อัปเดตทุกครั้งที่ admin โหลดรายการไฟล์สัญญา หรือเมื่อค่าเก่าเกิน 20 นาที
+var CONTRACT_PROMO_SUM_KEY = 'PROMO_SUM_2570';
+function contractPromoSumFrom_(data) {
+  var o = { n: 0, s: 0, nr: 0, d: 0, at: Date.now() };
+  (data || []).forEach(function (f) { if (f.cancelled || f.superseded) return; o.n++; if (f.signed) o.s++; else if (f.noRenew) o.nr++; });
+  o.d = o.s + o.nr; return o;
+}
+function getContractPromoSummary_(payload, actor) {
+  try {
+    if (!actor || !actor.user) return { status: 'error', message: 'กรุณาเข้าสู่ระบบใหม่' };
+    var props = PropertiesService.getScriptProperties(), sum = null;
+    try { sum = JSON.parse(props.getProperty(CONTRACT_PROMO_SUM_KEY) || 'null'); } catch (eP) { }
+    if (!sum || !(Date.now() - sum.at < 20 * 60 * 1000) || (payload && payload.force)) {
+      var r = listContractFiles_({ user: 'admin', name: 'popup summary' }); // คำนวณทั้ง ปข.10 (บันทึกค่าใน listContractFiles_)
+      if (r && r.status === 'success') { try { sum = JSON.parse(props.getProperty(CONTRACT_PROMO_SUM_KEY) || 'null'); } catch (eP2) { } }
+    }
+    if (!sum) return { status: 'error', message: 'ยังไม่มีข้อมูลสรุป' };
+    return { status: 'success', sum: sum };
+  } catch (e) {
+    if (typeof sendErrorToLine_ === 'function') sendErrorToLine_(e, 'getContractPromoSummary_');
+    return { status: 'error', message: e.toString() };
+  }
+}
 // ===== แจ้ง "ไม่ต่อสัญญาปี 2570" (ผู้ใช้ขอ 2026-11-30) =====
 // เก็บเป็นประวัติในแท็บ "ไม่ต่อสัญญา" ไฟล์ทะเบียน (เพิ่มแถวทุกครั้ง แถวล่าสุดของลูกค้าเป็นสถานะปัจจุบัน — กดยกเลิกได้)
 // คีย์ = รหัสที่ทำการ|ชื่อลูกค้า (signKeyName_) → ใช้ได้แม้สร้างไฟล์สัญญาใหม่
@@ -7516,6 +7540,7 @@ function listContractFiles_(actor) {
     var nrMap = {}; try { nrMap = contractNoRenewMap_(); } catch (eNr) { }
     out.forEach(function (f) { f.nrKey = (f.zip || '') + '|' + signNm(f); var nr = nrMap[f.nrKey]; if (nr) f.noRenew = nr; });
     out.sort(function (a, b) { return a.zip === b.zip ? a.name.localeCompare(b.name, 'th') : (a.zip || '99999').localeCompare(b.zip || '99999'); });
+    if (scope.all) { try { PropertiesService.getScriptProperties().setProperty(CONTRACT_PROMO_SUM_KEY, JSON.stringify(contractPromoSumFrom_(out))); } catch (eSum) { } } // สรุปสำหรับ popup (2026-11-30)
     return { status: 'success', data: out, cancelled: nCancelled, signYear: CONTRACT_SIGN_YEAR, signErr: signErr, scope: scope.all ? 'all' : (scope.only ? 'office' : 'province'), prov: scope.prov || '', zip: scope.zip || '' };
   } catch (e) {
     if (typeof sendErrorToLine_ === 'function') sendErrorToLine_(e, 'listContractFiles_');
@@ -7676,7 +7701,7 @@ var API_ALLOWED_FUNCTIONS = [
   'generateTransportContract', 'getContractTemplatePdf', 'getContractTemplateFile',
   'getRenewalCustomers', 'getRenewalCustomer', 'setRenewalEnabled', 'createRenewalArchive',
   'findCustomerForSheet', 'saveCustomerToSheets', 'getRenewalBulk', 'generateContractBulk',
-  'listContractFiles', 'getContractFileData', 'getSignedFileData', 'moveSignedAttachment', 'setContractNoRenew', 'checkContractExisting', 'getPackageDashboard', 'uploadCustomerAttachment', 'deleteCustomerAttachment', 'moveCustomerAttachmentYear'
+  'listContractFiles', 'getContractFileData', 'getSignedFileData', 'moveSignedAttachment', 'setContractNoRenew', 'getContractPromoSummary', 'checkContractExisting', 'getPackageDashboard', 'uploadCustomerAttachment', 'deleteCustomerAttachment', 'moveCustomerAttachmentYear'
 ];
 
 
@@ -7719,6 +7744,7 @@ var AUTH_SESSION_USER_ARG = {
   listContractFiles: 0,          // (actor) — admin ทั้งหมด / ปจ. ทั้งจังหวัด / ที่ทำการ เฉพาะของตน
   getPackageDashboard: 0,        // (actor) — สิทธิ์เหมือน listContractFiles
   moveSignedAttachment: 1,       // (payload, actor) — admin เท่านั้น
+  getContractPromoSummary: 1,    // (payload, actor) — ทุกคนที่ล็อกอิน (ตัวเลขรวม ปข.10 ไม่มีชื่อลูกค้า)
   setContractNoRenew: 1,         // (payload, actor) — สิทธิ์ตามโฟลเดอร์ที่ทำการของไฟล์ (เหมือนเปิดไฟล์)
   getSignedFileData: 1,          // (payload, actor) — สิทธิ์ตามที่ทำการของแถวที่แนบไฟล์
   getContractFileData: 1,        // (payload, actor) — ตรวจสิทธิ์จากโฟลเดอร์ของไฟล์

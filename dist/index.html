@@ -1122,7 +1122,7 @@
     // ตัวอย่างเช่น วันที่ 5 มิ.ย. 2026 เวลา 14:30 น. -> Ver. 2026.06.05.1430
     // เวลาอัพเดตโค้ดครั้งใหญ่ ควรเปลี่ยนเลขเวอร์ชันนี้ด้วย เพื่อล้างแคชเก่าออก
     // ---------------------------------------------------------
-    var APP_VERSION = 'Ver. 2026.1130.1557';
+    var APP_VERSION = 'Ver. 2026.1130.1602';
 
     // ฟังก์ชันซ่อน/แสดงข้อมูลส่วนตัวและ Footer ใน Sidebar
     function toggleSidebarInfo() {
@@ -2326,12 +2326,26 @@
                                     var pl = $p('tpsPill'); if (pl) { pl.className = 'tps-pill' + (plan > last.sg ? '' : ' ok'); pl.innerHTML = '<i></i>' + (plan > last.sg ? 'ต้องเร่ง' : 'ตามแผน'); }
                                 }
                             };
+                            // ตัวเลขใน popup = ภาพรวม ปข.10 เดียวกันทุกผู้ใช้ (ผู้ใช้ขอ 2026-11-30) — getContractPromoSummary (หลังบ้านเก็บค่าล่าสุด)
+                            // แสดงค่าที่บันทึกไว้ในเบราว์เซอร์ทันที แล้วอัปเดตจากหลังบ้าน; รายการเต็ม (thpContractRes ของ admin) ใช้เฉพาะตอนส่ง LINE
+                            var promo = null; // { sum, snapAt }
+                            var loadPromo = function () {
+                                var sn = window.thpSnap ? window.thpSnap.get('promoSum', 'all') : null;
+                                if (sn && sn.res) { promo = { sum: sn.res, snapAt: sn.at }; fill(); }
+                                google.script.run.withSuccessHandler(function (r) {
+                                    if (!(r && r.status === 'success' && r.sum)) return;
+                                    if (window.thpSnap) window.thpSnap.put('promoSum', 'all', r.sum);
+                                    promo = { sum: r.sum, snapAt: null }; fill();
+                                }).withFailureHandler(function () { }).getContractPromoSummary({}, currentUserInfo);
+                            };
                             var fill = function () {
                                 var R = window.thpContractRes, box = $p('tpsBox'); if (!box) return;
-                                // ยังไม่มีข้อมูลรอบนี้ → ใช้ค่าล่าสุดที่บันทึกไว้ในเบราว์เซอร์ก่อน (ผู้ใช้ถาม 2026-11-30)
-                                if ((!R || !R.res || R.u !== who()) && window.thpSnap) { var sn = window.thpSnap.get('contractFiles', who()); if (sn) R = { u: who(), res: sn.res, snapAt: sn.at }; }
-                                if (!R || !R.res || R.u !== who()) return;
-                                last = stats(R.res);
+                                var fresh = R && R.res && R.u === who() && !R.snapAt && R.res.scope === 'all';
+                                if (fresh) { var fs = stats(R.res); promo = { sum: { n: fs.n, s: fs.s, nr: fs.nr, d: fs.sg, at: Date.now() }, snapAt: null }; }
+                                if (!promo) return;
+                                var S = promo.sum;
+                                last = { n: S.n, sg: S.d, s: S.s, nr: S.nr, sy: 2570, all: who() === 'admin', scope: 'ทุกที่ทำการ ปข.10', L: fresh ? stats(R.res).L : null };
+                                R = { snapAt: promo.snapAt };
                                 var pc = last.n ? last.sg * 100 / last.n : 0, pcT = pc.toFixed(pc && pc < 10 ? 2 : 1) + '%';
                                 box.classList.remove('no-data');
                                 $p('tpsPct').textContent = pcT; $p('tpsPct2').textContent = pc.toFixed(2) + '%';
@@ -2348,7 +2362,7 @@
                                 if (locked()) { nudge(); return; }
                                 var R = window.thpContractRes;
                                 // ส่ง LINE ต้องใช้ข้อมูลล่าสุดจริง (ไม่ใช้ค่าที่บันทึกไว้)
-                                if (!last || !R || !R.res || R.snapAt) { Swal.fire('ยังโหลดข้อมูลล่าสุดไม่เสร็จ', 'รอสักครู่ให้ข้อมูลอัปเดตแล้วลองใหม่', 'info'); return; }
+                                if (!last || !last.L || !R || !R.res || R.snapAt) { Swal.fire('ยังโหลดข้อมูลล่าสุดไม่เสร็จ', 'รอสักครู่ให้ข้อมูลอัปเดตแล้วลองใหม่', 'info'); return; }
                                 if (typeof html2canvas === 'undefined' || typeof window.thpRnSummary !== 'function') { Swal.fire('ข้อผิดพลาด', 'ไม่พบตัวสร้างรูปภาพ', 'error'); return; }
                                 var sum = window.thpRnSummary(last.L, last.sy);
                                 Swal.fire({ title: 'ส่ง popup + สรุปการต่อสัญญาเข้า LINE?', html: '<pre style="text-align:left;white-space:pre-wrap;font-size:12px;max-height:260px;overflow:auto;background:#f9fafb;padding:10px;border-radius:8px">' + esc(sum.text + '\n\n' + sum.footer) + '</pre><div style="font-size:12px;color:#6b7280">พร้อมรูป popup ฉบับเต็ม</div>',
@@ -2450,7 +2464,7 @@
                                 document.body.appendChild(el); document.body.classList.add('thp-promo-open');
                                 document.addEventListener('keydown', onKey);
                                 // ข้อมูลความคืบหน้า: ใช้ผลที่การ์ดหน้าหลักโหลด (listContractFiles) — ผู้ใช้ที่ไม่มีสิทธิ์ดูสัญญา แสดงเฉพาะนับถอยหลัง
-                                last = null; document.addEventListener('thp-contract-data', fill);
+                                last = null; promo = null; document.addEventListener('thp-contract-data', fill); loadPromo();
                                 if (u === 'viewer' || u === 'prepost') { var sp = $p('tpsScope'); if (sp) sp.textContent = 'ทุกที่ทำการ ปข.10'; }
                                 fill(); clearInterval(cdTimer); tick(); cdTimer = setInterval(tick, 1000);
                                 // ล็อกปุ่มจนกว่าจะเลื่อนอ่านถึงด้านล่าง (ถ้าเนื้อหาไม่ต้องเลื่อน = ปลดทันที; รูปโหลดเสร็จตรวจซ้ำ)
