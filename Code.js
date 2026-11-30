@@ -6347,6 +6347,33 @@ function deleteCustomerAttachment_(payload, actor) {
     return { status: 'error', message: e.toString() };
   } finally { try { lock.releaseLock(); } catch (eL) { } }
 }
+// ย้ายไฟล์แนบไปโฟลเดอร์ สัญญาขนส่ง › ปี xxxx (ผู้ใช้ขอ 2026-11-30 — แนบผิดปี) — ลิงก์/ชิปในชีตไม่เปลี่ยน (รหัสไฟล์เดิม)
+function moveCustomerAttachmentYear_(payload, actor) {
+  var lock = LockService.getScriptLock();
+  try {
+    if (!renewalIsAdmin_(actor)) return { status: 'error', message: 'เฉพาะผู้ดูแลระบบ (admin)' };
+    payload = payload || {};
+    var listSh = renewalSheet_(); if (!listSh) return { status: 'error', message: 'ไม่พบชีตรายชื่อ' };
+    var row = Number(payload.listRow), id = String(payload.id || '').trim(), py = Number(payload.year);
+    if (!/^[\w-]{10,}$/.test(id)) return { status: 'error', message: 'ไม่ทราบไฟล์ที่จะย้าย' };
+    if (!(py >= 2500 && py <= 2700)) return { status: 'error', message: 'ปีไม่ถูกต้อง' };
+    if (!(row > 1) || customerListRow_(listSh, payload.v || {}) !== row) return { status: 'error', message: 'แถวลูกค้าในชีตไม่ตรงกับข้อมูลที่ค้นได้ — กรุณาค้นหาใหม่' };
+    lock.waitLock(20000);
+    if (!customerListAttachments_(listSh, row).some(function (f) { return f.id === id; })) return { status: 'error', message: 'ไม่พบไฟล์นี้ในคอลัมน์ "ไฟล์แนบ" — กรุณาค้นหาใหม่' };
+    var base = DriveApp.getFolderById(CUSTOMER_ATTACH_BASE_ID), yName = 'ปี ' + py;
+    var fit = base.getFoldersByName(yName), folder = null;
+    while (fit.hasNext()) { var fo = fit.next(); if (!fo.isTrashed()) { folder = fo; break; } }
+    if (!folder) folder = base.createFolder(yName);
+    var file = DriveApp.getFileById(id);
+    try { file.moveTo(folder); }
+    catch (eM) { return { status: 'error', message: 'ย้ายไฟล์ไม่ได้ (ระบบอาจไม่มีสิทธิ์จัดการไฟล์นี้ใน Drive): ' + String(eM && eM.message || eM).slice(0, 160) }; }
+    var after = customerListAttachments_(listSh, row);
+    return { status: 'success', folder: yName, files: after.slice(), filesErr: after.err || '' };
+  } catch (e) {
+    if (typeof sendErrorToLine_ === 'function') sendErrorToLine_(e, 'moveCustomerAttachmentYear_');
+    return { status: 'error', message: e.toString() };
+  } finally { try { lock.releaseLock(); } catch (eL) { } }
+}
 function findCustomerForSheet_(payload, actor) {
   try {
     if (!renewalIsAdmin_(actor)) return { status: 'error', message: 'เฉพาะผู้ดูแลระบบ (admin)' };
@@ -7359,6 +7386,58 @@ function contractSignedMap_() {
   });
   return out;
 }
+// ===== แจ้ง "ไม่ต่อสัญญาปี 2570" (ผู้ใช้ขอ 2026-11-30) =====
+// เก็บเป็นประวัติในแท็บ "ไม่ต่อสัญญา" ไฟล์ทะเบียน (เพิ่มแถวทุกครั้ง แถวล่าสุดของลูกค้าเป็นสถานะปัจจุบัน — กดยกเลิกได้)
+// คีย์ = รหัสที่ทำการ|ชื่อลูกค้า (signKeyName_) → ใช้ได้แม้สร้างไฟล์สัญญาใหม่
+var CONTRACT_NORENEW_SHEET = 'ไม่ต่อสัญญา';
+function contractNoRenewSheet_(create) {
+  var ss = SpreadsheetApp.openById(CONTRACT_REGISTER_SS_ID);
+  var sh = ss.getSheetByName(CONTRACT_NORENEW_SHEET);
+  if (!sh && create) {
+    sh = ss.insertSheet(CONTRACT_NORENEW_SHEET);
+    sh.getRange(1, 1, 1, 8).setValues([['วันเวลา', 'คีย์ลูกค้า', 'รหัสไฟล์', 'ชื่อไฟล์', 'สถานะ', 'ปีสัญญา', 'ผู้ใช้', 'ชื่อผู้ใช้']]).setFontWeight('bold');
+    sh.setFrozenRows(1);
+  }
+  return sh;
+}
+function contractNoRenewKey_(zip, fileName) {
+  return String(zip || '') + '|' + signKeyName_(String(fileName || '').replace(/^(\d{5}_)?สัญญาขนส่ง_/, '').replace(/\.pdf$/i, ''));
+}
+// { คีย์: { at, by } } เฉพาะลูกค้าที่สถานะล่าสุด = ไม่ต่อสัญญา
+function contractNoRenewMap_() {
+  var sh = contractNoRenewSheet_(false), last = {}, out = {};
+  if (!sh || sh.getLastRow() < 2) return out;
+  sh.getRange(2, 1, sh.getLastRow() - 1, 7).getDisplayValues().forEach(function (r) {
+    if (!r[1] || String(r[5]) !== String(CONTRACT_SIGN_YEAR)) return;
+    if (!last[r[1]] || r[0] >= last[r[1]].at) last[r[1]] = { at: r[0], on: r[4] === 'ไม่ต่อสัญญา', by: r[6] };
+  });
+  Object.keys(last).forEach(function (k) { if (last[k].on) out[k] = { at: last[k].at, by: last[k].by }; });
+  return out;
+}
+// payload = { id: ไฟล์สัญญา, on: true = ไม่ต่อสัญญา / false = ยกเลิก } — ทุกคนที่มีสิทธิ์เห็นไฟล์นั้น (ที่ทำการของตน / ปจ. ในจังหวัด / admin)
+function setContractNoRenew_(payload, actor) {
+  var lock = LockService.getScriptLock();
+  try {
+    if (!actor || !actor.user) return { status: 'error', message: 'กรุณาเข้าสู่ระบบใหม่' };
+    var scope = contractFileScope_(actor);
+    if (!scope) return { status: 'error', message: 'บัญชีนี้ไม่มีสิทธิ์' };
+    var id = String(payload && payload.id || ''), on = !!(payload && payload.on);
+    if (!/^[\w-]{10,}$/.test(id)) return { status: 'error', message: 'ไม่พบไฟล์' };
+    var f; try { f = DriveApp.getFileById(id); } catch (e0) { return { status: 'error', message: 'ไม่พบไฟล์' }; }
+    if (f.isTrashed() || f.getMimeType() !== MimeType.PDF) return { status: 'error', message: 'ไม่พบไฟล์' };
+    var par = f.getParents(), zip = par.hasNext() ? contractFolderZip_(par.next().getName()) : '';
+    if (!/^\d{5}$/.test(zip)) return { status: 'error', message: 'ไม่พบที่ทำการของไฟล์นี้' };
+    if (!contractFolderAllowed_(scope, contractProvinceOfZip_(zip), zip)) return { status: 'error', message: 'ไม่มีสิทธิ์แก้ไขไฟล์นี้' };
+    var key = contractNoRenewKey_(zip, f.getName());
+    lock.waitLock(15000);
+    var at = Utilities.formatDate(new Date(), 'Asia/Bangkok', 'yyyy-MM-dd HH:mm:ss');
+    contractNoRenewSheet_(true).appendRow(["'" + at, key, id, f.getName(), on ? 'ไม่ต่อสัญญา' : 'ยกเลิก', CONTRACT_SIGN_YEAR, String(actor.user), String(actor.name || '')]);
+    return { status: 'success', key: key, on: on, at: at, by: String(actor.user) };
+  } catch (e) {
+    if (typeof sendErrorToLine_ === 'function') sendErrorToLine_(e, 'setContractNoRenew_');
+    return { status: 'error', message: e.toString() };
+  } finally { try { lock.releaseLock(); } catch (eL) { } }
+}
 // ไฟล์สัญญาที่เห็นได้เฉพาะ admin (ผู้ใช้ขอ 2026-11-26): Package A1–A10 และอัตราพิเศษเฉพาะราย/บริการพิเศษอื่น
 // = มี Package ในทะเบียนแต่ไม่ใช่ A11–A14 · ไม่มี Package ในทะเบียน = เห็นตามสิทธิ์ปกติ
 function contractPkgAdminOnly_(pkg) {
@@ -7433,6 +7512,9 @@ function listContractFiles_(actor) {
       if (!cur || (!!f.signed !== !!cur.signed ? !!f.signed : f.at > cur.at)) keepOf[k] = f;
     });
     out.forEach(function (f) { if (keepOf[(f.zip || '') + '|' + signNm(f)] !== f) f.superseded = true; });
+    // ไม่ต่อสัญญาปี 2570 (ผู้ใช้ขอ 2026-11-30) — ส่งฉบับใหม่แล้วถือว่าต่อสัญญา ไม่นับเป็นไม่ต่อ
+    var nrMap = {}; try { nrMap = contractNoRenewMap_(); } catch (eNr) { }
+    out.forEach(function (f) { f.nrKey = (f.zip || '') + '|' + signNm(f); var nr = nrMap[f.nrKey]; if (nr) f.noRenew = nr; });
     out.sort(function (a, b) { return a.zip === b.zip ? a.name.localeCompare(b.name, 'th') : (a.zip || '99999').localeCompare(b.zip || '99999'); });
     return { status: 'success', data: out, cancelled: nCancelled, signYear: CONTRACT_SIGN_YEAR, signErr: signErr, scope: scope.all ? 'all' : (scope.only ? 'office' : 'province'), prov: scope.prov || '', zip: scope.zip || '' };
   } catch (e) {
@@ -7594,7 +7676,7 @@ var API_ALLOWED_FUNCTIONS = [
   'generateTransportContract', 'getContractTemplatePdf', 'getContractTemplateFile',
   'getRenewalCustomers', 'getRenewalCustomer', 'setRenewalEnabled', 'createRenewalArchive',
   'findCustomerForSheet', 'saveCustomerToSheets', 'getRenewalBulk', 'generateContractBulk',
-  'listContractFiles', 'getContractFileData', 'getSignedFileData', 'moveSignedAttachment', 'checkContractExisting', 'getPackageDashboard', 'uploadCustomerAttachment', 'deleteCustomerAttachment'
+  'listContractFiles', 'getContractFileData', 'getSignedFileData', 'moveSignedAttachment', 'setContractNoRenew', 'checkContractExisting', 'getPackageDashboard', 'uploadCustomerAttachment', 'deleteCustomerAttachment', 'moveCustomerAttachmentYear'
 ];
 
 
@@ -7631,11 +7713,13 @@ var AUTH_SESSION_USER_ARG = {
   saveCustomerToSheets: 1,       // (payload, actor) — admin เท่านั้น
   uploadCustomerAttachment: 1,   // (payload, actor) — admin เท่านั้น
   deleteCustomerAttachment: 1,   // (payload, actor) — admin เท่านั้น
+  moveCustomerAttachmentYear: 1, // (payload, actor) — admin เท่านั้น
   getRenewalBulk: 1,             // (payload, actor) — admin เท่านั้น (สร้างสัญญาทั้งที่ทำการ)
   generateContractBulk: 1,       // (payload, actor) — admin เท่านั้น
   listContractFiles: 0,          // (actor) — admin ทั้งหมด / ปจ. ทั้งจังหวัด / ที่ทำการ เฉพาะของตน
   getPackageDashboard: 0,        // (actor) — สิทธิ์เหมือน listContractFiles
   moveSignedAttachment: 1,       // (payload, actor) — admin เท่านั้น
+  setContractNoRenew: 1,         // (payload, actor) — สิทธิ์ตามโฟลเดอร์ที่ทำการของไฟล์ (เหมือนเปิดไฟล์)
   getSignedFileData: 1,          // (payload, actor) — สิทธิ์ตามที่ทำการของแถวที่แนบไฟล์
   getContractFileData: 1,        // (payload, actor) — ตรวจสิทธิ์จากโฟลเดอร์ของไฟล์
   checkContractExisting: 1       // (payload, actor) — admin เท่านั้น

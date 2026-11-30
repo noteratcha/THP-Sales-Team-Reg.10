@@ -35,7 +35,15 @@
     #page-contract-files .cf-total { font-size: 13px; color: #6b7280; margin-left: auto; white-space: nowrap; }
     #page-contract-files .cf-total b { font-size: 18px; color: #c2410c; font-weight: 800; }
     #page-contract-files .cf-list { display: flex; flex-direction: column; gap: 14px; }
-    #page-contract-files .cf-dash { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; margin-top: 14px; }
+    #page-contract-files .cf-dash { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 10px; margin-top: 14px; }
+    @media (max-width: 1500px) { #page-contract-files .cf-dash { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+    #page-contract-files .k-norenew .cf-kpi-l i { color: #6b7280; }
+    #page-contract-files .k-norenew .cf-bar span { background: #9ca3af; }
+    /* ไม่ต่อสัญญาปี 2570 (2026-11-30) */
+    #page-contract-files .cf-nr { display: inline-flex; align-items: center; gap: 4px; margin-left: 6px; padding: 1px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; color: #991b1b; background: #fee2e2; border: 1px solid #fecaca; vertical-align: 1px; white-space: nowrap; }
+    #page-contract-files .cf-act button.cf-nr-btn { color: #991b1b; border-color: #fecaca; }
+    #page-contract-files .cf-act button.cf-nr-btn:hover { background: #fef2f2; }
+    #page-contract-files .cf-act button.cf-nr-btn.is-on { color: #374151; border-color: #d1d5db; background: #f9fafb; }
     @media (max-width: 1180px) { #page-contract-files .cf-dash { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
     #page-contract-files .k-sign .cf-kpi-l i { color: #7c3aed; }
     #page-contract-files .k-sign .cf-bar span { background: #7c3aed; }
@@ -221,10 +229,13 @@
         var RN_ORDER = ['ศรีสะเกษ', 'อุบลราชธานี', 'ยโสธร', 'อำนาจเจริญ', 'นครพนม', 'สกลนคร', 'มุกดาหาร', 'ศป.อุบลราชธานี', 'ศป.สกลนคร'];
         var rnArea = function (f) { return f.zip === '34010' ? 'ศป.อุบลราชธานี' : f.zip === '47010' ? 'ศป.สกลนคร' : String(f.prov || 'ไม่ระบุจังหวัด').replace(/^จังหวัด\s*|^จ\.\s*/, '').trim(); };
         var rnLabel = function (a) { return /^ศป\./.test(a) || a === 'ไม่ระบุจังหวัด' ? a : 'จ.' + a; };
+        // ไม่ต่อสัญญาปี 2570 (ผู้ใช้ขอ 2026-11-30) — ส่งฉบับใหม่แล้วถือว่าต่อ · ไม่นับเป็นสัญญาที่ต้องต่อ
+        var isNr = function (f) { return !!f.noRenew && !f.signed; };
         var rnData = function () {
-            var g = {}, order = [], tot = { n: 0, s: 0, off: {}, offDone: 0 };
+            var g = {}, order = [], tot = { n: 0, s: 0, off: {}, offDone: 0 }, nNr = 0;
             (st.list || []).forEach(function (f) {
                 if (f.cancelled || f.superseded) return;
+                if (isNr(f)) { nNr++; return; }
                 var a = rnArea(f);
                 if (!g[a]) { g[a] = { a: a, n: 0, s: 0, off: {} }; order.push(a); }
                 var o = g[a].off[f.office] || (g[a].off[f.office] = { n: 0, s: 0 });
@@ -237,7 +248,7 @@
                 tot.n += G.n; tot.s += G.s; tot.offN = (tot.offN || 0) + offs.length; tot.offDone += done;
                 return { a: a, offN: offs.length, offDone: done, n: G.n, s: G.s };
             });
-            return { rows: rows, tot: { n: tot.n, s: tot.s, offN: tot.offN || 0, offDone: tot.offDone } };
+            return { rows: rows, nNr: nNr, tot: { n: tot.n, s: tot.s, offN: tot.offN || 0, offDone: tot.offDone } };
         };
         var rnPct = function (s, n) { return n ? (s * 100 / n).toFixed(2) : '0.00'; };
         var rnNow = function () {
@@ -260,7 +271,7 @@
                 '<div class="cf-rn-wrap"><table><thead><tr><th>พื้นที่</th><th>ที่ทำการ</th><th>ที่ทำการส่งครบ</th><th>สัญญาที่ต้องต่อ</th><th>ส่งฉบับใหม่แล้ว</th><th>ยังไม่ส่ง</th><th>ร้อยละที่ส่งแล้ว</th></tr></thead><tbody>' +
                 D.rows.map(function (r) { return tr(r); }).join('') + '</tbody><tfoot>' + tr(D.tot, true) + '</tfoot></table>' +
                 (st.meta && st.meta.signErr ? '<div class="cf-kpi-s" style="color:#b91c1c;margin-top:6px">ตรวจไฟล์แนบปี ' + sy + ' ไม่ได้: ' + esc(st.meta.signErr) + '</div>' : '') +
-                '<div class="cf-kpi-s" style="margin-top:6px">นับ "ส่งฉบับใหม่แล้ว" เมื่อลูกค้ามีไฟล์แนบในโฟลเดอร์ สัญญาขนส่ง › ปี ' + sy + ' (หน้าเพิ่มข้อมูลลูกค้า) · ไม่นับลูกค้ายกเลิกสัญญา</div></div></details>';
+                '<div class="cf-kpi-s" style="margin-top:6px">นับ "ส่งฉบับใหม่แล้ว" เมื่อลูกค้ามีไฟล์แนบในโฟลเดอร์ สัญญาขนส่ง › ปี ' + sy + ' (หน้าเพิ่มข้อมูลลูกค้า) · ไม่นับลูกค้ายกเลิกสัญญา' + (D.nNr ? ' · ไม่นับลูกค้าที่แจ้งไม่ต่อสัญญาปี ' + sy + ' ' + fmt(D.nNr) + ' ราย' : '') + '</div></div></details>';
         };
         window.thpCfRnToggle = function (d) { st.rnClosed = !d.open; };
         // ข้อความสรุปสำหรับ LINE
@@ -339,7 +350,8 @@
                 none: { t: 'ยังไม่มีใครเปิด', fn: function (f) { return !(f.nView > 0 || f.view || f.nDl > 0 || f.dl); } },
                 // ส่งสัญญาฉบับใหม่ปี 2570 แล้ว = มีไฟล์แนบในโฟลเดอร์ "สัญญาขนส่ง › ปี 2570" (หน้าเพิ่มข้อมูลลูกค้า) — ผู้ใช้ขอ 2026-11-26
                 sign: { t: 'ส่งฉบับใหม่แล้ว', fn: function (f) { return !!f.signed; } },
-                nosign: { t: 'ยังไม่ส่งฉบับใหม่', fn: function (f) { return !f.signed; } }
+                nosign: { t: 'ยังไม่ส่งฉบับใหม่', fn: function (f) { return !f.signed && !isNr(f); } },
+                norenew: { t: 'ไม่ต่อสัญญา', fn: isNr }
             };
             var sy = (st.meta && st.meta.signYear) || 2570;
             if (st.status && !STATUS[st.status]) st.status = '';
@@ -363,7 +375,8 @@
                     card('dl', 'fa-download', 'ดาวน์โหลดแล้ว', nd, 'รวม ' + fmt(sum('nDl')) + ' ครั้ง', pct(nd)) +
                     card('none', 'fa-eye-slash', 'ยังไม่มีใครเปิด', nn, 'ไม่เคยเปิดดูหรือดาวน์โหลด', pct(nn)) +
                     card('sign', 'fa-file-signature', 'ส่งฉบับใหม่ปี ' + sy + ' แล้ว', cnt('sign'), (st.meta && st.meta.signErr) ? 'ตรวจไม่ได้: ' + esc(st.meta.signErr) : 'มีไฟล์แนบในโฟลเดอร์ ปี ' + sy, pct(cnt('sign'))) +
-                    card('nosign', 'fa-hourglass-half', 'ยังไม่ส่งฉบับใหม่', cnt('nosign'), 'ยังไม่มีไฟล์แนบปี ' + sy, pct(cnt('nosign')));
+                    card('nosign', 'fa-hourglass-half', 'ยังไม่ส่งฉบับใหม่', cnt('nosign'), 'ยังไม่มีไฟล์แนบปี ' + sy, pct(cnt('nosign'))) +
+                    card('norenew', 'fa-ban', 'ไม่ต่อสัญญาปี ' + sy, cnt('norenew'), 'แจ้งว่าสิ้นสุดสัญญาปีนี้', pct(cnt('norenew')));
             }
             var hits = st.status ? base.filter(function (f) { return !f.cancelled && !f.superseded && STATUS[st.status].fn(f); }) : base;
             var filtered = q || off || st.status;
@@ -406,9 +419,11 @@
             var seenFiles = function (all) {
                 all = all.filter(function (f) { return !f.cancelled && !f.superseded; });
                 var v = all.filter(function (f) { return f.nView > 0 || f.view; }).length, d = all.filter(function (f) { return f.nDl > 0 || f.dl; }).length, s = all.filter(function (f) { return f.signed; }).length;
-                return '<span class="cf-seen' + (v ? '' : ' is-zero') + '" title="เปิดดูแล้ว ' + fmt(v) + ' จาก ' + fmt(all.length) + ' ไฟล์"><i class="fas fa-eye"></i>' + fmt(v) + '</span>' +
-                    '<span class="cf-seen' + (d ? '' : ' is-zero') + '" title="ดาวน์โหลดแล้ว ' + fmt(d) + ' จาก ' + fmt(all.length) + ' ไฟล์"><i class="fas fa-download"></i>' + fmt(d) + '</span>' +
-                    '<span class="cf-seen' + (s ? ' is-sign' : ' is-zero') + '" title="ส่งสัญญาฉบับใหม่ปี ' + sy + ' แล้ว ' + fmt(s) + ' จาก ' + fmt(all.length) + ' ราย"><i class="fas fa-file-signature"></i>' + fmt(s) + '/' + fmt(all.length) + '</span>';
+                var nAll = all.length; all = all.filter(function (f) { return !isNr(f); }); // เป้าต่อสัญญาไม่รวมรายที่ไม่ต่อ
+                if (nAll !== all.length) all.nr = nAll - all.length;
+                return '<span class="cf-seen' + (v ? '' : ' is-zero') + '" title="เปิดดูแล้ว ' + fmt(v) + ' จาก ' + fmt(nAll) + ' ไฟล์"><i class="fas fa-eye"></i>' + fmt(v) + '</span>' +
+                    '<span class="cf-seen' + (d ? '' : ' is-zero') + '" title="ดาวน์โหลดแล้ว ' + fmt(d) + ' จาก ' + fmt(nAll) + ' ไฟล์"><i class="fas fa-download"></i>' + fmt(d) + '</span>' +
+                    '<span class="cf-seen' + (s ? ' is-sign' : ' is-zero') + '" title="ส่งสัญญาฉบับใหม่ปี ' + sy + ' แล้ว ' + fmt(s) + ' จาก ' + fmt(all.length) + ' ราย' + (all.nr ? ' (ไม่รวมไม่ต่อสัญญา ' + fmt(all.nr) + ' ราย)' : '') + '"><i class="fas fa-file-signature"></i>' + fmt(s) + '/' + fmt(all.length) + '</span>';
             };
             var seen = function (P) {
                 var all = []; P.oOrder.forEach(function (k) { all = all.concat(P.offices[k]); });
@@ -427,11 +442,13 @@
             var row = function (f, i) {
                 return '<div class="cf-row' + (f.cancelled ? ' is-cancel' : '') + '"><span class="cf-no">' + (i + 1) + '</span>' +
                     (f.signed ? '<i class="fas fa-check-circle cf-ic cf-ok" title="ต่อสัญญาปี ' + sy + ' แล้ว" aria-label="ต่อสัญญาแล้ว"></i>' : '<i class="fas fa-file-pdf cf-ic" aria-hidden="true"></i>') + '<div class="cf-name"><div class="cf-title"><b>' + esc(show(f.name)) + '</b>' + pkgBadge(f.pkg) +
-                    (f.signed ? ' <span class="cf-sign" title="มีไฟล์แนบในโฟลเดอร์ ปี ' + sy + ' ' + fmt(f.signed.n) + ' ไฟล์ · ล่าสุด ' + esc(thDate(f.signed.at)) + '"><i class="fas fa-file-signature"></i> ส่งฉบับใหม่ปี ' + sy + ' แล้ว</span>' : '') + (f.superseded ? ' <span class="cf-cancel" title="ลูกค้ารายนี้มีไฟล์สัญญาหลายฉบับในที่ทำการเดียวกัน — นับเฉพาะฉบับล่าสุด/ฉบับที่ส่งแล้ว ไฟล์นี้ลบได้ถ้าไม่ใช้">ฉบับเก่า (ไม่นับ)</span>' : '') + (f.self && !f.existing ? ' <span class="cf-cancel" style="color:#9a3412;background:#fff7ed;border-color:#fed7aa" title="สร้างเองจากเมนูสร้างสัญญาขนส่ง · ไม่มีในรายชื่อลูกค้าเดิม">ลูกค้ารายใหม่</span>' : '') + (f.cancelled ? ' <span class="cf-cancel" title="ลูกค้ายกเลิกสัญญา (ชีตรายชื่อ) — ไม่นับในสรุป">ยกเลิกสัญญา</span>' : '') + '</div>' +
+                    (f.signed ? ' <span class="cf-sign" title="มีไฟล์แนบในโฟลเดอร์ ปี ' + sy + ' ' + fmt(f.signed.n) + ' ไฟล์ · ล่าสุด ' + esc(thDate(f.signed.at)) + '"><i class="fas fa-file-signature"></i> ส่งฉบับใหม่ปี ' + sy + ' แล้ว</span>' : '') + (f.superseded ? ' <span class="cf-cancel" title="ลูกค้ารายนี้มีไฟล์สัญญาหลายฉบับในที่ทำการเดียวกัน — นับเฉพาะฉบับล่าสุด/ฉบับที่ส่งแล้ว ไฟล์นี้ลบได้ถ้าไม่ใช้">ฉบับเก่า (ไม่นับ)</span>' : '') + (f.self && !f.existing ? ' <span class="cf-cancel" style="color:#9a3412;background:#fff7ed;border-color:#fed7aa" title="สร้างเองจากเมนูสร้างสัญญาขนส่ง · ไม่มีในรายชื่อลูกค้าเดิม">ลูกค้ารายใหม่</span>' : '') + (f.cancelled ? ' <span class="cf-cancel" title="ลูกค้ายกเลิกสัญญา (ชีตรายชื่อ) — ไม่นับในสรุป">ยกเลิกสัญญา</span>' : '') +
+                    (isNr(f) ? ' <span class="cf-nr" title="แจ้งเมื่อ ' + esc(thDate(String(f.noRenew.at || '').slice(0, 16))) + (f.noRenew.by ? ' โดย ' + esc(f.noRenew.by) : '') + ' — ไม่นับในเป้าต่อสัญญา"><i class="fas fa-ban"></i> ไม่ต่อสัญญาปี ' + sy + '</span>' : '') + '</div>' +
                     '<div class="cf-meta">' + (f.signed ? '<span class="cf-hist cf-hist-ok"><i class="fas fa-check"></i>ต่อสัญญาเมื่อ ' + esc(thDate(f.signed.at)) + (f.signed.n > 1 ? ' · ' + fmt(f.signed.n) + ' ไฟล์' : '') + '</span>' : '') +
                     '<span class="cf-hist"><i class="fas fa-clock"></i>สร้าง/อัปเดต ' + esc(thDate(f.at)) + '</span>' + hist(f.view, 'fa-eye', 'เปิดดูล่าสุด', f.nView) + hist(f.dl, 'fa-download', 'ดาวน์โหลดล่าสุด', f.nDl) + '</div>' + attList(f) + '</div>' +
                     '<div class="cf-act"><button type="button" class="cf-view" data-id="' + esc(f.id) + '" onclick="thpCfOpen(this, false)"><i class="fas fa-eye"></i>เปิดดู</button>' +
-                    '<button type="button" data-id="' + esc(f.id) + '" onclick="thpCfOpen(this, true)"><i class="fas fa-download"></i>ดาวน์โหลด</button></div></div>';
+                    '<button type="button" data-id="' + esc(f.id) + '" onclick="thpCfOpen(this, true)"><i class="fas fa-download"></i>ดาวน์โหลด</button>' +
+                    (!f.signed && !f.superseded && !f.cancelled ? '<button type="button" class="cf-nr-btn' + (isNr(f) ? ' is-on' : '') + '" data-id="' + esc(f.id) + '" onclick="thpCfNoRenew(this)" title="' + (isNr(f) ? 'กดเพื่อยกเลิก (กลับเป็นรอต่อสัญญา)' : 'แจ้งว่าลูกค้ารายนี้จะไม่ต่อสัญญาปี ' + sy) + '"><i class="fas ' + (isNr(f) ? 'fa-rotate-left' : 'fa-ban') + '"></i>' + (isNr(f) ? 'ยกเลิก "ไม่ต่อ"' : 'ไม่ต่อสัญญา') + '</button>' : '') + '</div></div>';
             };
             list.innerHTML = pOrder.map(function (p) {
                 var P = provs[p], open = openAll || p === st.openProv;
@@ -515,6 +532,29 @@
                     window.thpCfLoad(true);
                 }).withFailureHandler(function (err) { Swal.fire('ย้ายไฟล์ไม่สำเร็จ', err && err.message ? err.message : String(err), 'error'); })
                     .moveSignedAttachment({ id: id, toZip: a.value.toZip, toName: a.value.toName }, currentUserInfo);
+            });
+        };
+        // แจ้ง/ยกเลิก "ไม่ต่อสัญญาปี 2570" (ผู้ใช้ขอ 2026-11-30) — ทุกคนที่เห็นไฟล์กดได้ หลังบ้านตรวจสิทธิ์ตามที่ทำการ
+        window.thpCfNoRenew = function (btn) {
+            var id = btn.getAttribute('data-id'), f = (st.list || []).filter(function (x) { return x.id === id; })[0]; if (!f) return;
+            var on = !isNr(f), sy = (st.meta && st.meta.signYear) || 2570;
+            Swal.fire({ icon: on ? 'warning' : 'question', title: on ? 'แจ้งไม่ต่อสัญญาปี ' + sy + '?' : 'ยกเลิกการแจ้ง "ไม่ต่อสัญญา"?',
+                html: '<b>' + esc(show(f.name)) + '</b><br><span style="color:#6b7280">' + esc(f.office || '') + '</span><br><br>' +
+                    (on ? 'ลูกค้ารายนี้จะสิ้นสุดสัญญาปีนี้ และไม่นับในเป้าต่อสัญญาปี ' + sy + '<br><small>เปลี่ยนใจภายหลังกดยกเลิกได้</small>' : 'ลูกค้ารายนี้จะกลับมาเป็น "ยังไม่ส่งฉบับใหม่" และนับในเป้าต่อสัญญา'),
+                showCancelButton: true, confirmButtonText: on ? 'ยืนยัน ไม่ต่อสัญญา' : 'ยกเลิกการแจ้ง', cancelButtonText: 'ปิด', confirmButtonColor: on ? '#dc2626' : '#ea580c', reverseButtons: true
+            }).then(function (a) {
+                if (!a.isConfirmed) return;
+                var html = btn.innerHTML; btn.disabled = true; btn.innerHTML = '<i class="fas fa-circle-notch fa-spin"></i>กำลังบันทึก...';
+                google.script.run.withSuccessHandler(function (res) {
+                    btn.disabled = false; btn.innerHTML = html;
+                    if (!(res && res.status === 'success')) { Swal.fire('บันทึกไม่สำเร็จ', (res && res.message) || 'ไม่ทราบสาเหตุ', 'error'); return; }
+                    (st.list || []).forEach(function (x) { if (x.nrKey === res.key || x.id === id) { if (res.on) x.noRenew = { at: res.at, by: res.by }; else delete x.noRenew; } });
+                    window.thpCfRender();
+                    Swal.fire({ icon: 'success', title: res.on ? 'บันทึก "ไม่ต่อสัญญา" แล้ว' : 'ยกเลิกการแจ้งแล้ว', timer: 1600, showConfirmButton: false });
+                }).withFailureHandler(function (err) {
+                    btn.disabled = false; btn.innerHTML = html;
+                    Swal.fire('บันทึกไม่สำเร็จ', err && err.message ? err.message : String(err), 'error');
+                }).setContractNoRenew({ id: id, on: on }, currentUserInfo);
             });
         };
         window.thpCfOpenAtt = function (btn, dl) {

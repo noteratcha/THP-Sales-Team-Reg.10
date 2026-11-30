@@ -261,8 +261,11 @@
                 return '<div class="cc-file' + (isCt ? ' cc-file-ct' : '') + '">' + (isCt ? '<span class="cc-file-tag"><i class="fas fa-star"></i> สัญญาจากระบบ</span>' : '<span class="cc-file-no">' + no + '</span>') +
                     '<i class="fas ' + ic(x.name) + ' cc-file-ic"></i><span class="cc-file-name">' + esc(x.name) +
                     (meta || x.folder ? '<small class="cc-file-meta">' + (!isCt && x.folder ? '<span class="cc-file-fd' + (x.folder === 'ปี ' + DEF_YEAR ? ' is-new' : '') + '" title="โฟลเดอร์ที่เก็บไฟล์ใน Drive"><i class="fas fa-folder"></i> ' + esc(x.folder) + '</span>' : '') + esc(meta) + '</small>' : '') + '</span>' +
+                    // สัญญาจากระบบ: เปิดผ่านระบบ (ไม่ต้องมีสิทธิ์ไฟล์ใน Drive) — ผู้ใช้ขอ 2026-11-30 ให้ทุกคนเปิดดูได้
+                    (isCt && x.id ? '<button type="button" class="cc-file-btn" data-id="' + esc(x.id) + '" onclick="thpCcOpenCt(this,false)"><i class="fas fa-eye"></i> เปิดดู</button><button type="button" class="cc-file-btn" data-id="' + esc(x.id) + '" onclick="thpCcOpenCt(this,true)"><i class="fas fa-download"></i> ดาวน์โหลด</button>' :
                     '<a class="cc-file-btn" href="' + esc(view) + '" target="_blank" rel="noopener"><i class="fas fa-eye"></i> เปิดดู</a>' +
-                    (dl ? '<a class="cc-file-btn" href="' + esc(dl) + '" target="_blank" rel="noopener"><i class="fas fa-download"></i> ดาวน์โหลด</a>' : '') +
+                    (dl ? '<a class="cc-file-btn" href="' + esc(dl) + '" target="_blank" rel="noopener"><i class="fas fa-download"></i> ดาวน์โหลด</a>' : '')) +
+                    (!isCt && canAdd && x.id ? '<button type="button" class="cc-file-btn" data-id="' + esc(x.id) + '" data-name="' + esc(x.name) + '" data-folder="' + esc(x.folder || '') + '" onclick="thpCcMoveYear(this)" title="ย้ายไฟล์ไปโฟลเดอร์ปีอื่น"><i class="fas fa-folder-open"></i> ย้ายโฟลเดอร์</button>' : '') +
                     (!isCt && canAdd && x.id ? '<button type="button" class="cc-file-btn cc-file-del" data-id="' + esc(x.id) + '" data-name="' + esc(x.name) + '" onclick="thpCcDelFile(this)" title="ลบไฟล์แนบ"><i class="fas fa-trash-alt"></i> ลบ</button>' : '') + '</div>';
             };
             var rows = (ct ? fileRow(ct, 0, true) : '') + (files.length ? files.map(function (x, i) { return fileRow(x, i + 1, false); }).join('')
@@ -415,6 +418,44 @@
                 Swal.fire({ icon: r.fails.length ? (r.done ? 'warning' : 'error') : 'success', title: r.fails.length ? 'เพิ่มไฟล์ได้ ' + r.done + ' จาก ' + list.length + ' ไฟล์' : 'เพิ่มไฟล์แล้ว ' + r.done + ' ไฟล์',
                     html: (r.done ? 'เก็บในโฟลเดอร์ <b>สัญญาขนส่ง › ปี ' + esc(it.attachYear || DEF_YEAR) + '</b><br>' : '') + (r.fails.length ? failHtml(r.fails) : 'บันทึกลงคอลัมน์ "ไฟล์แนบ" ในชีตรายชื่อแล้ว'), returnFocus: false });
             }); });
+        };
+        window.thpCcOpenCt = function (btn, dl) {
+            var id = btn.getAttribute('data-id'); if (!id) return;
+            var w = dl ? null : window.open('', '_blank');
+            if (w) { try { w.document.write('<p style="font-family:sans-serif;padding:24px">กำลังเปิดไฟล์สัญญา...</p>'); } catch (e) { } }
+            var html = btn.innerHTML; btn.disabled = true; btn.innerHTML = '<i class="fas fa-circle-notch fa-spin"></i> กำลังเปิด...';
+            callGs('getContractFileData', { id: id, mode: dl ? 'download' : 'view' }).then(function (res) {
+                btn.disabled = false; btn.innerHTML = html;
+                if (!(res && res.status === 'success')) { if (w) w.close(); Swal.fire('เปิดไฟล์ไม่สำเร็จ', (res && res.message) || 'ไม่ทราบสาเหตุ', 'error'); return; }
+                var bin = atob(res.data), u8 = new Uint8Array(bin.length);
+                for (var i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+                var url = URL.createObjectURL(new Blob([u8], { type: 'application/pdf' }));
+                if (dl || !w) { var a = document.createElement('a'); a.href = url; a.download = res.name || 'สัญญา.pdf'; document.body.appendChild(a); a.click(); a.remove(); }
+                else w.location.href = url;
+                setTimeout(function () { URL.revokeObjectURL(url); }, 120000);
+            }).catch(function (err) { btn.disabled = false; btn.innerHTML = html; if (w) w.close(); Swal.fire('เปิดไฟล์ไม่สำเร็จ', err && err.message ? err.message : String(err), 'error'); });
+        };
+        // ย้ายไฟล์แนบไปโฟลเดอร์ปีอื่น (ผู้ใช้ขอ 2026-11-30 — แนบผิดปี) ลิงก์ในชีตใช้ได้เหมือนเดิม
+        window.thpCcMoveYear = function (btn) {
+            var grp = btn.closest('.cc-files-group'), idx = Number(grp.getAttribute('data-i')), it = last.items[idx];
+            var id = btn.getAttribute('data-id'), name = btn.getAttribute('data-name') || 'ไฟล์แนบ', cur = btn.getAttribute('data-folder') || '';
+            if (!it || !id) return;
+            var c = curBE(), ys = [c - 1, c, c + 1]; if (ys.indexOf(DEF_YEAR) === -1) ys.push(DEF_YEAR); ys.sort();
+            var opts = {}; ys.forEach(function (y) { if ('ปี ' + y !== cur) opts[y] = 'สัญญาขนส่ง › ปี ' + y; });
+            Swal.fire({ title: 'ย้ายไฟล์ไปโฟลเดอร์', html: '<b>' + esc(name) + '</b><br><span style="color:#6b7280">ตอนนี้อยู่ที่: ' + esc(cur || 'ไม่ทราบ') + '</span>',
+                input: 'select', inputOptions: opts, inputValue: opts[DEF_YEAR] ? String(DEF_YEAR) : '', showCancelButton: true,
+                confirmButtonText: 'ย้ายไฟล์', cancelButtonText: 'ยกเลิก', confirmButtonColor: '#ea580c', returnFocus: false
+            }).then(function (a) {
+                if (!a.isConfirmed || !a.value) return;
+                Swal.fire({ title: 'กำลังย้ายไฟล์...', allowOutsideClick: false, didOpen: function () { Swal.showLoading(); } });
+                callGs('moveCustomerAttachmentYear', { listRow: it.listRow, v: it.v, id: id, year: Number(a.value) }).then(function (res) {
+                    if (!(res && res.status === 'success')) { Swal.fire('ย้ายไฟล์ไม่สำเร็จ', (res && res.message) || 'ไม่ทราบสาเหตุ', 'error'); return; }
+                    it.files = res.files || it.files; it.filesErr = res.filesErr || '';
+                    var g = document.querySelector('#ccResult .cc-files-group[data-i="' + idx + '"]');
+                    if (g) g.outerHTML = filesBox(it.files, it.listRow, it.filesErr, idx);
+                    Swal.fire({ icon: 'success', title: 'ย้ายไฟล์แล้ว', html: 'ย้ายไปโฟลเดอร์ <b>สัญญาขนส่ง › ' + esc(res.folder) + '</b><br><small>ลิงก์ในคอลัมน์ "ไฟล์แนบ" ใช้ได้เหมือนเดิม</small>', returnFocus: false });
+                }).catch(function (err) { Swal.fire('ย้ายไฟล์ไม่สำเร็จ', err && err.message ? err.message : String(err), 'error'); });
+            });
         };
         // ลบไฟล์แนบ (ผู้ใช้ขอ 2026-11-23): เอาออกจากคอลัมน์ "ไฟล์แนบ" + ย้ายไฟล์ไปถังขยะ Drive
         window.thpCcDelFile = function (btn) {
