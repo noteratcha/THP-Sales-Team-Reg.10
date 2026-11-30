@@ -1122,7 +1122,7 @@
     // ตัวอย่างเช่น วันที่ 5 มิ.ย. 2026 เวลา 14:30 น. -> Ver. 2026.06.05.1430
     // เวลาอัพเดตโค้ดครั้งใหญ่ ควรเปลี่ยนเลขเวอร์ชันนี้ด้วย เพื่อล้างแคชเก่าออก
     // ---------------------------------------------------------
-    var APP_VERSION = 'Ver. 2026.1130.1538';
+    var APP_VERSION = 'Ver. 2026.1130.1542';
 
     // ฟังก์ชันซ่อน/แสดงข้อมูลส่วนตัวและ Footer ใน Sidebar
     function toggleSidebarInfo() {
@@ -22122,6 +22122,12 @@
     #page-contract-files .cf-skel { height: 52px; border-radius: 12px; background: linear-gradient(90deg, #f3f4f6 25%, #e5e7eb 37%, #f3f4f6 63%); background-size: 400% 100%; animation: cfShimmer 1.4s ease infinite; }
     @keyframes cfShimmer { 0% { background-position: 100% 50%; } 100% { background-position: 0 50%; } }
     /* ===== ออกแบบใหม่ 2026-11-30 ===== */
+    #page-contract-files .cf-snap { display: inline-flex; align-items: center; gap: 6px; margin-left: 6px; padding: 2px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; color: #9a3412; background: #fff7ed; border: 1px solid #fdba74; }
+    #page-contract-files .cf-snap.is-err { color: #991b1b; background: #fef2f2; border-color: #fecaca; }
+    #page-contract-files .cf-wait { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 28px 14px; border: 1px dashed #fdba74; border-radius: 14px; background: #fffaf5; color: #9a3412; text-align: center; }
+    #page-contract-files .cf-wait i { font-size: 22px; }
+    #page-contract-files .cf-wait span { font-size: 13px; color: #6b7280; }
+    #page-contract-files .cf-hero.is-snap, #page-contract-files #cfRenew.is-snap { opacity: .75; }
     #page-contract-files .cf-hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2.1fr); gap: 14px; margin-top: 14px; }
     #page-contract-files .cf-hero:empty { display: none; }
     #page-contract-files .cf-goal { border-radius: 18px; background: linear-gradient(135deg, #0b1224, #1e1b4b); color: #fff; padding: 18px 20px; display: flex; flex-direction: column; gap: 10px; }
@@ -22232,36 +22238,52 @@
         };
         // เข้าหน้าใหม่ทุกครั้ง = พับทุกจังหวัด/ที่ทำการ
         window.loadContractFilesPage = function () { st.openProv = null; st.openOffice = null; window.thpCfLoad(false); };
+        // แสดงข้อมูลชุดหนึ่ง (ข้อมูลล่าสุด หรือค่าที่บันทึกไว้ snapAt) — ผู้ใช้ขอ 2026-11-30 ให้แสดงค่าที่บันทึกไว้ก่อน พร้อมสัญลักษณ์บอกว่ายังไม่ใช่ข้อมูลปัจจุบัน
+        var cfApply = function (res, snapAt, note) {
+            st.list = res.data || []; st.meta = res; st.snapAt = snapAt || null;
+            // ชื่อโฟลเดอร์เดิมของรหัสขึ้นต้นด้วย 0 อาจมี "ปณ." นำหน้า → ไม่แสดง (ผู้ใช้กำหนด 2026-11-20)
+            st.list.forEach(function (f) { if (String(f.zip || '').charAt(0) === '0') f.office = String(f.office || '').replace(/^ปณ\.\s*/, ''); });
+            var sc = document.getElementById('cfScope');
+            if (sc) sc.innerHTML = (res.scope === 'all' ? 'ไฟล์สัญญา<b>ทุกที่ทำการ</b> (ผู้ดูแลระบบ)' : res.scope === 'province' ? 'ไฟล์สัญญาของที่ทำการใน<b>จังหวัด' + esc(res.prov) + '</b>' : 'ไฟล์สัญญาของที่ทำการ <b>' + esc(res.zip) + '</b>') +
+                (snapAt ? ' <span class="cf-snap"><i class="fas fa-circle-notch fa-spin"></i> ข้อมูลที่บันทึกไว้ ' + esc(window.thpSnap ? window.thpSnap.label(snapAt) : '') + ' · กำลังอัปเดตข้อมูลล่าสุด…</span>' : '') +
+                (note ? ' <span class="cf-snap is-err"><i class="fas fa-exclamation-triangle"></i> ' + esc(note) + '</span>' : '');
+            // ตัวกรองที่ทำการ (มีมากกว่า 1 ที่ทำการ)
+            var offices = {}, order = [];
+            st.list.forEach(function (f) { var k = f.office; if (!offices[k]) { offices[k] = 0; order.push(k); } offices[k]++; });
+            var sel = document.getElementById('cfOffice');
+            if (sel) {
+                var cur = sel.value;
+                sel.innerHTML = '<option value="">ทุกที่ทำการ (' + fmt(order.length) + ' แห่ง)</option>' + order.map(function (k) { return '<option value="' + esc(k) + '">' + esc(k) + ' · ' + fmt(offices[k]) + ' ไฟล์</option>'; }).join('');
+                if (cur && offices[cur]) sel.value = cur;
+                sel.classList.toggle('hidden', order.length < 2);
+            }
+            window.thpCfRender();
+        };
         window.thpCfLoad = function (force) {
             var u = who();
-            if (!force && st.list && st.forUser === u) { window.thpCfRender(); return; }
+            if (!force && st.list && st.forUser === u && !st.snapAt) { window.thpCfRender(); return; }
             if (st.forUser !== u) { window.thpCfClear(); }
             st.forUser = u;
             var seq = ++st.seq, list = document.getElementById('cfList'), btn = document.getElementById('cfReload');
-            if (list) list.innerHTML = '<div class="cf-skel"></div><div class="cf-skel"></div><div class="cf-skel"></div>';
+            // ค่าที่บันทึกไว้ในเบราว์เซอร์ (ไม่มีชื่อลูกค้า — window.thpSnapLite) แสดงสรุปก่อน รายการไฟล์รอข้อมูลล่าสุด
+            var snap = !st.list && window.thpSnap ? window.thpSnap.get('contractFiles', u) : null;
+            if (snap) cfApply(snap.res, snap.at);
+            else if (list && !st.list) list.innerHTML = '<div class="cf-skel"></div><div class="cf-skel"></div><div class="cf-skel"></div>';
             if (btn) btn.disabled = true;
+            var fail = function (msg) {
+                if (btn) btn.disabled = false;
+                if (st.snapAt) { cfApply(st.meta, st.snapAt, 'อัปเดตไม่สำเร็จ: ' + msg + ' — กด โหลดใหม่'); var sp = document.querySelector('#cfScope .cf-snap:not(.is-err)'); if (sp) sp.remove(); return; }
+                if (list) list.innerHTML = '<div class="cf-empty">' + esc(msg) + '</div>';
+            };
             google.script.run.withSuccessHandler(function (res) {
                 if (seq !== st.seq || who() !== u) return;
                 if (btn) btn.disabled = false;
-                if (!(res && res.status === 'success')) { if (list) list.innerHTML = '<div class="cf-empty">' + esc((res && res.message) || 'โหลดรายการไฟล์ไม่สำเร็จ') + '</div>'; return; }
-                st.list = res.data || []; st.meta = res;
-                // ชื่อโฟลเดอร์เดิมของรหัสขึ้นต้นด้วย 0 อาจมี "ปณ." นำหน้า → ไม่แสดง (ผู้ใช้กำหนด 2026-11-20)
-                st.list.forEach(function (f) { if (String(f.zip || '').charAt(0) === '0') f.office = String(f.office || '').replace(/^ปณ\.\s*/, ''); });
-                var sc = document.getElementById('cfScope');
-                if (sc) sc.innerHTML = res.scope === 'all' ? 'ไฟล์สัญญา<b>ทุกที่ทำการ</b> (ผู้ดูแลระบบ)' : res.scope === 'province' ? 'ไฟล์สัญญาของที่ทำการใน<b>จังหวัด' + esc(res.prov) + '</b>' : 'ไฟล์สัญญาของที่ทำการ <b>' + esc(res.zip) + '</b>';
-                // ตัวกรองที่ทำการ (มีมากกว่า 1 ที่ทำการ)
-                var offices = {}, order = [];
-                st.list.forEach(function (f) { var k = f.office; if (!offices[k]) { offices[k] = 0; order.push(k); } offices[k]++; });
-                var sel = document.getElementById('cfOffice');
-                if (sel) {
-                    sel.innerHTML = '<option value="">ทุกที่ทำการ (' + fmt(order.length) + ' แห่ง)</option>' + order.map(function (k) { return '<option value="' + esc(k) + '">' + esc(k) + ' · ' + fmt(offices[k]) + ' ไฟล์</option>'; }).join('');
-                    sel.classList.toggle('hidden', order.length < 2);
-                }
-                window.thpCfRender();
+                if (!(res && res.status === 'success')) { fail((res && res.message) || 'โหลดรายการไฟล์ไม่สำเร็จ'); return; }
+                res._at = Date.now(); if (window.thpSnap && window.thpSnapLite) window.thpSnap.put('contractFiles', u, window.thpSnapLite(res));
+                cfApply(res, null);
             }).withFailureHandler(function (err) {
                 if (seq !== st.seq) return;
-                if (btn) btn.disabled = false;
-                if (list) list.innerHTML = '<div class="cf-empty">โหลดรายการไฟล์ไม่สำเร็จ: ' + esc(err && err.message ? err.message : err) + '</div>';
+                fail('โหลดรายการไฟล์ไม่สำเร็จ: ' + (err && err.message ? err.message : err));
             }).listContractFiles(currentUserInfo);
         };
         // ===== สรุปการต่อสัญญาปี 2570 รายจังหวัด + ศป. (ผู้ใช้ขอ 2026-11-26) — นับทั้งขอบเขตสิทธิ์ ไม่ขึ้นกับช่องค้นหา =====
@@ -22387,6 +22409,7 @@
                 function (e) { if (off.parentNode) document.body.removeChild(off); throw e; });
         };
         window.thpCfRnImage = function (send, btn) {
+            if (st.snapAt) { Swal.fire('รอข้อมูลล่าสุดสักครู่', 'ตอนนี้แสดงข้อมูลที่บันทึกไว้ — รอให้อัปเดตเป็นข้อมูลปัจจุบันก่อนจึงบันทึกรูป/ส่งเข้า LINE', 'info'); return; }
             if (typeof html2canvas === 'undefined') { Swal.fire('ข้อผิดพลาด', 'ไม่พบไลบรารีสร้างรูปภาพ (html2canvas)', 'error'); return; }
             var D = rnData(), sy = (st.meta && st.meta.signYear) || 2570; if (!D.rows.length) return;
             var go = function () {
@@ -22414,6 +22437,7 @@
         window.thpCfRender = function () {
             var list = document.getElementById('cfList'), tot = document.getElementById('cfTotal'); if (!list || !st.list) return;
             renderRenew();
+            ['cfDash', 'cfRenew'].forEach(function (id) { var e = document.getElementById(id); if (e) e.classList.toggle('is-snap', !!st.snapAt); });
             var q = String((document.getElementById('cfSearch') || {}).value || '').trim().toLowerCase();
             var off = String((document.getElementById('cfOffice') || {}).value || '');
             var base = st.list.filter(function (f) { return (!off || f.office === off) && (!q || (show(f.name) + ' ' + (f.pkg || '')).toLowerCase().indexOf(q) !== -1); });
@@ -22467,6 +22491,8 @@
             var nOld = hits.filter(function (f) { return f.superseded && !f.cancelled; }).length; // ฉบับเก่า (ไฟล์ซ้ำ) แสดงในรายการแต่ไม่นับ (ผู้ใช้ถาม 2026-11-30 ตัวเลขไม่ตรงกัน)
             if (tot) tot.innerHTML = (filtered ? 'พบ ' : 'ทั้งหมด ') + '<b>' + fmt(hits.length - nOld) + '</b> ไฟล์' + (nOld ? ' <small style="color:#6b7280">(+ฉบับเก่าไม่นับ ' + fmt(nOld) + ')</small>' : '') + (filtered ? ' จาก ' + fmt(st.list.filter(function (f) { return !f.superseded; }).length) : '') +
                 (st.status ? ' <button type="button" class="cf-chip-x" onclick="thpCfStatus(\'\')" aria-label="ล้างตัวกรองสถานะ">' + STATUS[st.status].t + ' <i class="fas fa-times"></i></button>' : '');
+            // ค่าที่บันทึกไว้ไม่มีชื่อลูกค้า/รหัสไฟล์ → ยังแสดงรายการไฟล์ไม่ได้ รอข้อมูลล่าสุด
+            if (st.snapAt) { list.innerHTML = '<div class="cf-wait"><i class="fas fa-circle-notch fa-spin"></i><b>กำลังโหลดรายการไฟล์ล่าสุด…</b><span>ตัวเลขด้านบนเป็นข้อมูลที่บันทึกไว้ ' + esc(window.thpSnap ? window.thpSnap.label(st.snapAt) : '') + ' จะอัปเดตเป็นข้อมูลปัจจุบันเมื่อโหลดเสร็จ</span></div>'; return; }
             if (!hits.length) { list.innerHTML = '<div class="cf-empty">' + (st.list.length ? 'ไม่พบไฟล์ที่ตรงกับการค้นหา' : 'ยังไม่มีไฟล์สัญญา') + '</div>'; return; }
             // จัดกลุ่ม จังหวัด › ที่ทำการ — จังหวัดเป็นแบบพับได้ เปิดจังหวัดหนึ่งแล้วจังหวัดอื่นพับเอง (ผู้ใช้ขอ 2026-11-20)
             // ค้นหาอยู่ = เปิดทุกจังหวัดที่พบ; ไม่ค้นหา = เปิดจังหวัดที่เปิดไว้ล่าสุด (ครั้งแรก = จังหวัดแรก)
