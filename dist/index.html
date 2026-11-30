@@ -1122,7 +1122,7 @@
     // ตัวอย่างเช่น วันที่ 5 มิ.ย. 2026 เวลา 14:30 น. -> Ver. 2026.06.05.1430
     // เวลาอัพเดตโค้ดครั้งใหญ่ ควรเปลี่ยนเลขเวอร์ชันนี้ด้วย เพื่อล้างแคชเก่าออก
     // ---------------------------------------------------------
-    var APP_VERSION = 'Ver. 2026.1130.1627';
+    var APP_VERSION = 'Ver. 2026.1130.1640';
 
     // ฟังก์ชันซ่อน/แสดงข้อมูลส่วนตัวและ Footer ใน Sidebar
     function toggleSidebarInfo() {
@@ -22600,9 +22600,8 @@
                     '<span class="cf-hist"><i class="fas fa-clock"></i>สร้าง/อัปเดต ' + esc(thDate(f.at)) + '</span>' + hist(f.view, 'fa-eye', 'เปิดดูล่าสุด', f.nView) + hist(f.dl, 'fa-download', 'ดาวน์โหลดล่าสุด', f.nDl) + '</div>' + attList(f) + '</div>' +
                     '<div class="cf-act"><button type="button" class="cf-view" data-id="' + esc(f.id) + '" onclick="thpCfOpen(this, false)"><i class="fas fa-eye"></i>เปิดดู</button>' +
                     '<button type="button" data-id="' + esc(f.id) + '" onclick="thpCfOpen(this, true)"><i class="fas fa-download"></i>ดาวน์โหลด</button>' +
-                    // ไม่ต่อสัญญา ย้ายเข้าเมนู ⋯ กันกดผิด (ออกแบบใหม่ 2026-11-30)
-                    (!f.signed && !f.superseded && !f.cancelled ? '<details class="cf-more"><summary aria-label="เพิ่มเติม" title="เพิ่มเติม"><i class="fas fa-ellipsis-h"></i></summary><div class="pop">' +
-                        '<button type="button" class="cf-nr-btn' + (isNr(f) ? ' is-on' : '') + '" data-id="' + esc(f.id) + '" onclick="this.closest(\'details\').open=false;thpCfNoRenew(this)"><i class="fas ' + (isNr(f) ? 'fa-rotate-left' : 'fa-ban') + '"></i>' + (isNr(f) ? 'ยกเลิก "ไม่ต่อสัญญา"' : 'แจ้งไม่ต่อสัญญาปี ' + sy) + '</button></div></details>' : '') + '</div></div>';
+                    // ปุ่มแจ้งไม่ต่อสัญญา แสดงเป็นปุ่มกดได้ทันที (ผู้ใช้ขอ 2026-11-30 — เลิกเมนู ⋯)
+                    (!f.signed && !f.superseded && !f.cancelled ? '<button type="button" class="cf-nr-btn' + (isNr(f) ? ' is-on' : '') + '" data-id="' + esc(f.id) + '" onclick="thpCfNoRenew(this)" title="' + (isNr(f) ? 'กดเพื่อยกเลิก (กลับเป็นรอต่อสัญญา)' : 'แจ้งว่าลูกค้ารายนี้จะไม่ต่อสัญญาปี ' + sy) + '"><i class="fas ' + (isNr(f) ? 'fa-rotate-left' : 'fa-ban') + '"></i>' + (isNr(f) ? 'ยกเลิก "ไม่ต่อ"' : 'ไม่ต่อสัญญา') + '</button>' : '') + '</div></div>';
             };
             // แถบความคืบหน้าเล็กที่หัวจังหวัด: ม่วง = ส่งแล้ว, น้ำเงิน = ดาวน์โหลดรอส่งกลับ
             var mini = function (arr) {
