@@ -1102,7 +1102,7 @@
     // ตัวอย่างเช่น วันที่ 5 มิ.ย. 2026 เวลา 14:30 น. -> Ver. 2026.06.05.1430
     // เวลาอัพเดตโค้ดครั้งใหญ่ ควรเปลี่ยนเลขเวอร์ชันนี้ด้วย เพื่อล้างแคชเก่าออก
     // ---------------------------------------------------------
-    var APP_VERSION = 'Ver. 2026.1130.1501';
+    var APP_VERSION = 'Ver. 2026.1130.1511';
 
     // ฟังก์ชันซ่อน/แสดงข้อมูลส่วนตัวและ Footer ใน Sidebar
     function toggleSidebarInfo() {
@@ -2209,6 +2209,30 @@
                         .tpc-n a { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 14px; border-radius: 999px; background: #fff; color: #c2410c; font-size: 15px; font-weight: 800; text-decoration: none; white-space: nowrap; font-variant-numeric: tabular-nums; box-shadow: 0 4px 10px -4px rgba(124, 45, 18, .5); }
                         .tpc-n a:hover { background: #fff7ed; }
                         .thp-promo-ft button.b3 { background: #06c755; border-color: #06c755; color: #fff; }
+                        /* กล่องยืนยัน/แจ้งผล (SweetAlert) ต้องอยู่หน้า popup — เดิมอยู่ด้านหลังมองไม่เห็น (ผู้ใช้แจ้ง 2026-11-30) */
+                        body.thp-promo-open .swal2-container { z-index: 10050 !important; }
+                        /* หน้ากำลังส่งเข้า LINE (ทับใน popup) */
+                        .tpl-send { position: absolute; inset: 0; z-index: 10; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(15, 23, 42, .72); backdrop-filter: blur(4px); font-family: Prompt, Sarabun, Tahoma, sans-serif; animation: tplIn .2s ease; }
+                        @keyframes tplIn { from { opacity: 0; } }
+                        .tpl-card { width: min(420px, 100%); background: #fff; border-radius: 22px; padding: 30px 28px 22px; text-align: center; box-shadow: 0 24px 60px -20px rgba(0, 0, 0, .5); }
+                        .tpl-ring { position: relative; width: 84px; height: 84px; margin: 0 auto 16px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: #06c755; color: #fff; font-size: 38px; }
+                        .tpl-ring::before { content: ""; position: absolute; inset: -8px; border-radius: 50%; border: 4px solid #dcfce7; border-top-color: #06c755; animation: tplSp .9s linear infinite; }
+                        @keyframes tplSp { to { transform: rotate(360deg); } }
+                        .tpl-card > b { display: block; font-size: 20px; color: #0f172a; }
+                        .tpl-card p { margin: 4px 0 16px; font-size: 13px; color: #64748b; }
+                        .tpl-card ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; text-align: left; }
+                        .tpl-card li { display: flex; align-items: center; gap: 10px; font-size: 14px; color: #94a3b8; }
+                        .tpl-card li span { width: 22px; height: 22px; border-radius: 50%; border: 2px solid #e5e7eb; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 12px; color: #fff; }
+                        .tpl-card li.on { color: #0f172a; font-weight: 600; }
+                        .tpl-card li.on span { border-color: #06c755; border-top-color: transparent; animation: tplSp .8s linear infinite; }
+                        .tpl-card li.ok { color: #15803d; }
+                        .tpl-card li.ok span { background: #16a34a; border-color: #16a34a; }
+                        .tpl-card li.ok span::after { content: "✓"; }
+                        .tpl-bar { height: 6px; border-radius: 999px; background: #f1f5f9; overflow: hidden; margin: 18px 0 8px; }
+                        .tpl-bar i { display: block; height: 100%; width: 40%; border-radius: inherit; background: linear-gradient(90deg, #86efac, #06c755); animation: tplMv 1.3s ease-in-out infinite; }
+                        @keyframes tplMv { 0% { transform: translateX(-100%); } 100% { transform: translateX(250%); } }
+                        .tpl-t { font-size: 12px; color: #94a3b8; font-variant-numeric: tabular-nums; }
+                        @media (prefers-reduced-motion: reduce) { .tpl-ring::before, .tpl-card li.on span, .tpl-bar i { animation-duration: 3s; } }
                         @media (max-width: 760px) {
                             .tps { grid-template-columns: minmax(0, 1fr); padding: 16px 16px 14px; }
                             .tps-pr { padding-right: 44px; }
@@ -2244,7 +2268,7 @@
                                 var el = document.getElementById('thpPromo'); if (!el) return;
                                 var cb = el.querySelector('#thpPromoSkip'); if (cb && cb.checked) set('localStorage', KEY_D, today());
                                 el.classList.remove('is-on'); document.removeEventListener('keydown', onKey);
-                                clearInterval(cdTimer); document.removeEventListener('thp-contract-data', fill);
+                                clearInterval(cdTimer); document.removeEventListener('thp-contract-data', fill); document.body.classList.remove('thp-promo-open');
                                 setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 200);
                             };
                             // ===== แถบความคืบหน้า + นับถอยหลัง (ผู้ใช้ขอ 2026-11-30) =====
@@ -2295,22 +2319,30 @@
                                 Swal.fire({ title: 'ส่ง popup + สรุปการต่อสัญญาเข้า LINE?', html: '<pre style="text-align:left;white-space:pre-wrap;font-size:12px;max-height:260px;overflow:auto;background:#f9fafb;padding:10px;border-radius:8px">' + esc(sum.text + '\n\n' + sum.footer) + '</pre><div style="font-size:12px;color:#6b7280">พร้อมรูป popup ฉบับเต็ม</div>',
                                     showCancelButton: true, confirmButtonText: '<i class="fab fa-line"></i> ส่งเลย', cancelButtonText: 'ยกเลิก', confirmButtonColor: '#06c755' }).then(function (a) {
                                     if (!a.isConfirmed) return;
-                                    var sc = document.querySelector('#thpPromo .thp-promo-sc'); if (!sc) return;
+                                    var sc = document.querySelector('#thpPromo .thp-promo-sc'); if (!sc) { Swal.fire('ส่งไม่ได้', 'popup ถูกปิดไปแล้ว — เปิด popup ใหม่แล้วกดส่งอีกครั้ง', 'warning'); return; }
                                     var off = document.createElement('div');
                                     off.style.cssText = 'position:absolute;left:-12000px;top:0;width:1100px;background:#fff';
                                     off.innerHTML = sc.innerHTML.replace(/ id="[^"]*"/g, '');
                                     off.querySelectorAll('.thp-promo-hot').forEach(function (h) { h.remove(); });
                                     document.body.appendChild(off);
                                     if (btn) btn.disabled = true;
-                                    if (typeof showGlobalLoader === 'function') showGlobalLoader('กำลังสร้างรูปและส่งเข้า LINE...');
-                                    var done = function () { if (btn) btn.disabled = false; if (typeof hideGlobalLoader === 'function') hideGlobalLoader(); if (off.parentNode) off.parentNode.removeChild(off); };
+                                    // หน้ากำลังส่ง (ผู้ใช้ขอ 2026-11-30) — แสดงทับใน popup (loader กลางอยู่ใต้ popup มองไม่เห็น)
+                                    var bx = document.querySelector('#thpPromo .thp-promo-box'), ov = document.createElement('div'), t0 = Date.now();
+                                    ov.className = 'tpl-send'; ov.setAttribute('role', 'status'); ov.setAttribute('aria-live', 'polite');
+                                    ov.innerHTML = '<div class="tpl-card"><div class="tpl-ring"><i class="fab fa-line"></i></div><b>กำลังส่งเข้า LINE</b><p>กรุณาอย่าปิดหน้านี้จนกว่าจะส่งเสร็จ</p>' +
+                                        '<ol><li class="on" data-s="1"><span></span>สร้างรูป popup ฉบับเต็ม</li><li data-s="2"><span></span>อัปโหลดรูปและส่งข้อความสรุปรายจังหวัด</li><li data-s="3"><span></span>ส่งเข้า LINE เรียบร้อย</li></ol>' +
+                                        '<div class="tpl-bar"><i></i></div><small class="tpl-t">0 วินาที</small></div>';
+                                    if (bx) bx.appendChild(ov);
+                                    var ovT = setInterval(function () { var t = ov.querySelector('.tpl-t'); if (t) t.textContent = Math.floor((Date.now() - t0) / 1000) + ' วินาที'; }, 500);
+                                    var step = function (n) { ov.querySelectorAll('li').forEach(function (li) { var s = +li.getAttribute('data-s'); li.className = s < n ? 'ok' : s === n ? 'on' : ''; }); };
+                                    var done = function () { if (btn) btn.disabled = false; clearInterval(ovT); if (ov.parentNode) ov.parentNode.removeChild(ov); if (off.parentNode) off.parentNode.removeChild(off); };
                                     var imgs = off.querySelectorAll('img'), wait = Array.prototype.map.call(imgs, function (im) { return im.complete ? Promise.resolve() : new Promise(function (r) { im.onload = im.onerror = r; }); });
                                     Promise.all(wait).then(function () { return html2canvas(off, { scale: 1.5, useCORS: true, backgroundColor: '#ffffff', logging: false }); }).then(function (c) {
-                                        var png = c.toDataURL('image/png');
+                                        var png = c.toDataURL('image/png'); step(2);
                                         google.script.run.withSuccessHandler(function (res) {
+                                            if (res && res.status === 'success') { step(4); setTimeout(function () { done(); Swal.fire({ icon: 'success', title: 'ส่งเข้า LINE แล้ว', text: res.message || '', confirmButtonColor: '#10b981' }); }, 700); return; }
                                             done();
-                                            if (res && res.status === 'success') Swal.fire({ icon: 'success', title: 'ส่งเข้า LINE แล้ว', text: res.message || '', confirmButtonColor: '#10b981' });
-                                            else Swal.fire('ส่งเข้า LINE ไม่สำเร็จ', (res && res.message) || 'ไม่ทราบสาเหตุ', 'error');
+                                            Swal.fire('ส่งเข้า LINE ไม่สำเร็จ', (res && res.message) || 'ไม่ทราบสาเหตุ', 'error');
                                         }).withFailureHandler(function (err) { done(); Swal.fire('ส่งเข้า LINE ไม่สำเร็จ', String(err && err.message || err), 'error'); })
                                             .sendVisitSummaryImagesToLine([{ base64: png, messageText: sum.text, footerText: sum.footer }]);
                                     }).catch(function (e) { done(); Swal.fire('สร้างรูปไม่สำเร็จ', String(e && e.message || e), 'error'); });
@@ -2361,7 +2393,7 @@
                                     '<button type="button" class="b2" onclick="thpPromoGo(\'contract\')"><i class="fas fa-file-signature"></i> สร้างสัญญาขนส่ง</button>' +
                                     '<button type="button" onclick="thpPromoClose()">ปิด</button></span></div></div>';
                                 el.addEventListener('click', function (e) { if (e.target === el) close(); });
-                                document.body.appendChild(el);
+                                document.body.appendChild(el); document.body.classList.add('thp-promo-open');
                                 document.addEventListener('keydown', onKey);
                                 // ข้อมูลความคืบหน้า: ใช้ผลที่การ์ดหน้าหลักโหลด (listContractFiles) — ผู้ใช้ที่ไม่มีสิทธิ์ดูสัญญา แสดงเฉพาะนับถอยหลัง
                                 last = null; document.addEventListener('thp-contract-data', fill);
