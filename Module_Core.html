@@ -432,7 +432,7 @@
     // ตัวอย่างเช่น วันที่ 5 มิ.ย. 2026 เวลา 14:30 น. -> Ver. 2026.06.05.1430
     // เวลาอัพเดตโค้ดครั้งใหญ่ ควรเปลี่ยนเลขเวอร์ชันนี้ด้วย เพื่อล้างแคชเก่าออก
     // ---------------------------------------------------------
-    var APP_VERSION = 'Ver. 2026.1130.1656';
+    var APP_VERSION = 'Ver. 2026.1130.1705';
 
     // ฟังก์ชันซ่อน/แสดงข้อมูลส่วนตัวและ Footer ใน Sidebar
     function toggleSidebarInfo() {
@@ -1928,6 +1928,7 @@
                         .hcf2-t tbody tr { cursor: pointer; } .hcf2-t tbody tr:hover { background: #fff7ed; }
                         .hcf2-nm { border: 0; background: none; padding: 0; font: inherit; font-weight: 700; color: var(--c-ink); cursor: pointer; text-align: left; }
                         .hcf2-nm:hover { color: #c2410c; }
+                        .hcf2-t .w2 { width: 20%; } .hcf2-rb2 { height: 8px !important; } .hcf2-rb2t { display: block; margin-top: 3px; font-size: 11px !important; }
                         .hcf2-rb { display: flex; height: 10px; border-radius: 999px; overflow: hidden; background: #e5e7eb; }
                         .hcf2-chip { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; }
                         .hcf2-chip.c-no { background: #fee2e2; color: #991b1b; } .hcf2-chip.c-low { background: #ffedd5; color: #9a3412; }
@@ -2023,8 +2024,9 @@
                                     L.forEach(function (f) {
                                         var own = byProv && SEP_ZIPS.indexOf(String(f.zip || '')) !== -1; // 34010 / 47010 แยกแถว (ผู้ใช้ขอ 2026-11-23)
                                         var key = own ? '@' + (f.office || f.zip) : byProv ? (f.prov || 'ไม่ระบุจังหวัด') : (f.office || f.zip || '-');
-                                        var o = g[key] || (g[key] = { k: key, n: 0, dl: 0, sg: 0 }); o.n++;
-                                        var st = stageOf(f); if (st === 'sg' || st === 'nr') o.sg++; if (st === 'sg' || st === 'dl' || st === 'nr') o.dl++;
+                                        var o = g[key] || (g[key] = { k: key, n: 0, dl: 0, sg: 0, s: 0, nr: 0, fv: 0, fd: 0 }); o.n++;
+                                        if (dled(f)) o.fd++; else if (seen(f)) o.fv++; // การเปิดอ่าน/ดาวน์โหลด แสดงเป็นแถบแยก (ผู้ใช้ขอ 2026-11-30)
+                                        var st = stageOf(f); if (st === 'sg') o.s++; if (st === 'nr') o.nr++; if (st === 'sg' || st === 'nr') o.sg++; if (st === 'sg' || st === 'dl' || st === 'nr') o.dl++;
                                     });
                                     // ไม่แสดงข้อมูลดาวน์โหลด (ผู้ใช้ขอ 2026-11-30) — ความคืบหน้า = ดำเนินการแล้ว (ส่งฉบับใหม่ + ไม่ต่อ)
                                     var rows = Object.keys(g).map(function (x) { var r = g[x]; r.p = r.sg * 100 / r.n; return r; })
@@ -2040,14 +2042,17 @@
                                         return '<span class="hcf2-chip c-mid">กำลังดำเนินการ</span>';
                                     };
                                     html += '<div><div class="hcf2-th"><h4>พื้นที่ที่ต้องติดตาม <small>' + (byProv ? 'คลิกแถวเพื่อดูไฟล์' : 'เรียงจากคืบหน้าน้อยไปมาก · คลิกแถวเพื่อดูไฟล์') + '</small></h4>' +
-                                        '<div class="hcf2-lg"><span><i style="background:#6d28d9"></i>ดำเนินการแล้ว (ส่งฉบับใหม่ + ไม่ต่อ)</span><span><i style="background:#e5e7eb"></i>ยังไม่ดำเนินการ</span></div></div>' +
-                                        '<div class="hcf2-tw"><table class="hcf2-t"><thead><tr><th>' + (byProv ? 'พื้นที่' : 'ที่ทำการ') + '</th><th class="r">สัญญา</th><th class="w">ความคืบหน้า</th><th class="r">ดำเนินการแล้ว</th><th>สถานะ</th></tr></thead><tbody>' +
+                                        '<div class="hcf2-lg"><span><i style="background:#6d28d9"></i>ส่งฉบับใหม่</span><span><i style="background:#ef4444"></i>ไม่ต่อสัญญา</span><span><i style="background:#e5e7eb"></i>ยังไม่ดำเนินการ</span><span style="margin-left:6px;padding-left:12px;border-left:1px solid #e5e7eb"><i style="background:#2563eb"></i>ดาวน์โหลดแล้ว</span><span><i style="background:#93c5fd"></i>เปิดอ่านอย่างเดียว</span></div></div>' +
+                                        '<div class="hcf2-tw"><table class="hcf2-t"><thead><tr><th>' + (byProv ? 'พื้นที่' : 'ที่ทำการ') + '</th><th class="r">สัญญา</th><th class="w">ความคืบหน้า</th><th class="r">ดำเนินการแล้ว</th><th class="w2">เปิดอ่าน / ดาวน์โหลด</th><th>สถานะ</th></tr></thead><tbody>' +
                                         rows.map(function (r) {
                                             var name = r.k.charAt(0) === '@' ? r.k.slice(1) : byProv ? 'จ.' + r.k : r.k, sp = r.sg * 100 / r.n;
                                             return '<tr onclick="switchPage(\'contract-files\')"><td><button type="button" class="hcf2-nm" onclick="event.stopPropagation();switchPage(\'contract-files\')">' + esc(name) + '</button></td>' +
                                                 '<td class="r m">' + fmt(r.n) + '</td>' +
-                                                '<td><div class="hcf2-rb" aria-hidden="true"><span style="width:' + sp + '%;' + (r.sg ? 'min-width:4px;' : '') + 'background:#6d28d9"></span></div></td>' +
-                                                '<td class="r s"><b>' + pct(r.sg, r.n) + '%</b> <small>' + fmt(r.sg) + '/' + fmt(r.n) + '</small></td><td>' + chip(r) + '</td></tr>';
+                                                // แยกสี ส่งฉบับใหม่ (ม่วง) / ไม่ต่อสัญญา (แดง) — ผู้ใช้ขอ 2026-11-30
+                                                '<td><div class="hcf2-rb" aria-hidden="true"><span style="width:' + (r.s * 100 / r.n) + '%;' + (r.s ? 'min-width:4px;' : '') + 'background:#6d28d9"></span><span style="width:' + (r.nr * 100 / r.n) + '%;' + (r.nr ? 'min-width:4px;' : '') + 'background:#ef4444"></span></div></td>' +
+                                                '<td class="r s"><b>' + pct(r.sg, r.n) + '%</b> <small>' + fmt(r.sg) + '/' + fmt(r.n) + '</small>' + (r.sg ? '<br><small style="font-weight:500"><span style="color:#6d28d9">ส่ง ' + fmt(r.s) + '</span> · <span style="color:#dc2626">ไม่ต่อ ' + fmt(r.nr) + '</span></small>' : '') + '</td>' +
+                                                // แถบที่ 2: เปิดอ่าน / ดาวน์โหลด (ผู้ใช้ขอ 2026-11-30)
+                                                '<td><div class="hcf2-rb hcf2-rb2" aria-hidden="true"><span style="width:' + (r.fd * 100 / r.n) + '%;' + (r.fd ? 'min-width:4px;' : '') + 'background:#2563eb"></span><span style="width:' + (r.fv * 100 / r.n) + '%;' + (r.fv ? 'min-width:4px;' : '') + 'background:#93c5fd"></span></div><small class="hcf2-rb2t">ดาวน์โหลด ' + fmt(r.fd) + ' · เปิดอ่าน ' + fmt(r.fv + r.fd) + '</small></td><td>' + chip(r) + '</td></tr>';
                                         }).join('') + '</tbody></table></div></div>';
                                 }
                                 body.innerHTML = html;
