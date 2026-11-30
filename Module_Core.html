@@ -432,7 +432,7 @@
     // ตัวอย่างเช่น วันที่ 5 มิ.ย. 2026 เวลา 14:30 น. -> Ver. 2026.06.05.1430
     // เวลาอัพเดตโค้ดครั้งใหญ่ ควรเปลี่ยนเลขเวอร์ชันนี้ด้วย เพื่อล้างแคชเก่าออก
     // ---------------------------------------------------------
-    var APP_VERSION = 'Ver. 2026.1130.1611';
+    var APP_VERSION = 'Ver. 2026.1130.1622';
 
     // ฟังก์ชันซ่อน/แสดงข้อมูลส่วนตัวและ Footer ใน Sidebar
     function toggleSidebarInfo() {
@@ -2091,6 +2091,7 @@
                                 if (!u || u === 'viewer' || u === 'prepost') { card.classList.add('hidden'); var ac0 = document.getElementById('homeActiveCard'); if (ac0) ac0.classList.add('hidden'); return; }
                                 card.classList.remove('hidden');
                                 loadActive(force, u);
+                                if (window.thpHomeContractStale) { force = true; window.thpHomeContractStale = false; } // มีการสร้างสัญญาใหม่ (2026-11-30)
                                 if (!force && cache && cache.u === u && Date.now() - cache.at < 300000) { render(cache.res); window.thpContractRes = { u: u, res: cache.res }; try { document.dispatchEvent(new CustomEvent('thp-contract-data')); } catch (eEv) { } return; }
                                 var my = ++seq, btn = card.querySelector('.hcf-ref'); if (btn) btn.disabled = true;
                                 // แสดงค่าล่าสุดที่บันทึกไว้ก่อน แล้วโหลดใหม่เบื้องหลัง (ผู้ใช้ขอ 2026-11-30)

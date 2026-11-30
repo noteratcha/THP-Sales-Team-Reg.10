@@ -1898,6 +1898,8 @@
                     if (typeof hideGlobalLoader === 'function') hideGlobalLoader();
                     if (!(res && res.status === 'success')) { Swal.fire('สร้างสัญญาไม่สำเร็จ', (res && res.message) || 'ไม่ทราบสาเหตุ', 'error'); return; }
                     download(pdfB64, res.fileName + '.pdf', 'application/pdf');
+                    // สัญญาที่สร้างเองต้องขึ้นในหน้าไฟล์สัญญา/หน้าหลักทันที → ให้โหลดรายการใหม่ (ผู้ใช้แจ้ง 2026-11-30)
+                    if (typeof window.thpCfDirty === 'function') window.thpCfDirty();
                     // ผลการเติมข้อมูลลูกค้ากลับลงชีต (เฉพาะสัญญาต่อ/เปลี่ยนจากลูกค้าเดิม)
                     var wb = res.writeBack, wbNote = '';
                     if (wb && !wb.error && !wb.skipped) {
