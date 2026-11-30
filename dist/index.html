@@ -1122,7 +1122,7 @@
     // ตัวอย่างเช่น วันที่ 5 มิ.ย. 2026 เวลา 14:30 น. -> Ver. 2026.06.05.1430
     // เวลาอัพเดตโค้ดครั้งใหญ่ ควรเปลี่ยนเลขเวอร์ชันนี้ด้วย เพื่อล้างแคชเก่าออก
     // ---------------------------------------------------------
-    var APP_VERSION = 'Ver. 2026.1130.1640';
+    var APP_VERSION = 'Ver. 2026.1130.1644';
 
     // ฟังก์ชันซ่อน/แสดงข้อมูลส่วนตัวและ Footer ใน Sidebar
     function toggleSidebarInfo() {
@@ -1406,6 +1406,23 @@
             </div>
             <div id="menu-group-contract"
                 class="hidden flex-col mt-1 space-y-0.5 bg-black/20 mx-3 rounded-xl py-2 border-l-2 border-theme-green/30 ml-4 pl-1 shadow-inner">
+                <style>
+                    /* เมนูเฉพาะ admin: สีเหลืองอำพัน (ผู้ใช้ขอ 2026-11-30) — ใช้ !important เพราะ switchPage ใส่คลาสสีเทา/ส้มของเมนูปกติ */
+                    #menu-contract-customer.nav-admin { color: #fcd34d !important; background: rgba(251, 191, 36, .1) !important; border: 1px solid rgba(251, 191, 36, .35) !important; }
+                    #menu-contract-customer.nav-admin:hover { background: rgba(251, 191, 36, .2) !important; color: #fde68a !important; }
+                    #menu-contract-customer.nav-admin.font-bold { background: linear-gradient(90deg, rgba(251, 191, 36, .35), rgba(251, 191, 36, .08)) !important; border-left: 4px solid #fbbf24 !important; color: #fef3c7 !important; }
+                </style>
+                <!-- เพิ่มข้อมูลลูกค้า: เฉพาะ admin (ผู้ใช้ขอ 2026-11-19) — แสดง/ซ่อนตอนล็อกอิน (restoreSession)
+                     ลำดับแรก + สีเหลืองอำพันพร้อมป้าย ADMIN ให้แยกจากเมนูทั่วไป (ผู้ใช้ขอ 2026-11-30) -->
+                <div onclick="switchPage('contract-customer')" id="menu-contract-customer"
+                    class="hidden nav-item nav-admin group flex items-center px-3 py-2.5 my-0.5 rounded-lg text-[11px] font-medium transition-all duration-300 cursor-pointer">
+                    <div
+                        class="w-6 flex justify-center transition-all duration-300 group-hover:scale-125 group-hover:-translate-y-1">
+                        <i class="fas fa-user-plus text-xs"></i>
+                    </div>
+                    <span class="tracking-wide ml-2 flex-1 whitespace-nowrap leading-[20px] pt-1">เพิ่มข้อมูลลูกค้า</span>
+                    <span class="ml-1 px-1.5 py-[1px] rounded-md bg-amber-400 text-[9px] font-bold text-slate-900 tracking-wider leading-[14px]">ADMIN</span>
+                </div>
                 <div onclick="switchPage('contract')" id="menu-contract"
                     class="nav-item group flex items-center px-3 py-2.5 my-0.5 rounded-lg text-[11px] font-medium transition-all duration-300 cursor-pointer text-gray-400 hover:bg-white/5 hover:text-white">
                     <div
@@ -1413,15 +1430,6 @@
                         <i class="fas fa-file-signature text-xs"></i>
                     </div>
                     <span class="tracking-wide ml-2 flex-1 whitespace-nowrap leading-[20px] pt-1">สร้างสัญญาขนส่ง</span>
-                </div>
-                <!-- เพิ่มข้อมูลลูกค้า: เฉพาะ admin (ผู้ใช้ขอ 2026-11-19) — แสดง/ซ่อนตอนล็อกอิน (restoreSession) -->
-                <div onclick="switchPage('contract-customer')" id="menu-contract-customer"
-                    class="hidden nav-item group flex items-center px-3 py-2.5 my-0.5 rounded-lg text-[11px] font-medium transition-all duration-300 cursor-pointer text-gray-400 hover:bg-white/5 hover:text-white">
-                    <div
-                        class="w-6 flex justify-center transition-all duration-300 group-hover:scale-125 group-hover:-translate-y-1">
-                        <i class="fas fa-user-plus text-xs"></i>
-                    </div>
-                    <span class="tracking-wide ml-2 flex-1 whitespace-nowrap leading-[20px] pt-1">เพิ่มข้อมูลลูกค้า</span>
                 </div>
                 <!-- ไฟล์สัญญา: ผู้ใช้ที่ล็อกอิน (ยกเว้น viewer/prepost) — เห็นตามสิทธิ์ที่ทำการ/จังหวัด (ผู้ใช้ขอ 2026-11-20; หลังบ้านตรวจซ้ำ) -->
                 <div onclick="switchPage('contract-files')" id="menu-contract-files"
