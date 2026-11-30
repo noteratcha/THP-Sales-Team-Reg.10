@@ -7338,9 +7338,10 @@ function contractSignedMap_() {
       if (info.at > o.at) o.at = info.at;
     };
     var sk = signKeyName_(name);
-    if (zip && sk) put(out.byKey, zip + '|' + sk);
     // ลิงก์ไฟล์สัญญาในแถว: จำรหัสที่ทำการของแถวไว้ — นับให้ไฟล์สัญญาได้เฉพาะที่ทำการเดียวกัน (ผู้ใช้แจ้ง 2026-11-29 ไฟล์ของ 48170 ไปโผล่ที่ 48160)
     var cid = lc >= 0 ? idOf(row[lc]) : ''; if (cid) { put(out.byId, cid); (out.byId[cid].zips || (out.byId[cid].zips = {}))[zip] = 1; }
+    // byKey (ชื่อ+รหัส) เป็นทางสำรอง: จำลิงก์สัญญาของแถวไว้ (cids) — ถ้าไฟล์สัญญานั้นอยู่ในรายการแล้ว จะไม่ใช้ชื่อจับกับไฟล์สัญญาอื่น (แก้ 2026-11-30: ไฟล์แนบเดียวโผล่ 2 สัญญาชื่อเดียวกัน)
+    if (zip && sk) { var kk = zip + '|' + sk; put(out.byKey, kk); if (cid) (out.byKey[kk].cids || (out.byKey[kk].cids = {}))[cid] = 1; }
   });
   return out;
 }
@@ -7382,13 +7383,24 @@ function listContractFiles_(actor) {
     var pkgMap = { byId: {}, byKey: {} }; try { pkgMap = contractFilePkgMap_(); } catch (ePkg) { }
     var cancelMap = { byId: {}, byKey: {}, active: {}, pkgById: {}, pkgByKey: {} }; try { cancelMap = contractCancelledMap_(); } catch (eC) { }
     var signMap = { byId: {}, byKey: {} }, signErr = ''; try { signMap = contractSignedMap_(); } catch (eSg) { signErr = String(eSg && eSg.message || eSg).slice(0, 160); }
+    // ไฟล์แนบ 1 แถว = นับให้ไฟล์สัญญาเดียว (แก้ 2026-11-30): ไฟล์สัญญาที่ลิงก์ในแถวมาก่อน; ใช้ชื่อจับเฉพาะเมื่อแถวไม่มีลิงก์สัญญาที่อยู่ในที่ทำการนี้
+    // และในที่ทำการนั้นมีไฟล์สัญญาชื่อนี้ไฟล์เดียว (เช่น สร้างรายตัว "..._20261125_1633" ซ้ำกับไฟล์จากสร้างทั้งหมด จะไม่นับทั้งคู่)
+    var signNm = function (f) { return signKeyName_(String(f.name || '').replace(/^(\d{5}_)?สัญญาขนส่ง_/, '').replace(/\.pdf$/i, '')); };
+    var idZip = {}, keyCount = {}, keyNewest = {};
+    out.forEach(function (f) {
+      idZip[f.id] = f.zip || ''; var k = (f.zip || '') + '|' + signNm(f); keyCount[k] = (keyCount[k] || 0) + 1;
+      if (!keyNewest[k] || f.at > keyNewest[k].at) keyNewest[k] = f;
+    });
     out.forEach(function (f) {
       var nm = String(f.name || '').replace(/^(\d{5}_)?สัญญาขนส่ง_/, '').replace(/\.pdf$/i, '');
       var key = (f.zip || '') + '|' + contractSafeName_(nm);
       f.pkg = pkgMap.byId[f.id] || pkgMap.byKey[key] || cancelMap.pkgById[f.id] || cancelMap.pkgByKey[key] || '';
       // ส่งสัญญาฉบับใหม่ปี 2570 แล้ว (ไฟล์แนบในโฟลเดอร์ ปี 2570) — แถวที่แนบต้องเป็นที่ทำการเดียวกับไฟล์สัญญา (แก้ 2026-11-29)
       var sById = signMap.byId[f.id]; if (sById && sById.zips && !sById.zips[f.zip]) sById = null;
-      f.signed = sById || signMap.byKey[(f.zip || '') + '|' + signKeyName_(nm)] || null;
+      var sk = (f.zip || '') + '|' + signNm(f), sByKey = signMap.byKey[sk] || null;
+      if (sByKey && Object.keys(sByKey.cids || {}).some(function (c) { return c !== f.id && idZip[c] === (f.zip || ''); })) sByKey = null; // แถวลิงก์กับไฟล์สัญญาอื่นในที่ทำการเดียวกัน
+      if (sByKey && keyCount[sk] > 1 && !(sByKey.cids || {})[f.id] && keyNewest[sk] !== f) sByKey = null; // ชื่อซ้ำหลายไฟล์ในที่ทำการ ไม่มีลิงก์ → นับให้ไฟล์ล่าสุดไฟล์เดียว
+      f.signed = sById || sByKey || null;
       if (!cancelMap.active[key] && (cancelMap.byId[f.id] || cancelMap.byKey[key])) f.cancelled = true; // ยกเลิกสัญญาจริง (ไม่มีแถวใช้งานอยู่) — ไม่นับในสรุป
     });
     var nCancelled = out.filter(function (f) { return f.cancelled; }).length;
