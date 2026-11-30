@@ -1122,7 +1122,7 @@
     // ตัวอย่างเช่น วันที่ 5 มิ.ย. 2026 เวลา 14:30 น. -> Ver. 2026.06.05.1430
     // เวลาอัพเดตโค้ดครั้งใหญ่ ควรเปลี่ยนเลขเวอร์ชันนี้ด้วย เพื่อล้างแคชเก่าออก
     // ---------------------------------------------------------
-    var APP_VERSION = 'Ver. 2026.1130.1705';
+    var APP_VERSION = 'Ver. 2026.1130.1717';
 
     // ฟังก์ชันซ่อน/แสดงข้อมูลส่วนตัวและ Footer ใน Sidebar
     function toggleSidebarInfo() {
@@ -2618,6 +2618,44 @@
                         .hcf2-t tbody tr { cursor: pointer; } .hcf2-t tbody tr:hover { background: #fff7ed; }
                         .hcf2-nm { border: 0; background: none; padding: 0; font: inherit; font-weight: 700; color: var(--c-ink); cursor: pointer; text-align: left; }
                         .hcf2-nm:hover { color: #c2410c; }
+                        /* ตารางพื้นที่แบบใหม่ (2026-11-30) */
+                        .hcf3-hd { display: flex; align-items: flex-end; justify-content: space-between; gap: 10px 16px; flex-wrap: wrap; margin-bottom: 12px; }
+                        .hcf3-hd h4 { margin: 0; font-size: 16px; font-weight: 800; color: var(--c-ink); }
+                        .hcf3-hd p { margin: 2px 0 0; font-size: 12.5px; color: var(--c-mute); }
+                        .hcf3-lg { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--c-mute); }
+                        .hcf3-lg div { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+                        .hcf3-lg b { font-weight: 700; color: #334155; min-width: 118px; }
+                        .hcf3-lg span { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+                        .hcf3-lg i { width: 10px; height: 10px; border-radius: 3px; }
+                        .hcf3-sum { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-bottom: 12px; }
+                        .hcf3-sm { border: 1px solid var(--c-line); border-left: 4px solid #94a3b8; border-radius: 14px; padding: 10px 14px; background: #fafbfc; }
+                        .hcf3-sm small { display: block; font-size: 12px; color: var(--c-mute); }
+                        .hcf3-sm b { font-size: 22px; font-weight: 800; color: var(--c-ink); font-variant-numeric: tabular-nums; }
+                        .hcf3-sm em { font-style: normal; font-size: 12px; color: var(--c-mute); margin-left: 4px; }
+                        .hcf3-tb { border: 1px solid var(--c-line); border-radius: 16px; overflow: hidden; }
+                        .hcf3-rw { display: grid; grid-template-columns: minmax(150px, 1.1fr) 110px minmax(0, 3fr) 140px; gap: 16px; align-items: center; padding: 12px 18px; border-top: 1px solid var(--c-line); cursor: pointer; transition: background .15s; }
+                        .hcf3-rw:first-child { border-top: 0; }
+                        .hcf3-rw:hover { background: #fffaf5; }
+                        .hcf3-rw:focus-visible { outline: 2px solid #c2410c; outline-offset: -2px; }
+                        .hcf3-rw.is-th { cursor: default; background: #f8fafc; font-size: 12px; font-weight: 700; color: var(--c-mute); padding-block: 10px; }
+                        .hcf3-rw.is-tot { cursor: default; background: #f5f3ff; }
+                        .hcf3-nm b { display: block; font-size: 15px; color: var(--c-ink); }
+                        .hcf3-nm small { display: block; font-size: 12px; color: var(--c-mute); }
+                        .hcf3-pc { text-align: right; }
+                        .hcf3-pc b { display: block; font-size: 22px; font-weight: 800; line-height: 1.1; color: #6d28d9; font-variant-numeric: tabular-nums; }
+                        .hcf3-pc.is-z b { color: #cbd5e1; }
+                        .hcf3-pc small { font-size: 12px; color: var(--c-mute); font-variant-numeric: tabular-nums; }
+                        .hcf3-bars { display: flex; flex-direction: column; gap: 7px; }
+                        .hcf3-bl { display: grid; grid-template-columns: minmax(0, 1fr) 150px; gap: 10px; align-items: center; }
+                        .hcf3-br { display: flex; height: 14px; border-radius: 999px; background: #f1f5f9; overflow: hidden; }
+                        .hcf3-br.is-thin { height: 8px; }
+                        .hcf3-br span { display: block; height: 100%; }
+                        .hcf3-bl small { font-size: 12px; color: var(--c-mute); white-space: nowrap; font-variant-numeric: tabular-nums; }
+                        .hcf3-ch { justify-self: start; display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; border-radius: 999px; font-size: 12px; font-weight: 700; white-space: nowrap; }
+                        .hcf3-ch i { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+                        .hcf3-ch.c-no { background: #fee2e2; color: #991b1b; } .hcf3-ch.c-low { background: #ffedd5; color: #9a3412; } .hcf3-ch.c-mid { background: #dbeafe; color: #1e40af; } .hcf3-ch.c-ok { background: #dcfce7; color: #166534; }
+                        @media (max-width: 860px) { .hcf3-sum { grid-template-columns: repeat(2, minmax(0, 1fr)); } .hcf3-rw { grid-template-columns: minmax(0, 1fr) auto; } .hcf3-rw .hcf3-bars, .hcf3-rw .hcf3-ch { grid-column: 1 / -1; } .hcf3-rw.is-th { display: none; } }
+                        @media (max-width: 520px) { .hcf3-bl { grid-template-columns: minmax(0, 1fr); } }
                         .hcf2-t .w2 { width: 20%; } .hcf2-rb2 { height: 8px !important; } .hcf2-rb2t { display: block; margin-top: 3px; font-size: 11px !important; }
                         .hcf2-rb { display: flex; height: 10px; border-radius: 999px; overflow: hidden; background: #e5e7eb; }
                         .hcf2-chip { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; }
@@ -2714,36 +2752,48 @@
                                     L.forEach(function (f) {
                                         var own = byProv && SEP_ZIPS.indexOf(String(f.zip || '')) !== -1; // 34010 / 47010 แยกแถว (ผู้ใช้ขอ 2026-11-23)
                                         var key = own ? '@' + (f.office || f.zip) : byProv ? (f.prov || 'ไม่ระบุจังหวัด') : (f.office || f.zip || '-');
-                                        var o = g[key] || (g[key] = { k: key, n: 0, dl: 0, sg: 0, s: 0, nr: 0, fv: 0, fd: 0 }); o.n++;
+                                        var o = g[key] || (g[key] = { k: key, n: 0, dl: 0, sg: 0, s: 0, nr: 0, fv: 0, fd: 0, offs: {} }); o.n++; o.offs[f.office || f.zip || '-'] = 1;
                                         if (dled(f)) o.fd++; else if (seen(f)) o.fv++; // การเปิดอ่าน/ดาวน์โหลด แสดงเป็นแถบแยก (ผู้ใช้ขอ 2026-11-30)
                                         var st = stageOf(f); if (st === 'sg') o.s++; if (st === 'nr') o.nr++; if (st === 'sg' || st === 'nr') o.sg++; if (st === 'sg' || st === 'dl' || st === 'nr') o.dl++;
                                     });
                                     // ไม่แสดงข้อมูลดาวน์โหลด (ผู้ใช้ขอ 2026-11-30) — ความคืบหน้า = ดำเนินการแล้ว (ส่งฉบับใหม่ + ไม่ต่อ)
-                                    var rows = Object.keys(g).map(function (x) { var r = g[x]; r.p = r.sg * 100 / r.n; return r; })
+                                    var rows = Object.keys(g).map(function (x) { var r = g[x]; r.p = r.sg * 100 / r.n; r.offN = Object.keys(r.offs).length; return r; })
                                         .sort(function (a, b) { return a.p - b.p || b.n - a.n; });
                                     // ทุกที่ทำการ (admin): เรียงพื้นที่ตามลำดับที่ผู้ใช้กำหนด (2026-11-30) — ที่ทำการจังหวัดยังเรียงคืบหน้าน้อยไปมาก
                                     var AREA_ORDER = ['ศรีสะเกษ', 'อุบลราชธานี', 'ยโสธร', 'อำนาจเจริญ', 'สกลนคร', 'นครพนม', 'มุกดาหาร', 'ศป.อุบลราชธานี', 'ศป.สกลนคร'];
                                     var areaRank = function (k) { var s = String(k).replace(/^@/, '').replace(/^จังหวัด\s*|^จ\.\s*/, '').trim(); for (var i = 0; i < AREA_ORDER.length; i++) { if (s.indexOf(AREA_ORDER[i]) === 0) return i; } return AREA_ORDER.length; };
                                     if (byProv) rows.sort(function (a, b) { return areaRank(a.k) - areaRank(b.k) || String(a.k).localeCompare(String(b.k), 'th'); });
+                                    // ===== ตารางพื้นที่แบบใหม่ (ผู้ใช้อนุมัติ artifact UE2GyYVjPpkUQPnkueDvsw — 2026-11-30) =====
+                                    // ร้อยละใหญ่ + แถบคู่ในช่องเดียว: บน = ดำเนินการแล้ว (ส่งฉบับใหม่/ไม่ต่อ) · ล่าง = การเปิดไฟล์ (ดาวน์โหลด/เปิดอ่าน) + แถวรวม + กล่องสรุป 4 กล่อง
                                     var chip = function (r) {
-                                        if (r.sg >= r.n) return '<span class="hcf2-chip c-ok">ดำเนินการครบแล้ว</span>';
-                                        if (r.p === 0) return '<span class="hcf2-chip c-no">ยังไม่เริ่ม</span>';
-                                        if (r.p < 10) return '<span class="hcf2-chip c-low">ต้องเร่ง</span>';
-                                        return '<span class="hcf2-chip c-mid">กำลังดำเนินการ</span>';
+                                        if (r.n && r.sg >= r.n) return '<span class="hcf3-ch c-ok"><i></i>ครบแล้ว</span>';
+                                        if (r.p === 0) return '<span class="hcf3-ch c-no"><i></i>ยังไม่เริ่ม</span>';
+                                        if (r.p < 10) return '<span class="hcf3-ch c-low"><i></i>ต้องเร่ง</span>';
+                                        return '<span class="hcf3-ch c-mid"><i></i>กำลังดำเนินการ</span>';
                                     };
-                                    html += '<div><div class="hcf2-th"><h4>พื้นที่ที่ต้องติดตาม <small>' + (byProv ? 'คลิกแถวเพื่อดูไฟล์' : 'เรียงจากคืบหน้าน้อยไปมาก · คลิกแถวเพื่อดูไฟล์') + '</small></h4>' +
-                                        '<div class="hcf2-lg"><span><i style="background:#6d28d9"></i>ส่งฉบับใหม่</span><span><i style="background:#ef4444"></i>ไม่ต่อสัญญา</span><span><i style="background:#e5e7eb"></i>ยังไม่ดำเนินการ</span><span style="margin-left:6px;padding-left:12px;border-left:1px solid #e5e7eb"><i style="background:#2563eb"></i>ดาวน์โหลดแล้ว</span><span><i style="background:#93c5fd"></i>เปิดอ่านอย่างเดียว</span></div></div>' +
-                                        '<div class="hcf2-tw"><table class="hcf2-t"><thead><tr><th>' + (byProv ? 'พื้นที่' : 'ที่ทำการ') + '</th><th class="r">สัญญา</th><th class="w">ความคืบหน้า</th><th class="r">ดำเนินการแล้ว</th><th class="w2">เปิดอ่าน / ดาวน์โหลด</th><th>สถานะ</th></tr></thead><tbody>' +
-                                        rows.map(function (r) {
-                                            var name = r.k.charAt(0) === '@' ? r.k.slice(1) : byProv ? 'จ.' + r.k : r.k, sp = r.sg * 100 / r.n;
-                                            return '<tr onclick="switchPage(\'contract-files\')"><td><button type="button" class="hcf2-nm" onclick="event.stopPropagation();switchPage(\'contract-files\')">' + esc(name) + '</button></td>' +
-                                                '<td class="r m">' + fmt(r.n) + '</td>' +
-                                                // แยกสี ส่งฉบับใหม่ (ม่วง) / ไม่ต่อสัญญา (แดง) — ผู้ใช้ขอ 2026-11-30
-                                                '<td><div class="hcf2-rb" aria-hidden="true"><span style="width:' + (r.s * 100 / r.n) + '%;' + (r.s ? 'min-width:4px;' : '') + 'background:#6d28d9"></span><span style="width:' + (r.nr * 100 / r.n) + '%;' + (r.nr ? 'min-width:4px;' : '') + 'background:#ef4444"></span></div></td>' +
-                                                '<td class="r s"><b>' + pct(r.sg, r.n) + '%</b> <small>' + fmt(r.sg) + '/' + fmt(r.n) + '</small>' + (r.sg ? '<br><small style="font-weight:500"><span style="color:#6d28d9">ส่ง ' + fmt(r.s) + '</span> · <span style="color:#dc2626">ไม่ต่อ ' + fmt(r.nr) + '</span></small>' : '') + '</td>' +
-                                                // แถบที่ 2: เปิดอ่าน / ดาวน์โหลด (ผู้ใช้ขอ 2026-11-30)
-                                                '<td><div class="hcf2-rb hcf2-rb2" aria-hidden="true"><span style="width:' + (r.fd * 100 / r.n) + '%;' + (r.fd ? 'min-width:4px;' : '') + 'background:#2563eb"></span><span style="width:' + (r.fv * 100 / r.n) + '%;' + (r.fv ? 'min-width:4px;' : '') + 'background:#93c5fd"></span></div><small class="hcf2-rb2t">ดาวน์โหลด ' + fmt(r.fd) + ' · เปิดอ่าน ' + fmt(r.fv + r.fd) + '</small></td><td>' + chip(r) + '</td></tr>';
-                                        }).join('') + '</tbody></table></div></div>';
+                                    var T = rows.reduce(function (t, r) { t.n += r.n; t.s += r.s; t.nr += r.nr; t.sg += r.sg; t.fd += r.fd; t.fv += r.fv; t.offN += r.offN || 0; return t; }, { n: 0, s: 0, nr: 0, sg: 0, fd: 0, fv: 0, offN: 0 });
+                                    var w = function (a, n) { return n ? a * 100 / n : 0; };
+                                    var row = function (r, tot) {
+                                        var name = tot ? 'รวมทั้งหมด' : r.k.charAt(0) === '@' ? r.k.slice(1) : byProv ? 'จ.' + r.k : r.k, p = w(r.sg, r.n), seenN = r.fv + r.fd;
+                                        var sub = (byProv && r.offN ? fmt(r.offN) + ' ที่ทำการ · ' : '') + fmt(r.n) + ' สัญญา';
+                                        return '<div class="hcf3-rw' + (tot ? ' is-tot' : '') + '"' + (tot ? '' : ' role="button" tabindex="0" onclick="switchPage(\'contract-files\')" onkeydown="if(event.key===\'Enter\')switchPage(\'contract-files\')"') + '>' +
+                                            '<div class="hcf3-nm"><b>' + esc(name) + '</b><small>' + sub + '</small></div>' +
+                                            '<div class="hcf3-pc' + (r.sg ? '' : ' is-z') + '"><b>' + p.toFixed(1) + '%</b><small>' + fmt(r.sg) + '/' + fmt(r.n) + '</small></div>' +
+                                            '<div class="hcf3-bars">' +
+                                                '<div class="hcf3-bl"><div class="hcf3-br"><span style="width:' + w(r.s, r.n) + '%;background:#6d28d9;' + (r.s ? 'min-width:5px' : '') + '"></span><span style="width:' + w(r.nr, r.n) + '%;background:#ef4444;' + (r.nr ? 'min-width:5px' : '') + '"></span></div>' +
+                                                    '<small>' + (r.sg ? '<b style="color:#6d28d9">ส่ง ' + fmt(r.s) + '</b> · <b style="color:#dc2626">ไม่ต่อ ' + fmt(r.nr) + '</b>' : 'ยังไม่มีการดำเนินการ') + '</small></div>' +
+                                                '<div class="hcf3-bl"><div class="hcf3-br is-thin"><span style="width:' + w(r.fd, r.n) + '%;background:#2563eb;' + (r.fd ? 'min-width:4px' : '') + '"></span><span style="width:' + w(r.fv, r.n) + '%;background:#93c5fd;' + (r.fv ? 'min-width:4px' : '') + '"></span></div>' +
+                                                    '<small>ดาวน์โหลด ' + fmt(r.fd) + ' · เปิดอ่าน ' + fmt(seenN) + '</small></div>' +
+                                            '</div>' + (tot ? '<div></div>' : chip(r)) + '</div>';
+                                    };
+                                    var box = function (label, val, sub, col) { return '<div class="hcf3-sm" style="border-left-color:' + col + '"><small>' + label + '</small><b>' + val + '</b><em>' + sub + '</em></div>'; };
+                                    html += '<div class="hcf3"><div class="hcf3-hd"><div><h4>พื้นที่ที่ต้องติดตาม</h4><p>' + (byProv ? 'เรียงตามพื้นที่' : 'เรียงจากคืบหน้าน้อยไปมาก') + ' · คลิกแถวเพื่อดูไฟล์</p></div>' +
+                                        '<div class="hcf3-lg"><div><b>แถบบน · ดำเนินการแล้ว</b><span><i style="background:#6d28d9"></i>ส่งฉบับใหม่</span><span><i style="background:#ef4444"></i>ไม่ต่อสัญญา</span></div>' +
+                                        '<div><b>แถบล่าง · การเปิดไฟล์</b><span><i style="background:#2563eb"></i>ดาวน์โหลดแล้ว</span><span><i style="background:#93c5fd"></i>เปิดอ่านอย่างเดียว</span></div></div></div>' +
+                                        '<div class="hcf3-sum">' + box('ดำเนินการแล้ว', fmt(T.sg), w(T.sg, T.n).toFixed(2) + '%', '#6d28d9') + box('ส่งฉบับใหม่ / ไม่ต่อ', fmt(T.s) + ' / ' + fmt(T.nr), 'ราย', '#ef4444') +
+                                        box('ดาวน์โหลดแล้ว', fmt(T.fd), w(T.fd, T.n).toFixed(1) + '%', '#2563eb') + box('ยังไม่มีใครเปิด', fmt(T.n - T.fd - T.fv), w(T.n - T.fd - T.fv, T.n).toFixed(1) + '%', '#94a3b8') + '</div>' +
+                                        '<div class="hcf3-tb"><div class="hcf3-rw is-th"><div>' + (byProv ? 'พื้นที่' : 'ที่ทำการ') + '</div><div style="text-align:right">ดำเนินการแล้ว</div><div>ความคืบหน้า (แถบบน) · การเปิดไฟล์ (แถบล่าง)</div><div>สถานะ</div></div>' +
+                                        rows.map(function (r) { return row(r); }).join('') + row(T, true) + '</div></div>';
                                 }
                                 body.innerHTML = html;
                             };
