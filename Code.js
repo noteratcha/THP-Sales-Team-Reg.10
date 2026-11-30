@@ -5951,7 +5951,9 @@ function contractRegister_(p, actor, pdfUrl) {
       var data = sh.getRange(2, 1, lastRow - 1, lastCol).getDisplayValues();
       var ci = header.indexOf('หมายเลขสมาชิก THP-'), ni = header.indexOf('ชื่อลูกค้า'), zi = header.indexOf('รหัสที่ทำการ');
       for (var i = 0; i < data.length; i++) {
-        var same = pf.length === 8 ? String(data[i][ci] || '').replace(/\D/g, '') === pf : (String(data[i][ni] || '').trim() === name && String(data[i][zi] || '').trim() === zip);
+        // ลูกค้าหลายที่ทำการ = คนละแถว: THP ต้องตรงพร้อมรหัสที่ทำการ (2026-11-30 — เดิม THP อย่างเดียว สัญญาที่ทำการที่ 2 ทับแถวที่ 1)
+        var zipOk = zi < 0 || !zip || String(data[i][zi] || '').trim() === zip;
+        var same = pf.length === 8 ? (String(data[i][ci] || '').replace(/\D/g, '') === pf && zipOk) : (String(data[i][ni] || '').trim() === name && String(data[i][zi] || '').trim() === zip);
         if (same) { target = i + 2; break; }
       }
     }
@@ -6592,9 +6594,10 @@ function renewalArchiveFrozen_() {
   return Utilities.formatDate(new Date(), 'Asia/Bangkok', 'yyyyMMdd') >= RENEWAL_ARCHIVE_FREEZE;
 }
 function renewalYear_(v) { var m = /(\d{4})\s*$/.exec(String(v || '').trim()); return m ? Number(m[1]) : 0; }
+// คีย์ลูกค้า: THP + รหัสที่ทำการ — ลูกค้าคนเดียวใช้หลายที่ทำการ = คนละสัญญา (ผู้ใช้กำหนด 2026-11-30; เดิม THP อย่างเดียวทำให้ที่ทำการอื่นหาย)
 function renewalKey_(thp, name, zip) {
   var t = String(thp || '').replace(/\D/g, '');
-  if (t.length === 8) return 'T' + t;
+  if (t.length === 8) return 'T' + t + '|' + String(zip || '').trim();
   name = String(name || '').trim();
   return name ? 'N' + name + '|' + String(zip || '').trim() : '';
 }
@@ -6667,8 +6670,14 @@ function syncRenewalArchiveCore_() {
     var kCol = Ha.indexOf('_key'), uCol = Ha.indexOf('_อัปเดตล่าสุด');
     // คอลัมน์สำเนา ← คอลัมน์ต้นทาง (ตามชื่อหัวตาราง)
     var map = Ha.map(function (name) { return name === '_key' || name === '_อัปเดตล่าสุด' ? -1 : Hs.indexOf(name); });
-    var idx = {};
-    for (var i = 1; i < A.length; i++) if (A[i][kCol]) idx[A[i][kCol]] = i;
+    // คำนวณคีย์ของแถวในสำเนาใหม่จากข้อมูลในแถว (คีย์รูปแบบเก่าไม่มีรหัสที่ทำการ — 2026-11-30) แถวเดิมจึงถูกอัปเดต ไม่เพิ่มซ้ำ
+    var idx = {}, ca = renewalCols_(Ha);
+    for (var i = 1; i < A.length; i++) {
+      var k0 = ca.name >= 0 ? renewalKey_(ca.thp >= 0 ? A[i][ca.thp] : '', A[i][ca.name], ca.zip >= 0 ? A[i][ca.zip] : '') : '';
+      k0 = k0 ? k0 + '|' + String(ca.svc >= 0 ? A[i][ca.svc] : '').trim() : A[i][kCol];
+      if (!k0) continue;
+      A[i][kCol] = k0; idx[k0] = i;
+    }
     var now = Utilities.formatDate(new Date(), 'Asia/Bangkok', 'dd/MM/yyyy HH:mm');
     var added = 0, updated = 0, skipped2570 = 0;
     for (var r = 1; r < S.length; r++) {
@@ -6713,7 +6722,10 @@ function renewalArchiveRecord_(thpDigits, name, zip) {
     var r = data[i];
     var t = c.thp >= 0 ? String(r[c.thp] || '').replace(/\D/g, '') : '';
     if (!(thpDigits && thpDigits.length === 8 ? t === thpDigits : (String(r[c.name] || '').trim() === name && String(r[c.zip] || '').trim() === zip))) continue;
-    if (!hit || (isCancelledSvc_(hit[c.svc]) && !isCancelledSvc_(r[c.svc]))) hit = r;
+    // ลูกค้าหลายที่ทำการ: แถวของที่ทำการเดียวกันก่อน แล้วจึงแถวที่ไม่ยกเลิก (2026-11-30)
+    var sc = (String(r[c.zip] || '').trim() === String(zip || '').trim() ? 2 : 0) + (isCancelledSvc_(r[c.svc]) ? 0 : 1);
+    var hs = hit ? (String(hit[c.zip] || '').trim() === String(zip || '').trim() ? 2 : 0) + (isCancelledSvc_(hit[c.svc]) ? 0 : 1) : -1;
+    if (sc > hs) hit = r;
   }
   if (!hit) return { archivedAt: info.at, found: false };
   var g = function (k) { return c[k] >= 0 ? String(hit[c[k]] || '').replace(/\s+/g, ' ').trim() : ''; };
