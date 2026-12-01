@@ -811,8 +811,10 @@
         var CT_APPROVER_A1314 = { page: 2, x: 82, w: 162, y: [712, 748, 766, 784] };
         // ชื่อ Package ต่อท้าย "1. อัตราค่าบริการ (ไม่มีภาษีมูลค่าเพิ่ม) :" หน้า 1 (ผู้ใช้ขอ 2026-11-20) — ข้อความต้นฉบับจบที่ x 250.4, baseline 629.8
         var CT_PKG_AT_A112 = [0, 252, 530, 629.8];
+        // A13/A14 (แก้ 2026-12-01 — เดิม pkgAt: null จึงไม่มีชื่อ Package): ต้นฉบับเป็นภาพสแกน วัดจากภาพ หัวข้อจบที่ x 250.7, baseline 560.5 (ทั้ง A13 และ A14)
+        var CT_PKG_AT_A1314 = [0, 252, 530, 560.5];
         var ctLayout = function (pkg) {
-            return ctFixedPkg(pkg) ? { fields: CT_PDF_FIELDS_A1314, checks: CT_PDF_CHECKS_A1314, priceRows: [], approver: CT_APPROVER_A1314, pkgAt: null }
+            return ctFixedPkg(pkg) ? { fields: CT_PDF_FIELDS_A1314, checks: CT_PDF_CHECKS_A1314, priceRows: [], approver: CT_APPROVER_A1314, pkgAt: CT_PKG_AT_A1314 }
                 : { fields: CT_PDF_FIELDS, checks: CT_PDF_CHECKS, priceRows: CT_PRICE_ROWS, approver: CT_APPROVER_A112, pkgAt: CT_PKG_AT_A112 };
         };
         // ต้นฉบับใช้ TH SarabunPSK 16pt; Sarabun (Google Fonts) รูปตัวอักษรเดียวกันแต่ใหญ่และหนากว่า จึงใช้ขนาดเล็กลง + น้ำหนัก 300
