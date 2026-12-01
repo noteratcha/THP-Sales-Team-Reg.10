@@ -266,6 +266,23 @@
     /* อยู่ในแผงด้านขวา: กรอบแยกใต้แผงความคืบหน้า รายการเรียง 1 คอลัมน์ */
     #page-contract .ct-aside .ct-docs { margin-top: 0.75rem; padding: 0.875rem 1rem; border-radius: 0.75rem; }
     #page-contract .ct-aside .ct-docs ul { grid-template-columns: minmax(0, 1fr); gap: 0.35rem; }
+    /* รายชื่อลูกค้าตามบริการที่เลือก (2026-12-01) */
+    #page-contract .ct-svc { margin-top: 0.75rem; }
+    #page-contract .ct-svc[hidden] { display: none; }
+    #page-contract .ct-svc-n { margin-left: 4px; padding: 0 8px; border-radius: 999px; background: #dbeafe; color: #1e40af; font-size: 0.75rem; }
+    #page-contract .ct-svc-sub { font-size: 0.75rem; color: #6b7280; margin-bottom: 0.25rem; }
+    #page-contract .ct-svc-list { list-style: none; margin: 0.25rem 0 0; padding: 0; max-height: 420px; overflow-y: auto; display: grid; gap: 2px; }
+    #page-contract .ct-svc-list li { padding: 0; }
+    #page-contract .ct-svc-list li::before { display: none; }
+    #page-contract .ct-svc-list button { width: 100%; display: flex; align-items: center; gap: 8px; text-align: left; padding: 6px 8px; border: 0; border-radius: 8px; background: none; cursor: pointer; font: inherit; }
+    #page-contract .ct-svc-list button:hover { background: #eff6ff; }
+    #page-contract .ct-svc-list button:focus-visible { outline: 2px solid #2563eb; outline-offset: 1px; }
+    #page-contract .ct-svc-no { width: 1.6rem; flex-shrink: 0; text-align: right; font-size: 0.75rem; color: #9ca3af; font-variant-numeric: tabular-nums; }
+    #page-contract .ct-svc-m { flex: 1; min-width: 0; }
+    #page-contract .ct-svc-m b { display: block; font-size: 0.8125rem; font-weight: 600; color: #111827; overflow-wrap: anywhere; }
+    #page-contract .ct-svc-m small { display: block; font-size: 0.75rem; color: #6b7280; }
+    #page-contract .ct-svc-m small i { margin-right: 4px; color: #c2410c; }
+    #page-contract .ct-svc-pk { flex-shrink: 0; font-size: 0.6875rem; font-weight: 700; padding: 1px 7px; border-radius: 999px; background: var(--ct-pk-bg, #f3f4f6); color: var(--ct-pk-fg, #374151); }
     #page-contract .ct-docs li { font-size: 0.8125rem; color: #1f2937; padding-left: 1.1rem; position: relative; }
     #page-contract .ct-docs li::before { content: ""; position: absolute; left: 0.25rem; top: 0.55em; width: 0.35rem; height: 0.35rem; border-radius: 9999px; background: #2563eb; }
     #page-contract .ct-subgroup { border-top: 1px dashed #e5e7eb; padding-top: 0.875rem; }
@@ -1449,7 +1466,39 @@
                         (on ? '<i class="fas fa-check"></i>' : '') + esc(l) + '<span class="ct-rn-n">' + fmt(cnt[l].n) + '</span></button>';
                 }).join('') + '</div></div>';
             lg.classList.toggle('hidden', !all);
+            renewSvcPanel();
         };
+        // รายชื่อลูกค้าตามบริการที่เลือก (ผู้ใช้ขอ 2026-12-01): ชื่อ + รหัสไปรษณีย์ + ชื่อที่ทำการ ใต้กรอบ "เอกสารที่ต้องแนบท้ายสัญญา"
+        // จอ ≥1024px อยู่แผงขวา · จอเล็กอยู่ใต้แผงตัวกรอง · กดชื่อ = เลือกลูกค้า (เหมือนเลือกจากช่องค้นหา) · ไม่เลือกบริการ = ซ่อน
+        var renewSvcPanel = function () {
+            var box = document.getElementById('ctSvcList');
+            if (!box) {
+                box = document.createElement('div'); box.id = 'ctSvcList'; box.className = 'ct-docs ct-svc'; box.setAttribute('aria-live', 'polite'); box.hidden = true;
+                box.addEventListener('click', function (e) {
+                    var b = e.target.closest && e.target.closest('button[data-ci]'); if (!b) return;
+                    var c = (renew.svcShown || [])[Number(b.getAttribute('data-ci'))]; if (c) renewPick(c);
+                });
+            }
+            var aside = document.querySelector('#page-contract .ct-aside'), lg = document.getElementById('ctRenewLegend');
+            var wide = window.matchMedia('(min-width: 1024px)').matches;
+            if (wide && aside) { if (box.parentNode !== aside) aside.appendChild(box); }
+            else if (lg && box.previousElementSibling !== lg) lg.parentNode.insertBefore(box, lg.nextSibling);
+            var sel = renew.pkgSel || {}, labels = Object.keys(sel).filter(function (k) { return sel[k]; });
+            if (!labels.length || !renew.list) { box.hidden = true; renew.svcShown = []; return; }
+            var L = renew.list.filter(function (c) { return (!renew.zipSel || String(c.zip || '') === renew.zipSel) && sel[renewPkgClass(c).label]; });
+            L.sort(function (a, b) { return String(a.zip || '').localeCompare(String(b.zip || '')) || String(a.name || '').localeCompare(String(b.name || ''), 'th'); });
+            renew.svcShown = L;
+            labels.sort(function (a, b) { return (Number(a.replace(/\D/g, '')) || 99) - (Number(b.replace(/\D/g, '')) || 99); });
+            box.innerHTML = '<div class="ct-docs-title"><i class="fas fa-users mr-1.5"></i>ลูกค้าบริการ ' + esc(labels.join(', ')) + ' <span class="ct-svc-n">' + L.length.toLocaleString('th-TH') + ' ราย</span></div>' +
+                (renew.zipSel ? '<div class="ct-svc-sub">เฉพาะที่ทำการ ' + esc(renew.zipSel) + '</div>' : '') +
+                (L.length ? '<ol class="ct-svc-list">' + L.map(function (c, i) {
+                    var k = renewPkgClass(c);
+                    return '<li><button type="button" data-ci="' + i + '" title="กดเพื่อกรอกข้อมูลลูกค้ารายนี้ในฟอร์ม"><span class="ct-svc-no">' + (i + 1) + '</span><span class="ct-svc-m"><b>' + esc(c.name) + '</b>' +
+                        '<small><i class="fas fa-store"></i>' + esc(String(c.zip || '') + (c.office ? ' ' + c.office : '')) + '</small></span><span class="ct-svc-pk ' + k.cls + '">' + esc(k.label) + '</span></button></li>';
+                }).join('') + '</ol>' : '<div class="ct-svc-sub">ไม่พบลูกค้า</div>');
+            box.hidden = false;
+        };
+        try { window.matchMedia('(min-width: 1024px)').addEventListener('change', function () { renewSvcPanel(); }); } catch (eSv) { }
         window.thpRenewClear = function () {
             renew.zipSel = ''; renew.pkgSel = {};
             renewLegend(); window.thpRenewFilter();
