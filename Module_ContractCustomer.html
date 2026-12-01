@@ -156,6 +156,9 @@
     .ccp-btn { margin-top: 16px; width: 100%; padding: 13px 18px; border: 0; border-radius: 14px; background: #ea580c; color: #fff; font-size: 16px; font-weight: 700; cursor: pointer; font-family: inherit; }
     .ccp-btn:hover { background: #c2410c; }
     .ccp-btn:focus-visible { outline: 3px solid #fdba74; outline-offset: 2px; }
+    .ccp-btn i { margin-right: 6px; }
+    .ccp-btn-2 { margin-top: 10px; background: #fff; color: #374151; border: 1px solid #d1d5db; font-size: 15px; padding: 11px 18px; }
+    .ccp-btn-2:hover { background: #f9fafb; }
     .ccp-btn.is-cd { position: relative; overflow: hidden; }
     .ccp-cdf { position: absolute; inset: 0 auto 0 0; width: 0; background: rgba(255, 255, 255, .22); animation: ccpCd var(--cd, 5s) linear forwards; }
     .ccp-cdt { position: relative; }
@@ -506,14 +509,22 @@
                     card.className = 'ccp-card ccp-done is-' + o.kind;
                     card.innerHTML = '<div class="ccp-big"><i class="fas ' + BIG + '"></i></div><h3>' + esc(o.title) + '</h3>' + (o.name ? '<p class="ccp-who"><i class="fas fa-user"></i> ' + esc(o.name) + '</p>' : '') +
                         ((o.rows || []).length ? '<ul class="ccp-sum">' + o.rows.map(function (r) { return '<li class="is-' + (r[3] || 'ok') + '"><span class="ccp-si"><i class="fas ' + r[0] + '"></i></span><div><b>' + esc(r[1]) + '</b><span>' + esc(r[2]) + '</span></div>' + (ST[r[3] || 'ok'] || '') + '</li>'; }).join('') + '</ul>' : '') +
-                        ((o.fails || []).length ? '<div class="ccp-fails"><b><i class="fas fa-triangle-exclamation"></i> ไฟล์ที่อัปโหลดไม่สำเร็จ</b>' + o.fails.map(function (x) { return '<div><span>' + esc(x[0]) + '</span><small>' + esc(x[1]) + '</small></div>'; }).join('') + '<small>ค้นหาลูกค้าอีกครั้งแล้วกด "เพิ่มไฟล์" เพื่อแนบไฟล์ที่เหลือ</small></div>' : '') +
+                        ((o.fails || []).length ? '<div class="ccp-fails"><b><i class="fas fa-triangle-exclamation"></i> ไฟล์ที่อัปโหลดไม่สำเร็จ</b>' + o.fails.map(function (x) { return '<div><span>' + esc(x[0]) + '</span><small>' + esc(x[1]) + '</small></div>'; }).join('') + '<small>' + (o.retry ? 'กดปุ่ม "แนบอีกครั้ง" ด้านล่าง (ใช้ไฟล์เดิม ไม่ต้องเลือกใหม่)' : 'ค้นหาลูกค้าอีกครั้งแล้วกด "เพิ่มไฟล์" เพื่อแนบไฟล์ที่เหลือ') + '</small></div>' : '') +
                         (o.msg ? '<div class="ccp-fails"><b><i class="fas fa-triangle-exclamation"></i> สาเหตุ</b><div><span>' + esc(o.msg) + '</span></div></div>' : '') +
-                        '<div class="ccp-took"><i class="fas fa-stopwatch"></i> ใช้เวลา ' + took + '</div><button type="button" class="ccp-btn">' + esc(o.btn || 'ปิด') + '</button>';
+                        '<div class="ccp-took"><i class="fas fa-stopwatch"></i> ใช้เวลา ' + took + '</div>' +
+                        // แนบไฟล์ที่ไม่สำเร็จอีกครั้ง (ผู้ใช้ขอ 2026-12-01) — ใช้ไฟล์เดิมที่เลือกไว้ ไม่ต้องค้นหา/เลือกไฟล์ใหม่
+                        (o.retry ? '<button type="button" class="ccp-btn ccp-retry"><i class="fas fa-rotate-right"></i> ' + esc(o.retryLabel || 'แนบอีกครั้ง') + '</button>' : '') +
+                        '<button type="button" class="ccp-btn' + (o.retry ? ' ccp-btn-2' : '') + '">' + esc(o.btn || 'ปิด') + '</button>';
                     return new Promise(function (resolve) {
-                        var b = card.querySelector('.ccp-btn'), cd = null, closed = false;
+                        var b = card.querySelector('.ccp-btn:not(.ccp-retry)'), rb = card.querySelector('.ccp-retry'), cd = null, closed = false;
+                        if (rb) rb.addEventListener('click', function () { close(); setTimeout(o.retry, 260); });
                         var close = function () { if (closed) return; closed = true; clearInterval(cd); document.removeEventListener('keydown', key); el.classList.add('is-out'); setTimeout(function () { el.remove(); }, 200); resolve(); };
-                        var key = function (e) { if (e.key === 'Escape' || e.key === 'Enter') { e.preventDefault(); close(); } };
-                        b.addEventListener('click', close); document.addEventListener('keydown', key); setTimeout(function () { b.focus(); }, 50);
+                        var key = function (e) {
+                            if (e.key !== 'Escape' && e.key !== 'Enter') return;
+                            e.preventDefault();
+                            if (e.key === 'Enter' && rb && document.activeElement === rb) { close(); setTimeout(o.retry, 260); } else close();
+                        };
+                        b.addEventListener('click', close); document.addEventListener('keydown', key); setTimeout(function () { (rb || b).focus(); }, 50);
                         // o.auto = วินาที: นับถอยหลังบนปุ่มแล้วกดให้เอง (ผู้ใช้ขอ 2026-12-01) — แถบในปุ่มเต็มเมื่อครบ · กดก่อนได้ · ใช้เฉพาะผลสำเร็จทั้งหมด
                         if (o.auto > 0) {
                             var left = o.auto, label = esc(o.btn || 'ปิด');
@@ -575,13 +586,16 @@
                 }
                 if (!a.isDenied) return;
                 var name = it.v['ชื่อลูกค้า'] || '', prog = ccProg('กำลังอัปโหลดไฟล์แนบ', name, fileSteps(list));
-                uploadFiles(list, it.listRow, it.v, it.attachYear, function (res) {
-                it.files = res.files || it.files; it.filesErr = res.filesErr || '';
-                var g = document.querySelector('#ccResult .cc-files-group[data-i="' + idx + '"]');
-                if (g) g.outerHTML = filesBox(it.files, it.listRow, it.filesErr, idx);
-            }, prog, 0).then(function (r) {
+                var onOk = function (res) {
+                    it.files = res.files || it.files; it.filesErr = res.filesErr || '';
+                    var g = document.querySelector('#ccResult .cc-files-group[data-i="' + idx + '"]');
+                    if (g) g.outerHTML = filesBox(it.files, it.listRow, it.filesErr, idx);
+                };
+                uploadFiles(list, it.listRow, it.v, it.attachYear, onOk, prog, 0).then(function (r) {
+                var left = failedOf(list, r);
                 prog.finish({ kind: r.fails.length ? (r.done ? 'warn' : 'err') : 'ok', title: r.fails.length ? 'เพิ่มไฟล์ได้ ' + r.done + ' จาก ' + list.length + ' ไฟล์' : 'เพิ่มไฟล์แนบเรียบร้อย', name: name,
-                    rows: [fileRowSum(r, list.length, it.attachYear), ['fa-table-list', 'ชีต "รายชื่อ/สัญญา A1-A12"', 'แถว ' + it.listRow + ' · คอลัมน์ "ไฟล์แนบ"', r.done ? 'ok' : 'err']], fails: r.fails, btn: 'ปิด' });
+                    rows: [fileRowSum(r, list.length, it.attachYear), ['fa-table-list', 'ชีต "รายชื่อ/สัญญา A1-A12"', 'แถว ' + it.listRow + ' · คอลัมน์ "ไฟล์แนบ"', r.done ? 'ok' : 'err']], fails: r.fails, btn: 'ปิด',
+                    retry: left.length ? function () { retryUpload(left, it.listRow, it.v, it.attachYear, name, onOk); } : null, retryLabel: 'แนบอีกครั้ง (' + left.length + ' ไฟล์)' });
             }); });
         };
         window.thpCcOpenCt = function (btn, dl) {
@@ -744,6 +758,18 @@
                     : res.regRow ? ['fa-book', 'ทะเบียนสัญญา "ปี 2570"', (res.regAdded ? 'เพิ่มแถว ' : 'อัปเดตแถว ') + res.regRow, 'ok'] : null
             ].filter(Boolean);
         };
+        // ไฟล์ที่ยังไม่สำเร็จ (จับด้วยชื่อในรายการ fails) → ใช้กับปุ่ม "แนบอีกครั้ง"
+        var failedOf = function (files, r) { return files.filter(function (f) { return r.fails.some(function (x) { return x[0] === f.name; }); }); };
+        // แนบไฟล์ซ้ำ (เฉพาะที่ไม่สำเร็จ) → หน้าสถานะเต็มจอ + สรุปผล · ยังไม่สำเร็จอีก = กดแนบอีกครั้งได้เรื่อย ๆ
+        var retryUpload = function (files, listRow, v, year, name, onOk) {
+            var prog = ccProg('กำลังแนบไฟล์อีกครั้ง', name, fileSteps(files));
+            uploadFiles(files, listRow, v, year, onOk, prog, 0).then(function (r) {
+                var left = failedOf(files, r);
+                prog.finish({ kind: r.fails.length ? (r.done ? 'warn' : 'err') : 'ok', title: r.fails.length ? 'แนบได้ ' + r.done + ' จาก ' + files.length + ' ไฟล์' : 'แนบไฟล์เรียบร้อย', name: name,
+                    rows: [fileRowSum(r, files.length, year)], fails: r.fails, btn: 'ปิด',
+                    retry: left.length ? function () { retryUpload(left, listRow, v, year, name, onOk); } : null, retryLabel: 'แนบอีกครั้ง (' + left.length + ' ไฟล์)' });
+            });
+        };
         var fileRowSum = function (r, n, year) {
             return ['fa-paperclip', 'ไฟล์แนบ', 'อัปโหลดแล้ว ' + r.done + ' จาก ' + n + ' ไฟล์' + (r.done ? ' · โฟลเดอร์ สัญญาขนส่ง › ปี ' + (year || DEF_YEAR) : ''), r.fails.length ? (r.done ? 'warn' : 'err') : 'ok'];
         };
@@ -758,8 +784,9 @@
                     return prog.finish({ kind: 'err', title: 'บันทึกไม่สำเร็จ', name: opt.name, msg: (res && res.message) || 'ไม่ทราบสาเหตุ', btn: 'กลับไปแก้ไข' });
                 }
                 prog.set(0, 'ok', 'ชีตรายชื่อแถว ' + res.listRow + (res.formAdded ? ' · แบบฟอร์มแถว ' + res.formRow : ''));
-                var finish = function (rows, warn, fails) {
-                    doneSave(prog.finish({ kind: warn ? 'warn' : 'ok', title: warn ? 'บันทึกแล้ว แต่ยังมีบางรายการไม่สำเร็จ' : 'บันทึกเรียบร้อย', name: opt.name, rows: rows, fails: fails, btn: 'ค้นหาลูกค้ารายถัดไป', auto: warn ? 0 : 5 }), opt.name, res.listRow, warn);
+                var finish = function (rows, warn, fails, retry, nLeft) {
+                    doneSave(prog.finish({ kind: warn ? 'warn' : 'ok', title: warn ? 'บันทึกแล้ว แต่ยังมีบางรายการไม่สำเร็จ' : 'บันทึกเรียบร้อย', name: opt.name, rows: rows, fails: fails, btn: 'ค้นหาลูกค้ารายถัดไป', auto: warn ? 0 : 5,
+                        retry: retry || null, retryLabel: 'แนบไฟล์ที่ไม่สำเร็จอีกครั้ง (' + (nLeft || 0) + ' ไฟล์)' }), opt.name, res.listRow, warn);
                 };
                 if (!files.length) return finish(saveRows(res), !!res.regErr);
                 if (!(res.listRow > 1)) {
@@ -768,7 +795,9 @@
                 }
                 if (opt.onSaved) opt.onSaved();
                 return uploadFiles(files, res.listRow, opt.v, opt.year, null, prog, 1).then(function (r) {
-                    finish(saveRows(res).concat([fileRowSum(r, files.length, opt.year)]), r.fails.length > 0 || !!res.regErr, r.fails);
+                    var left = failedOf(files, r);
+                    finish(saveRows(res).concat([fileRowSum(r, files.length, opt.year)]), r.fails.length > 0 || !!res.regErr, r.fails,
+                        left.length ? function () { retryUpload(left, res.listRow, opt.v, opt.year, opt.name); } : null, left.length);
                 });
             }).catch(function (err) {
                 var m = err && err.message ? err.message : String(err);

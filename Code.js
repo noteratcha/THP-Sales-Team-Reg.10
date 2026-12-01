@@ -6287,6 +6287,9 @@ function uploadCustomerAttachment_(payload, actor) {
     var bytes = Utilities.base64Decode(String(payload.data || ''));
     if (!bytes.length || bytes.length > 10 * 1024 * 1024) return { status: 'error', message: 'ไฟล์ว่างหรือใหญ่เกิน 10 MB' };
     var fileName = String(payload.fileName || 'ไฟล์แนบ').replace(/[\\/:*?"<>|\u0000-\u001f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 150) || 'ไฟล์แนบ';
+    // รอล็อกก่อนสร้างไฟล์ (แก้ 2026-12-01): เดิมสร้างไฟล์ใน Drive ก่อนแล้วรอล็อก 20 วินาที — งานนำเข้ารายได้ของส่วนขยายถือล็อกนาน
+    // → "หมดเวลาการล็อก" ไฟล์ค้างใน Drive แต่ไม่มีในชีต · ตอนนี้รอได้ถึง 90 วินาที และไม่สร้างไฟล์ถ้าได้ล็อกไม่ทัน
+    if (!lock.tryLock(90000)) return { status: 'error', code: 'LOCK', message: 'ระบบกำลังบันทึกงานอื่นอยู่ (รอนานเกิน 90 วินาที) — ยังไม่ได้อัปโหลดไฟล์ กรุณากด "แนบอีกครั้ง"' };
     // โฟลเดอร์เก็บไฟล์: โฟลเดอร์ "สัญญาขนส่ง" › "ปี <พ.ศ.>" ตามปีของลูกค้า (วันที่เริ่มต้นสัญญา) — ผู้ใช้ขอ 2026-11-23
     var base = DriveApp.getFolderById(CUSTOMER_ATTACH_BASE_ID);
     var py = Number(payload.year); // ปีที่ผู้ใช้เลือก (ค่าเริ่มต้นปีปัจจุบัน) — ผู้ใช้ขอ 2026-11-23
@@ -6296,7 +6299,6 @@ function uploadCustomerAttachment_(payload, actor) {
     var file = folder.createFile(Utilities.newBlob(bytes, mime, fileName))
       .setDescription('แนบจากระบบ THP Sales Team Reg.10 (เพิ่มข้อมูลลูกค้า) โดย ' + actor.user + (actor.name ? ' (' + actor.name + ')' : ''));
     var uri = file.getUrl();
-    lock.waitLock(20000);
     var errs = [], val = customerListCell_(listSh, row, errs);
     if (!val) return { status: 'error', message: 'อัปโหลดไฟล์แล้ว แต่อ่านช่องไฟล์แนบไม่ได้: ' + errs.join(' | '), url: uri };
     // วิธีที่ 1: คงข้อความ/ชิปเดิมทั้งหมด แล้วต่อท้ายชิปใหม่ขึ้นบรรทัดใหม่
@@ -6329,7 +6331,7 @@ function deleteCustomerAttachment_(payload, actor) {
     var row = Number(payload.listRow), id = String(payload.id || '').trim();
     if (!/^[\w-]{10,}$/.test(id)) return { status: 'error', message: 'ไม่ทราบไฟล์ที่จะลบ' };
     if (!(row > 1) || customerListRow_(listSh, payload.v || {}) !== row) return { status: 'error', message: 'แถวลูกค้าในชีตไม่ตรงกับข้อมูลที่ค้นได้ — กรุณาค้นหาใหม่' };
-    lock.waitLock(20000);
+    lock.waitLock(60000);
     var files = customerListAttachments_(listSh, row);
     if (!files.some(function (f) { return f.id === id; })) return { status: 'error', message: 'ไม่พบไฟล์นี้ในคอลัมน์ "ไฟล์แนบ" (อาจถูกลบไปแล้ว) — กรุณาค้นหาใหม่' };
     var keep = files.filter(function (f) { return f.id !== id; }).map(function (f) { return f.url; });
@@ -6361,7 +6363,7 @@ function moveCustomerAttachmentYear_(payload, actor) {
     if (!/^[\w-]{10,}$/.test(id)) return { status: 'error', message: 'ไม่ทราบไฟล์ที่จะย้าย' };
     if (!(py >= 2500 && py <= 2700)) return { status: 'error', message: 'ปีไม่ถูกต้อง' };
     if (!(row > 1) || customerListRow_(listSh, payload.v || {}) !== row) return { status: 'error', message: 'แถวลูกค้าในชีตไม่ตรงกับข้อมูลที่ค้นได้ — กรุณาค้นหาใหม่' };
-    lock.waitLock(20000);
+    lock.waitLock(60000);
     if (!customerListAttachments_(listSh, row).some(function (f) { return f.id === id; })) return { status: 'error', message: 'ไม่พบไฟล์นี้ในคอลัมน์ "ไฟล์แนบ" — กรุณาค้นหาใหม่' };
     var base = DriveApp.getFolderById(CUSTOMER_ATTACH_BASE_ID), yName = 'ปี ' + py;
     var fit = base.getFoldersByName(yName), folder = null;
