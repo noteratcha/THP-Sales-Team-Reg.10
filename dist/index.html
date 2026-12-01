@@ -1122,7 +1122,7 @@
     // ตัวอย่างเช่น วันที่ 5 มิ.ย. 2026 เวลา 14:30 น. -> Ver. 2026.06.05.1430
     // เวลาอัพเดตโค้ดครั้งใหญ่ ควรเปลี่ยนเลขเวอร์ชันนี้ด้วย เพื่อล้างแคชเก่าออก
     // ---------------------------------------------------------
-    var APP_VERSION = 'Ver. 2026.1130.1717';
+    var APP_VERSION = 'Ver. 2026.1201.1058';
 
     // ฟังก์ชันซ่อน/แสดงข้อมูลส่วนตัวและ Footer ใน Sidebar
     function toggleSidebarInfo() {
@@ -21389,10 +21389,34 @@
                     }).withFailureHandler(fail).generateTransportContract(Object.assign({}, p, { pdf: pdfB64, renewal: renew.picked || null }), currentUserInfo);
                 }).catch(fail);
             };
+            // สร้างซ้ำ: ลูกค้าชื่อนี้มีไฟล์สัญญาในที่ทำการเดียวกันแล้ว → ถามยืนยันก่อน (ผู้ใช้ขอ 2026-12-01)
+            // ตรวจไม่ได้ (เครือข่าย/หลังบ้านผิดพลาด) = สร้างต่อได้ ไม่ขวางงาน
+            var checkDup = function (next) {
+                if (typeof showGlobalLoader === 'function') showGlobalLoader('กำลังตรวจสัญญาเดิมของลูกค้า...');
+                var q = { customerType: p.customerType, corp_name: p.corp_name, person_name: p.person_name, no_b: p.no_b, renewal: renew.picked ? { zip: renew.picked.zip } : null };
+                google.script.run.withSuccessHandler(function (res) {
+                    if (typeof hideGlobalLoader === 'function') hideGlobalLoader();
+                    var L = (res && res.status === 'success' && res.existing) || [];
+                    if (!L.length) { next(); return; }
+                    var thd = function (s) { var m = /^(\d{4})-(\d{2})-(\d{2}) (\d{2}:\d{2})/.exec(s || ''); return m ? Number(m[3]) + '/' + Number(m[2]) + '/' + (Number(m[1]) + 543) + ' ' + m[4] + ' น.' : esc(s); };
+                    var items = L.slice(0, 5).map(function (x) {
+                        return '<li style="margin:4px 0"><b>' + esc(String(x.name).replace(/^(\d{5}_)?สัญญาขนส่ง_/, '').replace(/\.pdf$/i, '')) + '</b><br><small style="color:#6b7280">สร้าง/อัปเดต ' + thd(x.at) + (x.mine ? ' · คุณสร้างเอง' : '') + '</small></li>';
+                    }).join('') + (L.length > 5 ? '<li style="color:#6b7280">และอีก ' + (L.length - 5) + ' ไฟล์</li>' : '');
+                    Swal.fire({
+                        icon: 'warning', title: 'ลูกค้ารายนี้มีสัญญาแล้ว ' + L.length + ' ไฟล์',
+                        html: '<div style="text-align:left;font-size:14px">พบไฟล์สัญญาของลูกค้าชื่อเดียวกันในที่ทำการ ' + esc(res.zip || '') + ':<ul style="margin:8px 0 10px;padding-left:20px">' + items + '</ul>' +
+                            'ถ้าสร้างใหม่ ไฟล์เดิมจะเป็น <b>"ฉบับเก่า (ไม่นับ)"</b> — ไฟล์ที่สร้างเองและไม่ใช้แล้ว ลบได้ที่เมนู <b>ไฟล์สัญญา</b></div>',
+                        showCancelButton: true, confirmButtonText: 'ยืนยัน สร้างซ้ำ', cancelButtonText: 'ยกเลิก', confirmButtonColor: '#ea580c', reverseButtons: true, focusCancel: true
+                    }).then(function (a) { if (a.isConfirmed) next(); });
+                }).withFailureHandler(function () {
+                    if (typeof hideGlobalLoader === 'function') hideGlobalLoader();
+                    next();
+                }).checkContractDuplicate(q, currentUserInfo);
+            };
             if (false) { // ราคาว่างไม่อนุญาตแล้ว (ตรวจในรายการช่องบังคับด้านบน)
                 Swal.fire({ icon: 'question', title: 'อัตราค่าบริการยังว่าง ' + emptyPrices + ' ช่อง', text: 'ช่องที่ว่างจะเว้นไว้ให้กรอกด้วยลายมือ ต้องการสร้างสัญญาต่อหรือไม่', showCancelButton: true, confirmButtonText: 'สร้างต่อ', cancelButtonText: 'กลับไปกรอก' })
                     .then(function (a) { if (a.isConfirmed) go(); });
-            } else go();
+            } else checkDup(go);
         };
     })();
 </script>
@@ -22095,6 +22119,8 @@
     #page-contract-files .cf-act button.cf-nr-btn { color: #991b1b; border-color: #fecaca; }
     #page-contract-files .cf-act button.cf-nr-btn:hover { background: #fef2f2; }
     #page-contract-files .cf-act button.cf-nr-btn.is-on { color: #374151; border-color: #d1d5db; background: #f9fafb; }
+    #page-contract-files .cf-act button.cf-del-btn { color: #6b7280; border-color: #e5e7eb; }
+    #page-contract-files .cf-act button.cf-del-btn:hover { color: #b91c1c; border-color: #fca5a5; background: #fef2f2; }
     @media (max-width: 1180px) { #page-contract-files .cf-dash { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
     #page-contract-files .k-sign .cf-kpi-l i { color: #7c3aed; }
     #page-contract-files .k-sign .cf-bar span { background: #7c3aed; }
@@ -22668,7 +22694,9 @@
                     '<div class="cf-act"><button type="button" class="cf-view" data-id="' + esc(f.id) + '" onclick="thpCfOpen(this, false)"><i class="fas fa-eye"></i>เปิดดู</button>' +
                     '<button type="button" data-id="' + esc(f.id) + '" onclick="thpCfOpen(this, true)"><i class="fas fa-download"></i>ดาวน์โหลด</button>' +
                     // ปุ่มแจ้งไม่ต่อสัญญา แสดงเป็นปุ่มกดได้ทันที (ผู้ใช้ขอ 2026-11-30 — เลิกเมนู ⋯)
-                    (!f.signed && !f.superseded && !f.cancelled ? '<button type="button" class="cf-nr-btn' + (isNr(f) ? ' is-on' : '') + '" data-id="' + esc(f.id) + '" onclick="thpCfNoRenew(this)" title="' + (isNr(f) ? 'กดเพื่อยกเลิก (กลับเป็นรอต่อสัญญา)' : 'แจ้งว่าลูกค้ารายนี้จะไม่ต่อสัญญาปี ' + sy) + '"><i class="fas ' + (isNr(f) ? 'fa-rotate-left' : 'fa-ban') + '"></i>' + (isNr(f) ? 'ยกเลิก "ไม่ต่อ"' : 'ไม่ต่อสัญญา') + '</button>' : '') + '</div></div>';
+                    (!f.signed && !f.superseded && !f.cancelled ? '<button type="button" class="cf-nr-btn' + (isNr(f) ? ' is-on' : '') + '" data-id="' + esc(f.id) + '" onclick="thpCfNoRenew(this)" title="' + (isNr(f) ? 'กดเพื่อยกเลิก (กลับเป็นรอต่อสัญญา)' : 'แจ้งว่าลูกค้ารายนี้จะไม่ต่อสัญญาปี ' + sy) + '"><i class="fas ' + (isNr(f) ? 'fa-rotate-left' : 'fa-ban') + '"></i>' + (isNr(f) ? 'ยกเลิก "ไม่ต่อ"' : 'ไม่ต่อสัญญา') + '</button>' : '') +
+                    // ลบไฟล์ที่สร้างเอง (ผู้ใช้ขอ 2026-12-01) — เฉพาะผู้สร้างไฟล์/admin (หลังบ้านคำนวณ canDel และตรวจซ้ำตอนลบ)
+                    (f.canDel ? '<button type="button" class="cf-del-btn" data-id="' + esc(f.id) + '" onclick="thpCfDelete(this)" title="ลบไฟล์สัญญาที่คุณสร้างเอง (ไม่ใช้แล้ว)" aria-label="ลบไฟล์"><i class="fas fa-trash-can"></i>ลบ</button>' : '') + '</div></div>';
             };
             // แถบความคืบหน้าเล็กที่หัวจังหวัด: ม่วง = ส่งแล้ว, น้ำเงิน = ดาวน์โหลดรอส่งกลับ
             var mini = function (arr) {
@@ -22781,6 +22809,30 @@
                     btn.disabled = false; btn.innerHTML = html;
                     Swal.fire('บันทึกไม่สำเร็จ', err && err.message ? err.message : String(err), 'error');
                 }).setContractNoRenew({ id: id, on: on }, currentUserInfo);
+            });
+        };
+        // ลบไฟล์สัญญาที่สร้างเอง (ผู้ใช้ขอ 2026-12-01) — ย้ายไปถังขยะ Drive (admin กู้คืนได้ 30 วัน)
+        window.thpCfDelete = function (btn) {
+            var id = btn.getAttribute('data-id'), f = (st.list || []).filter(function (x) { return x.id === id; })[0]; if (!f) return;
+            var warn = f.signed ? '<div style="margin-top:10px;padding:8px 10px;border-radius:8px;background:#fef2f2;color:#991b1b;font-size:13px">ไฟล์นี้นับเป็น "ส่งฉบับใหม่แล้ว" — ลบแล้วสถานะนี้จะย้ายไปไฟล์อื่นของลูกค้ารายนี้ (ถ้ามี)</div>'
+                : isNr(f) ? '<div style="margin-top:10px;font-size:13px;color:#6b7280">การแจ้ง "ไม่ต่อสัญญา" ของลูกค้ารายนี้ยังคงอยู่</div>' : '';
+            Swal.fire({ icon: 'warning', title: 'ลบไฟล์สัญญานี้?',
+                html: '<b>' + esc(show(f.name)) + '</b><br><span style="color:#6b7280">' + esc(f.office || '') + ' · สร้างเมื่อ ' + esc(thDate(f.at)) + '</span>' + warn +
+                    '<div style="margin-top:10px;font-size:13px;color:#6b7280">ลบแล้วไฟล์จะหายจากหน้านี้ หากลบผิดให้ติดต่อผู้ดูแลระบบเพื่อกู้คืน (ภายใน 30 วัน)</div>',
+                showCancelButton: true, confirmButtonText: 'ลบไฟล์', cancelButtonText: 'ยกเลิก', confirmButtonColor: '#dc2626', reverseButtons: true, focusCancel: true
+            }).then(function (a) {
+                if (!a.isConfirmed) return;
+                var html = btn.innerHTML; btn.disabled = true; btn.innerHTML = '<i class="fas fa-circle-notch fa-spin"></i>กำลังลบ...';
+                google.script.run.withSuccessHandler(function (res) {
+                    btn.disabled = false; btn.innerHTML = html;
+                    if (!(res && res.status === 'success')) { Swal.fire('ลบไฟล์ไม่สำเร็จ', (res && res.message) || 'ไม่ทราบสาเหตุ', 'error'); return; }
+                    Swal.fire({ icon: 'success', title: 'ลบไฟล์แล้ว', timer: 1600, showConfirmButton: false });
+                    if (typeof window.thpCfDirty === 'function') window.thpCfDirty();
+                    window.thpCfLoad(true); // โหลดใหม่ให้สถานะ ฉบับเก่า/ส่งฉบับใหม่ คำนวณใหม่จากหลังบ้าน
+                }).withFailureHandler(function (err) {
+                    btn.disabled = false; btn.innerHTML = html;
+                    Swal.fire('ลบไฟล์ไม่สำเร็จ', err && err.message ? err.message : String(err), 'error');
+                }).deleteContractFile({ id: id }, currentUserInfo);
             });
         };
         window.thpCfOpenAtt = function (btn, dl) {

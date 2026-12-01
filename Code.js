@@ -7062,7 +7062,7 @@ function contractFileLogMap_() {
   var data = sh.getRange(2, 1, sh.getLastRow() - 1, 5).getDisplayValues();
   data.forEach(function (r) {
     var id = r[1], k = r[3] === 'ดาวน์โหลด' ? 'dl' : 'view';
-    if (!id) return;
+    if (!id || r[3] === 'ลบไฟล์') return;
     var e = out[id] || (out[id] = { nView: 0, nDl: 0 });
     if (k === 'dl') e.nDl++; else e.nView++; // จำนวนครั้ง (แดชบอร์ด — ผู้ใช้ขอ 2026-11-23)
     if (!e[k] || r[0] > e[k].at) e[k] = { at: r[0], by: r[4] };
@@ -7478,10 +7478,13 @@ function listContractFiles_(actor) {
     if (!scope) return { status: 'error', message: 'บัญชีนี้ไม่มีสิทธิ์ดูไฟล์สัญญา' };
     var base = contractOutputBase_();
     if (!base) return { status: 'error', message: 'ไม่พบโฟลเดอร์เก็บสัญญา' };
-    var out = [];
+    var out = [], me = String(actor.user).trim().toLowerCase();
     var add = function (f, prov, office, zip) {
       if (f.isTrashed() || f.getMimeType() !== MimeType.PDF) return;
-      out.push({ id: f.getId(), name: f.getName(), prov: prov, office: office, zip: zip, at: Utilities.formatDate(f.getLastUpdated(), 'Asia/Bangkok', 'yyyy-MM-dd HH:mm'), size: f.getSize() });
+      var o = { id: f.getId(), name: f.getName(), prov: prov, office: office, zip: zip, at: Utilities.formatDate(f.getLastUpdated(), 'Asia/Bangkok', 'yyyy-MM-dd HH:mm'), size: f.getSize() };
+      // ไฟล์ที่สร้างเองจากเมนูสร้างสัญญา: ผู้สร้าง (หรือ admin) ลบได้ (ผู้ใช้ขอ 2026-12-01) — อ่านคำอธิบายเฉพาะไฟล์ชื่อแบบสร้างเอง
+      if (CONTRACT_SELF_FILE_RE.test(o.name)) o.canDel = !!scope.all || contractFileCreator_(f) === me;
+      out.push(o);
     };
     var pit = base.getFolders();
     while (pit.hasNext()) {
@@ -7533,7 +7536,7 @@ function listContractFiles_(actor) {
     Object.keys(cancelMap.active || {}).forEach(function (k) { var p = k.indexOf('|'); actSign[k.slice(0, p) + '|' + signKeyName_(k.slice(p + 1))] = 1; });
     var keepOf = {};
     out.forEach(function (f) {
-      f.self = /_\d{8}_\d{4,6}\.pdf$/i.test(String(f.name || ''));
+      f.self = CONTRACT_SELF_FILE_RE.test(String(f.name || ''));
       var k = (f.zip || '') + '|' + signNm(f); f.existing = !!actSign[k];
       var cur = keepOf[k];
       if (!cur || (!!f.signed !== !!cur.signed ? !!f.signed : f.at > cur.at)) keepOf[k] = f;
@@ -7590,6 +7593,90 @@ function getContractFileData_(payload, actor) {
     return { status: 'success', name: f.getName(), data: Utilities.base64Encode(f.getBlob().getBytes()), log: { kind: mode === 'ดาวน์โหลด' ? 'dl' : 'view', at: at, by: String(actor.user) } };
   } catch (e) {
     if (typeof sendErrorToLine_ === 'function') sendErrorToLine_(e, 'getContractFileData_');
+    return { status: 'error', message: e.toString() };
+  }
+}
+
+// ===== ลบไฟล์สัญญาที่สร้างเอง + เตือนสร้างซ้ำ (ผู้ใช้ขอ 2026-12-01) =====
+// ไฟล์จากเมนูสร้างสัญญาขนส่ง = ชื่อลงท้าย _ปปปปดดวว_ชชนน · ผู้สร้างอยู่ในคำอธิบายไฟล์ "... โดย <ผู้ใช้> (<ชื่อ>)"
+var CONTRACT_SELF_FILE_RE = /_\d{8}_\d{4,6}\.pdf$/i;
+function contractFileCreator_(f) {
+  var m = /โดย\s+(\S+)/.exec(String(f.getDescription() || ''));
+  return m ? m[1].trim().toLowerCase() : '';
+}
+// ไฟล์ต้องอยู่ base/จังหวัด/ที่ทำการ (รหัส)/ → { zip, prov } หรือ null
+function contractFileLocate_(f, base) {
+  var baseId = base.getId(), par = f.getParents();
+  while (par.hasNext()) {
+    var of = par.next(), zip = contractFolderZip_(of.getName()); if (!zip) continue;
+    var pp = of.getParents();
+    while (pp.hasNext()) {
+      var pf = pp.next(), bp = pf.getParents();
+      while (bp.hasNext()) if (bp.next().getId() === baseId) return { zip: zip, prov: pf.getName() };
+    }
+  }
+  return null;
+}
+// payload = { id } — ลบ (ย้ายไปถังขยะ Drive กู้คืนได้ 30 วัน) เฉพาะไฟล์ที่สร้างเอง: ผู้สร้างไฟล์ หรือ admin
+function deleteContractFile_(payload, actor) {
+  var lock = LockService.getScriptLock();
+  try {
+    if (!actor || !actor.user) return { status: 'error', message: 'กรุณาเข้าสู่ระบบใหม่' };
+    var scope = contractFileScope_(actor);
+    if (!scope) return { status: 'error', message: 'บัญชีนี้ไม่มีสิทธิ์' };
+    var id = String(payload && payload.id || '');
+    if (!/^[\w-]{10,}$/.test(id)) return { status: 'error', message: 'ไม่พบไฟล์' };
+    var base = contractOutputBase_(); if (!base) return { status: 'error', message: 'ไม่พบโฟลเดอร์เก็บสัญญา' };
+    var f; try { f = DriveApp.getFileById(id); } catch (e0) { return { status: 'error', message: 'ไม่พบไฟล์ (อาจถูกลบไปแล้ว)' }; }
+    if (f.isTrashed()) return { status: 'error', message: 'ไฟล์นี้ถูกลบไปแล้ว' };
+    if (f.getMimeType() !== MimeType.PDF || !CONTRACT_SELF_FILE_RE.test(f.getName())) return { status: 'error', message: 'ลบได้เฉพาะไฟล์ที่สร้างเองจากเมนูสร้างสัญญาขนส่ง' };
+    var loc = contractFileLocate_(f, base);
+    if (!loc || !contractFolderAllowed_(scope, loc.prov, loc.zip)) return { status: 'error', message: 'ไม่มีสิทธิ์ลบไฟล์นี้' };
+    var by = contractFileCreator_(f);
+    if (!scope.all && by !== String(actor.user).trim().toLowerCase()) return { status: 'error', message: 'ลบได้เฉพาะไฟล์ที่คุณสร้างเอง' + (by ? ' (ไฟล์นี้สร้างโดย ' + by + ')' : '') };
+    lock.waitLock(15000);
+    var name = f.getName();
+    f.setTrashed(true);
+    var at = Utilities.formatDate(new Date(), 'Asia/Bangkok', 'yyyy-MM-dd HH:mm');
+    try { contractFileLogSheet_(true).appendRow(["'" + at, id, name, 'ลบไฟล์', String(actor.user), String(actor.name || '')]); } catch (eLog) { }
+    return { status: 'success', id: id, name: name };
+  } catch (e) {
+    if (typeof sendErrorToLine_ === 'function') sendErrorToLine_(e, 'deleteContractFile_');
+    return { status: 'error', message: e.toString() };
+  } finally { try { lock.releaseLock(); } catch (eL) { } }
+}
+// ก่อนสร้างสัญญา (เมนูสร้างสัญญาขนส่ง): ลูกค้าชื่อนี้มีไฟล์สัญญาในที่ทำการเดียวกันแล้วหรือยัง
+// payload = ข้อมูลฟอร์ม (ไม่ต้องมี pdf) — หารหัสที่ทำการแบบเดียวกับ generateTransportContract_ → { existing: [{name, at, mine}] }
+function checkContractDuplicate_(payload, actor) {
+  try {
+    if (!actor || !actor.user) return { status: 'error', message: 'กรุณาเข้าสู่ระบบใหม่' };
+    payload = payload || {};
+    var name = String((payload.customerType === 'corp' ? payload.corp_name : payload.person_name) || '').replace(/\s+/g, ' ').trim();
+    var zip = String((payload.renewal || {}).zip || '').trim();
+    if (!/^\d{5}$/.test(zip)) zip = /^\d{5}$/.test(String(payload.no_b || '').trim()) ? String(payload.no_b).trim() : String(actor.zipcode || '').trim();
+    if (!name || !/^\d{5}$/.test(zip)) return { status: 'success', existing: [], zip: zip };
+    var base = contractOutputBase_(); if (!base) return { status: 'success', existing: [], zip: zip };
+    var want = signKeyName_(contractSafeName_(name)), tail = '(' + zip + ')', me = String(actor.user).trim().toLowerCase(), out = [];
+    var pit = base.getFoldersByName(contractProvinceOfZip_(zip) || 'จังหวัดอื่น');
+    while (pit.hasNext()) {
+      var pf = pit.next(); if (pf.isTrashed()) continue;
+      var oit = pf.getFolders();
+      while (oit.hasNext()) {
+        var of = oit.next(); if (of.isTrashed() || of.getName().slice(-tail.length) !== tail) continue;
+        var fit = of.getFiles();
+        while (fit.hasNext()) {
+          var f = fit.next(); if (f.isTrashed() || f.getMimeType() !== MimeType.PDF) continue;
+          var nm = String(f.getName()).replace(/^(\d{5}_)?สัญญาขนส่ง_/, '').replace(/\.pdf$/i, '');
+          if (signKeyName_(nm) !== want) continue;
+          var self = CONTRACT_SELF_FILE_RE.test(f.getName());
+          out.push({ name: f.getName(), at: Utilities.formatDate(f.getLastUpdated(), 'Asia/Bangkok', 'yyyy-MM-dd HH:mm'), self: self, mine: self && contractFileCreator_(f) === me });
+        }
+      }
+    }
+    out.sort(function (a, b) { return a.at < b.at ? 1 : -1; });
+    return { status: 'success', existing: out, zip: zip };
+  } catch (e) {
+    if (typeof sendErrorToLine_ === 'function') sendErrorToLine_(e, 'checkContractDuplicate_');
     return { status: 'error', message: e.toString() };
   }
 }
@@ -7704,7 +7791,7 @@ var API_ALLOWED_FUNCTIONS = [
   'generateTransportContract', 'getContractTemplatePdf', 'getContractTemplateFile',
   'getRenewalCustomers', 'getRenewalCustomer', 'setRenewalEnabled', 'createRenewalArchive',
   'findCustomerForSheet', 'saveCustomerToSheets', 'getRenewalBulk', 'generateContractBulk',
-  'listContractFiles', 'getContractFileData', 'getSignedFileData', 'moveSignedAttachment', 'setContractNoRenew', 'getContractPromoSummary', 'checkContractExisting', 'getPackageDashboard', 'uploadCustomerAttachment', 'deleteCustomerAttachment', 'moveCustomerAttachmentYear'
+  'listContractFiles', 'getContractFileData', 'getSignedFileData', 'moveSignedAttachment', 'setContractNoRenew', 'getContractPromoSummary', 'checkContractExisting', 'deleteContractFile', 'checkContractDuplicate', 'getPackageDashboard', 'uploadCustomerAttachment', 'deleteCustomerAttachment', 'moveCustomerAttachmentYear'
 ];
 
 
@@ -7751,7 +7838,9 @@ var AUTH_SESSION_USER_ARG = {
   setContractNoRenew: 1,         // (payload, actor) — สิทธิ์ตามโฟลเดอร์ที่ทำการของไฟล์ (เหมือนเปิดไฟล์)
   getSignedFileData: 1,          // (payload, actor) — สิทธิ์ตามที่ทำการของแถวที่แนบไฟล์
   getContractFileData: 1,        // (payload, actor) — ตรวจสิทธิ์จากโฟลเดอร์ของไฟล์
-  checkContractExisting: 1       // (payload, actor) — admin เท่านั้น
+  checkContractExisting: 1,      // (payload, actor) — admin เท่านั้น
+  deleteContractFile: 1,         // (payload, actor) — ผู้สร้างไฟล์ (ไฟล์สร้างเอง) หรือ admin
+  checkContractDuplicate: 1      // (payload, actor) — ผู้ใช้ที่ล็อกอินทุกคน (ก่อนสร้างสัญญา)
 };
 var SESSION_TTL = 21600; // 6 ชั่วโมง (สูงสุดของ CacheService) ต่ออายุทุกครั้งที่ใช้งาน
 
