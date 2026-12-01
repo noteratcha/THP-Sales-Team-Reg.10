@@ -1122,7 +1122,7 @@
     // ตัวอย่างเช่น วันที่ 5 มิ.ย. 2026 เวลา 14:30 น. -> Ver. 2026.06.05.1430
     // เวลาอัพเดตโค้ดครั้งใหญ่ ควรเปลี่ยนเลขเวอร์ชันนี้ด้วย เพื่อล้างแคชเก่าออก
     // ---------------------------------------------------------
-    var APP_VERSION = 'Ver. 2026.1201.1612';
+    var APP_VERSION = 'Ver. 2026.1201.1614';
 
     // ฟังก์ชันซ่อน/แสดงข้อมูลส่วนตัวและ Footer ใน Sidebar
     function toggleSidebarInfo() {
@@ -19741,6 +19741,10 @@
     #page-contract .ct-svc[hidden] { display: none; }
     #page-contract .ct-svc-n { margin-left: 4px; padding: 0 8px; border-radius: 999px; background: #dbeafe; color: #1e40af; font-size: 0.75rem; }
     #page-contract .ct-svc-sub { font-size: 0.75rem; color: #6b7280; margin-bottom: 0.25rem; }
+    #page-contract .ct-svc-xl { display: inline-flex; align-items: center; gap: 6px; margin: 0.25rem 0 0.375rem; padding: 5px 12px; border-radius: 8px; border: 1px solid #86efac; background: #f0fdf4; color: #15803d; font: inherit; font-size: 0.75rem; font-weight: 600; cursor: pointer; }
+    #page-contract .ct-svc-xl:hover { background: #dcfce7; }
+    #page-contract .ct-svc-xl:disabled { opacity: .7; cursor: wait; }
+    #page-contract .ct-svc-xl:focus-visible { outline: 2px solid #16a34a; outline-offset: 2px; }
     #page-contract .ct-svc-list { list-style: none; margin: 0.25rem 0 0; padding: 0; max-height: 420px; overflow-y: auto; display: grid; gap: 2px; }
     #page-contract .ct-svc-list li { padding: 0; }
     #page-contract .ct-svc-list li::before { display: none; }
@@ -20960,6 +20964,7 @@
             renew.svcShown = L;
             labels.sort(function (a, b) { return (Number(a.replace(/\D/g, '')) || 99) - (Number(b.replace(/\D/g, '')) || 99); });
             box.innerHTML = '<div class="ct-docs-title"><i class="fas fa-users mr-1.5"></i>ลูกค้าบริการ ' + esc(labels.join(', ')) + ' <span class="ct-svc-n">' + L.length.toLocaleString('th-TH') + ' ราย</span></div>' +
+                (L.length ? '<button type="button" class="ct-svc-xl" onclick="thpRenewSvcExcel(this)"><i class="fas fa-file-excel"></i>ดาวน์โหลด Excel (' + L.length.toLocaleString('th-TH') + ' ราย)</button>' : '') +
                 (renew.zipSel ? '<div class="ct-svc-sub">เฉพาะที่ทำการ ' + esc(renew.zipSel) + '</div>' : '') +
                 (L.length ? '<ol class="ct-svc-list">' + L.map(function (c, i) {
                     var k = renewPkgClass(c);
@@ -20969,6 +20974,24 @@
             box.hidden = false;
         };
         try { window.matchMedia('(min-width: 1024px)').addEventListener('change', function () { renewSvcPanel(); }); } catch (eSv) { }
+        // ดาวน์โหลดรายชื่อในกรอบเป็น Excel (ผู้ใช้ขอ 2026-12-01) — เฉพาะข้อมูลที่แสดงอยู่แล้ว (ชื่อ/ที่ทำการ/บริการ/วันสิ้นสุด) ไม่มีเลขบัตร/เบอร์โทร
+        window.thpRenewSvcExcel = function (btn) {
+            var L = renew.svcShown || []; if (!L.length) return;
+            var html = btn.innerHTML; btn.disabled = true; btn.innerHTML = '<i class="fas fa-circle-notch fa-spin"></i>กำลังสร้างไฟล์...';
+            (window.ensureXLSX ? window.ensureXLSX() : Promise.resolve()).then(function () {
+                var rows = L.map(function (c, i) {
+                    var k = renewPkgClass(c);
+                    return { 'ลำดับ': i + 1, 'ชื่อลูกค้า': c.name || '', 'รหัสไปรษณีย์': String(c.zip || ''), 'ที่ทำการ': c.office || '', 'บริการ': k.label, 'รหัสบริการปัจจุบัน': c.svc || '', 'วันที่สิ้นสุดสัญญา': c.end || '' };
+                });
+                var ws = XLSX.utils.json_to_sheet(rows);
+                ws['!cols'] = [{ wch: 6 }, { wch: 40 }, { wch: 12 }, { wch: 28 }, { wch: 12 }, { wch: 26 }, { wch: 16 }];
+                var wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'ลูกค้า');
+                var sel = renew.pkgSel || {}, labels = Object.keys(sel).filter(function (k) { return sel[k]; }).join('-').replace(/[\\\/:*?"<>|]/g, '');
+                var d = new Date(), ymd = d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0');
+                XLSX.writeFile(wb, 'ลูกค้าบริการ_' + labels + (renew.zipSel ? '_' + renew.zipSel : '') + '_' + ymd + '.xlsx');
+            }).catch(function (e) { Swal.fire('ดาวน์โหลดไม่สำเร็จ', e && e.message ? e.message : String(e), 'error'); })
+              .then(function () { btn.disabled = false; btn.innerHTML = html; });
+        };
         window.thpRenewClear = function () {
             renew.zipSel = ''; renew.pkgSel = {};
             renewLegend(); window.thpRenewFilter();
