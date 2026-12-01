@@ -1122,7 +1122,7 @@
     // ตัวอย่างเช่น วันที่ 5 มิ.ย. 2026 เวลา 14:30 น. -> Ver. 2026.06.05.1430
     // เวลาอัพเดตโค้ดครั้งใหญ่ ควรเปลี่ยนเลขเวอร์ชันนี้ด้วย เพื่อล้างแคชเก่าออก
     // ---------------------------------------------------------
-    var APP_VERSION = 'Ver. 2026.1201.1441';
+    var APP_VERSION = 'Ver. 2026.1201.1457';
 
     // ฟังก์ชันซ่อน/แสดงข้อมูลส่วนตัวและ Footer ใน Sidebar
     function toggleSidebarInfo() {
@@ -21585,6 +21585,11 @@
     .ccp-btn { margin-top: 16px; width: 100%; padding: 13px 18px; border: 0; border-radius: 14px; background: #ea580c; color: #fff; font-size: 16px; font-weight: 700; cursor: pointer; font-family: inherit; }
     .ccp-btn:hover { background: #c2410c; }
     .ccp-btn:focus-visible { outline: 3px solid #fdba74; outline-offset: 2px; }
+    .ccp-btn.is-cd { position: relative; overflow: hidden; }
+    .ccp-cdf { position: absolute; inset: 0 auto 0 0; width: 0; background: rgba(255, 255, 255, .22); animation: ccpCd var(--cd, 5s) linear forwards; }
+    .ccp-cdt { position: relative; }
+    .ccp-cdt em { font-style: normal; font-variant-numeric: tabular-nums; opacity: .9; }
+    @keyframes ccpCd { to { width: 100%; } }
     @media (max-width: 520px) { .ccp-card { padding: 22px 18px 18px; border-radius: 20px; } .ccp-hd b { font-size: 18px; } }
     @media (prefers-reduced-motion: reduce) { .ccp, .ccp-card, .ccp-big, .ccp-ring::after { animation: none !important; } }
     #page-contract-customer .cc-file-del { color: #dc2626 !important; border-color: #fca5a5 !important; background: #fff; cursor: pointer; }
@@ -21934,9 +21939,18 @@
                         (o.msg ? '<div class="ccp-fails"><b><i class="fas fa-triangle-exclamation"></i> สาเหตุ</b><div><span>' + esc(o.msg) + '</span></div></div>' : '') +
                         '<div class="ccp-took"><i class="fas fa-stopwatch"></i> ใช้เวลา ' + took + '</div><button type="button" class="ccp-btn">' + esc(o.btn || 'ปิด') + '</button>';
                     return new Promise(function (resolve) {
-                        var b = card.querySelector('.ccp-btn'), close = function () { document.removeEventListener('keydown', key); el.classList.add('is-out'); setTimeout(function () { el.remove(); }, 200); resolve(); };
+                        var b = card.querySelector('.ccp-btn'), cd = null, closed = false;
+                        var close = function () { if (closed) return; closed = true; clearInterval(cd); document.removeEventListener('keydown', key); el.classList.add('is-out'); setTimeout(function () { el.remove(); }, 200); resolve(); };
                         var key = function (e) { if (e.key === 'Escape' || e.key === 'Enter') { e.preventDefault(); close(); } };
                         b.addEventListener('click', close); document.addEventListener('keydown', key); setTimeout(function () { b.focus(); }, 50);
+                        // o.auto = วินาที: นับถอยหลังบนปุ่มแล้วกดให้เอง (ผู้ใช้ขอ 2026-12-01) — แถบในปุ่มเต็มเมื่อครบ · กดก่อนได้ · ใช้เฉพาะผลสำเร็จทั้งหมด
+                        if (o.auto > 0) {
+                            var left = o.auto, label = esc(o.btn || 'ปิด');
+                            b.classList.add('is-cd'); b.style.setProperty('--cd', o.auto + 's');
+                            var draw = function () { b.innerHTML = '<span class="ccp-cdf"></span><span class="ccp-cdt">' + label + ' <em>(' + left + ')</em></span>'; };
+                            draw();
+                            cd = setInterval(function () { left--; if (left <= 0) close(); else { var t = b.querySelector('em'); if (t) t.textContent = '(' + left + ')'; } }, 1000);
+                        }
                     });
                 }
             };
@@ -22174,7 +22188,7 @@
                 }
                 prog.set(0, 'ok', 'ชีตรายชื่อแถว ' + res.listRow + (res.formAdded ? ' · แบบฟอร์มแถว ' + res.formRow : ''));
                 var finish = function (rows, warn, fails) {
-                    doneSave(prog.finish({ kind: warn ? 'warn' : 'ok', title: warn ? 'บันทึกแล้ว แต่ยังมีบางรายการไม่สำเร็จ' : 'บันทึกเรียบร้อย', name: opt.name, rows: rows, fails: fails, btn: 'ค้นหาลูกค้ารายถัดไป' }), opt.name, res.listRow, warn);
+                    doneSave(prog.finish({ kind: warn ? 'warn' : 'ok', title: warn ? 'บันทึกแล้ว แต่ยังมีบางรายการไม่สำเร็จ' : 'บันทึกเรียบร้อย', name: opt.name, rows: rows, fails: fails, btn: 'ค้นหาลูกค้ารายถัดไป', auto: warn ? 0 : 5 }), opt.name, res.listRow, warn);
                 };
                 if (!files.length) return finish(saveRows(res), !!res.regErr);
                 if (!(res.listRow > 1)) {
