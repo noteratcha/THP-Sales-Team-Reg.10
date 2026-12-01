@@ -7919,6 +7919,7 @@ function importTableauCsvBatch_(json) {
     return { status: 'error', message: 'รหัสลับไม่ถูกต้อง' };
   }
   ensureTargetReportSyncTrigger_();
+  ensureDpostImportTrigger_();
   if (!/^20\d{2}$/.test(String(json.year))) {
     return { status: 'error', message: 'ปีไม่ถูกต้อง' };
   }
@@ -7935,6 +7936,107 @@ function importTableauCsvBatch_(json) {
     return processRevenueBatch_(json.csvChunk, String(json.year));
   } finally {
     lock.releaseLock();
+  }
+}
+
+// ==========================================
+// 📦 นำเข้า E-PARCEL (D-POST รายเดือน) อัตโนมัติ (ผู้ใช้ขอ 2026-12-01)
+// ส่วนขยาย Parcelflow_ (1.7.0+) ดึงรายงาน D-POST ทั้งเดือนแล้วบันทึกไฟล์สรุปยอด "Dpost-summary_r10_<ตั้งแต่>_<ถึง>.csv"
+// (กลุ่ม รหัสไปรษณีย์+เขต+คู่ค้า+เดือน+ปี, BARCODE ไม่ซ้ำ, ผลรวม EMS_PRICE — คำนวณแบบเดียวกับการ์ด E-PARCEL (Tiktok))
+// ลงโฟลเดอร์ downloads ของ Parcelflow_ → Trigger รายชั่วโมงนี้นำเข้าด้วย processDropOffExcelData_ เหมือนกดอัปโหลดที่การ์ด
+// ไฟล์ละครั้ง (จำ id ไฟล์) · ดึงเดือนเดิมซ้ำ = ไฟล์ใหม่ → นำเข้าอีกรอบ (แถวเดิมอัปเดตเมื่อจำนวนชิ้น >= ของเดิม เหมือนการ์ด)
+// ==========================================
+var DPOST_FOLDER_ID = '11uewLEdwvfVppkwbZVVYUb18hCVmsal7';
+var DPOST_SUMMARY_PREFIX = 'Dpost-summary_';
+var DPOST_DONE_KEY = 'DPOST_IMPORTED';          // { fileId: 'yyyy-MM-dd HH:mm' หรือ 'error ...' }
+var DPOST_PROGRESS_KEY = 'DPOST_IMPORT_PROGRESS'; // ไฟล์ที่กำลังนำเข้า (ทำต่อรอบถัดไปเมื่อใกล้หมดเวลา 6 นาที)
+var DPOST_RUNNING_KEY = 'DPOST_IMPORT_RUNNING';   // กันรันซ้อน (ไม่ใช้ ScriptLock เพราะจะบล็อกงานอื่นของเว็บนานหลายนาที)
+
+// เรียกจาก Trigger (ชื่อไม่ลงท้าย _) — Run เองในหน้า Apps Script ได้เพื่อนำเข้าทันที
+function importDpostSummaries() { return importDpostSummaries_(); }
+
+// Run ครั้งเดียวในหน้า Apps Script (หรือถูกเรียกอัตโนมัติจากการนำเข้าของส่วนขยาย SalesReg10)
+function setupDpostImport() { PropertiesService.getScriptProperties().deleteProperty('DPOST_TRIGGER'); ensureDpostImportTrigger_(); return importDpostSummaries_(); }
+
+function ensureDpostImportTrigger_() {
+  try {
+    var props = PropertiesService.getScriptProperties();
+    if (props.getProperty('DPOST_TRIGGER')) return;
+    var t = ScriptApp.newTrigger('importDpostSummaries').timeBased().everyHours(1).create();
+    props.setProperty('DPOST_TRIGGER', t.getUniqueId());
+  } catch (e) {
+    if (typeof sendErrorToLine_ === 'function') sendErrorToLine_(e, 'ensureDpostImportTrigger_');
+  }
+}
+// Trigger ครั้งเดียว (ทำต่อ) ที่ใช้แล้ว: ลบทิ้ง เหลือแต่ Trigger รายชั่วโมง
+function dpostCleanTriggers_(scheduleNext) {
+  var keep = PropertiesService.getScriptProperties().getProperty('DPOST_TRIGGER');
+  ScriptApp.getProjectTriggers().forEach(function (t) {
+    if (t.getHandlerFunction() === 'importDpostSummaries' && t.getUniqueId() !== keep) ScriptApp.deleteTrigger(t);
+  });
+  if (scheduleNext) ScriptApp.newTrigger('importDpostSummaries').timeBased().after(60 * 1000).create();
+}
+
+function importDpostSummaries_() {
+  var props = PropertiesService.getScriptProperties(), t0 = Date.now();
+  var running = Number(props.getProperty(DPOST_RUNNING_KEY) || 0);
+  if (running && t0 - running < 7 * 60 * 1000) return { status: 'busy' };
+  props.setProperty(DPOST_RUNNING_KEY, String(t0));
+  var next = false, prog = null;
+  try {
+    dpostCleanTriggers_(false);
+    var done = JSON.parse(props.getProperty(DPOST_DONE_KEY) || '{}');
+    prog = JSON.parse(props.getProperty(DPOST_PROGRESS_KEY) || 'null');
+    var todo = [], it = DriveApp.getFolderById(DPOST_FOLDER_ID).searchFiles("title contains '" + DPOST_SUMMARY_PREFIX + "' and trashed = false");
+    while (it.hasNext()) {
+      var f = it.next(), nm = f.getName();
+      if (nm.indexOf(DPOST_SUMMARY_PREFIX) === 0 && /\.csv$/i.test(nm) && !done[f.getId()]) todo.push(f);
+    }
+    if (!todo.length) { props.deleteProperty(DPOST_PROGRESS_KEY); return { status: 'success', imported: 0 }; }
+    todo.sort(function (a, b) { return a.getDateCreated() - b.getDateCreated(); });
+    var file = todo[0];
+    if (!prog || prog.id !== file.getId()) prog = { id: file.getId(), name: file.getName(), offset: 0, added: 0, updated: 0, qty: 0, groups: 0, unmatched: 0, fails: 0, started: t0 };
+    var rows = Utilities.parseCsv(file.getBlob().getDataAsString('UTF-8').replace(/^﻿/, ''));
+    var head = (rows.shift() || []).map(function (h) { return String(h).trim(); });
+    var ci = {}; ['region', 'postCode', 'vendorName', 'month', 'year', 'uniqueQty', 'totalRevenue'].forEach(function (h) { ci[h] = head.indexOf(h); });
+    if (Object.keys(ci).some(function (k) { return ci[k] < 0; })) throw new Error('ไฟล์ ' + file.getName() + ' หัวคอลัมน์ไม่ตรง: ' + head.join(','));
+    var data = rows.filter(function (r) { return r.length >= head.length && r[ci.month] && r[ci.year]; }).map(function (r) {
+      return { region: r[ci.region], postCode: r[ci.postCode], vendorName: r[ci.vendorName], month: r[ci.month], year: r[ci.year], uniqueQty: Number(r[ci.uniqueQty]) || 0, totalRevenue: Number(r[ci.totalRevenue]) || 0 };
+    });
+    var BATCH = 2000;
+    while (prog.offset < data.length) {
+      if (Date.now() - t0 > 4.5 * 60 * 1000) { next = true; props.setProperty(DPOST_PROGRESS_KEY, JSON.stringify(prog)); return { status: 'partial', file: prog.name, offset: prog.offset, total: data.length }; }
+      var res = processDropOffExcelData_(JSON.stringify(data.slice(prog.offset, prog.offset + BATCH)));
+      if (!res || res.status !== 'success') throw new Error((res && res.message) || 'processDropOffExcelData_ ไม่สำเร็จ');
+      prog.added += res.newRowsAdded || 0; prog.updated += res.rowsUpdated || 0; prog.qty += res.totalUniqueBarcodes || 0;
+      prog.groups += res.totalGroups || 0; prog.unmatched += res.unmatchedCount || 0;
+      prog.offset += BATCH; props.setProperty(DPOST_PROGRESS_KEY, JSON.stringify(prog));
+    }
+    done[prog.id] = Utilities.formatDate(new Date(), 'Asia/Bangkok', 'yyyy-MM-dd HH:mm');
+    props.setProperty(DPOST_DONE_KEY, JSON.stringify(done));
+    props.deleteProperty(DPOST_PROGRESS_KEY);
+    var mins = Math.round((Date.now() - prog.started) / 6000) / 10;
+    try {
+      sendSuccessToLine_('นำเข้าอัตโนมัติ: ข้อมูลรายได้ E-PARCEL (D-POST)\nไฟล์: ' + prog.name + '\nกลุ่มข้อมูล: ' + data.length.toLocaleString() +
+        '\nจำนวน Barcode ไม่ซ้ำรวม: ' + prog.qty.toLocaleString() + ' ชิ้น\nเพิ่มข้อมูลใหม่: ' + prog.added.toLocaleString() + ' แถว\nอัปเดตข้อมูลเดิม: ' + prog.updated.toLocaleString() + ' แถว' +
+        (prog.unmatched ? '\nบริการใหม่ที่ยังไม่ผูกกลุ่ม: ' + prog.unmatched.toLocaleString() + ' รายการ' : '') + '\nใช้เวลา: ' + mins + ' นาที');
+    } catch (eL) { }
+    next = todo.length > 1;
+    return { status: 'success', imported: 1, file: prog.name, added: prog.added, updated: prog.updated };
+  } catch (e) {
+    if (typeof sendErrorToLine_ === 'function') sendErrorToLine_(e, 'importDpostSummaries_' + (prog ? ' (' + prog.name + ')' : ''));
+    // ล้มเหลว 3 รอบติด = ข้ามไฟล์นี้ (กันแจ้ง LINE ทุกชั่วโมง) — ส่วนขยายดึงเดือนนั้นใหม่ = ไฟล์ใหม่ นำเข้าใหม่
+    if (prog) {
+      prog.fails = (prog.fails || 0) + 1;
+      if (prog.fails >= 3) {
+        var d2 = JSON.parse(props.getProperty(DPOST_DONE_KEY) || '{}'); d2[prog.id] = 'error ' + String(e.message || e).slice(0, 80);
+        props.setProperty(DPOST_DONE_KEY, JSON.stringify(d2)); props.deleteProperty(DPOST_PROGRESS_KEY);
+      } else props.setProperty(DPOST_PROGRESS_KEY, JSON.stringify(prog));
+    }
+    return { status: 'error', message: e.toString() };
+  } finally {
+    props.deleteProperty(DPOST_RUNNING_KEY);
+    if (next) { try { dpostCleanTriggers_(true); } catch (eT) { } }
   }
 }
 
