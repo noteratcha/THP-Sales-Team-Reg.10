@@ -1122,7 +1122,7 @@
     // ตัวอย่างเช่น วันที่ 5 มิ.ย. 2026 เวลา 14:30 น. -> Ver. 2026.06.05.1430
     // เวลาอัพเดตโค้ดครั้งใหญ่ ควรเปลี่ยนเลขเวอร์ชันนี้ด้วย เพื่อล้างแคชเก่าออก
     // ---------------------------------------------------------
-    var APP_VERSION = 'Ver. 2026.1201.1434';
+    var APP_VERSION = 'Ver. 2026.1201.1441';
 
     // ฟังก์ชันซ่อน/แสดงข้อมูลส่วนตัวและ Footer ใน Sidebar
     function toggleSidebarInfo() {
@@ -21973,8 +21973,22 @@
             if (!it || !list.length) return;
             var bad = badFiles(list); if (bad.length) return warnBad(bad);
             var ys = grp.querySelector('.cc-year'); it.attachYear = ys ? ys.value : it.attachYear;
-            confirmYear(it.attachYear, list.length).then(function (ok) {
-                if (!ok) return;
+            // ถามครั้งเดียว: อัปโหลดพร้อมบันทึกข้อมูลลงชีต (ปุ่มหลัก) / อัปโหลดไฟล์อย่างเดียว (ผู้ใช้ขอ 2026-12-01 — ไม่ต้องกด "บันทึกลงชีต" อีกรอบ)
+            var y = Number(it.attachYear) || DEF_YEAR, c = curBE(), card = grp.closest('.cc-card');
+            Swal.fire({ icon: y === c ? 'question' : 'warning', title: 'อัปโหลดไฟล์แนบ ' + list.length + ' ไฟล์', width: 560, returnFocus: false,
+                html: '<div style="text-align:left;font-size:14px;line-height:1.7"><div style="margin-bottom:8px">' + list.map(function (f) { return '<div><i class="fas fa-file" style="color:#ea580c;margin-right:6px"></i>' + esc(f.name) + ' <span style="color:#9ca3af">(' + fmtSize(f.size) + ')</span></div>'; }).join('') + '</div>' +
+                    'เก็บในโฟลเดอร์ <b>สัญญาขนส่ง › ปี ' + y + '</b>' + (y !== c ? '<div style="margin-top:6px;padding:8px 10px;border-radius:10px;background:#fff7ed;color:#9a3412">ปีปัจจุบันคือ ' + c + ' — ถ้าเป็นไฟล์สัญญาของปี ' + c + ' ให้กด "ยกเลิก" แล้วเปลี่ยนโฟลเดอร์ก่อน</div>' : '') +
+                    '<div style="margin-top:10px;color:#6b7280">"อัปโหลดพร้อมบันทึกลงชีต" = บันทึกข้อมูลที่แก้ในฟอร์มนี้ลงชีตด้วย ไม่ต้องกด "บันทึกลงชีต" อีกรอบ</div></div>',
+                showDenyButton: true, showCancelButton: true, reverseButtons: true,
+                confirmButtonText: '<i class="fas fa-cloud-arrow-up"></i> อัปโหลดพร้อมบันทึกลงชีต', denyButtonText: 'อัปโหลดไฟล์อย่างเดียว', cancelButtonText: 'ยกเลิก',
+                confirmButtonColor: '#ea580c', denyButtonColor: '#64748b'
+            }).then(function (a) {
+                if (a.isConfirmed) {
+                    var ex0 = card && checkCard(card); if (!ex0) return;
+                    var nm = it.v['ชื่อลูกค้า'] || ex0['ชื่อลูกค้า'] || '';
+                    return runSave({ name: nm, what: saveWhat(it), files: list, v: Object.assign({}, it.v, ex0), year: it.attachYear, payload: savePayload(it, ex0) });
+                }
+                if (!a.isDenied) return;
                 var name = it.v['ชื่อลูกค้า'] || '', prog = ccProg('กำลังอัปโหลดไฟล์แนบ', name, fileSteps(list));
                 uploadFiles(list, it.listRow, it.v, it.attachYear, function (res) {
                 it.files = res.files || it.files; it.filesErr = res.filesErr || '';
@@ -22177,16 +22191,23 @@
                 prog.finish({ kind: 'err', title: 'บันทึกไม่สำเร็จ', name: opt.name, msg: m, btn: 'กลับไปแก้ไข' });
             });
         };
-        window.thpCcSave = function (btn) {
-            var it = last.items[Number(btn.getAttribute('data-i'))]; if (!it) return;
-            var card = btn.closest('.cc-card'), ex0 = collectExtra(card);
+        // ตรวจช่องในการ์ดลูกค้า → ค่าที่แก้ (ex) หรือ null (แจ้งเตือน + เลื่อนไปช่องที่ผิดแล้ว)
+        var checkCard = function (card) {
+            var ex0 = collectExtra(card);
             card.querySelectorAll('.cc-invalid').forEach(function (x) { x.classList.remove('cc-invalid'); });
-            var bad0 = function (k, msg) { var e = card.querySelector('.cc-fill[data-k="' + k + '"]'); if (e) e.classList.add('cc-invalid'); Swal.fire({ icon: 'warning', title: 'ข้อมูลไม่ถูกต้อง', text: msg, returnFocus: false }).then(function () { if (e) { e.scrollIntoView({ block: 'center', behavior: 'smooth' }); e.focus({ preventScroll: true }); } }); };
+            var bad0 = function (k, msg) { var e = card.querySelector('.cc-fill[data-k="' + k + '"]'); if (e) e.classList.add('cc-invalid'); Swal.fire({ icon: 'warning', title: 'ข้อมูลไม่ถูกต้อง', text: msg, returnFocus: false }).then(function () { if (e) { e.scrollIntoView({ block: 'center', behavior: 'smooth' }); e.focus({ preventScroll: true }); } }); return null; };
             if (ex0['หมายเลขสมาชิก THP-'] && !/^\d{8}$/.test(ex0['หมายเลขสมาชิก THP-'])) return bad0('หมายเลขสมาชิก THP-', 'หมายเลข Post Family ต้องเป็นตัวเลข 8 หลัก');
             if (ex0['รหัสที่ทำการ'] && !/^\d{5}$/.test(ex0['รหัสที่ทำการ'])) return bad0('รหัสที่ทำการ', 'รหัสไปรษณีย์ที่ทำการต้องเป็นตัวเลข 5 หลัก');
             if (ex0['Email'] && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(ex0['Email'])) return bad0('Email', 'Email ไม่ถูกต้อง');
             if (ex0['เบอร์ Wallet@post'] && !/^\d{10}$/.test(ex0['เบอร์ Wallet@post'])) return bad0('เบอร์ Wallet@post', 'เบอร์ที่ลงทะเบียน Wallet@post ต้องเป็นตัวเลข 10 หลัก');
-            var what = it.listRow > 0 ? 'อัปเดตแถว ' + it.listRow + ' ในชีต "รายชื่อ/สัญญา A1-A12"' : 'เพิ่มแถวในชีต "การตอบแบบฟอร์ม 1" แล้วบันทึกข้อมูลลงชีต "รายชื่อ/สัญญา A1-A12"';
+            return ex0;
+        };
+        var saveWhat = function (it) { return it.listRow > 0 ? 'อัปเดตแถว ' + it.listRow + ' ในชีต "รายชื่อ/สัญญา A1-A12"' : 'เพิ่มแถวในชีต "การตอบแบบฟอร์ม 1" แล้วบันทึกข้อมูลลงชีต "รายชื่อ/สัญญา A1-A12"'; };
+        var savePayload = function (it, ex0) { return it.src === 'list' ? { manual: true, extra: ex0 } : { q: last.q, rowNo: it.rowNo, extra: ex0 }; }; // ไม่อยู่ในทะเบียน → อัปเดตแถวในชีตรายชื่อ
+        window.thpCcSave = function (btn) {
+            var it = last.items[Number(btn.getAttribute('data-i'))]; if (!it) return;
+            var card = btn.closest('.cc-card'), ex0 = checkCard(card); if (!ex0) return;
+            var what = saveWhat(it);
             var pend = it.listRow > 0 ? [] : (it.pending || []).slice(); // ไฟล์ที่เลือกไว้ก่อนบันทึก (ลูกค้ายังไม่มีแถวในชีต)
             var name = it.v['ชื่อลูกค้า'] || ex0['ชื่อลูกค้า'] || '';
             (pend.length ? confirmYear(it.attachYear, pend.length) : Promise.resolve(true)).then(function (okY) {
@@ -22197,7 +22218,7 @@
                 runSave({
                     name: name, what: what, files: pend, v: Object.assign({}, it.v, ex0), year: it.attachYear,
                     onSaved: function () { it.pending = []; },
-                    payload: it.src === 'list' ? { manual: true, extra: ex0 } : { q: last.q, rowNo: it.rowNo, extra: ex0 } // ไม่อยู่ในทะเบียน → อัปเดตแถวในชีตรายชื่อ
+                    payload: savePayload(it, ex0)
                 });
             });
         };
