@@ -3307,61 +3307,12 @@
                 }
             });
 
-            filterTeams.forEach(function (team, index) {
+            // ทีมที่แสดง (ลำดับตาม FIXED_TEAMS) — หน้าตา/PDF สร้างใน window.rdOpenModal (Script_Revenue_Drilldown)
+            var rdTeams = filterTeams.map(function (team) {
                 var val = isRev ? (dataObj.teamRev[team] || 0) : (dataObj.teamPieces[team] || 0);
                 var tgt = (isRev && dataObj.teamTargetRev && dataObj.teamTargetRev[team]) ? dataObj.teamTargetRev[team] : 0;
-
-                labels.push(team);
-                values.push(val);
-                targets.push(tgt);
-
-                totalVal += val;
-                totalTarget += tgt;
-
-                var pctText = '-';
-                var pctColor = 'text-gray-400';
-
-                if (isRev) {
-                    var pct = tgt > 0 ? Math.round((val / tgt) * 100) : (val > 0 ? 100 : 0);
-                    if (tgt > 0 || val > 0) {
-                        pctColor = pct >= 100 ? 'text-green-600' : (pct >= 50 ? 'text-orange-500' : 'text-red-500');
-                        pctText = pct + '%';
-                    }
-                }
-
-                var rowBg = index % 2 === 0 ? 'bg-white' : 'bg-gray-50/50';
-
-                teamTableRows += '<tr class="border-b border-gray-100 hover:bg-blue-50 transition ' + rowBg + ' cursor-pointer group" onclick="toggleTeamAccordionPopup(\'' + index + '\')">' +
-                    '<td class="py-3 px-4 text-left text-[13px] font-bold text-gray-800 truncate">' + team + '<i class="fas fa-chevron-down text-[10px] text-gray-300 group-hover:text-theme-orange ml-2 transition-all" id="icon-acc-' + index + '"></i></td>' +
-                    (isRev ? '<td class="py-3 px-3 text-right text-[13px] text-gray-500">' + (tgt > 0 ? tgt.toLocaleString() : '-') + '</td>' : '') +
-                    '<td class="py-3 px-4 text-right text-[13px] font-bold ' + (isRev ? 'text-theme-orange' : 'text-green-600') + '">' + (val > 0 ? val.toLocaleString() : '-') + '</td>' +
-                    (isRev ? '<td class="py-3 px-4 text-center text-[13px] font-bold ' + pctColor + '">' + pctText + '</td>' : '') +
-                    '</tr>';
-
-                if (teamOfficeDetails[team]) {
-                    var subOffices = Object.values(teamOfficeDetails[team]).sort(function (a, b) { return b.actual - a.actual; });
-                    subOffices.forEach(function (o) {
-                        if (o.actual > 0 || o.target > 0) {
-                            var subPct = o.target > 0 ? Math.round((o.actual / o.target) * 100) : (o.actual > 0 ? 100 : 0);
-                            var subPctColor = subPct >= 100 ? 'text-green-600' : (subPct >= 50 ? 'text-orange-500' : 'text-red-500');
-                            var subPctText = isRev ? (o.target > 0 || o.actual > 0 ? subPct + '%' : '-') : '-';
-                            var zipCodeFound = Object.keys(teamOfficeDetails[team]).find(k => teamOfficeDetails[team][k].name === o.name) || '';
-
-                            teamTableRows += '<tr class="team-accordion-content team-accordion-' + index + ' hidden bg-gray-100 shadow-inner border-b border-gray-200/50">' +
-                                '<td class="py-2.5 px-4 text-left pl-6 text-[11px] text-gray-600 truncate max-w-[150px] align-middle"><span class="bg-gray-200/70 text-gray-600 px-1 py-0.5 rounded text-[9px] font-mono mr-1.5">' + zipCodeFound + '</span>' + o.name + '</td>' +
-                                (isRev ? '<td class="py-2.5 px-3 text-right text-[11px] text-gray-500 align-middle">' + (o.target > 0 ? o.target.toLocaleString() : '-') + '</td>' : '') +
-                                '<td class="py-2.5 px-4 text-right text-[11px] text-theme-orange font-bold align-middle">' + (o.actual > 0 ? o.actual.toLocaleString() : '-') + '</td>' +
-                                (isRev ? '<td class="py-2.5 px-4 text-center text-[11px] font-bold ' + subPctColor + ' align-middle">' + subPctText + '</td>' : '') +
-                                '</tr>';
-                        }
-                    });
-                }
+                return { n: team, a: val, t: tgt };
             });
-
-            var totalPct = 0;
-            if (totalTarget > 0) totalPct = Math.round((totalVal / totalTarget) * 100);
-            else if (totalVal > 0) totalPct = 100;
-            var totalPctColor = totalPct >= 100 ? 'text-green-600' : (totalPct >= 50 ? 'text-orange-500' : 'text-red-500');
 
             var officeMap = {};
             if (isRev && typeof globalRevenueTargets !== 'undefined') {
@@ -3415,250 +3366,12 @@
             window.currentDrilldownIsRev = isRev;
             window.currentDrilldownMonthLabel = monthLabel;
 
-            var officeTableRows = '';
-            var validOfficeCount = 0;
-            sortedOffices.forEach(function (o, idx) {
-                if (o.actual === 0 && o.target === 0) return;
-                validOfficeCount++;
-                var pct = o.target > 0 ? Math.round((o.actual / o.target) * 100) : (o.actual > 0 ? 100 : 0);
-                var pctColor = pct >= 100 ? 'text-green-600' : (pct >= 50 ? 'text-orange-500' : 'text-red-500');
-                var pctText = isRev ? (o.target > 0 || o.actual > 0 ? pct + '%' : '-') : '-';
-
-                var rowBg = idx % 2 === 0 ? 'bg-white' : 'bg-gray-50/50';
-
-                officeTableRows += '<tr class="border-b border-gray-100 hover:bg-blue-50 transition ' + rowBg + '">' +
-                    '<td class="py-3 px-3 text-center align-middle font-bold text-gray-500 text-xs">' + validOfficeCount + '</td>' +
-                    '<td class="py-3 px-3 text-left align-middle">' +
-                    '<div class="font-bold text-gray-800 text-[13px] truncate" title="' + o.name + '">' + o.name + '</div>' +
-                    '<div class="flex items-center gap-1.5 mt-0.5">' +
-                    '<span class="bg-gray-100 text-gray-600 px-1.5 py-0.5 rounded text-[10px] font-mono">' + o.zip + '</span>' +
-                    '<span class="text-[10px] text-gray-500 truncate" title="' + o.team + '">' + o.team + '</span>' +
-                    '</div>' +
-                    '</td>' +
-                    (isRev ? '<td class="py-3 px-3 text-right text-[13px] text-gray-500">' + (o.target > 0 ? o.target.toLocaleString() : '-') + '</td>' : '') +
-                    '<td class="py-3 px-3 text-right text-[13px] font-bold ' + (isRev ? 'text-theme-orange' : 'text-green-600') + '">' + (o.actual > 0 ? o.actual.toLocaleString() : '-') + '</td>' +
-                    (isRev ? '<td class="py-3 px-3 text-center text-[13px] font-bold ' + pctColor + '">' + pctText + '</td>' : '') +
-                    '</tr>';
-            });
-            if (officeTableRows === '') officeTableRows = '<tr><td colspan="5" class="text-center py-6 text-gray-500 text-sm">ไม่พบข้อมูลที่ทำการ</td></tr>';
-
-            var modalId = 'chartDrilldownModal';
-            var modalEl = document.getElementById(modalId);
-            if (!modalEl) {
-                modalEl = document.createElement('div');
-                modalEl.id = modalId;
-                modalEl.className = 'fixed inset-0 z-[9999] hidden overflow-y-auto bg-black/60 backdrop-blur-sm transition-opacity duration-300 opacity-0 custom-scrollbar';
-                document.body.appendChild(modalEl);
-
-                window.closeChartDrilldownModal = function () {
-                    var m = document.getElementById(modalId);
-                    if (m) {
-                        m.classList.add('opacity-0');
-                        m.querySelector('.modal-content').classList.add('scale-95', 'translate-y-4');
-                        setTimeout(function () { m.classList.add('hidden'); }, 300);
-                    }
-                }
+            if (typeof window.rdOpenModal === 'function') {
+                window.rdOpenModal({
+                    isRev: isRev, type: type, monthLabel: monthLabel, teams: rdTeams,
+                    offices: sortedOffices.filter(function (o) { return o.actual !== 0 || o.target !== 0; })
+                });
             }
-
-            var modalTitle = isRev ? 'รายละเอียดรายได้ประจำเดือน' : 'รายละเอียดปริมาณชิ้นงานประจำเดือน';
-            var mainColor = isRev ? '#e27d3d' : '#10b981';
-            var mainTitle = isRev ? 'รายได้ (บาท)' : 'ปริมาณ (ชิ้น)';
-            var unitText = isRev ? 'บาท' : 'ชิ้น';
-
-            var headerSection = '<div class="flex flex-wrap gap-4 items-center p-4 rounded-xl border ' + (isRev ? 'border-orange-100 bg-orange-50/40' : 'border-green-100 bg-green-50/40') + '">' +
-                (isRev ? '<div class="flex-1 min-w-[120px]"><p class="text-xs font-bold text-gray-500 uppercase tracking-wide">เป้าหมายรวม</p><p class="text-xl sm:text-2xl font-bold text-red-500">' + totalTarget.toLocaleString() + ' <span class="text-[10px] sm:text-xs font-normal text-gray-500">บาท</span></p></div>' : '') +
-                '<div class="flex-1 min-w-[120px]"><p class="text-xs font-bold text-gray-500 uppercase tracking-wide">' + (isRev ? 'รายได้รวม' : 'ปริมาณรวม') + '</p><p class="text-xl sm:text-2xl font-bold" style="color:' + mainColor + '">' + totalVal.toLocaleString() + ' <span class="text-[10px] sm:text-xs font-normal text-gray-500">' + unitText + '</span></p></div>' +
-                (isRev ? '<div class="flex-1 min-w-[120px] border-l border-gray-200 pl-4"><p class="text-xs font-bold text-gray-500 uppercase tracking-wide">ความสำเร็จรวม</p><p class="text-xl sm:text-2xl font-bold ' + totalPctColor + '">' + totalPct + '%</p></div>' : '') +
-                '</div>';
-
-            modalEl.innerHTML = '<div class="flex items-start justify-center min-h-screen px-2 py-8 sm:px-6 sm:py-12 w-full">' +
-                '<div class="modal-content bg-white w-full max-w-[95vw] 2xl:max-w-[1600px] rounded-2xl shadow-2xl flex flex-col transform scale-95 translate-y-4 transition-all duration-300">' +
-                '<' + 'style>.popup-scrollbar::-webkit-scrollbar { width: 6px; } .popup-scrollbar::-webkit-scrollbar-track { background: transparent; } .popup-scrollbar::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; } .popup-scrollbar::-webkit-scrollbar-thumb:hover { background: #94a3b8; }</' + 'style>' +
-
-                '<div class="flex justify-between items-center p-4 sm:p-5 border-b border-gray-100 bg-white rounded-t-2xl shrink-0 shadow-sm z-20 sticky top-0">' +
-                '<div class="flex items-center gap-3">' +
-                '<div class="w-10 h-10 rounded-full flex items-center justify-center border ' + (isRev ? 'bg-orange-50 border-orange-100 text-theme-orange' : 'bg-green-50 border-green-100 text-green-600') + '"><i class="fas ' + (isRev ? 'fa-chart-bar' : 'fa-box') + ' text-lg"></i></div>' +
-                '<div><h3 class="text-lg sm:text-xl font-bold text-gray-800 leading-tight">' + modalTitle + '</h3><p class="text-xs text-gray-500 mt-0.5 font-bold"><i class="far fa-calendar-alt mr-1"></i> เดือน ' + monthLabel + '</p></div>' +
-                '</div>' +
-                '<div class="flex items-center gap-2">' +
-                '<button onclick="window.exportDrilldownToPDF(\'' + modalId + '\', \'' + monthLabel + '\', \'' + type + '\')" class="flex items-center gap-1.5 px-3 py-1.5 bg-red-500 hover:bg-red-600 text-white text-[11px] font-bold rounded-lg transition-colors shadow-sm"><i class="fas fa-file-pdf"></i> ดาวน์โหลด PDF</button>' +
-                '<button onclick="window.closeChartDrilldownModal()" class="text-gray-400 hover:text-red-500 bg-gray-50 hover:bg-red-50 w-8 h-8 rounded-full flex items-center justify-center transition border border-gray-200"><i class="fas fa-times text-sm"></i></button>' +
-                '</div>' +
-                '</div>' +
-
-                '<div class="p-4 sm:p-6 flex flex-col gap-4 sm:gap-6 bg-gray-50/50 rounded-b-2xl" id="drilldownExportArea">' +
-                headerSection +
-                '<div class="w-full flex flex-col gap-4 sm:gap-6 min-w-0">' +
-                '<div class="w-full h-[450px] sm:h-[550px] min-h-[450px] sm:min-h-[550px] bg-white rounded-xl border border-gray-200 shadow-sm p-4 flex flex-col shrink-0 min-w-0">' +
-                '<div class="relative flex-1 w-full h-full">' +
-                '<canvas id="' + modalId + '-chart"></canvas>' +
-                '</div>' +
-                '</div>' +
-                '<div class="flex flex-col lg:flex-row gap-4 sm:gap-6 min-w-0">' +
-                '<div class="w-full lg:w-1/2 flex flex-col border border-gray-200 rounded-xl shadow-sm overflow-hidden bg-white">' +
-                '<div class="bg-slate-800 text-white py-3 px-4 shrink-0 flex items-center justify-between">' +
-                '<h4 class="text-sm font-bold m-0 flex items-center"><i class="fas fa-users text-theme-orange mr-2"></i>สรุปรายทีม</h4>' +
-                '<span class="bg-white/20 text-[10px] px-2 py-0.5 rounded-full">' + filterTeams.length + ' ทีม</span>' +
-                '</div>' +
-                '<div class="overflow-y-auto popup-scrollbar" style="height: 800px;">' +
-                '<table class="w-full text-sm"><thead class="bg-gray-100 text-gray-600 sticky top-0 z-10 shadow-sm border-b border-gray-200"><tr>' +
-                '<th class="py-3 px-4 text-left font-bold text-[11px] uppercase tracking-wider">รายชื่อทีม</th>' +
-                (isRev ? '<th class="py-3 px-3 text-right font-bold text-[11px] uppercase tracking-wider">เป้าหมาย</th>' : '') +
-                '<th class="py-3 px-4 text-right font-bold text-[11px] uppercase tracking-wider">' + mainTitle + '</th>' +
-                (isRev ? '<th class="py-3 px-4 text-center font-bold text-[11px] uppercase tracking-wider">สำเร็จ</th>' : '') +
-                '</tr></thead><tbody class="bg-white">' + teamTableRows + '</tbody></table>' +
-                '</div>' +
-                '</div>' +
-                '<div class="w-full lg:w-1/2 flex flex-col border border-gray-200 rounded-xl shadow-sm overflow-hidden bg-white">' +
-                '<div class="bg-slate-800 text-white py-3 px-4 shrink-0 flex items-center justify-between">' +
-                '<h4 class="text-sm font-bold m-0 flex items-center"><i class="fas fa-building text-green-400 mr-2"></i>สรุปรายที่ทำการ</h4>' +
-                '<div class="flex items-center gap-2">' +
-                '<button type="button" onclick="window.exportOfficeSummaryToExcel()" class="flex items-center gap-1.5 px-2.5 py-1 bg-green-600 hover:bg-green-700 text-white text-[10px] font-bold rounded-lg transition-all shadow-sm border-0 cursor-pointer hover:-translate-y-0.5 active:scale-95"><i class="fas fa-file-excel text-xs"></i> ดาวน์โหลด Excel</button>' +
-                '<span class="bg-white/20 text-[10px] px-2 py-0.5 rounded-full">' + validOfficeCount + ' แห่ง</span>' +
-                '</div>' +
-                '</div>' +
-                '<div class="overflow-y-auto popup-scrollbar" style="height: 800px;">' +
-                '<table class="w-full text-sm"><thead class="bg-gray-100 text-gray-600 sticky top-0 z-10 shadow-sm border-b border-gray-200"><tr>' +
-                '<th class="py-3 px-3 text-center font-bold text-[11px] uppercase tracking-wider w-10">#</th>' +
-                '<th class="py-3 px-3 text-left font-bold text-[11px] uppercase tracking-wider">ที่ทำการ</th>' +
-                (isRev ? '<th class="py-3 px-3 text-right font-bold text-[11px] uppercase tracking-wider">เป้าหมาย</th>' : '') +
-                '<th class="py-3 px-3 text-right font-bold text-[11px] uppercase tracking-wider">' + mainTitle + '</th>' +
-                (isRev ? '<th class="py-3 px-3 text-center font-bold text-[11px] uppercase tracking-wider">สำเร็จ</th>' : '') +
-                '</tr></thead><tbody class="bg-white">' + officeTableRows + '</tbody></table>' +
-                '</div>' +
-                '</div>' +
-                '</div>' +
-                '</div>' +
-                '</div></div></div>';
-
-            modalEl.classList.remove('hidden');
-            setTimeout(function () {
-                modalEl.classList.remove('opacity-0');
-                modalEl.querySelector('.modal-content').classList.remove('scale-95', 'translate-y-4');
-            }, 10);
-
-            var customTeamDrilldownTooltipHandler = function (context) {
-                var chart = context.chart;
-                var tooltip = context.tooltip;
-
-                var tooltipEl = chart.canvas.parentNode.querySelector('div.custom-team-tooltip');
-                if (!tooltipEl) {
-                    tooltipEl = document.createElement('div');
-                    tooltipEl.className = 'custom-team-tooltip pointer-events-none absolute z-[999] transition-all duration-200 custom-scrollbar';
-                    tooltipEl.style.background = 'rgba(0, 0, 0, 0.85)';
-                    tooltipEl.style.backdropFilter = 'blur(4px)';
-                    tooltipEl.style.borderRadius = '8px';
-                    tooltipEl.style.color = '#fff';
-                    tooltipEl.style.padding = '12px 16px';
-                    tooltipEl.style.fontFamily = "'Prompt', sans-serif";
-                    tooltipEl.style.fontSize = '11px';
-                    tooltipEl.style.boxShadow = '0 10px 15px -3px rgba(0, 0, 0, 0.2), 0 4px 6px -2px rgba(0, 0, 0, 0.1)';
-                    tooltipEl.style.width = 'max-content';
-                    tooltipEl.style.maxWidth = '320px';
-                    chart.canvas.parentNode.appendChild(tooltipEl);
-                }
-
-                if (tooltip.opacity === 0) {
-                    tooltipEl.style.opacity = 0;
-                    return;
-                }
-
-                var dataIndex = tooltip.dataPoints[0].dataIndex;
-                var teamName = chart.data.labels[dataIndex];
-
-                var actualVal = 0;
-                var targetVal = 0;
-                chart.data.datasets.forEach(function (ds) {
-                    // ทีมที่ไม่มีเป้าหมายเก็บเป็น null (ไม่วาดขีดเป้าหมาย)
-                    if (ds.type === 'line') targetVal = ds.data[dataIndex] || 0;
-                    else actualVal = ds.data[dataIndex] || 0;
-                });
-
-                var targetHtml = isRev ? '<div style="display:flex; align-items:center; gap:6px; margin-bottom:4px;">' +
-                    '<span style="display:inline-block; width:10px; height:2px; background-color:#ef4444;"></span>' +
-                    '<span>เป้าหมาย: <b style="color:#ef4444;">' + targetVal.toLocaleString() + '</b></span>' +
-                    '</div>' : '';
-
-                var pctText = '';
-                if (isRev && targetVal > 0) {
-                    var pct = Math.round((actualVal / targetVal) * 100);
-                    var pctColor = pct >= 100 ? '#10b981' : (pct >= 50 ? '#f59e0b' : '#ef4444');
-                    pctText = '<span style="color: ' + pctColor + '; margin-left: 4px;">(' + pct + '%)</span>';
-                }
-
-                tooltipEl.innerHTML = '<div style="padding-bottom:2px;">' +
-                    '<div style="font-weight:bold; font-size:13px; margin-bottom:6px; color: #fbbf24;">' + teamName + '</div>' +
-                    targetHtml +
-                    '<div style="display:flex; align-items:center; gap:6px;">' +
-                    '<span style="display:inline-block; width:10px; height:10px; background-color:' + mainColor + ';"></span>' +
-                    '<span>' + mainTitle + ': <b style="color:' + mainColor + ';">' + actualVal.toLocaleString() + '</b>' + pctText + '</span>' +
-                    '</div>' +
-                    '</div>';
-
-                var positionX = chart.canvas.offsetLeft;
-                var positionY = chart.canvas.offsetTop;
-                var tooltipX = positionX + tooltip.caretX;
-                var tooltipY = positionY + tooltip.caretY;
-
-                tooltipEl.style.opacity = 1;
-
-                var canvasWidth = chart.canvas.offsetWidth;
-                if (tooltip.caretX > canvasWidth / 2) {
-                    tooltipEl.style.transform = 'translate(calc(-100% - 15px), -50%)';
-                } else {
-                    tooltipEl.style.transform = 'translate(15px, -50%)';
-                }
-
-                tooltipEl.style.left = tooltipX + 'px';
-                tooltipEl.style.top = tooltipY + 'px';
-            };
-
-            setTimeout(function () {
-                var ctx = document.getElementById(modalId + '-chart').getContext('2d');
-                if (window.teamDetailChartInst) window.teamDetailChartInst.destroy();
-
-                var datasets = [{
-                    label: mainTitle, data: values, backgroundColor: mainColor, borderRadius: 4, order: 2, pointStyle: 'rect',
-                    // ตัวเลขย่อเหนือแท่ง (ตัวเลขเต็มดูใน tooltip)
-                    datalabels: barValueLabels(isRev ? '#9a4a17' : '#047857')
-                }];
-
-                if (isRev) {
-                    // ทีมไม่ใช่ลำดับเวลา จึงไม่ลากเส้นต่อกัน แสดงเป้าหมายเป็นขีดแดงพาดบนแท่งของแต่ละทีม
-                    var targetMarkerRadius = function (context) {
-                        var bar = context.chart.getDatasetMeta(0).data[context.dataIndex];
-                        return bar ? Math.max(6, Math.round(bar.width * 0.65)) : 8;
-                    };
-                    datasets.push({
-                        type: 'line', label: 'เป้าหมาย (บาท)', data: targets.map(function (v) { return v > 0 ? v : null; }),
-                        showLine: false, borderColor: '#dc2626', backgroundColor: '#dc2626',
-                        pointStyle: 'line', pointRadius: targetMarkerRadius, pointHoverRadius: targetMarkerRadius,
-                        pointBorderWidth: 3, pointHoverBorderWidth: 3, order: 1,
-                        datalabels: { display: false }
-                    });
-                }
-
-                window.teamDetailChartInst = new Chart(ctx, {
-                    type: 'bar',
-                    data: { labels: labels, datasets: datasets },
-                    options: {
-                        responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false },
-                        layout: { padding: { top: 8 } },
-                        scales: {
-                            x: { ticks: { font: { size: 10, family: "'Prompt', sans-serif" }, autoSkip: false, maxRotation: 90, minRotation: 90 }, grid: { display: false } },
-                            y: { beginAtZero: true, grid: { color: '#f1f5f9' }, grace: '12%', ticks: { font: { family: "'Prompt', sans-serif" }, callback: compactAxisTicks.callback } }
-                        },
-                        plugins: {
-                            legend: { position: 'top', labels: { usePointStyle: true, font: { family: "'Prompt', sans-serif", size: 12 } } },
-                            tooltip: {
-                                enabled: false,
-                                position: 'nearest',
-                                external: customTeamDrilldownTooltipHandler
-                            }
-                        }
-                    }
-                });
-            }, 300);
         };
 
         // 💡 2. ปรับแต่งฟังก์ชันแก้ Layout กราฟแท่ง ให้ปลอดภัย (ไม่แก้คลาส Container หลักของ Modal)
@@ -4260,364 +3973,525 @@
     // ==========================================
     // EXPORT DRILLDOWN TO PDF (New Clean Landscape/Portrait Layout)
     // ==========================================
-    window.exportDrilldownToPDF = async function (modalId, monthLabel, type) {
-        var modalEl = document.getElementById(modalId);
-        if (!modalEl) {
-            Swal.fire('ข้อผิดพลาด', 'ไม่พบข้อมูลหน้าจอ', 'error');
-            return;
-        }
-
-        Swal.fire({
-            html: `
-                <div style="padding: 20px; text-align: center;">
-                    ${'<' + 'style>'}
-                    .pdf-custom-spinner {
-                        width: 60px;
-                        height: 60px;
-                        border-radius: 50%;
-                        border: 6px dotted #e27d3d;
-                        border-top-color: transparent;
-                        animation: pdf-spin 2.5s linear infinite;
-                        margin: 0 auto 30px auto;
-                    }
-                    @keyframes pdf-spin { 100% { transform: rotate(360deg); } }
-                    ${'</' + 'style>'}
-                    <h2 style="font-size: 26px; font-weight: bold; color: #4b5563; margin-bottom: 40px;">กำลังสร้างไฟล์ PDF...</h2>
-                    <div class="pdf-custom-spinner"></div>
-                    <div id="pdf-loading-step" style="font-size: 15px; font-weight: bold; color: #374151;">กำลังเตรียมระบบ...</div>
-                </div>
-            `,
-            allowOutsideClick: false,
-            showConfirmButton: false,
-            background: '#ffffff',
-            didOpen: function () {
-                Swal.showLoading();
-                // 💡 บังคับให้หน้าต่างโหลดอยู่หน้าสุด ทะลุ Modal ที่เป็น z-[9999] ออกมา
-                const swalContainer = document.querySelector('.swal2-container');
-                if (swalContainer) {
-                    swalContainer.style.zIndex = '100000';
-                }
-            }
-        });
-
-        if (typeof window.jspdf === 'undefined') {
-            var script = document.createElement('script');
-            script.src = "https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js";
-            script.onload = function () { window.processDrilldownPDFGeneration(modalEl, monthLabel, type); };
-            document.head.appendChild(script);
-        } else {
-            window.processDrilldownPDFGeneration(modalEl, monthLabel, type);
-        }
-    };
-
-    window.processDrilldownPDFGeneration = async function (modalEl, monthLabel, type) {
-        const updateStep = async (text) => {
-            let el = document.getElementById('pdf-loading-step');
-            if (el) el.innerText = text;
-            await new Promise(resolve => setTimeout(resolve, 150));
+    // ==========================================
+    // Popup "รายละเอียดรายได้/ปริมาณชิ้นงานประจำเดือน" + PDF / JPEG / Excel
+    // รูปแบบเดียวกับหน้าต่าง "ข้อมูลการเข้าพบเดือน" (ผู้ใช้อนุมัติ artifact Cir5Zpri3Zz8ufXEXXUPRW — 2026-12-02)
+    // ==========================================
+    ;(function () {
+        var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+        var num = function (n) { return Math.round(Number(n) || 0).toLocaleString('en-US'); };
+        var pct = function (a, b) { return b ? (a * 100 / b).toFixed(2) : '0.00'; };
+        var col = function (p) { p = Number(p); return p >= 100 ? '#22c55e' : p >= 50 ? '#f97316' : '#ef4444'; };
+        var cmp = function (n) { n = Number(n) || 0; return n >= 1e6 ? (n / 1e6).toFixed(2) + ' ล้าน' : n >= 1e3 ? Math.round(n / 1e3) + 'K' : String(Math.round(n)); };
+        var provOf = function (n) { var s = String(n || '').replace(/^ทีม\s*/, '').replace(/\s*\d+$/, '').trim(); return s || 'ไม่ระบุ'; };
+        var sumK = function (L, k) { return L.reduce(function (s, x) { return s + (Number(x[k]) || 0); }, 0); };
+        var GREEN = '#10b981';
+        var thMonthFull = function (label) {
+            var M = { "ม.ค.": "มกราคม", "ก.พ.": "กุมภาพันธ์", "มี.ค.": "มีนาคม", "เม.ย.": "เมษายน", "พ.ค.": "พฤษภาคม", "มิ.ย.": "มิถุนายน", "ก.ค.": "กรกฎาคม", "ส.ค.": "สิงหาคม", "ก.ย.": "กันยายน", "ต.ค.": "ตุลาคม", "พ.ย.": "พฤศจิกายน", "ธ.ค.": "ธันวาคม" };
+            var p = String(label || '').trim().split(/\s+/), m = M[p[0]] || p[0] || '', y = p[1] || '';
+            if (/^\d{2}$/.test(y)) y = '25' + y; else if (/^\d{4}$/.test(y) && +y < 2500) y = String(+y + 543);
+            return (m + ' ' + y).trim();
         };
 
-        try {
-            await updateStep('กำลังรวบรวมข้อมูล...');
+        // ---------- เตรียมข้อมูล ----------
+        var prep = function (D) {
+            var R = D.isRev;
+            D.teams.forEach(function (t) { t.prov = provOf(t.n); t.c = R ? (t.t ? col(pct(t.a, t.t)) : '#94a3b8') : GREEN; });
+            D.provOrder = []; D.prov = {};
+            D.teams.forEach(function (t) { if (!D.prov[t.prov]) { D.prov[t.prov] = []; D.provOrder.push(t.prov); } D.prov[t.prov].push(t); });
+            D.pvs = D.provOrder.map(function (p) { return { n: p, a: sumK(D.prov[p], 'a'), t: sumK(D.prov[p], 't') }; });
+            D.TA = sumK(D.teams, 'a'); D.TT = sumK(D.teams, 't'); D.TP = pct(D.TA, D.TT);
+            D.max = Math.max(1, Math.max.apply(null, D.teams.map(function (t) { return Math.max(t.a, t.t); }).concat([1])));
+            D.pvMax = Math.max(1, Math.max.apply(null, D.pvs.map(function (p) { return p.a; }).concat([1])));
+            D.nOk = D.teams.filter(function (t) { return t.t && t.a >= t.t; }).length;
+            D.nMid = D.teams.filter(function (t) { return t.t && t.a < t.t && t.a * 2 >= t.t; }).length;
+            D.nLow = D.teams.length - D.nOk - D.nMid;
+            var byPct = function (x, y) { return (y.actual / y.target - x.actual / x.target) || (y.actual - x.actual); };
+            D.topOff = R ? D.offices.filter(function (o) { return o.target > 0 && o.actual > 0; }).sort(byPct).slice(0, 5)
+                : D.offices.filter(function (o) { return o.actual > 0; }).sort(function (x, y) { return y.actual - x.actual; }).slice(0, 5);
+            D.topTeams = R ? D.teams.filter(function (t) { return t.t > 0 && t.a > 0; }).sort(function (x, y) { return (y.a / y.t - x.a / x.t) || (y.a - x.a); }).slice(0, 5)
+                : D.teams.filter(function (t) { return t.a > 0; }).sort(function (x, y) { return y.a - x.a; }).slice(0, 5);
+            D.unit = R ? 'บาท' : 'ชิ้น';
+            return D;
+        };
 
-            var titleStr = type === 'revenue' ? 'สรุปรายได้' : 'สรุปปริมาณชิ้นงาน';
-            var mainColorClass = type === 'revenue' ? '#e27d3d' : '#10b981';
-            var unitText = type === 'revenue' ? 'บาท' : 'ชิ้น';
+        // ---------- CSS หน้าจอ (คัดลอกจาก .vm-* ของหน้าการเข้าพบ) ----------
+        var SCREEN_CSS = [
+            '#drilldownExportArea{font-family:Prompt,sans-serif;text-align:left}',
+            '.rdm-card{position:relative;background:#fff;border:1px solid #eceef1;border-radius:18px;padding:16px 18px;box-shadow:0 4px 20px -4px rgba(0,0,0,.05)}',
+            '.rdm-sum{display:grid;grid-template-columns:1.25fr 1fr 1fr;gap:16px}',
+            '.rdm-lbl{font-size:13px;color:#6b7280;margin-bottom:6px}',
+            '.rdm-big{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}.rdm-big b{font-size:46px;line-height:1;font-weight:700;letter-spacing:-.02em}.rdm-big span{color:#6b7280;font-size:14px}',
+            '.rdm-prog{position:relative;height:14px;border-radius:999px;background:#f3f4f6;overflow:hidden;margin-top:12px}.rdm-prog i{position:absolute;inset:0 auto 0 0;border-radius:inherit}',
+            '.rdm-ticks{display:flex;justify-content:space-between;font-size:11.5px;color:#9ca3af;margin-top:4px;font-variant-numeric:tabular-nums}',
+            '.rdm-note{font-size:12.5px;color:#6b7280;margin-top:8px}.rdm-note b{color:#dc2626}.rdm-note b.ok{color:#16a34a}',
+            '.rdm-split{display:flex;height:14px;border-radius:999px;overflow:hidden;margin:10px 0 8px;background:#f3f4f6}.rdm-split i{display:block;height:100%}',
+            '.rdm-leg,.rdm-key{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12.5px}.rdm-key{font-size:12px;color:#6b7280;margin-top:12px}',
+            '.rdm-leg span,.rdm-key span{display:inline-flex;align-items:center;gap:6px}.rdm-leg em,.rdm-key em{width:10px;height:10px;border-radius:3px;display:inline-block}',
+            '.rdm-svc{display:grid;gap:7px;margin-top:4px}',
+            '.rdm-sv{display:grid;grid-template-columns:minmax(0,8em) minmax(0,1fr) 5.2em;gap:8px;align-items:center;font-size:12.5px}.rdm-sv>span:first-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
+            '.rdm-t{height:10px;border-radius:999px;background:#f3f4f6;overflow:hidden}.rdm-t i{display:block;height:100%;border-radius:inherit}.rdm-sv b{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}',
+            '.rdm-main{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:16px;align-items:start}',
+            '.rdm-ch{display:flex;align-items:center;gap:8px;margin-bottom:12px;flex-wrap:wrap}.rdm-ch h4{margin:0;font-size:15px;font-weight:700;color:#1f2937;display:flex;align-items:center;gap:8px;flex-wrap:wrap}',
+            '.rdm-badge{font-size:12px;font-weight:600;color:#0b3d2e;background:#ecfdf5;border:1px solid #d1fae5;padding:2px 10px;border-radius:999px}',
+            '.rdm-flt-st{font-size:11px;color:#c2410c;background:#fff7ed;padding:2px 10px;border-radius:6px;font-weight:400}',
+            '.rdm-sp{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap}',
+            '.rdm-tb{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:600;padding:4px 10px;border-radius:8px;border:1px solid #bfdbfe;background:#eff6ff;color:#2563eb;cursor:pointer}.rdm-tb.xl{color:#15803d;border-color:#bbf7d0;background:#f0fdf4}',
+            '.rdm-flt{display:flex;gap:6px;flex-wrap:wrap}.rdm-flt button{font-size:12px;padding:4px 10px;border-radius:999px;border:1px solid #eceef1;background:#fff;cursor:pointer;color:#374151}.rdm-flt button[aria-pressed=true]{background:#0b3d2e;border-color:#0b3d2e;color:#fff}',
+            '.rdm-teams{margin-top:10px;max-height:600px;overflow-y:auto}',
+            '.rdm-pv,.rdm-tm{display:grid;grid-template-columns:150px minmax(0,1fr) 170px 74px;gap:10px;align-items:center}',
+            '.rdm-pv{margin:14px 0 4px;padding:8px 4px;background:#f0f7f4;box-shadow:inset 4px 0 #0b3d2e;border-radius:8px}',
+            '.rdm-pvn{padding-left:10px;display:flex;align-items:center;gap:6px;font-size:14.5px;font-weight:700;color:#0b3d2e;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rdm-pvn small{font-size:11px;font-weight:500;color:#6b7280}',
+            '.rdm-pvb{position:relative;height:14px;border-radius:4px;background:#dbe7e1;overflow:hidden}.rdm-pvb i{position:absolute;inset:0 auto 0 0;border-radius:inherit}',
+            '.rdm-pvv{text-align:right;font-size:13px;color:#4b5563;font-variant-numeric:tabular-nums;white-space:nowrap}.rdm-pvv b{font-size:15px;color:#111827}',
+            '.rdm-pvp{justify-self:end;width:72px;box-sizing:border-box;text-align:center;padding:2px 6px;border-radius:999px;color:#fff;font-size:12px;font-weight:700;font-variant-numeric:tabular-nums}',
+            '.rdm-tm{padding:3px 4px;font-size:12.5px;border-radius:6px}',
+            'button.rdm-tm{width:100%;border:0;background:none;text-align:left;cursor:pointer;font-family:inherit;font-size:13px;line-height:1.5;color:#1f2937}button.rdm-tm:hover{background:#fff7ed}button.rdm-tm.is-on{background:#ffedd5}',
+            '.rdm-pv ~ .rdm-tm .n{padding-left:32px}.rdm-tm .n{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
+            '.rdm-tr{position:relative;height:14px;background:#f5f6f7;border-radius:4px}.rdm-tr i{position:absolute;left:0;top:0;bottom:0;border-radius:4px}.rdm-tr s{position:absolute;top:-3px;bottom:-3px;width:2px;background:#111827;border-radius:1px}',
+            '.rdm-tm .v{text-align:right;font-variant-numeric:tabular-nums;color:#6b7280;white-space:nowrap}.rdm-tm .v b{color:#1f2937}.rdm-tm .p{text-align:right;font-weight:700;font-variant-numeric:tabular-nums}',
+            '.rdm-tm.th{position:sticky;top:0;z-index:1;background:#fff;padding:6px 4px;margin-bottom:4px;border-bottom:1px solid #eceef1;font-size:11.5px;color:#6b7280;align-items:end}.rdm-tm.th span{white-space:normal;line-height:1.3}',
+            '.rdm-top{width:100%;border-collapse:collapse;font-size:13px}.rdm-top td{border-bottom:1px solid #f3f4f6;padding:10px 6px;vertical-align:middle}',
+            '.rdm-rk{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;font-size:12px;font-weight:700;background:#f3f4f6}',
+            '.rdm-foot{font-size:12px;color:#9ca3af;margin-top:10px}',
+            '.rdm-scroll{max-height:560px;overflow:auto}',
+            '.rdm-tbl{width:100%;border-collapse:collapse;font-size:13px;min-width:760px}.rdm-tbl thead th{position:sticky;top:0;z-index:1;background:#0b3d2e;color:#fff;font-weight:600;font-size:12px;padding:10px;white-space:nowrap;text-align:left}',
+            '.rdm-tbl th.r,.rdm-tbl td.r{text-align:right}.rdm-tbl td{padding:9px 10px;border-bottom:1px solid #f3f4f6;white-space:nowrap}.rdm-tbl tbody tr:hover td{background:#fff7ed}',
+            '.rdm-zip{font-family:monospace;font-size:11px;color:#6b7280;margin-left:4px}',
+            '.rdm-empty{color:#9ca3af;font-size:13px;padding:14px 4px;text-align:center}',
+            '@media (max-width:1100px){.rdm-sum{grid-template-columns:1fr 1fr}.rdm-sum>.rdm-card:first-child{grid-column:1/-1}.rdm-main{grid-template-columns:minmax(0,1fr)}}',
+            '@media (max-width:600px){.rdm-sum{grid-template-columns:minmax(0,1fr)}.rdm-big b{font-size:38px}.rdm-pv,.rdm-tm{grid-template-columns:7em minmax(0,1fr) 4.4em}.rdm-pvv,.rdm-tm .v{display:none}.rdm-card{padding:14px}}'
+        ].join('');
+        var ensureCss = function () {
+            if (document.getElementById('rdmCss')) return;
+            var st = document.createElement('style'); st.id = 'rdmCss'; st.textContent = SCREEN_CSS; document.head.appendChild(st);
+        };
 
-            // 💡 สร้างชุดแปลงเดือนและปี
-            var mParts = monthLabel.split(' ');
-            var fMonthMap = {
-                "ม.ค.": "มกราคม", "ก.พ.": "กุมภาพันธ์", "มี.ค.": "มีนาคม", "เม.ย.": "เมษายน",
-                "พ.ค.": "พฤษภาคม", "มิ.ย.": "มิถุนายน", "ก.ค.": "กรกฎาคม", "ส.ค.": "สิงหาคม",
-                "ก.ย.": "กันยายน", "ต.ค.": "ตุลาคม", "พ.ย.": "พฤศจิกายน", "ธ.ค.": "ธันวาคม"
-            };
-            var fMonth = (mParts[0] && fMonthMap[mParts[0]]) ? fMonthMap[mParts[0]] : mParts[0];
-            var fYear = mParts[1] || '';
-            if (fYear && fYear.length === 2) {
-                fYear = "25" + fYear;
+        // ---------- ส่วนประกอบหน้าจอ ----------
+        var sumCards = function (D) {
+            if (D.isRev) {
+                var gap = D.TT - D.TA, N = D.teams.length || 1;
+                return '<div class="rdm-card"><div class="rdm-lbl">รายได้เทียบเป้าหมายทั้งเขต</div>' +
+                    '<div class="rdm-big"><b style="color:' + col(D.TP) + '">' + D.TP + '%</b><span>รายได้ <strong>' + num(D.TA) + '</strong> จากเป้า <strong>' + num(D.TT) + '</strong> บาท</span></div>' +
+                    '<div class="rdm-prog"><i style="width:' + Math.min(100, D.TP) + '%;background:' + col(D.TP) + '"></i></div>' +
+                    '<div class="rdm-ticks"><span>0</span><span>' + cmp(D.TT / 4) + '</span><span>' + cmp(D.TT / 2) + '</span><span>' + cmp(D.TT * 3 / 4) + '</span><span>' + cmp(D.TT) + '</span></div>' +
+                    '<div class="rdm-note">' + (gap > 0 ? 'ยังขาดอีก <b>' + num(gap) + ' บาท</b>' : 'สูงกว่าเป้าหมาย <b class="ok">' + num(-gap) + ' บาท</b>') + '<br>ทีมทั้งหมด ' + D.teams.length + ' ทีม · ที่ทำการ ' + D.offices.length + ' แห่ง</div></div>' +
+                    '<div class="rdm-card"><div class="rdm-lbl">ทีมที่ทำรายได้ถึงเป้าหมาย</div>' +
+                    '<div class="rdm-big"><b style="color:#16a34a;font-size:34px">' + D.nOk + '</b><span>จาก ' + D.teams.length + ' ทีม</span></div>' +
+                    '<div class="rdm-split"><i style="width:' + (D.nOk * 100 / N) + '%;background:#22c55e"></i><i style="width:' + (D.nMid * 100 / N) + '%;background:#f97316"></i><i style="width:' + (D.nLow * 100 / N) + '%;background:#ef4444"></i></div>' +
+                    '<div class="rdm-leg"><span><em style="background:#22c55e"></em>ถึงเป้า <b>' + D.nOk + '</b></span><span><em style="background:#f97316"></em>50–99% <b>' + D.nMid + '</b></span><span><em style="background:#ef4444"></em>ต่ำกว่า 50% <b>' + D.nLow + '</b></span></div></div>' +
+                    '<div class="rdm-card"><div class="rdm-lbl" style="display:flex;justify-content:space-between"><span>รายได้รายจังหวัด</span><span>% สำเร็จ</span></div><div class="rdm-svc">' +
+                    D.pvs.map(function (p) { var pp = pct(p.a, p.t); return '<div class="rdm-sv"><span title="' + esc(p.n) + '">' + esc(p.n) + '</span><span class="rdm-t"><i style="width:' + (p.a / D.pvMax * 100) + '%;background:' + (p.t ? col(pp) : '#94a3b8') + '"></i></span><b style="color:' + (p.t ? col(pp) : '#94a3b8') + '">' + (p.t ? pp + '%' : '-') + '</b></div>'; }).join('') + '</div></div>';
             }
-            var fullMonthLabel = fMonth + (fYear ? " " + fYear : "");
+            var top3 = D.topTeams.slice(0, 3), t3max = Math.max(1, top3.length ? top3[0].a : 1);
+            return '<div class="rdm-card"><div class="rdm-lbl">ปริมาณชิ้นงานรวมทั้งเขต</div>' +
+                '<div class="rdm-big"><b style="color:' + GREEN + '">' + num(D.TA) + '</b><span>ชิ้น</span></div>' +
+                '<div class="rdm-note">ทีมทั้งหมด ' + D.teams.length + ' ทีม · ที่ทำการ ' + D.offices.length + ' แห่ง</div></div>' +
+                '<div class="rdm-card"><div class="rdm-lbl" style="display:flex;justify-content:space-between"><span>3 อันดับทีมที่มีปริมาณสูงสุด</span><span>ชิ้น</span></div><div class="rdm-svc">' +
+                (top3.map(function (t) { return '<div class="rdm-sv"><span title="' + esc(t.n) + '">' + esc(t.n) + '</span><span class="rdm-t"><i style="width:' + (t.a / t3max * 100) + '%;background:' + GREEN + '"></i></span><b>' + num(t.a) + '</b></div>'; }).join('') || '<div class="rdm-empty">ไม่มีข้อมูล</div>') + '</div></div>' +
+                '<div class="rdm-card"><div class="rdm-lbl" style="display:flex;justify-content:space-between"><span>ปริมาณรายจังหวัด</span><span>ชิ้น</span></div><div class="rdm-svc">' +
+                D.pvs.map(function (p) { return '<div class="rdm-sv"><span title="' + esc(p.n) + '">' + esc(p.n) + '</span><span class="rdm-t"><i style="width:' + (p.a / D.pvMax * 100) + '%;background:' + GREEN + '"></i></span><b>' + num(p.a) + '</b></div>'; }).join('') + '</div></div>';
+        };
 
-            var reportTitle = 'รายงาน' + titleStr + ' ประจำเดือน ' + fullMonthLabel;
-            var currentPage = 1;
+        var teamRowHtml = function (D, t, cur) {
+            var R = D.isRev, p = pct(t.a, t.t);
+            return '<button type="button" class="rdm-tm' + (cur === t.n ? ' is-on' : '') + '" data-team="' + esc(t.n) + '" title="กดเพื่อดูที่ทำการของ ' + esc(t.n) + ' ในตาราง">' +
+                '<span class="n">' + esc(t.n) + '</span><span class="rdm-tr"><i style="width:' + (t.a * 100 / D.max) + '%;background:' + t.c + (t.a ? ';min-width:3px' : '') + '"></i>' + (R && t.t ? '<s style="left:' + (t.t * 100 / D.max) + '%"></s>' : '') + '</span>' +
+                '<span class="v"><b>' + num(t.a) + '</b>' + (R ? '/' + num(t.t) : '') + '</span>' +
+                (R ? '<span class="p" style="color:' + t.c + '">' + (t.t ? p + '%' : '-') + '</span>' : '<span class="p" style="color:#6b7280">' + pct(t.a, D.TA) + '%</span>') + '</button>';
+        };
+        var drawTeams = function (D, box, mode, cur) {
+            var R = D.isRev;
+            var h = '<div class="rdm-tm th"><span>ทีม</span><span>' + (R ? 'รายได้จริง (แท่ง) เทียบเป้าหมาย (เส้นดำ)' : 'ปริมาณชิ้นงาน (แท่ง)') + '</span><span class="v">' + (R ? 'รายได้/เป้าหมาย (บาท)' : 'ปริมาณ (ชิ้น)') + '</span><span class="p">' + (R ? '% สำเร็จ' : 'สัดส่วน') + '</span></div>';
+            if (mode === 'prov') {
+                h += D.provOrder.map(function (pv, k) {
+                    var L = D.prov[pv], a = sumK(L, 'a'), b = sumK(L, 't'), pp = pct(a, b);
+                    var pc = R ? (b ? col(pp) : '#94a3b8') : GREEN;
+                    return '<div class="rdm-pv"' + (k ? '' : ' style="margin-top:2px"') + '><span class="rdm-pvn"><i class="fas fa-location-dot"></i>' + esc(pv) + '<small>' + L.length + ' ทีม</small></span>' +
+                        '<span class="rdm-pvb"><i style="width:' + (R ? Math.min(100, pp) : (a / D.pvMax * 100)) + '%;background:' + pc + '"></i></span>' +
+                        '<span class="rdm-pvv"><b>' + num(a) + '</b>' + (R ? '/' + num(b) : '') + '</span>' +
+                        '<span class="rdm-pvp" style="background:' + pc + '">' + (R ? (b ? pp + '%' : '-') : pct(a, D.TA) + '%') + '</span></div>' +
+                        L.map(function (t) { return teamRowHtml(D, t, cur); }).join('');
+                }).join('');
+            } else {
+                var r = R ? function (t) { return t.t ? t.a / t.t : -1; } : function (t) { return t.a; };
+                h += D.teams.slice().sort(function (x, y) { return mode === 'low' ? r(x) - r(y) : r(y) - r(x); }).map(function (t) { return teamRowHtml(D, t, cur); }).join('');
+            }
+            box.innerHTML = h;
+        };
+        var drawOffices = function (D, cur) {
+            var R = D.isRev, tb = document.getElementById('rdmOffBody'); if (!tb) return;
+            var L = D.offices.filter(function (o) { return !cur || o.team === cur; });
+            var cnt = document.getElementById('rdmOffCount'); if (cnt) cnt.textContent = L.length + ' ที่ทำการ';
+            var st = document.getElementById('rdmOffFilter');
+            if (st) { st.hidden = !cur; st.textContent = cur ? 'กรอง: ' + cur + ' · กดชื่อทีมอีกครั้งเพื่อยกเลิก' : ''; }
+            tb.innerHTML = L.map(function (o, i) {
+                var p = pct(o.actual, o.target), d = o.actual - o.target;
+                return '<tr><td style="color:#9ca3af">' + (i + 1) + '</td><td><b>' + esc(o.name) + '</b><span class="rdm-zip">' + esc(o.zip) + '</span></td><td style="color:#6b7280">' + esc(o.team) + '</td>' +
+                    (R ? '<td class="r" style="color:#6b7280">' + (o.target ? num(o.target) : '-') + '</td><td class="r" style="font-weight:700;color:#ea580c">' + num(o.actual) + '</td>' +
+                        '<td class="r" style="color:' + (d >= 0 ? '#16a34a' : '#dc2626') + '">' + (o.target ? (d >= 0 ? '+' : '−') + num(Math.abs(d)) : '-') + '</td>' +
+                        '<td class="r" style="font-weight:700;color:' + (o.target ? col(p) : '#94a3b8') + '">' + (o.target ? p + '%' : '-') + '</td>'
+                        : '<td class="r" style="font-weight:700;color:' + GREEN + '">' + num(o.actual) + '</td><td class="r" style="color:#6b7280">' + pct(o.actual, D.TA) + '%</td>') + '</tr>';
+            }).join('') || '<tr><td colspan="7" class="rdm-empty">ไม่พบข้อมูลที่ทำการ</td></tr>';
+        };
 
-            const buildHeader = (pageTitle, pageNum) => `
-                <div style="position: relative; width: 100%; border-bottom: 2px solid #e27d3d; padding-bottom: 12px; margin-bottom: 30px; text-align: center;">
-                    <div style="position: absolute; right: 0; top: 0px; font-size: 14px; color: #64748b; font-weight: bold;">
-                        หน้า ${pageNum}
-                    </div>
-                    <h1 style="font-size: 26px; font-weight: bold; margin: 0; color: #062e21; font-family: 'Prompt', sans-serif;">${pageTitle}</h1>
-                </div>
-            `;
-
-            var targetVal = '-', actualVal = '-', pctVal = '-';
-            var summaryBoxes = modalEl.querySelectorAll('.flex-1.min-w-\\[120px\\]');
-            summaryBoxes.forEach(box => {
-                let titleEl = box.querySelector('p:first-child');
-                let valEl = box.querySelector('p:last-child');
-                if (titleEl && valEl) {
-                    let title = titleEl.innerText;
-                    let val = valEl.innerText.replace(/[^0-9.,%]/g, '').trim();
-                    if (title.includes('เป้าหมาย')) targetVal = val;
-                    else if (title.includes('รวม') && !title.includes('สำเร็จ')) actualVal = val;
-                    else if (title.includes('สำเร็จ')) pctVal = val;
+        // ---------- เปิดหน้าต่าง ----------
+        window.rdOpenModal = function (D) {
+            prep(D); window.__rdData = D; ensureCss();
+            var R = D.isRev, modalId = 'chartDrilldownModal', modalEl = document.getElementById(modalId);
+            if (!modalEl) {
+                modalEl = document.createElement('div');
+                modalEl.id = modalId;
+                modalEl.className = 'fixed inset-0 z-[9999] hidden overflow-y-auto bg-black/60 backdrop-blur-sm transition-opacity duration-300 opacity-0 custom-scrollbar';
+                document.body.appendChild(modalEl);
+            }
+            window.closeChartDrilldownModal = function () {
+                var m = document.getElementById(modalId);
+                if (m) {
+                    m.classList.add('opacity-0');
+                    var mc = m.querySelector('.modal-content'); if (mc) mc.classList.add('scale-95', 'translate-y-4');
+                    setTimeout(function () { m.classList.add('hidden'); }, 300);
                 }
+            };
+            var title = R ? 'รายละเอียดรายได้ประจำเดือน' : 'รายละเอียดปริมาณชิ้นงานประจำเดือน';
+            var sortBtns = R ? '<button type="button" aria-pressed="true" data-m="prov">ตามจังหวัด</button><button type="button" aria-pressed="false" data-m="low">% น้อยไปมาก</button><button type="button" aria-pressed="false" data-m="high">% มากไปน้อย</button>'
+                : '<button type="button" aria-pressed="true" data-m="prov">ตามจังหวัด</button><button type="button" aria-pressed="false" data-m="low">น้อยไปมาก</button><button type="button" aria-pressed="false" data-m="high">มากไปน้อย</button>';
+            var key = R ? '<span><em style="background:#22c55e"></em>ถึงเป้า (100%+)</span><span><em style="background:#f97316"></em>50–99%</span><span><em style="background:#ef4444"></em>ต่ำกว่า 50%</span><span><em style="background:#111827;width:2px;height:12px;border-radius:0"></em>เป้าหมาย</span><span>ตัวเลข รายได้/เป้าหมาย หน่วยบาท · % สำเร็จ = รายได้ ÷ เป้าหมาย · กดชื่อทีมเพื่อกรองตารางรายที่ทำการด้านล่าง</span>'
+                : '<span>สัดส่วน = ปริมาณของทีม ÷ ปริมาณรวมทั้งเขต · กดชื่อทีมเพื่อกรองตารางรายที่ทำการด้านล่าง</span>';
+            var top5 = D.topOff.map(function (o, i) {
+                var p = pct(o.actual, o.target), bg = ['#fde68a', '#e5e7eb', '#fed7aa'][i] || '#fff', fg = ['#92400e', '#374151', '#9a3412'][i] || '#6b7280';
+                return '<tr><td style="width:40px;text-align:center"><span class="rdm-rk" style="background:' + bg + ';color:' + fg + '">' + (i + 1) + '</span></td><td><b>' + esc(o.name) + ' (' + esc(o.zip) + ')</b><br><span style="font-size:11px;color:#6b7280">' + esc(o.team) + '</span></td>' +
+                    '<td style="text-align:right;white-space:nowrap">' + (R ? '<b style="color:' + col(p) + '">' + p + '%</b><br><span style="font-size:11px;color:#6b7280">' + num(o.actual) + '/' + num(o.target) + '</span>' : '<b style="color:' + GREEN + '">' + num(o.actual) + '</b><br><span style="font-size:11px;color:#6b7280">ชิ้น</span>') + '</td></tr>';
+            }).join('') || '<tr><td class="rdm-empty">ไม่มีข้อมูล</td></tr>';
+            var offHead = '<th style="width:44px">#</th><th>ที่ทำการ</th><th>ทีม</th>' + (R ? '<th class="r">เป้าหมาย (บาท)</th><th class="r">รายได้ (บาท)</th><th class="r">ส่วนต่าง</th><th class="r">% สำเร็จ</th>' : '<th class="r">ปริมาณ (ชิ้น)</th><th class="r">สัดส่วน</th>');
+
+            modalEl.innerHTML = '<div class="flex items-start justify-center min-h-screen px-2 py-8 sm:px-6 sm:py-12 w-full">' +
+                '<div class="modal-content bg-white w-full max-w-[95vw] 2xl:max-w-[1600px] rounded-2xl shadow-2xl flex flex-col transform scale-95 translate-y-4 transition-all duration-300 relative">' +
+                '<div class="flex justify-between items-center p-4 sm:p-5 border-b border-gray-100 bg-white rounded-t-2xl shrink-0 shadow-sm z-20 sticky top-0">' +
+                '<div class="flex items-center gap-3">' +
+                '<div class="w-10 h-10 rounded-full flex items-center justify-center border ' + (R ? 'bg-orange-50 border-orange-100 text-theme-orange' : 'bg-green-50 border-green-100 text-green-600') + '"><i class="fas ' + (R ? 'fa-chart-column' : 'fa-box') + ' text-lg"></i></div>' +
+                '<div><h3 class="text-lg sm:text-xl font-bold text-gray-800 leading-tight">' + title + ' ' + esc(D.monthLabel) + '</h3><p class="text-xs text-gray-500 mt-0.5">' + (R ? 'รายได้เทียบเป้าหมาย รายทีมและรายที่ทำการ' : 'ปริมาณชิ้นงาน รายทีมและรายที่ทำการ') + '</p></div>' +
+                '</div>' +
+                '<div class="flex items-center gap-2 sm:gap-3 shrink-0">' +
+                '<button type="button" onclick="window.exportDrilldownToPDF()" class="text-[11px] sm:text-xs bg-red-500 text-white px-4 py-2 rounded-full hover:bg-red-600 transition flex items-center gap-2 shadow-[0_4px_10px_rgba(239,68,68,0.3)] font-bold"><i class="fas fa-file-pdf"></i> <span class="hidden sm:inline">ดาวน์โหลด PDF</span></button>' +
+                '<button type="button" onclick="window.closeChartDrilldownModal()" class="w-8 h-8 flex items-center justify-center rounded-full text-gray-400 hover:bg-gray-100 hover:text-gray-700 transition-colors"><i class="fas fa-times text-lg"></i></button>' +
+                '</div></div>' +
+                '<div class="p-4 sm:p-6 flex flex-col gap-4 sm:gap-6 bg-gray-50 rounded-b-2xl" id="drilldownExportArea">' +
+                '<div class="rdm-sum">' + sumCards(D) + '</div>' +
+                '<div class="rdm-main">' +
+                '<div class="rdm-card"><div class="rdm-ch"><h4><i class="fas fa-chart-bar" style="color:#ea580c"></i>' + (R ? 'เป้าหมายและรายได้รายทีม' : 'ปริมาณชิ้นงานรายทีม') + '</h4>' +
+                '<span class="rdm-sp"><button type="button" onclick="window.rdExportTeamsExcel()" class="rdm-tb xl"><i class="fas fa-file-excel"></i>Excel รายทีม</button><button type="button" onclick="window.rdExportJPEG()" class="rdm-tb"><i class="fas fa-image"></i>JPEG</button></span></div>' +
+                '<div class="rdm-flt" id="rdmSort">' + sortBtns + '</div><div id="rdmTeams" class="rdm-teams popup-scrollbar"></div><div class="rdm-key">' + key + '</div></div>' +
+                '<div class="rdm-card"><div class="rdm-ch"><h4><i class="fas fa-trophy" style="color:#f59e0b"></i>' + (R ? '5 อันดับ ที่ทำการเปอร์เซ็นต์รายได้สูงสุด' : '5 อันดับ ที่ทำการปริมาณสูงสุด') + '</h4>' +
+                '<span class="rdm-sp"><button type="button" onclick="window.rdExportTopExcel()" class="rdm-tb xl"><i class="fas fa-file-excel"></i>Excel</button></span></div>' +
+                '<table class="rdm-top"><tbody>' + top5 + '</tbody></table><div class="rdm-foot">' + (R ? 'วัดจาก % สำเร็จ = รายได้ ÷ เป้าหมาย' : 'เรียงตามปริมาณชิ้นงาน') + '</div></div>' +
+                '</div>' +
+                '<div class="rdm-card"><div class="rdm-ch"><h4><i class="fas fa-table-list" style="color:#0b3d2e"></i>สรุปรายที่ทำการ <span class="rdm-badge" id="rdmOffCount"></span> <span class="rdm-flt-st" id="rdmOffFilter" hidden></span></h4>' +
+                '<span class="rdm-sp"><button type="button" onclick="window.exportOfficeSummaryToExcel()" class="rdm-tb xl"><i class="fas fa-file-excel"></i>Excel รายที่ทำการ</button></span></div>' +
+                '<div class="rdm-scroll popup-scrollbar"><table class="rdm-tbl"><thead><tr>' + offHead + '</tr></thead><tbody id="rdmOffBody"></tbody></table></div></div>' +
+                '</div></div></div>';
+
+            var box = document.getElementById('rdmTeams'), mode = 'prov', cur = '';
+            drawTeams(D, box, mode, cur); drawOffices(D, cur);
+            var srt = document.getElementById('rdmSort');
+            srt.addEventListener('click', function (e) {
+                var b = e.target.closest('button[data-m]'); if (!b) return;
+                mode = b.getAttribute('data-m');
+                srt.querySelectorAll('button').forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); });
+                drawTeams(D, box, mode, cur);
+            });
+            box.addEventListener('click', function (e) {
+                var b = e.target.closest('button[data-team]'); if (!b) return;
+                var name = b.getAttribute('data-team');
+                cur = cur === name ? '' : name;
+                drawTeams(D, box, mode, cur); drawOffices(D, cur);
+                if (cur) { var tb = document.getElementById('rdmOffBody'); if (tb) tb.closest('.rdm-card').scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }
             });
 
-            var canvas = modalEl.querySelector('canvas');
-            var chartImgSrc = canvas ? canvas.toDataURL('image/png', 1.0) : '';
+            modalEl.classList.remove('hidden');
+            setTimeout(function () {
+                modalEl.classList.remove('opacity-0');
+                var mc = modalEl.querySelector('.modal-content'); if (mc) mc.classList.remove('scale-95', 'translate-y-4');
+            }, 10);
+        };
 
-            var teamRowsData = [];
-            var officeRowsData = [];
-            var tables = modalEl.querySelectorAll('table');
+        // ---------- แจ้งผล/โหลด ภายในหน้าต่าง (หน้าต่างนี้ z-index 9999 สูงกว่า Swal) ----------
+        var popEl = function () { var m = document.getElementById('chartDrilldownModal'); return m ? m.querySelector('.modal-content') : null; };
+        var toast = function (ok, msg) {
+            var pop = popEl(); if (!pop) { alert(msg); return; }
+            var t = document.createElement('div');
+            t.className = 'fixed top-6 right-6 bg-white px-5 py-3 rounded-xl shadow-2xl border-l-4 ' + (ok ? 'border-green-500' : 'border-red-500') + ' flex items-center gap-3 z-[10000]';
+            t.innerHTML = '<i class="fas ' + (ok ? 'fa-check-circle text-green-500' : 'fa-times-circle text-red-500') + ' text-2xl"></i><p class="font-bold text-gray-800 text-sm m-0"></p>';
+            t.querySelector('p').textContent = msg;
+            pop.appendChild(t); setTimeout(function () { t.remove(); }, 3500);
+        };
+        var loader = function (text) {
+            var pop = popEl(), el = document.getElementById('rdmLoader');
+            if (!pop) return { set: function () { }, done: function () { } };
+            if (!el) { el = document.createElement('div'); el.id = 'rdmLoader'; el.className = 'fixed inset-0 bg-white/80 backdrop-blur-sm z-[10000] flex flex-col items-center justify-center'; el.innerHTML = '<i class="fas fa-circle-notch fa-spin text-theme-orange text-5xl mb-4"></i><p class="text-lg font-bold text-gray-800" id="rdmLoaderText"></p>'; pop.appendChild(el); }
+            el.style.display = 'flex';
+            var set = function (t) { var x = document.getElementById('rdmLoaderText'); if (x) x.textContent = t; };
+            set(text);
+            return { set: set, done: function () { el.style.display = 'none'; } };
+        };
+        var stamp = function () { var d = new Date(); return d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0'); };
+        var safe = function (s) { return String(s || '').replace(/[\/\\\s:*?"<>|]+/g, '_'); };
 
-            if (tables.length >= 1) {
-                var teamTrs = tables[0].querySelectorAll('tbody tr:not(.team-accordion-content)');
-                teamTrs.forEach((tr, idx) => {
-                    var tds = tr.querySelectorAll('td');
-                    if (tds.length >= 2) {
-                        if (type === 'revenue' && tds.length >= 4) {
-                            teamRowsData.push({
-                                no: idx + 1,
-                                name: tds[0].innerText.trim(),
-                                target: tds[1].innerText.trim(),
-                                actual: tds[2].innerText.trim(),
-                                pct: tds[3].innerText.trim()
-                            });
-                        } else if (type === 'pieces') {
-                            teamRowsData.push({
-                                no: idx + 1,
-                                name: tds[0].innerText.trim(),
-                                actual: tds[1].innerText.trim()
-                            });
-                        }
-                    }
+        // ---------- Excel ----------
+        var writeXlsx = function (rows, cols, sheet, file) {
+            if (typeof XLSX === 'undefined') { toast(false, 'ระบบกำลังโหลดไลบรารีส่งออก กรุณาลองใหม่อีกครั้ง'); return; }
+            var ws = XLSX.utils.aoa_to_sheet(rows); ws['!cols'] = cols.map(function (w) { return { wch: w }; });
+            var wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, sheet);
+            XLSX.writeFile(wb, file);
+            toast(true, 'ดาวน์โหลดไฟล์ Excel เรียบร้อยแล้ว');
+        };
+        window.rdExportTeamsExcel = function () {
+            var D = window.__rdData; if (!D) return;
+            var R = D.isRev, rows = [R ? ['จังหวัด', 'ทีม', 'เป้าหมาย (บาท)', 'รายได้ (บาท)', 'ส่วนต่าง (บาท)', '% สำเร็จ'] : ['จังหวัด', 'ทีม', 'ปริมาณ (ชิ้น)', 'สัดส่วน (%)']];
+            D.provOrder.forEach(function (pv) {
+                D.prov[pv].forEach(function (t) {
+                    rows.push(R ? [pv, t.n, Math.round(t.t), Math.round(t.a), Math.round(t.a - t.t), t.t ? Number(pct(t.a, t.t)) : '-'] : [pv, t.n, Math.round(t.a), Number(pct(t.a, D.TA))]);
                 });
-            }
+            });
+            rows.push(R ? ['รวม', '', Math.round(D.TT), Math.round(D.TA), Math.round(D.TA - D.TT), Number(D.TP)] : ['รวม', '', Math.round(D.TA), 100]);
+            writeXlsx(rows, [16, 24, 16, 16, 16, 12], 'สรุปรายทีม', 'Summary_Team_' + (R ? 'รายได้' : 'ปริมาณ') + '_' + safe(D.monthLabel) + '_' + stamp() + '.xlsx');
+        };
+        window.rdExportTopExcel = function () {
+            var D = window.__rdData; if (!D) return;
+            var R = D.isRev, rows = [R ? ['อันดับ', 'ที่ทำการ', 'รหัสไปรษณีย์', 'ทีม', 'เป้าหมาย (บาท)', 'รายได้ (บาท)', '% สำเร็จ'] : ['อันดับ', 'ที่ทำการ', 'รหัสไปรษณีย์', 'ทีม', 'ปริมาณ (ชิ้น)']];
+            D.topOff.forEach(function (o, i) { rows.push(R ? [i + 1, o.name, o.zip, o.team, Math.round(o.target), Math.round(o.actual), Number(pct(o.actual, o.target))] : [i + 1, o.name, o.zip, o.team, Math.round(o.actual)]); });
+            writeXlsx(rows, [8, 24, 12, 22, 16, 16, 12], '5 อันดับที่ทำการ', 'Top5_Office_' + (R ? 'รายได้' : 'ปริมาณ') + '_' + safe(D.monthLabel) + '_' + stamp() + '.xlsx');
+        };
 
-            if (tables.length >= 2) {
-                var officeTrs = tables[1].querySelectorAll('tbody tr');
-                officeTrs.forEach(tr => {
-                    var tds = tr.querySelectorAll('td');
-                    if (tds.length >= 3 && !tr.innerText.includes('ไม่พบข้อมูล')) {
-                        let nameHtml = tds[1].innerHTML;
-                        let zipMatch = nameHtml.match(/>(\d{5})</);
-                        let zip = zipMatch ? zipMatch[1] : '';
-                        let nameDiv = tds[1].querySelector('div.font-bold');
-                        let name = nameDiv ? nameDiv.innerText.trim() : tds[1].innerText.trim().replace(/\n/g, ' ');
+        // ---------- รายงาน PDF / JPEG (CSS + กติกาตัดหน้าเดียวกับรายงานการเข้าพบ) ----------
+        var PDF_CSS = '.rdr{position:absolute;left:-10000px;top:0;width:794px;font-family:Prompt,sans-serif;color:#1f2937}' +
+            '.rdr *{box-sizing:border-box}' +
+            '.rdr .sheet{position:relative;width:794px;height:1123px;background:#fff;padding:34px 40px;display:flex;flex-direction:column;gap:12px;font-size:13px;line-height:1.45;overflow:hidden}' +
+            '.rdr .sheet.auto{height:auto}' +
+            '.rdr .pn{position:absolute;top:14px;right:24px;font-size:11px;color:#9ca3af}' +
+            '.rdr .h{text-align:center;border-bottom:2px solid #e27d3d;padding-bottom:10px}.rdr .h b{display:block;font-size:21px;color:#0b3d2e}' +
+            '.rdr .sum{display:grid;grid-template-columns:1.25fr 1fr 1fr;gap:10px}' +
+            '.rdr .bx,.rdr .card{border:1px solid #e5e7eb;border-radius:10px;padding:10px 12px}' +
+            '.rdr .lb{font-size:11px;color:#6b7280}.rdr .big{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap}.rdr .big b{font-size:30px;line-height:1.35;font-weight:700}.rdr .big span{font-size:11.5px;color:#6b7280}' +
+            '.rdr .bar{height:9px;border-radius:999px;background:#f3f4f6;overflow:hidden;margin-top:8px;display:flex}.rdr .bar i{display:block;height:100%}' +
+            '.rdr .nt{font-size:11px;color:#6b7280;margin-top:5px}.rdr .nt b{color:#dc2626}.rdr .nt b.ok{color:#16a34a}' +
+            '.rdr .lg{display:flex;flex-wrap:wrap;gap:2px 10px;font-size:10.5px;margin-top:5px}.rdr .lg em{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:4px;position:relative;top:2px}' +
+            '.rdr .sv{display:grid;grid-template-columns:8.6em 1fr 4.4em;gap:6px;align-items:center;font-size:10px;margin-top:3px}.rdr .sv>span:first-child{white-space:nowrap}.rdr .sv .t{position:relative;top:2px;height:7px;border-radius:999px;background:#f3f4f6;overflow:hidden}.rdr .sv .t i{display:block;height:100%}.rdr .sv b{text-align:right;white-space:nowrap}' +
+            '.rdr .ct{font-size:13.5px;font-weight:700;margin-bottom:6px;display:flex;align-items:baseline;gap:8px}.rdr .ct small{margin-left:auto;font-weight:400;color:#6b7280;font-size:10.5px}' +
+            '.rdr .tm,.rdr .pv{display:grid;grid-template-columns:132px minmax(0,1fr) 124px 62px;gap:8px;align-items:center}' +
+            '.rdr .tm{font-size:11px;padding:0 0 2px;white-space:nowrap}.rdr .tm.th{font-size:10px;color:#6b7280;border-bottom:1px solid #e5e7eb;padding:0 0 5px;margin-bottom:2px}' +
+            '.rdr .pvg .tm > span:first-child{padding-left:30px;color:#374151}' +
+            '.rdr .tr,.rdr .trk{position:relative;top:1px;display:block;height:9px;background:#f3f4f6;border-radius:3px}.rdr .tr i,.rdr .trk i{position:absolute;left:0;top:0;bottom:0;border-radius:3px}.rdr .tr s,.rdr .trk s{position:absolute;top:-2px;bottom:-2px;width:2px;background:#111827}' +
+            '.rdr .v,.rdr .p{text-align:right}.rdr .v{color:#6b7280}.rdr .v b{color:#111827}.rdr .p{font-weight:700}' +
+            '.rdr .pv{position:relative;margin:3px 0 1px;padding:1px 0 5px;background:#f0f7f4;border-radius:5px}.rdr .pv .acc{position:absolute;left:0;top:0;bottom:0;width:3px;background:#0b3d2e;border-radius:5px 0 0 5px}.rdr .pv .n{padding-left:9px;font-size:12px;font-weight:700;color:#0b3d2e}.rdr .pv .n small{font-weight:400;font-size:9.5px;color:#6b7280;margin-left:4px}' +
+            '.rdr .pv .b{position:relative;top:1px;height:9px;border-radius:3px;background:#dbe7e1;overflow:hidden}.rdr .pv .b i{display:block;height:100%}.rdr .pv .p{display:flex;justify-content:flex-end;align-items:center}.rdr .pv .v b{font-size:12px}' +
+            '.rdr .pill{display:inline-block;width:58px;height:19px;line-height:14px;text-align:center;color:#fff;border-radius:999px;padding:0;font-size:10.5px;font-weight:700;vertical-align:middle}' +
+            '.rdr table{width:100%;border-collapse:collapse;font-size:11px;table-layout:fixed}.rdr th{background:#0b3d2e;color:#fff;font-weight:600;font-size:10.5px;padding:3px 8px 9px;text-align:right;white-space:nowrap;line-height:1.25;vertical-align:middle}.rdr th:nth-child(2),.rdr th.l{text-align:left}' +
+            '.rdr td{padding:2px 8px 7px;border-bottom:1px solid #f1f2f4;text-align:right;vertical-align:middle;white-space:nowrap}.rdr td:first-child{text-align:left;color:#9ca3af}.rdr td:nth-child(2){text-align:left;white-space:normal}' +
+            '.rdr td.in{padding-left:22px;color:#374151}.rdr td.l{text-align:left;color:#6b7280}.rdr tr.pr td{background:#f0f7f4;font-weight:700;color:#0b3d2e;padding:2px 8px 8px;vertical-align:middle}.rdr tr.pr td:first-child{position:relative}.rdr .acc2{position:absolute;left:0;top:0;bottom:0;width:3px;background:#0b3d2e}.rdr td .pill{position:relative;top:1px}.rdr .pv .pill{position:relative;top:1px}.rdr tr.pr small{font-weight:400;font-size:9.5px;color:#6b7280}.rdr tr.pr .trk{background:#dbe7e1}' +
+            '.rdr .rkr{display:grid;grid-template-columns:22px 200px minmax(0,1fr) 124px 62px;gap:10px;align-items:center;padding:3px 2px 7px;border-bottom:1px solid #f1f2f4}.rdr .rkr:last-child{border-bottom:0}' +
+            '.rdr .rk{display:inline-block;width:20px;height:20px;line-height:15px;text-align:center;border-radius:50%;font-size:10.5px;font-weight:700;background:#f3f4f6;position:relative;top:1px}.rdr .r1{background:#fde68a;color:#92400e}.rdr .r2{background:#e5e7eb}.rdr .r3{background:#fed7aa;color:#9a3412}' +
+            '.rdr .rkr .nm b{display:block;font-size:11.5px;line-height:1.4;white-space:nowrap}.rdr .rkr .nm small{display:block;font-size:9.5px;color:#6b7280;line-height:1.3}.rdr .rkr .v{font-size:10.5px;white-space:nowrap}.rdr .rkr .v b{font-size:11.5px}.rdr .rkr .pill{position:relative;top:1px}' +
+            '.rdr .foot{margin-top:auto;font-size:9.5px;color:#9ca3af;display:flex;justify-content:space-between}' +
+            '.rdr .empty{color:#9ca3af;font-size:12px;padding:8px 2px}';
 
-                        if (type === 'revenue' && tds.length >= 5) {
-                            officeRowsData.push({
-                                no: tds[0].innerText.trim(),
-                                name: zip ? zip + ' ' + name : name,
-                                target: tds[2].innerText.trim(),
-                                actual: tds[3].innerText.trim(),
-                                pct: tds[4].innerText.trim()
-                            });
-                        } else if (type === 'pieces') {
-                            officeRowsData.push({
-                                no: tds[0].innerText.trim(),
-                                name: zip ? zip + ' ' + name : name,
-                                actual: tds[2].innerText.trim()
-                            });
-                        }
-                    }
-                });
-            }
+        var buildReport = function (D, opts) {
+            opts = opts || {};
+            var R = D.isRev, U = D.unit;
+            var title = 'รายงานสรุป' + (R ? 'รายได้' : 'ปริมาณชิ้นงาน') + ' ประจำเดือน ' + esc(thMonthFull(D.monthLabel));
+            var d = new Date(), printed = d.getDate() + '/' + (d.getMonth() + 1) + '/' + (d.getFullYear() + 543) + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0') + ' น.';
+            var H = '<span class="pn"></span><div class="h"><b>' + title + '</b></div>';
+            var F = '<div class="foot"><span>https://salesreg10.vercel.app</span><span>พิมพ์เมื่อ ' + printed + '</span></div>';
+            var pill = function (p, has) { return has ? '<span class="pill" style="background:' + col(p) + '">' + p + '%</span>' : '-'; };
 
-            var jsPDF = window.jspdf.jsPDF;
-            var pdf = new jsPDF('l', 'mm', 'a4');
-            var pdfPageWidthL = pdf.internal.pageSize.getWidth();
-            var pdfPageHeightL = pdf.internal.pageSize.getHeight();
-            var marginX = 10;
-            var marginY = 10;
+            var rankList = function (L) {
+                if (!L.length) return '<div class="empty">ไม่มีข้อมูล</div>';
+                return L.map(function (r, i) {
+                    var p = pct(r[2], r[3]);
+                    return '<div class="rkr"><span class="rk' + (i < 3 ? ' r' + (i + 1) : '') + '">' + (i + 1) + '</span><span class="nm"><b>' + esc(r[0]) + '</b><small>' + esc(r[1]) + '</small></span>' +
+                        '<span class="trk"><i style="width:' + (R ? Math.min(100, p) : (r[2] / Math.max(1, L[0][2]) * 100)) + '%;background:' + (R ? col(p) : GREEN) + '"></i></span>' +
+                        '<span class="v"><b>' + num(r[2]) + '</b>' + (R ? '/' + num(r[3]) : ' ชิ้น') + '</span><span class="p">' + (R ? pill(p, true) : '<b style="color:#6b7280">' + pct(r[2], D.TA) + '%</b>') + '</span></div>';
+                }).join('');
+            };
 
-            await updateStep('กำลังจัดเรียงหน้าสรุปผล (หน้า 1)...');
+            // หน้า 1: สรุป + 5 อันดับทีม + แถบรายทีม
+            var tRow = function (t) {
+                var p = pct(t.a, t.t);
+                return '<div class="tm"><span>' + esc(t.n) + '</span><span class="tr"><i style="width:' + (t.a / D.max * 100) + '%;background:' + t.c + (t.a ? ';min-width:2px' : '') + '"></i>' + (R && t.t ? '<s style="left:' + (t.t / D.max * 100) + '%"></s>' : '') + '</span>' +
+                    '<span class="v"><b>' + num(t.a) + '</b>' + (R ? '/' + num(t.t) : '') + '</span><span class="p" style="color:' + (R ? t.c : '#6b7280') + '">' + (R ? (t.t ? p + '%' : '-') : pct(t.a, D.TA) + '%') + '</span></div>';
+            };
+            var bars = D.provOrder.map(function (pv) {
+                var L = D.prov[pv], a = sumK(L, 'a'), b = sumK(L, 't'), p = pct(a, b);
+                return '<div class="pvg"><div class="pv"><span class="acc"></span><span class="n">' + esc(pv) + '<small>' + L.length + ' ทีม</small></span>' +
+                    '<span class="b"><i style="width:' + (R ? Math.min(100, p) : a / D.pvMax * 100) + '%;background:' + (R ? (b ? col(p) : '#94a3b8') : GREEN) + '"></i></span>' +
+                    '<span class="v"><b>' + num(a) + '</b>' + (R ? '/' + num(b) : '') + '</span><span class="p">' + (R ? pill(p, b > 0) : '<span class="pill" style="background:' + GREEN + '">' + pct(a, D.TA) + '%</span>') + '</span></div>' +
+                    L.map(tRow).join('') + '</div>';
+            }).join('');
 
-            var kpiHtml = '';
-            if (type === 'revenue') {
-                kpiHtml = `
-                    <div style="display: flex; justify-content: center; gap: 20px; margin-bottom: 40px; font-family: 'Prompt', sans-serif;">
-                        <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 15px 30px; text-align: center; min-width: 200px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05);">
-                            <div style="color: #64748b; font-size: 14px; font-weight: bold; margin-bottom: 8px;">เป้าหมายรวม</div>
-                            <div style="color: #ef4444; font-size: 24px; font-weight: bold;">${targetVal} <span style="font-size: 14px; color: #94a3b8; font-weight: normal;">บาท</span></div>
-                        </div>
-                        <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 15px 30px; text-align: center; min-width: 200px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05);">
-                            <div style="color: #64748b; font-size: 14px; font-weight: bold; margin-bottom: 8px;">รายได้รวม</div>
-                            <div style="color: #e27d3d; font-size: 24px; font-weight: bold;">${actualVal} <span style="font-size: 14px; color: #94a3b8; font-weight: normal;">บาท</span></div>
-                        </div>
-                        <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 15px 30px; text-align: center; min-width: 200px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05);">
-                            <div style="color: #64748b; font-size: 14px; font-weight: bold; margin-bottom: 8px;">ความสำเร็จรวม</div>
-                            <div style="color: #10b981; font-size: 24px; font-weight: bold;">${pctVal}</div>
-                        </div>
-                    </div>
-                `;
+            var sumHtml;
+            if (R) {
+                var gap = D.TT - D.TA, N = D.teams.length || 1;
+                sumHtml = '<div class="sum">' +
+                    '<div class="bx"><div class="lb">รายได้เทียบเป้าหมายทั้งเขต</div><div class="big"><b style="color:' + col(D.TP) + '">' + D.TP + '%</b><span>รายได้ <strong>' + num(D.TA) + '</strong> จากเป้า <strong>' + num(D.TT) + '</strong> บาท</span></div><div class="bar"><i style="width:' + Math.min(100, D.TP) + '%;background:' + col(D.TP) + '"></i></div><div class="nt">' + (gap > 0 ? 'ยังขาดอีก <b>' + num(gap) + ' บาท</b>' : 'สูงกว่าเป้าหมาย <b class="ok">' + num(-gap) + ' บาท</b>') + '<br>ทีมทั้งหมด ' + D.teams.length + ' ทีม · ที่ทำการ ' + D.offices.length + ' แห่ง</div></div>' +
+                    '<div class="bx"><div class="lb">ทีมที่ทำรายได้ถึงเป้าหมาย</div><div class="big"><b style="color:#16a34a;font-size:24px">' + D.nOk + '</b><span>จาก ' + D.teams.length + ' ทีม</span></div><div class="bar"><i style="width:' + (D.nOk * 100 / N) + '%;background:#22c55e"></i><i style="width:' + (D.nMid * 100 / N) + '%;background:#f97316"></i><i style="width:' + (D.nLow * 100 / N) + '%;background:#ef4444"></i></div><div class="lg"><span><em style="background:#22c55e"></em>ถึงเป้า <b>' + D.nOk + '</b></span><span><em style="background:#f97316"></em>50–99% <b>' + D.nMid + '</b></span><span><em style="background:#ef4444"></em>ต่ำกว่า 50% <b>' + D.nLow + '</b></span></div></div>' +
+                    '<div class="bx"><div class="lb" style="display:flex;justify-content:space-between"><span>รายได้รายจังหวัด</span><span>% สำเร็จ</span></div>' + D.pvs.map(function (p) { var pp = pct(p.a, p.t), c = p.t ? col(pp) : '#94a3b8'; return '<div class="sv"><span>' + esc(p.n) + '</span><span class="t"><i style="width:' + (p.a / D.pvMax * 100) + '%;background:' + c + '"></i></span><b style="color:' + c + '">' + (p.t ? pp + '%' : '-') + '</b></div>'; }).join('') + '</div></div>';
             } else {
-                kpiHtml = `
-                    <div style="display: flex; justify-content: center; gap: 20px; margin-bottom: 40px; font-family: 'Prompt', sans-serif;">
-                        <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 15px 30px; text-align: center; min-width: 200px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05);">
-                            <div style="color: #64748b; font-size: 14px; font-weight: bold; margin-bottom: 8px;">ปริมาณรวม</div>
-                            <div style="color: #10b981; font-size: 24px; font-weight: bold;">${actualVal} <span style="font-size: 14px; color: #94a3b8; font-weight: normal;">ชิ้น</span></div>
-                        </div>
-                    </div>
-                `;
+                sumHtml = '<div class="sum" style="grid-template-columns:1fr 1.4fr">' +
+                    '<div class="bx"><div class="lb">ปริมาณชิ้นงานรวมทั้งเขต</div><div class="big"><b style="color:' + GREEN + '">' + num(D.TA) + '</b><span>ชิ้น</span></div><div class="nt">ทีมทั้งหมด ' + D.teams.length + ' ทีม · ที่ทำการ ' + D.offices.length + ' แห่ง</div></div>' +
+                    '<div class="bx"><div class="lb" style="display:flex;justify-content:space-between"><span>ปริมาณรายจังหวัด</span><span>ชิ้น</span></div>' + D.pvs.map(function (p) { return '<div class="sv"><span>' + esc(p.n) + '</span><span class="t"><i style="width:' + (p.a / D.pvMax * 100) + '%;background:' + GREEN + '"></i></span><b>' + num(p.a) + '</b></div>'; }).join('') + '</div></div>';
             }
+            var vHead = R ? 'รายได้/เป้าหมาย' : 'ปริมาณ (ชิ้น)', pHead = R ? '% สำเร็จ' : 'สัดส่วน';
+            var barSmall = R ? 'แท่ง = รายได้จริง · เส้นดำ = เป้าหมาย · หน่วย บาท' : 'แท่ง = ปริมาณชิ้นงาน · สัดส่วน = ทีม ÷ รวมทั้งเขต';
+            var teamTitle = R ? 'เป้าหมายและรายได้รายทีม' : 'ปริมาณชิ้นงานรายทีม';
+            var teamHead = '<div class="tm th"><span>ทีม</span><span></span><span class="v">' + vHead + '</span><span class="p">' + pHead + '</span></div>';
+            var topTeamCard = '<div class="card"><div class="ct">' + (R ? '5 อันดับทีมที่ทำรายได้เปอร์เซ็นต์สูงสุด <small>% สำเร็จ = รายได้ ÷ เป้าหมาย</small>' : '5 อันดับทีมที่มีปริมาณสูงสุด <small>หน่วย ชิ้น</small>') + '</div><div>' +
+                rankList(D.topTeams.map(function (t) { return [t.n, t.prov, t.a, t.t]; })) + '</div></div>';
+            var teamCard = '<div class="card"><div class="ct">' + teamTitle + ' <small>' + barSmall + '</small></div>' + teamHead + '<div class="pvlist">' + (bars || '<div class="empty">ไม่มีข้อมูล</div>') + '</div></div>';
+            var p1 = H + sumHtml + (opts.forJpeg ? '' : topTeamCard) + teamCard + F;
 
-            var htmlPage1 = `
-                <div style="width: 1400px; padding: 40px; background-color: #ffffff; font-family: 'Prompt', sans-serif; box-sizing: border-box;">
-                    
-                    ${buildHeader(reportTitle, currentPage)}
-                    
-                    ${kpiHtml}
-                    
-                    <div style="text-align: center; width: 100%;">
-                        <div style="font-size: 18px; font-weight: bold; margin-bottom: 20px; color: #1f2937; text-align: left;">
-                            กราฟแสดงแนวโน้ม
-                        </div>
-                        <img src="${chartImgSrc}" style="max-width: 100%; height: auto; max-height: 500px; object-fit: contain;">
-                    </div>
-                </div>
-            `;
+            // ตารางรายที่ทำการ (จัดกลุ่มตามทีม ลำดับทีมเหมือนแถบรายทีม)
+            var ptrk = function (a, t) { var p = pct(a, t); return '<span class="trk"><i style="width:' + Math.min(100, p) + '%;background:' + col(p) + '"></i></span>'; };
+            var vtrk = function (a, mx) { return '<span class="trk"><i style="width:' + (mx ? a / mx * 100 : 0) + '%;background:' + GREEN + '"></i></span>'; };
+            var teamOrder = D.teams.map(function (t) { return t.n; }), byTeam = {};
+            D.offices.forEach(function (o) { var k = o.team || 'ไม่ระบุทีม'; (byTeam[k] = byTeam[k] || []).push(o); if (teamOrder.indexOf(k) < 0) teamOrder.push(k); });
+            var omax = Math.max(1, Math.max.apply(null, D.offices.map(function (o) { return o.actual; }).concat([1])));
+            var on = 0;
+            var offRows = teamOrder.filter(function (k) { return byTeam[k]; }).map(function (k) {
+                var L = byTeam[k], a = sumK(L, 'actual'), b = sumK(L, 'target'), p = pct(a, b);
+                return '<tr class="pr"><td><span class="acc2"></span></td><td colspan="2">' + esc(k) + ' <small>' + L.length + ' ที่ทำการ</small></td>' +
+                    (R ? '<td>' + num(b) + '</td><td>' + num(a) + '</td><td>' + ptrk(a, b) + '</td><td>' + pill(p, b > 0) + '</td>' : '<td>' + num(a) + '</td><td></td><td>' + pct(a, D.TA) + '%</td>') + '</tr>' +
+                    L.map(function (o) {
+                        var op = pct(o.actual, o.target);
+                        return '<tr><td>' + (++on) + '</td><td class="in">' + esc(o.name) + '</td><td class="l">' + esc(o.zip) + '</td>' +
+                            (R ? '<td style="color:#6b7280">' + (o.target ? num(o.target) : '-') + '</td><td style="font-weight:700;color:#ea580c">' + num(o.actual) + '</td><td>' + (o.target ? ptrk(o.actual, o.target) : '') + '</td><td>' + (o.target ? '<b style="color:' + col(op) + '">' + op + '%</b>' : '-') + '</td>'
+                                : '<td style="font-weight:700;color:' + GREEN + '">' + num(o.actual) + '</td><td>' + vtrk(o.actual, omax) + '</td><td style="color:#6b7280">' + pct(o.actual, D.TA) + '%</td>') + '</tr>';
+                    }).join('');
+            }).join('');
+            var cg = R ? '<colgroup><col style="width:30px"><col style="width:180px"><col style="width:56px"><col><col><col style="width:104px"><col style="width:72px"></colgroup>'
+                : '<colgroup><col style="width:30px"><col style="width:200px"><col style="width:60px"><col><col style="width:150px"><col style="width:76px"></colgroup>';
+            var th = R ? '<tr><th>#</th><th>ที่ทำการ</th><th class="l">รหัส</th><th>เป้าหมาย</th><th>รายได้</th><th></th><th>% สำเร็จ</th></tr>' : '<tr><th>#</th><th>ที่ทำการ</th><th class="l">รหัส</th><th>ปริมาณ (ชิ้น)</th><th></th><th>สัดส่วน</th></tr>';
+            var offCards = '<div class="card"><div class="ct">' + (R ? '5 อันดับ ที่ทำการเปอร์เซ็นต์รายได้สูงสุด <small>วัดจาก % สำเร็จ = รายได้ ÷ เป้าหมาย</small>' : '5 อันดับ ที่ทำการปริมาณสูงสุด <small>หน่วย ชิ้น</small>') + '</div><div>' +
+                rankList(D.topOff.map(function (o) { return [o.name + ' (' + o.zip + ')', o.team, o.actual, o.target]; })) + '</div></div>' +
+                '<div class="card"><div class="ct">สรุปรายที่ทำการ <small>' + on + ' ที่ทำการ · จัดกลุ่มตามทีม' + (R ? ' · หน่วย บาท' : '') + '</small></div><table class="off">' + cg + '<thead>' + th + '</thead><tbody>' + offRows + '</tbody></table></div>';
 
-            var tempContainer = document.createElement('div');
-            tempContainer.style.position = 'absolute';
-            tempContainer.style.left = '-9999px';
-            tempContainer.style.top = '0';
-            tempContainer.innerHTML = htmlPage1;
-            document.body.appendChild(tempContainer);
+            var root = document.createElement('div'); root.className = 'rdr';
+            root.innerHTML = '<' + 'style>' + PDF_CSS + '</' + 'style>';
+            document.body.appendChild(root);
+            var mk = function (html, cls) { var s = document.createElement('div'); s.className = 'sheet' + (cls ? ' ' + cls : ''); s.innerHTML = html; root.appendChild(s); return s; };
+            var s1 = mk(p1, opts.forJpeg ? 'auto' : '');
+            return { root: root, s1: s1, mk: mk, offCards: offCards, H: H, F: F, teamTitle: teamTitle, barSmall: barSmall, teamHead: teamHead };
+        };
 
-            await updateStep('กำลังแคปเจอร์หน้าสรุปผล...');
-            await new Promise(resolve => setTimeout(resolve, 500));
-
-            var canvasPage1 = await html2canvas(tempContainer, { scale: 2, useCORS: true, backgroundColor: '#ffffff', logging: false });
-            document.body.removeChild(tempContainer);
-
-            var availWidthL = pdfPageWidthL - (marginX * 2);
-            var imgData1 = canvasPage1.toDataURL('image/jpeg', 1.0);
-            var imgHeight1 = (canvasPage1.height * availWidthL) / canvasPage1.width;
-            pdf.addImage(imgData1, 'JPEG', marginX, marginY, availWidthL, imgHeight1);
-            currentPage++;
-
-            // maxPages = จำนวนหน้าสูงสุดของตาราง (สรุปรายทีม 1 หน้า, สรุปรายที่ทำการ 4 หน้า) แถวเกิน 23 ต่อหน้าจะลดระยะห่างแถว และย่อภาพให้พอดีหน้า
-            async function addTablePagesToPDF(title, dataRows, typeStr, maxPages) {
-                if (dataRows.length === 0) dataRows = [{ name: 'ไม่มีข้อมูล', actual: '-', target: '-', pct: '-' }];
-
-                var chunkSize = maxPages ? Math.max(23, Math.ceil(dataRows.length / maxPages)) : 23;
-                var cellPadY = chunkSize > 23 ? (chunkSize > 30 ? 5 : 8) : 12;
-
-                for (var i = 0; i < dataRows.length; i += chunkSize) {
-                    await updateStep(`กำลังเรนเดอร์ตาราง ${title} (ส่วนที่ ${Math.floor(i / chunkSize) + 1})...`);
-
-                    var chunk = dataRows.slice(i, i + chunkSize);
-                    pdf.addPage('a4', 'p');
-
-                    let ths = '';
-                    if (title.includes('ที่ทำการ')) {
-                        ths = typeStr === 'revenue'
-                            ? `<th style="width: 50px; text-align:center; padding: 14px 10px; color: #ffffff;">#</th> <th style="text-align:center; padding: 14px 10px; color: #ffffff;">ที่ทำการ</th> <th style="text-align:center; padding: 14px 10px; color: #ffffff;">เป้าหมาย</th> <th style="text-align:center; padding: 14px 10px; color: #ffffff;">ผลงาน</th> <th style="text-align:center; padding: 14px 10px; color: #ffffff;">สำเร็จ</th>`
-                            : `<th style="width: 50px; text-align:center; padding: 14px 10px; color: #ffffff;">#</th> <th style="text-align:center; padding: 14px 10px; color: #ffffff;">ที่ทำการ</th> <th style="text-align:center; padding: 14px 10px; color: #ffffff;">ผลงาน</th>`;
-                    } else {
-                        ths = typeStr === 'revenue'
-                            ? `<th style="width: 50px; text-align:center; padding: 14px 10px; color: #ffffff;">#</th> <th style="text-align:center; padding: 14px 10px; color: #ffffff;">รายชื่อทีม</th> <th style="text-align:center; padding: 14px 10px; color: #ffffff;">เป้าหมาย</th> <th style="text-align:center; padding: 14px 10px; color: #ffffff;">ผลงาน</th> <th style="text-align:center; padding: 14px 10px; color: #ffffff;">สำเร็จ</th>`
-                            : `<th style="width: 50px; text-align:center; padding: 14px 10px; color: #ffffff;">#</th> <th style="text-align:center; padding: 14px 10px; color: #ffffff;">รายชื่อทีม</th> <th style="text-align:center; padding: 14px 10px; color: #ffffff;">ผลงาน</th>`;
-                    }
-
-                    let trs = '';
-                    chunk.forEach((r, idx) => {
-                        let bg = idx % 2 === 0 ? 'background-color: #ffffff;' : 'background-color: #f8fafc;';
-                        let pctColor = '#6b7280';
-                        if (r.pct && r.pct !== '-') {
-                            let pVal = parseInt(r.pct);
-                            pctColor = pVal >= 100 ? '#16a34a' : (pVal >= 50 ? '#f97316' : '#ef4444');
-                        }
-
-                        let tdName = `<td style="text-align:center; padding: ${cellPadY}px 10px; border-bottom: 1px solid #f1f5f9; color: #64748b;">${r.no || '-'}</td> <td style="text-align:left; padding: ${cellPadY}px 10px; border-bottom: 1px solid #f1f5f9; color: #334155; font-weight: 500;">${r.name}</td>`;
-
-                        if (typeStr === 'revenue') {
-                            trs += `<tr style="${bg}">
-                                ${tdName}
-                                <td style="text-align:right; color: #94a3b8; padding: ${cellPadY}px 10px; border-bottom: 1px solid #f1f5f9;">${r.target || '-'}</td>
-                                <td style="text-align:right; font-weight:bold; color: #e27d3d; padding: ${cellPadY}px 10px; border-bottom: 1px solid #f1f5f9;">${r.actual || '-'}</td>
-                                <td style="text-align:center; font-weight:bold; color: ${pctColor}; padding: ${cellPadY}px 10px; border-bottom: 1px solid #f1f5f9;">${r.pct || '-'}</td>
-                            </tr>`;
-                        } else {
-                            trs += `<tr style="${bg}">
-                                ${tdName}
-                                <td style="text-align:right; font-weight:bold; color: #10b981; padding: ${cellPadY}px 10px; border-bottom: 1px solid #f1f5f9;">${r.actual || '-'}</td>
-                            </tr>`;
-                        }
-                    });
-
-                    var htmlTablePage = `
-                        <div style="width: 900px; min-height: 1270px; padding: 40px 50px; background-color: #ffffff; font-family: 'Prompt', sans-serif; box-sizing: border-box;">
-                            
-                            ${buildHeader(reportTitle, currentPage)}
-                            
-                            <div style="margin-bottom: 20px;">
-                                <h3 style="font-size: 20px; font-weight: bold; color: #1e293b; margin: 0;">${title}</h3>
-                            </div>
-                            
-                            <div style="border-radius: 8px; overflow: hidden; border: 1px solid #e2e8f0; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);">
-                                <table style="width: 100%; border-collapse: collapse; font-size: 14px; text-align: left;">
-                                    <thead>
-                                        <tr style="background-color: #062e21;">
-                                            ${ths}
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        ${trs}
-                                    </tbody>
-                                </table>
-                            </div>
-                        </div>
-                    `;
-
-                    var tempTable = document.createElement('div');
-                    tempTable.style.position = 'absolute';
-                    tempTable.style.left = '-9999px';
-                    tempTable.style.top = '0';
-                    tempTable.innerHTML = htmlTablePage;
-                    document.body.appendChild(tempTable);
-
-                    await new Promise(resolve => setTimeout(resolve, 300));
-                    var canvasTable = await html2canvas(tempTable, { scale: 2, useCORS: true, backgroundColor: '#ffffff', logging: false });
-                    document.body.removeChild(tempTable);
-
-                    var pWidth = pdf.internal.pageSize.getWidth();
-                    var availWidthP = pWidth - (marginX * 2);
-                    var imgDataT = canvasTable.toDataURL('image/jpeg', 1.0);
-                    var imgHeightT = (canvasTable.height * availWidthP) / canvasTable.width;
-                    // ถ้าภาพสูงเกินหน้ากระดาษ ย่อทั้งภาพให้พอดีหน้า (กันแถวท้ายถูกตัด)
-                    var availHeightP = pdf.internal.pageSize.getHeight() - (marginY * 2);
-                    var drawWidthT = availWidthP;
-                    if (imgHeightT > availHeightP) {
-                        drawWidthT = availWidthP * availHeightP / imgHeightT;
-                        imgHeightT = availHeightP;
-                    }
-                    pdf.addImage(imgDataT, 'JPEG', marginX + (availWidthP - drawWidthT) / 2, marginY, drawWidthT, imgHeightT);
-
-                    currentPage++;
+        var over = function (s) { return s.scrollHeight > s.clientHeight + 1; };
+        var newSheet = function (B, after, html) { var s = document.createElement('div'); s.className = 'sheet'; s.innerHTML = html; after.after(s); return s; };
+        // แถบรายทีมล้นหน้า: ยกทั้งจังหวัดไปหน้าใหม่
+        var splitPv = function (B, sheet) {
+            var cur = sheet;
+            while (over(cur)) {
+                var list = cur.querySelector('.pvlist'), moved = [];
+                if (!list) break;
+                while (over(cur) && list.children.length > 1) { var g = list.lastElementChild; g.remove(); moved.unshift(g); }
+                if (!moved.length) break;
+                var s = newSheet(B, cur, B.H + '<div class="card"><div class="ct">' + B.teamTitle + ' (ต่อ) <small>' + B.barSmall + '</small></div>' + B.teamHead + '<div class="pvlist"></div></div>' + B.F);
+                var nl = s.querySelector('.pvlist'); moved.forEach(function (x) { nl.appendChild(x); });
+                cur = s;
+            }
+            return cur;
+        };
+        // ตารางล้นหน้า: ย้ายแถวไปหน้าใหม่ (หัวตารางซ้ำ) · กลุ่มถูกตัดกลาง = ยกทั้งกลุ่ม
+        var split = function (B, sheet, title) {
+            var cur = sheet;
+            while (over(cur)) {
+                var tables = cur.querySelectorAll('table'), tbl = tables[tables.length - 1]; if (!tbl) break;
+                var tb = tbl.tBodies[0], moved = [];
+                while (over(cur) && tb.rows.length > 1) { var r = tb.rows[tb.rows.length - 1]; r.remove(); moved.unshift(r); }
+                while (tb.rows.length > 1 && tb.rows[tb.rows.length - 1].classList.contains('pr')) { var r2 = tb.rows[tb.rows.length - 1]; r2.remove(); moved.unshift(r2); }
+                if (moved.length && !moved[0].classList.contains('pr')) {
+                    var k = tb.rows.length - 1; while (k >= 0 && !tb.rows[k].classList.contains('pr')) k--;
+                    if (k > 0) while (tb.rows.length > k) { var r3 = tb.rows[tb.rows.length - 1]; r3.remove(); moved.unshift(r3); }
                 }
+                if (!moved.length) break;
+                var cg = tbl.querySelector('colgroup');
+                var s = newSheet(B, cur, B.H + '<div class="card"><div class="ct">' + title + ' (ต่อ)</div><table class="' + tbl.className + '">' + (cg ? cg.outerHTML : '') + tbl.tHead.outerHTML + '<tbody></tbody></table></div>' + B.F);
+                var nb = s.querySelector('tbody'); moved.forEach(function (x) { nb.appendChild(x); });
+                cur = s;
             }
+            return cur;
+        };
+        var layout = async function (D, opts) {
+            opts = opts || {};
+            try { if (document.fonts && document.fonts.load) await document.fonts.load('700 16px "Prompt"'); if (document.fonts && document.fonts.ready) await document.fonts.ready; } catch (e) { }
+            var B = buildReport(D, opts);
+            if (opts.forJpeg) { var pn0 = B.s1.querySelector('.pn'); if (pn0) pn0.textContent = ''; return { root: B.root, sheets: [B.s1] }; }
+            var last = splitPv(B, B.s1);
+            var tmp = document.createElement('div'); tmp.innerHTML = B.offCards;
+            var rkCard = tmp.children[0], offCard = tmp.children[1];
+            if (rkCard) {
+                last.insertBefore(rkCard, last.querySelector('.foot'));
+                if (over(last)) { var sRk = newSheet(B, last, B.H + B.F); sRk.insertBefore(rkCard, sRk.querySelector('.foot')); last = sRk; }
+            }
+            if (offCard) {
+                last.insertBefore(offCard, last.querySelector('.foot'));
+                if (over(last) && last.querySelectorAll('.card').length > 1) {
+                    var offT = offCard.querySelector('tbody'), keepN = 0;
+                    for (var ri = 0; ri < offT.rows.length; ri++) { if (ri > 0 && offT.rows[ri].classList.contains('pr')) break; keepN++; }
+                    var probe = [];
+                    while (offT.rows.length > keepN) { probe.unshift(offT.rows[offT.rows.length - 1]); offT.rows[offT.rows.length - 1].remove(); }
+                    var needNew = over(last);
+                    probe.forEach(function (x) { offT.appendChild(x); });
+                    if (needNew) { var sOff = newSheet(B, last, B.H + B.F); sOff.insertBefore(offCard, sOff.querySelector('.foot')); last = sOff; }
+                }
+                split(B, last, 'สรุปรายที่ทำการ');
+            }
+            var sheets = B.root.querySelectorAll('.sheet');
+            sheets.forEach(function (s, i) { var pn = s.querySelector('.pn'); if (pn) pn.textContent = 'หน้า ' + (i + 1) + '/' + sheets.length; });
+            return { root: B.root, sheets: Array.prototype.slice.call(sheets) };
+        };
+        var ensureJsPdf = function () {
+            if (window.jspdf && window.jspdf.jsPDF) return Promise.resolve();
+            return new Promise(function (ok, no) {
+                var sc = document.createElement('script'); sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';
+                sc.onload = ok; sc.onerror = function () { no(new Error('โหลดไลบรารี PDF ไม่สำเร็จ')); }; document.head.appendChild(sc);
+            });
+        };
 
-            await addTablePagesToPDF('สรุปรายทีม', teamRowsData, type, 1);
-            await addTablePagesToPDF('สรุปรายที่ทำการ', officeRowsData, type, 4);
-
-            await updateStep('กำลังบันทึกไฟล์...');
-
-            var typeStrFile = type === 'revenue' ? 'Revenue' : 'Volume';
-            var safeMonthNameForFile = monthLabel.replace(/[\/\s]/g, '_');
-            pdf.save("Detail_" + typeStrFile + "_" + safeMonthNameForFile + ".pdf");
-
-            if (typeof hideGlobalLoader === 'function') hideGlobalLoader(); Swal.close();
-            Swal.fire({ icon: 'success', title: 'สำเร็จ', text: 'ดาวน์โหลดไฟล์ PDF เรียบร้อยแล้ว', timer: 2000, showConfirmButton: false });
-
-        } catch (err) {
-            if (typeof hideGlobalLoader === 'function') hideGlobalLoader(); Swal.close();
-            console.error(err);
-            Swal.fire('ข้อผิดพลาด', 'ไม่สามารถสร้าง PDF ได้: ' + err.message, 'error');
-        }
-    }
+        window.exportDrilldownToPDF = async function () {
+            var D = window.__rdData; if (!D) { toast(false, 'ไม่พบข้อมูลสำหรับสร้าง PDF'); return; }
+            var L = loader('กำลังจัดหน้ารายงาน...'), built = null;
+            try {
+                if (typeof html2canvas === 'undefined') throw new Error('ไม่พบไลบรารี html2canvas');
+                await ensureJsPdf();
+                built = await layout(D);
+                var pdf = new window.jspdf.jsPDF('p', 'mm', 'a4'), W = pdf.internal.pageSize.getWidth(), Hh = pdf.internal.pageSize.getHeight();
+                for (var i = 0; i < built.sheets.length; i++) {
+                    L.set('กำลังสร้างหน้า ' + (i + 1) + ' จาก ' + built.sheets.length + '...');
+                    var cv = await html2canvas(built.sheets[i], { scale: 2, useCORS: true, backgroundColor: '#ffffff', logging: false });
+                    if (i) pdf.addPage('a4', 'p');
+                    pdf.addImage(cv.toDataURL('image/jpeg', 0.95), 'JPEG', 0, 0, W, Hh);
+                }
+                pdf.save('Detail_' + (D.isRev ? 'Revenue' : 'Volume') + '_' + safe(D.monthLabel) + '_' + stamp() + '.pdf');
+                toast(true, 'ดาวน์โหลด PDF สำเร็จ');
+            } catch (e) {
+                console.error(e);
+                toast(false, 'สร้าง PDF ไม่สำเร็จ: ' + (e && e.message ? e.message : e));
+            } finally { if (built && built.root) built.root.remove(); L.done(); }
+        };
+        // JPEG = หน้าสรุป + แถบรายทีมครบทุกทีมใน 1 ภาพ
+        window.rdExportJPEG = async function () {
+            var D = window.__rdData; if (!D) return;
+            var L = loader('กำลังสร้างรูปภาพ...'), built = null;
+            try {
+                if (typeof html2canvas === 'undefined') throw new Error('ไม่พบไลบรารี html2canvas');
+                built = await layout(D, { forJpeg: true });
+                var cv = await html2canvas(built.sheets[0], { scale: 2, useCORS: true, backgroundColor: '#ffffff', logging: false });
+                var a = document.createElement('a'); a.href = cv.toDataURL('image/jpeg', 0.95); a.download = (D.isRev ? 'Revenue' : 'Volume') + '_Team_' + safe(D.monthLabel) + '_' + stamp() + '.jpg';
+                document.body.appendChild(a); a.click(); a.remove();
+                toast(true, 'ดาวน์โหลดรูปภาพสำเร็จ');
+            } catch (e) {
+                toast(false, 'สร้างรูปภาพไม่สำเร็จ: ' + (e && e.message ? e.message : e));
+            } finally { if (built && built.root) built.root.remove(); L.done(); }
+        };
+    })();
 </script>
 
 <!-- 📦 Script: Script_Revenue_Inactive.html -->
