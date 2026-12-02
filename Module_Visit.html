@@ -2729,6 +2729,19 @@
             top5Html = `<tr><td colspan="3" class="text-center py-8 text-gray-400 text-sm align-middle">ไม่มีข้อมูลการเข้าพบ</td></tr>`;
         }
 
+        // ===== ค่าสำหรับหน้าตาแบบใหม่ (2026-12-02) =====
+        const vmPctColor = visitAchievementColor(totalActual, totalTarget);
+        const vmTeamsMet = filteredTeams.filter((t, i) => targetData[i] > 0 && actualData[i] >= targetData[i]).length;
+        const vmOutcomeN = globalTotalSuccess + globalTotalFail;
+        const vmClosePct = vmOutcomeN ? Math.round(globalTotalSuccess * 100 / vmOutcomeN) : 0;
+        const vmSvc = [['e-Commerce', globalGroupECO, '#ea580c'], ['ไปรษณียภัณฑ์/การเงิน/ค้าปลีก', globalGroupRET, '#0b3d2e'], ['ระหว่างประเทศ', globalGroupINT, '#2563eb'], ['Fuze Post', globalGroupFUZ, '#9333ea']];
+        const vmSvcMax = Math.max(1, ...vmSvc.map(s => s[1]));
+        const vmSvcHtml = vmSvc.map(s => `<div class="vm-sv"><span>${s[0]}</span><span class="vm-t"><i style="width:${s[1] * 100 / vmSvcMax}%;background:${s[2]}"></i></span><b>${s[1].toLocaleString()}</b></div>`).join('');
+        // PDF อ่านตัวเลขสรุปจากตัวแปรนี้ (เดิมอ่านจากไอคอนในการ์ด)
+        window.currentPopupStats = { actual: totalActual, target: totalTarget, pct: pct, success: globalTotalSuccess, fail: globalTotalFail, INT: globalGroupINT, ECO: globalGroupECO, RET: globalGroupRET, FUZ: globalGroupFUZ };
+        // กราฟรายทีมแบบแถบแนวนอน: จังหวัด = ชื่อทีมตัด "ทีม" และเลขท้าย
+        window.__vmTeams = filteredTeams.map((n, i) => ({ n: n, a: actualData[i], t: targetData[i], c: bgColors[i], prov: String(n).replace(/^ทีม\s*/, '').replace(/\s*\d+\s*$/, '') }));
+
         Swal.fire({
             title: '',
             html: `
@@ -2759,6 +2772,68 @@
                         overflow: hidden !important; 
                     }
                     .swal2-title { display: none !important; }
+                    /* หน้าตาแบบใหม่ (2026-12-02, artifact 645ybakNbfgfsGEqtUV1xd) */
+                    #monthVisitExportArea { font-family: 'Prompt', sans-serif; text-align: left; }
+                    .vm-card { position: relative; background: #fff; border: 1px solid #eceef1; border-radius: 18px; padding: 16px 18px; box-shadow: 0 4px 20px -4px rgba(0,0,0,.05); }
+                    .vm-sum { display: grid; grid-template-columns: 1.25fr 1fr 1fr; gap: 16px; }
+                    .vm-lbl { font-size: 13px; color: #6b7280; margin-bottom: 6px; }
+                    .vm-big { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+                    .vm-big b { font-size: 46px; line-height: 1; font-weight: 700; letter-spacing: -.02em; }
+                    .vm-big span { color: #6b7280; font-size: 14px; }
+                    .vm-prog { position: relative; height: 14px; border-radius: 999px; background: #f3f4f6; overflow: hidden; margin-top: 12px; }
+                    .vm-prog i { position: absolute; inset: 0 auto 0 0; border-radius: inherit; }
+                    .vm-ticks { display: flex; justify-content: space-between; font-size: 11.5px; color: #9ca3af; margin-top: 4px; font-variant-numeric: tabular-nums; }
+                    .vm-note { font-size: 12.5px; color: #6b7280; margin-top: 8px; }
+                    .vm-note b { color: #dc2626; }
+                    .vm-split { display: flex; height: 14px; border-radius: 999px; overflow: hidden; margin: 10px 0 8px; background: #f3f4f6; }
+                    .vm-split i { display: block; height: 100%; }
+                    .vm-leg, .vm-key { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12.5px; }
+                    .vm-key { font-size: 12px; color: #6b7280; margin-top: 12px; }
+                    .vm-leg span, .vm-key span { display: inline-flex; align-items: center; gap: 6px; }
+                    .vm-leg em, .vm-key em { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+                    .vm-svc { display: grid; gap: 7px; margin-top: 4px; }
+                    .vm-sv { display: grid; grid-template-columns: minmax(0, 11em) minmax(0, 1fr) 2.6em; gap: 8px; align-items: center; font-size: 12.5px; }
+                    .vm-t { height: 10px; border-radius: 999px; background: #f3f4f6; overflow: hidden; }
+                    .vm-t i { display: block; height: 100%; border-radius: inherit; }
+                    .vm-sv b { text-align: right; font-variant-numeric: tabular-nums; }
+                    .vm-main { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+                    .vm-ch { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
+                    .vm-ch h4 { margin: 0; font-size: 15px; font-weight: 700; color: #1f2937; display: flex; align-items: center; gap: 8px; }
+                    .vm-sp { margin-left: auto; display: flex; gap: 6px; flex-wrap: wrap; }
+                    .vm-tb { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 8px; border: 1px solid #bfdbfe; background: #eff6ff; color: #2563eb; cursor: pointer; }
+                    .vm-tb.vm-xl { color: #15803d; border-color: #bbf7d0; background: #f0fdf4; }
+                    .vm-tb[hidden] { display: none; }
+                    .vm-flt, .vm-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+                    .vm-flt button { font-size: 12px; padding: 4px 10px; border-radius: 999px; border: 1px solid #eceef1; background: #fff; cursor: pointer; color: #374151; }
+                    .vm-flt button[aria-pressed=true], .vm-tabs button[aria-selected=true] { background: #0b3d2e; border-color: #0b3d2e; color: #fff; }
+                    .vm-teams { margin-top: 10px; max-height: 560px; overflow-y: auto; }
+                    .vm-pv { display: flex; align-items: baseline; gap: 8px; font-size: 12.5px; font-weight: 700; color: #0b3d2e; margin: 12px 0 4px; padding-top: 8px; border-top: 1px solid #eceef1; }
+                    .vm-pv small { font-weight: 500; color: #6b7280; }
+                    .vm-tm { display: grid; grid-template-columns: 9em minmax(0, 1fr) 7em 4em; gap: 10px; align-items: center; padding: 3px 4px; font-size: 12.5px; border-radius: 6px; }
+                    button.vm-tm { width: 100%; border: 0; background: none; text-align: left; cursor: pointer; font-family: inherit; font-size: 13px; line-height: 1.5; color: #1f2937; }
+                    button.vm-tm:hover { background: #fff7ed; }
+                    button.vm-tm.is-on { background: #ffedd5; }
+                    .vm-tm .n { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+                    .vm-tr { position: relative; height: 14px; background: #f5f6f7; border-radius: 4px; }
+                    .vm-tr i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 4px; }
+                    .vm-tr s { position: absolute; top: -3px; bottom: -3px; width: 2px; background: #111827; border-radius: 1px; }
+                    .vm-tm .v { text-align: right; font-variant-numeric: tabular-nums; color: #6b7280; }
+                    .vm-tm .v b { color: #1f2937; }
+                    .vm-tm .p { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
+                    .vm-tm.th { position: sticky; top: 0; z-index: 1; background: #fff; padding: 6px 4px; margin-bottom: 4px; border-bottom: 1px solid #eceef1; font-size: 11.5px; color: #6b7280; align-items: end; }
+                    .vm-tm.th span { white-space: normal; line-height: 1.3; }
+                    .vm-top { width: 100%; border-collapse: collapse; font-size: 13px; }
+                    .vm-top td { border-bottom: 1px solid #f3f4f6; }
+                    .vm-foot { font-size: 12px; color: #9ca3af; margin-top: 10px; }
+                    .vm-tabs { margin-bottom: 10px; }
+                    .vm-tabs button { font-weight: 600; font-size: 13px; padding: 6px 14px; border-radius: 999px; border: 1px solid #eceef1; background: #fff; cursor: pointer; color: #374151; }
+                    .vm-scroll { max-height: 640px; overflow: auto; }
+                    .vm-scroll[hidden] { display: none; }
+                    .vm-tbl thead th { position: sticky; top: 0; z-index: 1; background: #0b3d2e; color: #fff; font-weight: 600; font-size: 12px; padding: 10px; white-space: nowrap; }
+                    .vm-tbl thead th.r { text-align: right; }
+                    .vm-tbl thead th.c { text-align: center; white-space: normal; line-height: 1.25; }
+                    @media (max-width: 1100px) { .vm-sum { grid-template-columns: 1fr 1fr; } .vm-sum > .vm-card:first-child { grid-column: 1 / -1; } .vm-main { grid-template-columns: minmax(0, 1fr); } }
+                    @media (max-width: 600px) { .vm-sum { grid-template-columns: minmax(0, 1fr); } .vm-big b { font-size: 38px; } .vm-tm { grid-template-columns: 7em minmax(0, 1fr) 3.4em; } .vm-tm .v { display: none; } .vm-card { padding: 14px; } }
                 ${'</' + 'style>'}
 
                 <!-- Header (Style exactly like Revenue Modal) -->
@@ -2785,154 +2860,61 @@
                 <!-- Content Area (Scrollable with Cards) -->
                 <div id="monthVisitExportArea" class="flex-1 overflow-y-auto p-4 sm:p-6 bg-gray-50 w-full flex flex-col gap-4 sm:gap-6 relative">
 
-                    <!-- Stats Area (Top Cards) -->
-                    <div class="flex flex-col xl:flex-row gap-4 sm:gap-6 w-full shrink-0">
-
-                        <!-- 1. Overall Stats Card -->
-                        <div class="bg-white p-4 sm:p-5 rounded-2xl shadow-[0_4px_20px_-4px_rgba(0,0,0,0.05)] border border-gray-100 flex-1 flex flex-wrap items-center justify-center sm:justify-around gap-4 text-sm font-bold text-gray-700">
-                            <div class="flex flex-col items-center gap-1"><span class="text-[10px] text-gray-400 uppercase tracking-wider"><i class="fas fa-users text-theme-orange mr-1"></i> รวมเข้าพบ</span><span class="text-theme-orange text-xl sm:text-2xl">${totalActual.toLocaleString()} <span class="text-xs text-gray-500 font-medium">ครั้ง</span></span></div>
-                            <div class="hidden sm:block w-px h-10 bg-gray-100"></div>
-                            <div class="flex flex-col items-center gap-1"><span class="text-[10px] text-gray-400 uppercase tracking-wider"><i class="fas fa-bullseye text-red-500 mr-1"></i> เป้าหมายรวม</span><span class="text-red-500 text-xl sm:text-2xl">${totalTarget.toLocaleString()} <span class="text-xs text-gray-500 font-medium">ครั้ง</span></span></div>
-                            <div class="hidden sm:block w-px h-10 bg-gray-100"></div>
-                            <div class="flex flex-col items-center gap-1"><span class="text-[10px] text-gray-400 uppercase tracking-wider"><i class="fas fa-percentage text-[${pctColor}] mr-1" style="color:${pctColor}"></i> การเข้าพบลูกค้า</span><span style="color:${pctColor}" class="text-xl sm:text-2xl">${pct}%</span></div>
-                            <div class="hidden sm:block w-px h-10 bg-gray-100"></div>
-                            <div class="flex flex-col items-center gap-1"><span class="text-[10px] text-gray-400 uppercase tracking-wider"><i class="fas fa-check-circle text-green-500 mr-1"></i> ปิดได้</span><span class="text-green-500 text-xl sm:text-2xl">${globalTotalSuccess.toLocaleString()}</span></div>
-                            <div class="hidden sm:block w-px h-10 bg-gray-100"></div>
-                            <div class="flex flex-col items-center gap-1"><span class="text-[10px] text-gray-400 uppercase tracking-wider"><i class="fas fa-times-circle text-red-500 mr-1"></i> ปิดไม่ได้</span><span class="text-red-500 text-xl sm:text-2xl">${globalTotalFail.toLocaleString()}</span></div>
+                    <!-- ===== แบบใหม่ (ผู้ใช้อนุมัติ artifact 645ybakNbfgfsGEqtUV1xd — 2026-12-02) =====
+                         กราฟ Chart.js เดิมยังวาดอยู่นอกจอ (#popupMonthChart) เพื่อให้ปุ่ม JPEG / PDF ใช้ได้เหมือนเดิม
+                         ตารางยังเรียง 5 อันดับ → รายทีม → รายที่ทำการ (PDF อ่านตามลำดับ table) -->
+                    <div class="vm-sum">
+                        <div class="vm-card">
+                            <div class="vm-lbl">เข้าพบเทียบเป้าหมายทั้งเขต</div>
+                            <div class="vm-big"><b style="color:${vmPctColor}">${pct}%</b><span>เข้าพบ <strong>${totalActual.toLocaleString()}</strong> จากเป้า <strong>${totalTarget.toLocaleString()}</strong> ครั้ง</span></div>
+                            <div class="vm-prog"><i style="width:${Math.min(100, totalTarget ? totalActual * 100 / totalTarget : 0)}%;background:${vmPctColor}"></i></div>
+                            <div class="vm-ticks"><span>0</span><span>${Math.round(totalTarget / 4).toLocaleString()}</span><span>${Math.round(totalTarget / 2).toLocaleString()}</span><span>${Math.round(totalTarget * 3 / 4).toLocaleString()}</span><span>${totalTarget.toLocaleString()}</span></div>
+                            <div class="vm-note">${totalTarget > totalActual ? 'ยังขาดอีก <b>' + (totalTarget - totalActual).toLocaleString() + ' ครั้ง</b> · ' : ''}ถึงเป้า ${vmTeamsMet} จาก ${filteredTeams.length} ทีม</div>
                         </div>
-
-                        <!-- 2. Customer Groups Stats Card -->
-                        <div class="bg-white p-4 sm:p-5 rounded-2xl shadow-[0_4px_20px_-4px_rgba(0,0,0,0.05)] border border-gray-100 flex-1 flex flex-wrap items-center justify-center sm:justify-around gap-4 text-sm font-bold text-gray-700">
-                            <div class="flex flex-col items-center gap-1 text-center max-w-[80px]">
-                                <div class="w-8 h-8 rounded-full bg-blue-50 text-blue-500 flex items-center justify-center mb-1"><i class="fas fa-globe"></i></div>
-                                <span class="text-[10px] text-gray-500 leading-tight">ระหว่างประเทศ</span>
-                                <span class="text-gray-800 text-lg sm:text-xl">${globalGroupINT.toLocaleString()}</span>
-                            </div>
-                            <div class="hidden sm:block w-px h-12 bg-gray-100"></div>
-                            <div class="flex flex-col items-center gap-1 text-center max-w-[80px]">
-                                <div class="w-8 h-8 rounded-full bg-purple-50 text-purple-500 flex items-center justify-center mb-1"><i class="fas fa-shopping-cart"></i></div>
-                                <span class="text-[10px] text-gray-500 leading-tight">e-Commerce</span>
-                                <span class="text-gray-800 text-lg sm:text-xl">${globalGroupECO.toLocaleString()}</span>
-                            </div>
-                            <div class="hidden sm:block w-px h-12 bg-gray-100"></div>
-                            <div class="flex flex-col items-center gap-1 text-center max-w-[100px]">
-                                <div class="w-8 h-8 rounded-full bg-yellow-50 text-yellow-600 flex items-center justify-center mb-1"><i class="fas fa-store"></i></div>
-                                <span class="text-[10px] text-gray-500 leading-tight">ไปรษณียภัณฑ์/<br>การเงิน/ค้าปลีก</span>
-                                <span class="text-gray-800 text-lg sm:text-xl">${globalGroupRET.toLocaleString()}</span>
-                            </div>
-                            <div class="hidden sm:block w-px h-12 bg-gray-100"></div>
-                            <div class="flex flex-col items-center gap-1 text-center max-w-[80px]">
-                                <div class="w-8 h-8 rounded-full bg-pink-50 text-pink-500 flex items-center justify-center mb-1"><i class="fas fa-shipping-fast"></i></div>
-                                <span class="text-[10px] text-gray-500 leading-tight">Fuze Post</span>
-                                <span class="text-gray-800 text-lg sm:text-xl">${globalGroupFUZ.toLocaleString()}</span>
-                            </div>
+                        <div class="vm-card">
+                            <div class="vm-lbl">ผลการนำเสนอ (เฉพาะที่บันทึกผล ${vmOutcomeN.toLocaleString()} ครั้ง)</div>
+                            <div class="vm-big"><b style="color:#16a34a;font-size:34px">${vmClosePct}%</b><span>ปิดการขายได้</span></div>
+                            <div class="vm-split"><i style="width:${vmOutcomeN ? globalTotalSuccess * 100 / vmOutcomeN : 0}%;background:#16a34a"></i><i style="width:${vmOutcomeN ? globalTotalFail * 100 / vmOutcomeN : 0}%;background:#ef4444"></i></div>
+                            <div class="vm-leg"><span><em style="background:#16a34a"></em>ปิดได้ <b>${globalTotalSuccess.toLocaleString()}</b></span><span><em style="background:#ef4444"></em>ปิดไม่ได้ <b>${globalTotalFail.toLocaleString()}</b></span></div>
+                        </div>
+                        <div class="vm-card">
+                            <div class="vm-lbl">บริการที่นำเสนอ</div>
+                            <div class="vm-svc">${vmSvcHtml}</div>
                         </div>
                     </div>
 
-                    <!-- Dashboard Grid -->
-                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6 w-full">
-
-                        <!-- Chart Area -->
-                        <div class="bg-white p-5 rounded-2xl shadow-[0_4px_20px_-4px_rgba(0,0,0,0.05)] border border-gray-100 lg:col-span-2 flex flex-col min-h-[400px]">
-                            <h4 class="text-sm font-bold text-gray-700 mb-4 flex items-center justify-between shrink-0 border-b border-gray-100 pb-3 text-left">
-                                <div class="flex items-center"><i class="fas fa-chart-bar text-theme-orange mr-2"></i>กราฟแสดงเป้าหมายและยอดเข้าพบจริง</div>
-                                <button type="button" onclick="exportPopupChartToJPEG()" class="text-[10px] bg-blue-50 text-blue-600 hover:bg-blue-500 hover:text-white border border-blue-200 px-2 py-1 rounded-lg transition flex items-center gap-1 shadow-sm font-medium">
-                                    <i class="fas fa-image"></i> JPEG
-                                </button>
-                            </h4>
-                            <div class="relative flex-1 w-full"><canvas id="popupMonthChart"></canvas></div>
+                    <div class="vm-main">
+                        <div class="vm-card">
+                            <div class="vm-ch"><h4><i class="fas fa-chart-bar" style="color:#ea580c"></i>เป้าหมายและการเข้าพบรายทีม</h4>
+                                <span class="vm-sp"><button type="button" onclick="exportPopupChartToJPEG()" class="vm-tb"><i class="fas fa-image"></i>JPEG</button></span></div>
+                            <div class="vm-flt" id="vmTeamSort"><button type="button" aria-pressed="true" data-m="prov">ตามจังหวัด</button><button type="button" aria-pressed="false" data-m="low">% น้อยไปมาก</button><button type="button" aria-pressed="false" data-m="high">% มากไปน้อย</button></div>
+                            <div id="vmTeams" class="vm-teams"></div>
+                            <div class="vm-key"><span><em style="background:#22c55e"></em>ถึงเป้า (100%+)</span><span><em style="background:#f97316"></em>50–99%</span><span><em style="background:#ef4444"></em>ต่ำกว่า 50%</span><span><em style="background:#111827;width:2px;height:12px;border-radius:0"></em>เป้าหมาย</span><span>13/23 = เข้าพบ 13 ครั้ง จากเป้าหมาย 23 ครั้ง · % สำเร็จ = เข้าพบ ÷ เป้าหมาย · กดชื่อทีมเพื่อดูรายที่ทำการ</span></div>
+                            <div aria-hidden="true" style="position:absolute;left:-10000px;top:0;width:1100px;height:440px"><canvas id="popupMonthChart"></canvas></div>
                         </div>
-
-                        <!-- Top 5 Offices -->
-                        <div class="bg-white p-5 rounded-2xl shadow-[0_4px_20px_-4px_rgba(0,0,0,0.05)] border border-gray-100 lg:col-span-1 flex flex-col min-h-[400px] max-h-[500px]">
-                            <h4 class="text-sm font-bold text-gray-700 mb-4 flex items-center justify-between shrink-0 border-b border-gray-100 pb-3 text-left">
-                                <div class="flex items-center"><i class="fas fa-trophy text-yellow-500 mr-2"></i> 5 อันดับสูงสุด</div>
-                                <button type="button" onclick="exportPopupRankingToExcel()" class="text-[10px] bg-green-50 text-green-600 hover:bg-green-500 hover:text-white border border-green-200 px-2 py-1 rounded-lg transition flex items-center gap-1 shadow-sm font-medium">
-                                    <i class="fas fa-file-excel"></i> Excel
-                                </button>
-                            </h4>
-                            <div class="flex-1 overflow-y-auto popup-scrollbar pr-2">
-                                <table class="w-full text-left border-collapse text-[13px]">
-                                    <thead class="bg-slate-800 sticky top-0 z-10 shadow-sm">
-                                        <tr>
-                                            <th class="py-3 px-3 text-white font-semibold border-b border-slate-700 w-12 text-center align-middle text-[11px] uppercase tracking-wider rounded-tl-lg">อันดับ</th>
-                                            <th class="py-3 px-3 text-white font-semibold border-b border-slate-700 align-middle text-[11px] uppercase tracking-wider">ที่ทำการ</th>
-                                            <th class="py-3 px-3 text-white font-semibold border-b border-slate-700 text-right align-middle text-[11px] uppercase tracking-wider rounded-tr-lg">เข้าพบ (ครั้ง)</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody class="bg-white">
-                                        ${top5Html}
-                                    </tbody>
-                                </table>
-                            </div>
+                        <div class="vm-card">
+                            <div class="vm-ch"><h4><i class="fas fa-trophy" style="color:#f59e0b"></i>5 อันดับเข้าพบสูงสุด</h4>
+                                <span class="vm-sp"><button type="button" onclick="exportPopupRankingToExcel()" class="vm-tb vm-xl"><i class="fas fa-file-excel"></i>Excel</button></span></div>
+                            <table class="vm-top"><tbody>${top5Html}</tbody></table>
+                            <div class="vm-foot">นับเป็นรายที่ทำการ</div>
                         </div>
+                    </div>
 
-                        <!-- Team Table Area -->
-                        <div class="bg-white p-5 rounded-2xl shadow-[0_4px_20px_-4px_rgba(0,0,0,0.05)] border border-gray-100 lg:col-span-1 flex flex-col min-h-[500px] lg:h-[750px]">
-                            <h4 class="text-sm font-bold text-gray-700 mb-4 flex items-center justify-between shrink-0 border-b border-gray-100 pb-3 text-left">
-                                <div class="flex items-center"><i class="fas fa-users text-blue-500 mr-2"></i> สรุปรายทีม</div>
-                                <div class="flex items-center gap-2">
-                                    <span class="bg-blue-50 text-blue-600 px-2 py-1 rounded-lg shadow-sm text-[10px] border border-blue-100 font-bold">${filteredTeams.length} ทีม</span>
-                                    <button type="button" onclick="exportPopupTeamDetailsToExcel()" class="text-[10px] bg-green-50 text-green-600 hover:bg-green-500 hover:text-white border border-green-200 px-2 py-1 rounded-lg transition flex items-center gap-1 shadow-sm font-medium">
-                                        <i class="fas fa-file-excel"></i> Excel
-                                    </button>
-                                </div>
-                            </h4>
-                            <div class="flex-1 overflow-y-auto popup-scrollbar pr-2">
-                                <table class="w-full text-left border-collapse text-[13px]">
-                                    <thead class="bg-slate-800 sticky top-0 z-10 shadow-sm">
-                                        <tr>
-                                            <th class="py-3 px-3 text-white font-semibold border-b border-slate-700 w-10 text-center align-middle text-[11px] uppercase tracking-wider rounded-tl-lg">#</th>
-                                            <th class="py-3 px-3 text-white font-semibold border-b border-slate-700 align-middle text-[11px] uppercase tracking-wider">ทีม</th>
-                                            <th class="py-3 px-3 text-white font-semibold border-b border-slate-700 text-right align-middle text-[11px] uppercase tracking-wider">เป้าหมาย</th>
-                                            <th class="py-3 px-3 text-white font-semibold border-b border-slate-700 text-right align-middle text-[11px] uppercase tracking-wider">เข้าพบ</th>
-                                            <th class="py-3 px-3 text-white font-semibold border-b border-slate-700 text-right align-middle text-[11px] uppercase tracking-wider rounded-tr-lg">% เข้าพบ</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody class="bg-white">
-                                        ${tableHtml}
-                                    </tbody>
-                                </table>
-                            </div>
+                    <div class="vm-card">
+                        <div class="vm-ch"><h4><i class="fas fa-table-list" style="color:#0b3d2e"></i>สรุปรายละเอียด <span id="officeTableFilterStatus" class="text-[10px] text-theme-orange font-normal ml-2 bg-orange-50 px-2 py-0.5 rounded hidden"></span></h4>
+                            <span class="vm-sp"><button type="button" id="vmXlTeam" onclick="exportPopupTeamDetailsToExcel()" class="vm-tb vm-xl"><i class="fas fa-file-excel"></i>Excel รายทีม</button><button type="button" id="vmXlOff" onclick="exportPopupOfficeSummaryToExcel()" class="vm-tb vm-xl" hidden><i class="fas fa-file-excel"></i>Excel รายที่ทำการ</button></span></div>
+                        <div class="vm-tabs" role="tablist"><button type="button" role="tab" aria-selected="true" data-t="team">รายทีม (${filteredTeams.length})</button><button type="button" role="tab" aria-selected="false" data-t="off">รายที่ทำการ (${validOfficeCount})</button></div>
+                        <div id="vmTabTeam" class="vm-scroll popup-scrollbar">
+                            <table class="w-full text-left border-collapse text-[13px] vm-tbl">
+                                <thead><tr><th style="width:40px">#</th><th>ทีม <small style="font-weight:400;opacity:.8">(กดเพื่อดูที่ทำการในทีม)</small></th><th class="r">เป้าหมาย</th><th class="r">เข้าพบ</th><th class="r">% สำเร็จ</th></tr></thead>
+                                <tbody class="bg-white">${tableHtml}</tbody>
+                            </table>
                         </div>
-
-                        <!-- All Offices Table -->
-                        <div class="bg-white p-5 rounded-2xl shadow-[0_4px_20px_-4px_rgba(0,0,0,0.05)] border border-gray-100 lg:col-span-2 flex flex-col min-h-[500px] lg:h-[750px]">
-                            <h4 class="text-sm font-bold text-gray-700 mb-4 flex items-center justify-between shrink-0 border-b border-gray-100 pb-3 text-left">
-                                <div class="flex items-center"><i class="fas fa-building text-green-500 mr-2"></i> สรุปรายที่ทำการ <span id="officeTableFilterStatus" class="text-[10px] text-theme-orange font-normal ml-2 bg-orange-50 px-2 py-0.5 rounded hidden"></span></div>
-                                <div class="flex items-center gap-2">
-                                    <span class="bg-green-50 text-green-600 px-2 py-1 rounded-lg shadow-sm text-[10px] border border-green-100 font-bold">${validOfficeCount} ที่ทำการ</span>
-                                    <button type="button" onclick="exportPopupOfficeSummaryToExcel()" class="text-[10px] bg-green-50 text-green-600 hover:bg-green-500 hover:text-white border border-green-200 px-2 py-1 rounded-lg transition flex items-center gap-1 shadow-sm font-medium">
-                                        <i class="fas fa-file-excel"></i> Excel
-                                    </button>
-                                </div>
-                            </h4>
-                            <div class="flex-1 overflow-y-auto popup-scrollbar pr-2">
-                                <!-- ใช้ table-fixed และจัดการ width แต่ละคอลัมน์ให้สมดุล -->
-                                <table class="w-full text-left border-collapse text-[13px] table-fixed">
-                                    <thead class="bg-slate-800 sticky top-0 z-10 shadow-sm">
-                                        <tr>
-                                            <th style="width: 35px;" class="py-2.5 px-2 text-white font-semibold border-b border-slate-700 text-center align-middle text-[10px] uppercase tracking-wider rounded-tl-lg">#</th>
-                                            <th style="width: 150px;" class="py-2.5 px-2 text-white font-semibold border-b border-slate-700 align-middle text-[10px] uppercase tracking-wider">ที่ทำการ</th>
-
-                                            <!-- Group Headers -->
-                                            <th style="width: 80px;" class="py-2.5 px-1.5 text-white font-semibold border-b border-slate-700 text-center align-middle text-[10px] tracking-wider whitespace-normal leading-tight">ระหว่างประเทศ</th>
-                                            <th style="width: 75px;" class="py-2.5 px-1.5 text-white font-semibold border-b border-slate-700 text-center align-middle text-[10px] tracking-wider whitespace-normal leading-tight">e-Commerce</th>
-                                            <th style="width: 95px;" class="py-2.5 px-1.5 text-white font-semibold border-b border-slate-700 text-center align-middle text-[10px] tracking-wider whitespace-normal leading-tight">ไปรษณียภัณฑ์/<br>การเงิน/ค้าปลีก</th>
-                                            <th style="width: 55px;" class="py-2.5 px-1.5 text-white font-semibold border-b border-slate-700 text-center align-middle text-[10px] tracking-wider whitespace-normal leading-tight">Fuze</th>
-
-                                            <th style="width: 65px;" class="py-2.5 px-2 text-white font-semibold border-b border-slate-700 text-right align-middle text-[10px] uppercase tracking-wider">เป้าหมาย</th>
-                                            <th style="width: 65px;" class="py-2.5 px-2 text-white font-semibold border-b border-slate-700 text-right align-middle text-[10px] uppercase tracking-wider">เข้าพบ</th>
-                                            <th style="width: 70px;" class="py-2.5 px-2 text-white font-semibold border-b border-slate-700 text-right align-middle text-[10px] uppercase tracking-wider">% เข้าพบ</th>
-                                            <th style="width: 60px;" class="py-2.5 px-2 text-green-400 font-semibold border-b border-slate-700 text-right align-middle text-[10px] uppercase tracking-wider border-l border-slate-600">ปิดได้</th>
-                                            <th style="width: 60px;" class="py-2.5 px-2 text-red-400 font-semibold border-b border-slate-700 text-right align-middle text-[10px] uppercase tracking-wider rounded-tr-lg">ปิดไม่ได้</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody class="bg-white">
-                                        ${officeTableHtml}
-                                    </tbody>
-                                </table>
-                            </div>
+                        <div id="vmTabOff" class="vm-scroll popup-scrollbar" hidden>
+                            <table class="w-full text-left border-collapse text-[13px] vm-tbl" style="min-width:900px">
+                                <thead><tr><th style="width:40px">#</th><th>ที่ทำการ</th><th class="c">ระหว่างประเทศ</th><th class="c">e-Commerce</th><th class="c">ไปรษณียภัณฑ์/<br>การเงิน/ค้าปลีก</th><th class="c">Fuze</th><th class="r">เป้าหมาย</th><th class="r">เข้าพบ</th><th class="r">% สำเร็จ</th><th class="r" style="color:#86efac">ปิดได้</th><th class="r" style="color:#fca5a5">ปิดไม่ได้</th></tr></thead>
+                                <tbody class="bg-white">${officeTableHtml}</tbody>
+                            </table>
                         </div>
                     </div>
                 </div>
@@ -2946,6 +2928,7 @@
                 popup: 'custom-swal-popup bg-white w-full max-w-[98vw] h-[96vh] max-h-[96vh] border border-gray-100 shadow-2xl !rounded-2xl'
             },
             didOpen: () => {
+                if (typeof window.vmInitMonthPopup === 'function') window.vmInitMonthPopup();
                 const ctxPopup = document.getElementById('popupMonthChart').getContext('2d');
                 const targetMarkerRadius = (c) => {
                     const bar = c.chart.getDatasetMeta(0).data[c.dataIndex];
@@ -3077,6 +3060,66 @@
                     }
                 });
             }
+        });
+    };
+</script>
+
+<script>
+    // ===== หน้าต่างข้อมูลการเข้าพบรายเดือน แบบใหม่ (2026-12-02): แถบรายทีม · เรียงลำดับ · แท็บตาราง · กดทีม = กรองตารางรายที่ทำการ =====
+    window.vmInitMonthPopup = function () {
+        var T = window.__vmTeams || [], box = document.getElementById('vmTeams'); if (!box) return;
+        var esc2 = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+        var max = Math.max(1, ...T.map(function (t) { return Math.max(t.a, t.t); }));
+        var cur = '';
+        var row = function (t) {
+            var p = t.t ? Math.round(t.a * 100 / t.t) : 0;
+            return '<button type="button" class="vm-tm' + (cur === t.n ? ' is-on' : '') + '" data-team="' + esc2(t.n) + '" title="กดเพื่อดูที่ทำการของ ' + esc2(t.n) + ' ในตาราง">' +
+                '<span class="n">' + esc2(t.n) + '</span><span class="vm-tr"><i style="width:' + (t.a * 100 / max) + '%;background:' + t.c + (t.a ? ';min-width:3px' : '') + '"></i>' + (t.t ? '<s style="left:' + (t.t * 100 / max) + '%"></s>' : '') + '</span>' +
+                '<span class="v"><b>' + t.a.toLocaleString() + '</b>/' + t.t.toLocaleString() + '</span><span class="p" style="color:' + t.c + '">' + (t.t ? p + '%' : '-') + '</span></button>';
+        };
+        var draw = function (mode) {
+            var h = '<div class="vm-tm th"><span>ทีม</span><span>เข้าพบจริง (แท่ง) เทียบเป้าหมาย (เส้นดำ)</span><span class="v">เข้าพบ/เป้าหมาย</span><span class="p">% สำเร็จ</span></div>';
+            if (mode === 'prov') {
+                var order = [], g = {};
+                T.forEach(function (t) { if (!g[t.prov]) { g[t.prov] = []; order.push(t.prov); } g[t.prov].push(t); });
+                h += order.map(function (pv, k) {
+                    var a = g[pv].reduce(function (s, t) { return s + t.a; }, 0), b = g[pv].reduce(function (s, t) { return s + t.t; }, 0);
+                    return '<div class="vm-pv"' + (k ? '' : ' style="border-top:0;padding-top:0;margin-top:4px"') + '>' + esc2(pv) + ' <small>' + a.toLocaleString() + '/' + b.toLocaleString() + ' ครั้ง' + (b ? ' · ' + Math.round(a * 100 / b) + '%' : '') + '</small></div>' + g[pv].map(row).join('');
+                }).join('');
+            } else {
+                var r = function (t) { return t.t ? t.a / t.t : -1; };
+                h += T.slice().sort(function (x, y) { return mode === 'low' ? r(x) - r(y) : r(y) - r(x); }).map(row).join('');
+            }
+            box.innerHTML = h;
+        };
+        var mode = 'prov'; draw(mode);
+        var srt = document.getElementById('vmTeamSort');
+        if (srt) srt.addEventListener('click', function (e) {
+            var b = e.target.closest('button[data-m]'); if (!b) return;
+            mode = b.getAttribute('data-m');
+            srt.querySelectorAll('button').forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); });
+            draw(mode);
+        });
+        // แท็บตาราง: รายทีม / รายที่ทำการ (ปุ่ม Excel เปลี่ยนตามแท็บ)
+        var tab = function (t) {
+            document.querySelectorAll('.vm-tabs button').forEach(function (x) { x.setAttribute('aria-selected', String(x.getAttribute('data-t') === t)); });
+            var a = document.getElementById('vmTabTeam'), b2 = document.getElementById('vmTabOff');
+            if (a) a.hidden = t !== 'team'; if (b2) b2.hidden = t !== 'off';
+            var xa = document.getElementById('vmXlTeam'), xb = document.getElementById('vmXlOff');
+            if (xa) xa.hidden = t !== 'team'; if (xb) xb.hidden = t !== 'off';
+        };
+        var tabs = document.querySelector('.vm-tabs');
+        if (tabs) tabs.addEventListener('click', function (e) { var b = e.target.closest('button[data-t]'); if (b) tab(b.getAttribute('data-t')); });
+        // กดทีมในกราฟ = กรองตารางรายที่ทำการเฉพาะทีมนั้น (กดซ้ำ = ยกเลิก) — เหมือนกดแท่งกราฟเดิม
+        box.addEventListener('click', function (e) {
+            var b = e.target.closest('button[data-team]'); if (!b) return;
+            var name = b.getAttribute('data-team'), off = cur === name;
+            cur = off ? '' : name;
+            document.querySelectorAll('.popup-office-row').forEach(function (r) { r.style.display = !cur || r.getAttribute('data-team') === cur ? '' : 'none'; });
+            var st = document.getElementById('officeTableFilterStatus');
+            if (st) { if (cur) { st.innerHTML = '<i class="fas fa-filter mr-1"></i> กรอง: ' + esc2(cur) + ' · กดชื่อทีมอีกครั้งเพื่อยกเลิก'; st.classList.remove('hidden'); st.classList.add('inline-flex', 'items-center'); } else { st.innerHTML = ''; st.classList.add('hidden'); } }
+            draw(mode);
+            if (cur) { tab('off'); var tb = document.getElementById('vmTabOff'); if (tb) tb.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }
         });
     };
 </script>
@@ -3214,16 +3257,18 @@
                 } catch (e) { return '-'; }
             };
 
-            const statActual = getStatText('.fa-users');
-            const statTarget = getStatText('.fa-bullseye');
-            const statPct = getStatText('.fa-percentage');
-            const statSuccess = getStatText('.fa-check-circle');
-            const statFail = getStatText('.fa-times-circle');
+            // หน้าตาแบบใหม่ (2026-12-02) ไม่มีการ์ดไอคอนเดิมแล้ว → อ่านจาก window.currentPopupStats (ไม่มี = อ่านแบบเดิม)
+            const PS = window.currentPopupStats, psN = (v) => Number(v || 0).toLocaleString();
+            const statActual = PS ? psN(PS.actual) : getStatText('.fa-users');
+            const statTarget = PS ? psN(PS.target) : getStatText('.fa-bullseye');
+            const statPct = PS ? PS.pct + '%' : getStatText('.fa-percentage');
+            const statSuccess = PS ? psN(PS.success) : getStatText('.fa-check-circle');
+            const statFail = PS ? psN(PS.fail) : getStatText('.fa-times-circle');
 
-            const statINT = getStatText('.fa-globe');
-            const statECO = getStatText('.fa-shopping-cart');
-            const statRET = getStatText('.fa-store');
-            const statFUZ = getStatText('.fa-shipping-fast');
+            const statINT = PS ? psN(PS.INT) : getStatText('.fa-globe');
+            const statECO = PS ? psN(PS.ECO) : getStatText('.fa-shopping-cart');
+            const statRET = PS ? psN(PS.RET) : getStatText('.fa-store');
+            const statFUZ = PS ? psN(PS.FUZ) : getStatText('.fa-shipping-fast');
 
             const cleanText = (text) => text ? text.replace(/\s+/g, ' ').trim() : '-';
             const extractPct = (text) => {
