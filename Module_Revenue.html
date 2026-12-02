@@ -4444,7 +4444,7 @@
                 split(B, last, 'สรุปรายที่ทำการ');
             }
             var sheets = B.root.querySelectorAll('.sheet');
-            sheets.forEach(function (s, i) { var pn = s.querySelector('.pn'); if (pn) pn.textContent = 'หน้า ' + (i + 1) + '/' + sheets.length; });
+            sheets.forEach(function (s, i) { var pn = s.querySelector('.pn'); if (pn) pn.textContent = String(i + 1); });
             return { root: B.root, sheets: Array.prototype.slice.call(sheets) };
         };
         var ensureJsPdf = function () {
