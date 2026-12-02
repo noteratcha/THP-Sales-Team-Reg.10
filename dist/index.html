@@ -1122,7 +1122,7 @@
     // ตัวอย่างเช่น วันที่ 5 มิ.ย. 2026 เวลา 14:30 น. -> Ver. 2026.06.05.1430
     // เวลาอัพเดตโค้ดครั้งใหญ่ ควรเปลี่ยนเลขเวอร์ชันนี้ด้วย เพื่อล้างแคชเก่าออก
     // ---------------------------------------------------------
-    var APP_VERSION = 'Ver. 2026.1202.1104';
+    var APP_VERSION = 'Ver. 2026.1202.1129';
 
     // ฟังก์ชันซ่อน/แสดงข้อมูลส่วนตัวและ Footer ใน Sidebar
     function toggleSidebarInfo() {
@@ -5830,7 +5830,8 @@
                     .vm-sv b { text-align: right; font-variant-numeric: tabular-nums; }
                     .vm-main { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 16px; align-items: start; }
                     .vm-ch { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
-                    .vm-ch h4 { margin: 0; font-size: 15px; font-weight: 700; color: #1f2937; display: flex; align-items: center; gap: 8px; }
+                    .vm-ch h4 { margin: 0; font-size: 15px; font-weight: 700; color: #1f2937; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+                    .vm-count-badge { font-size: 12px; font-weight: 600; color: #0b3d2e; background: #ecfdf5; border: 1px solid #d1fae5; padding: 2px 10px; border-radius: 999px; }
                     .vm-sp { margin-left: auto; display: flex; gap: 6px; flex-wrap: wrap; }
                     .vm-tb { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 8px; border: 1px solid #bfdbfe; background: #eff6ff; color: #2563eb; cursor: pointer; }
                     .vm-tb.vm-xl { color: #15803d; border-color: #bbf7d0; background: #f0fdf4; }
@@ -5926,10 +5927,10 @@
                     <div class="vm-main">
                         <div class="vm-card">
                             <div class="vm-ch"><h4><i class="fas fa-chart-bar" style="color:#ea580c"></i>เป้าหมายและการเข้าพบรายทีม</h4>
-                                <span class="vm-sp"><button type="button" onclick="exportPopupChartToJPEG()" class="vm-tb"><i class="fas fa-image"></i>JPEG</button></span></div>
+                                <span class="vm-sp"><button type="button" onclick="exportPopupTeamDetailsToExcel()" class="vm-tb vm-xl"><i class="fas fa-file-excel"></i>Excel รายทีม</button><button type="button" onclick="exportPopupChartToJPEG()" class="vm-tb"><i class="fas fa-image"></i>JPEG</button></span></div>
                             <div class="vm-flt" id="vmTeamSort"><button type="button" aria-pressed="true" data-m="prov">ตามจังหวัด</button><button type="button" aria-pressed="false" data-m="low">% น้อยไปมาก</button><button type="button" aria-pressed="false" data-m="high">% มากไปน้อย</button></div>
                             <div id="vmTeams" class="vm-teams"></div>
-                            <div class="vm-key"><span><em style="background:#22c55e"></em>ถึงเป้า (100%+)</span><span><em style="background:#f97316"></em>50–99%</span><span><em style="background:#ef4444"></em>ต่ำกว่า 50%</span><span><em style="background:#111827;width:2px;height:12px;border-radius:0"></em>เป้าหมาย</span><span>13/23 = เข้าพบ 13 ครั้ง จากเป้าหมาย 23 ครั้ง · % สำเร็จ = เข้าพบ ÷ เป้าหมาย · กดชื่อทีมเพื่อดูรายที่ทำการ</span></div>
+                            <div class="vm-key"><span><em style="background:#22c55e"></em>ถึงเป้า (100%+)</span><span><em style="background:#f97316"></em>50–99%</span><span><em style="background:#ef4444"></em>ต่ำกว่า 50%</span><span><em style="background:#111827;width:2px;height:12px;border-radius:0"></em>เป้าหมาย</span><span>13/23 = เข้าพบ 13 ครั้ง จากเป้าหมาย 23 ครั้ง · % สำเร็จ = เข้าพบ ÷ เป้าหมาย · กดชื่อทีมเพื่อกรองตารางรายที่ทำการด้านล่าง</span></div>
                             <div aria-hidden="true" style="position:absolute;left:-10000px;top:0;width:1100px;height:440px"><canvas id="popupMonthChart"></canvas></div>
                         </div>
                         <div class="vm-card">
@@ -5941,16 +5942,9 @@
                     </div>
 
                     <div class="vm-card">
-                        <div class="vm-ch"><h4><i class="fas fa-table-list" style="color:#0b3d2e"></i>สรุปรายละเอียด <span id="officeTableFilterStatus" class="text-[10px] text-theme-orange font-normal ml-2 bg-orange-50 px-2 py-0.5 rounded hidden"></span></h4>
-                            <span class="vm-sp"><button type="button" id="vmXlTeam" onclick="exportPopupTeamDetailsToExcel()" class="vm-tb vm-xl"><i class="fas fa-file-excel"></i>Excel รายทีม</button><button type="button" id="vmXlOff" onclick="exportPopupOfficeSummaryToExcel()" class="vm-tb vm-xl" hidden><i class="fas fa-file-excel"></i>Excel รายที่ทำการ</button></span></div>
-                        <div class="vm-tabs" role="tablist"><button type="button" role="tab" aria-selected="true" data-t="team">รายทีม (${filteredTeams.length})</button><button type="button" role="tab" aria-selected="false" data-t="off">รายที่ทำการ (${validOfficeCount})</button></div>
-                        <div id="vmTabTeam" class="vm-scroll popup-scrollbar">
-                            <table class="w-full text-left border-collapse text-[13px] vm-tbl">
-                                <thead><tr><th style="width:40px">#</th><th>ทีม <small style="font-weight:400;opacity:.8">(กดเพื่อดูที่ทำการในทีม)</small></th><th class="r">เป้าหมาย</th><th class="r">เข้าพบ</th><th class="r">% สำเร็จ</th></tr></thead>
-                                <tbody class="bg-white">${tableHtml}</tbody>
-                            </table>
-                        </div>
-                        <div id="vmTabOff" class="vm-scroll popup-scrollbar" hidden>
+                        <div class="vm-ch"><h4><i class="fas fa-table-list" style="color:#0b3d2e"></i>สรุปรายที่ทำการ <span class="vm-count-badge">${validOfficeCount} ที่ทำการ</span> <span id="officeTableFilterStatus" class="text-[11px] text-theme-orange font-normal ml-1 bg-orange-50 px-2.5 py-0.5 rounded hidden"></span></h4>
+                            <span class="vm-sp"><button type="button" id="vmXlOff" onclick="exportPopupOfficeSummaryToExcel()" class="vm-tb vm-xl"><i class="fas fa-file-excel"></i>Excel รายที่ทำการ</button></span></div>
+                        <div id="vmTabOff" class="vm-scroll popup-scrollbar">
                             <table class="w-full text-left border-collapse text-[13px] vm-tbl" style="min-width:900px">
                                 <thead><tr><th style="width:40px">#</th><th>ที่ทำการ</th><th class="c">ระหว่างประเทศ</th><th class="c">e-Commerce</th><th class="c">ไปรษณียภัณฑ์/<br>การเงิน/ค้าปลีก</th><th class="c">Fuze</th><th class="r">เป้าหมาย</th><th class="r">เข้าพบ</th><th class="r">% สำเร็จ</th><th class="r" style="color:#86efac">ปิดได้</th><th class="r" style="color:#fca5a5">ปิดไม่ได้</th></tr></thead>
                                 <tbody class="bg-white">${officeTableHtml}</tbody>
@@ -6145,17 +6139,7 @@
             srt.querySelectorAll('button').forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); });
             draw(mode);
         });
-        // แท็บตาราง: รายทีม / รายที่ทำการ (ปุ่ม Excel เปลี่ยนตามแท็บ)
-        var tab = function (t) {
-            document.querySelectorAll('.vm-tabs button').forEach(function (x) { x.setAttribute('aria-selected', String(x.getAttribute('data-t') === t)); });
-            var a = document.getElementById('vmTabTeam'), b2 = document.getElementById('vmTabOff');
-            if (a) a.hidden = t !== 'team'; if (b2) b2.hidden = t !== 'off';
-            var xa = document.getElementById('vmXlTeam'), xb = document.getElementById('vmXlOff');
-            if (xa) xa.hidden = t !== 'team'; if (xb) xb.hidden = t !== 'off';
-        };
-        var tabs = document.querySelector('.vm-tabs');
-        if (tabs) tabs.addEventListener('click', function (e) { var b = e.target.closest('button[data-t]'); if (b) tab(b.getAttribute('data-t')); });
-        // กดทีมในกราฟ = กรองตารางรายที่ทำการเฉพาะทีมนั้น (กดซ้ำ = ยกเลิก) — เหมือนกดแท่งกราฟเดิม
+        // กดทีมในกราฟ = กรองตารางรายที่ทำการเฉพาะทีมนั้น (กดซ้ำ = ยกเลิก)
         box.addEventListener('click', function (e) {
             var b = e.target.closest('button[data-team]'); if (!b) return;
             var name = b.getAttribute('data-team'), off = cur === name;
@@ -6164,7 +6148,7 @@
             var st = document.getElementById('officeTableFilterStatus');
             if (st) { if (cur) { st.innerHTML = '<i class="fas fa-filter mr-1"></i> กรอง: ' + esc2(cur) + ' · กดชื่อทีมอีกครั้งเพื่อยกเลิก'; st.classList.remove('hidden'); st.classList.add('inline-flex', 'items-center'); } else { st.innerHTML = ''; st.classList.add('hidden'); } }
             draw(mode);
-            if (cur) { tab('off'); var tb = document.getElementById('vmTabOff'); if (tb) tb.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }
+            if (cur) { var tb = document.getElementById('vmTabOff'); if (tb) tb.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }
         });
     };
 </script>
