@@ -1122,7 +1122,7 @@
     // ตัวอย่างเช่น วันที่ 5 มิ.ย. 2026 เวลา 14:30 น. -> Ver. 2026.06.05.1430
     // เวลาอัพเดตโค้ดครั้งใหญ่ ควรเปลี่ยนเลขเวอร์ชันนี้ด้วย เพื่อล้างแคชเก่าออก
     // ---------------------------------------------------------
-    var APP_VERSION = 'Ver. 2026.1202.1158';
+    var APP_VERSION = 'Ver. 2026.1202.1429';
 
     // ฟังก์ชันซ่อน/แสดงข้อมูลส่วนตัวและ Footer ใน Sidebar
     function toggleSidebarInfo() {
@@ -1964,6 +1964,9 @@
                         <button type="button" role="menuitem" id="headerTopCustomersBtn" onclick="openTopCustomersChartModal()"
                             class="hidden text-[10px] sm:text-xs bg-white text-yellow-600 border border-yellow-200 hover:bg-yellow-600 hover:text-white px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-full font-medium transition transform hover:scale-105 items-center gap-1 shadow-sm shrink-0"><i
                             class="fas fa-trophy"></i> กราฟลูกค้าสูงสุด</button>
+                        <button type="button" role="menuitem" id="headerAnnualMonthlyReportBtn" onclick="openAnnualMonthlyReportModal()"
+                            class="hidden text-[10px] sm:text-xs bg-white text-orange-700 border border-orange-200 hover:bg-orange-700 hover:text-white px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-full font-medium transition transform hover:scale-105 items-center gap-1 shadow-sm shrink-0"><i
+                            class="fas fa-calendar-alt"></i> รายงานประจำปี (รายเดือน)</button>
                         <button type="button" role="menuitem" id="headerKhorLorReportBtn" onclick="openKhorLorReportModal()"
                             class="hidden text-[10px] sm:text-xs bg-white text-blue-500 border border-blue-200 hover:bg-blue-500 hover:text-white px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-full font-medium transition transform hover:scale-105 items-center gap-1 shadow-sm shrink-0"><i
                             class="fas fa-file-invoice"></i> รายงาน ขล.</button>
@@ -11242,6 +11245,7 @@
 
         const processAndRenderRevenueData = function (res) {
             if (res.status !== 'success') { if (tbody) tbody.innerHTML = `<tr><td colspan="11" class="text-center text-red-500 py-4">${res.message}</td></tr>`; return; }
+            window.__thpAnnualRawRows = Array.isArray(res.data) ? res.data : [];
 
             // สร้าง targetTeamMap ด้วยเงื่อนไข ปี_เดือน_รหัสไปรษณีย์
             var targetTeamMap = {};
@@ -18453,6 +18457,634 @@
 
         Swal.fire({ icon: 'success', title: 'สำเร็จ', text: 'ดาวน์โหลดไฟล์ Excel เรียบร้อยแล้ว', timer: 2000, showConfirmButton: false });
     };
+</script>
+
+<!-- 📦 Popup: รายงานประจำปี (รายเดือน) อิงรูปแบบชีต "รายงานประจำปี 69" (2026-12-02) -->
+<script>
+;(function () {
+    var PROV_ORDER = ['ศรีสะเกษ', 'อุบลราชธานี', 'ยโสธร', 'อำนาจเจริญ', 'สกลนคร', 'นครพนม', 'มุกดาหาร', 'ศป.อุบลราชธานี', 'ศป.สกลนคร'];
+    var PROV_ZIPS = { '33000': 'ศรีสะเกษ', '34000': 'อุบลราชธานี', '35000': 'ยโสธร', '37000': 'อำนาจเจริญ', '47000': 'สกลนคร', '48000': 'นครพนม', '49000': 'มุกดาหาร' };
+    var PREFIX_PROV = { '33': 'ศรีสะเกษ', '34': 'อุบลราชธานี', '35': 'ยโสธร', '37': 'อำนาจเจริญ', '47': 'สกลนคร', '48': 'นครพนม', '49': 'มุกดาหาร' };
+    var SPECIAL_PROV = { '00074': 'อุบลราชธานี', '00086': 'อุบลราชธานี', '00129': 'อุบลราชธานี', '00320': 'อุบลราชธานี', '00361': 'อุบลราชธานี', '09096': 'อุบลราชธานี', '09237': 'อุบลราชธานี', '00166': 'มุกดาหาร', '00181': 'มุกดาหาร', '00343': 'นครพนม', '34010': 'ศป.อุบลราชธานี', '47010': 'ศป.สกลนคร' };
+    var MONTHS_SHORT = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+    var MONTHS_MAP = { 'มกราคม': 0, 'กุมภาพันธ์': 1, 'มีนาคม': 2, 'เมษายน': 3, 'พฤษภาคม': 4, 'มิถุนายน': 5, 'กรกฎาคม': 6, 'สิงหาคม': 7, 'กันยายน': 8, 'ตุลาคม': 9, 'พฤศจิกายน': 10, 'ธันวาคม': 11, 'ม.ค.': 0, 'ก.พ.': 1, 'มี.ค.': 2, 'เม.ย.': 3, 'พ.ค.': 4, 'มิ.ย.': 5, 'ก.ค.': 6, 'ส.ค.': 7, 'ก.ย.': 8, 'ต.ค.': 9, 'พ.ย.': 10, 'ธ.ค.': 11 };
+
+    var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+    var num = function (v) { return parseFloat(String(v == null ? '' : v).replace(/,/g, '')) || 0; };
+    var fmt0 = function (n) { return Math.round(Number(n || 0)).toLocaleString('en-US'); };
+    var provOf = function (zip, fallbackProv) {
+        var z = String(zip || '').trim();
+        if (SPECIAL_PROV[z]) return SPECIAL_PROV[z];
+        var fp = String(fallbackProv || '').replace(/^จังหวัด\s*|^จ\.\s*/, '').trim();
+        if (fp && PROV_ORDER.indexOf(fp) !== -1) return fp;
+        return PREFIX_PROV[z.substring(0, 2)] || fp || 'อื่นๆ';
+    };
+    var cleanOfficeName = function (raw, zip) {
+        var s = String(raw || '').trim();
+        if (zip && s.indexOf(zip) === 0) s = s.slice(zip.length).replace(/^[\s\-–:]+/, '');
+        return s || zip || '-';
+    };
+    var tierOf = function (pct, hasTarget) {
+        if (!hasTarget) return { cls: 't-n', color: '#94a3b8', key: 'none' };
+        if (pct >= 100) return { cls: 't-g', color: '#15803d', key: 'g' };
+        if (pct >= 75) return { cls: 't-o', color: '#ea580c', key: 'o' };
+        if (pct >= 50) return { cls: 't-p', color: '#e06666', key: 'p' };
+        return { cls: 't-r', color: '#dc2626', key: 'r' };
+    };
+    var getScope = function () {
+        var u = '', z = '';
+        try {
+            if (typeof currentUserInfo !== 'undefined' && currentUserInfo) {
+                u = String(currentUserInfo.user || '').trim().toLowerCase();
+                z = String(currentUserInfo.zipcode || '').trim();
+            }
+        } catch (e) {}
+        if (u === 'admin' || u === 'viewer') return { type: 'all', label: 'ทุกที่ทำการ ปข.10', zip: '', prov: '' };
+        if (PROV_ZIPS[z]) return { type: 'province', label: 'จังหวัด' + PROV_ZIPS[z], zip: z, prov: PROV_ZIPS[z] };
+        return { type: 'office', label: 'ที่ทำการ ' + (z || '-'), zip: z, prov: provOf(z, '') };
+    };
+    var inScope = function (scope, zip, prov) {
+        if (scope.type === 'all') return true;
+        if (scope.type === 'province') return prov === scope.prov || String(zip).substring(0, 2) === scope.zip.substring(0, 2);
+        return String(zip) === scope.zip;
+    };
+
+    var st = { year: 0, mode: 'total', provFilter: '', tierFilter: 'all', search: '', data: null };
+
+    var getRawRows = function () {
+        if (Array.isArray(window.__thpAnnualRawRows) && window.__thpAnnualRawRows.length) return window.__thpAnnualRawRows;
+        try {
+            if (typeof SafeStorage !== 'undefined') {
+                var c = SafeStorage.getItem('thp_cache_rev_data');
+                if (c) { var p = JSON.parse(c); if (Array.isArray(p) && p.length) return p; }
+            }
+        } catch (e) {}
+        return [];
+    };
+
+    var getAvailableYears = function (rawRows, targets) {
+        var set = {};
+        rawRows.forEach(function (r) { var y = parseInt(r[6], 10); if (!isNaN(y)) { if (y > 2400) y -= 543; if (y >= 2020 && y <= 2100) set[y] = 1; } });
+        (targets || []).forEach(function (r, idx) { if (!idx) return; var y = parseInt(r[0], 10); if (!isNaN(y)) { if (y > 2400) y -= 543; if (y >= 2020 && y <= 2100) set[y] = 1; } });
+        var list = Object.keys(set).map(Number).sort(function (a, b) { return b - a; });
+        return list.length ? list : [new Date().getFullYear()];
+    };
+
+    var computeReport = function (yearAD, mode) {
+        var rawRows = getRawRows();
+        var targets = Array.isArray(window.globalRevenueTargets) ? window.globalRevenueTargets : [];
+        var scope = getScope();
+        var offices = {}; // zip -> { zip, name, prov, m:[12], dom, intl, total, target, targetTotal, targetDom, targetIntl, hasTeam }
+        var ensureOff = function (zip, name, prov) {
+            if (!offices[zip]) {
+                offices[zip] = { zip: zip, name: cleanOfficeName(name, zip), prov: provOf(zip, prov), m: [0,0,0,0,0,0,0,0,0,0,0,0], dom: 0, intl: 0, total: 0, target: 0, targetTotal: 0, targetDom: 0, targetIntl: 0 };
+            } else {
+                if ((!offices[zip].name || offices[zip].name === zip) && name) offices[zip].name = cleanOfficeName(name, zip);
+                if (offices[zip].prov === 'อื่นๆ' && prov) offices[zip].prov = provOf(zip, prov);
+            }
+            return offices[zip];
+        };
+
+        // 1. อ่านเป้าหมายรายได้ (ปีที่เลือก) และสร้างรายชื่อที่ทำการที่มีทีม
+        var validTeamZips = {};
+        for (var i = 1; i < targets.length; i++) {
+            var tr = targets[i];
+            var tYear = parseInt(tr[0], 10); if (tYear > 2400) tYear -= 543;
+            var tZip = String(tr[2] || '').trim();
+            var tName = String(tr[3] || '').trim();
+            var tTeam = String(tr[6] || '').trim();
+            var tProv = String(tr[7] || '').trim();
+            if (!tZip) continue;
+            if (tTeam && tTeam !== 'ไม่ระบุทีม') validTeamZips[tZip] = 1;
+            if (tYear === yearAD) {
+                var pv = provOf(tZip, tProv);
+                if (!inScope(scope, tZip, pv)) continue;
+                var o = ensureOff(tZip, tName, pv);
+                var split = (tr[8] !== '' && tr[8] !== null && tr[8] !== undefined) || (tr[9] !== '' && tr[9] !== null && tr[9] !== undefined);
+                var vTot = num(tr[4]);
+                var vDom = split ? num(tr[8]) : vTot;
+                var vIntl = split ? num(tr[9]) : 0;
+                o.targetTotal += vTot;
+                o.targetDom += vDom;
+                o.targetIntl += vIntl;
+            }
+        }
+
+        // 2. รวมรายได้รายเดือนของปีที่เลือก
+        for (var j = 0; j < rawRows.length; j++) {
+            var r = rawRows[j];
+            var y = parseInt(r[6], 10); if (y > 2400) y -= 543;
+            if (y !== yearAD) continue;
+            var offFull = String(r[0] || '').trim();
+            var zm = offFull.match(/^\d{5}/);
+            var zip = zm ? zm[0] : offFull.substring(0, 5);
+            if (!/^\d{5}$/.test(zip)) continue;
+            if (Object.keys(validTeamZips).length > 0 && !validTeamZips[zip] && !offices[zip]) continue;
+            var pv2 = provOf(zip, '');
+            if (!inScope(scope, zip, pv2)) continue;
+            var mIdx = MONTHS_MAP[String(r[5] || '').trim()];
+            if (mIdx === undefined) continue;
+            var rev = num(r[8]);
+            var isIntl = /^\s*3\.|ระหว่างประเทศ/.test(String(r[4] || ''));
+            var o2 = ensureOff(zip, offFull, pv2);
+            if (isIntl) o2.intl += rev; else o2.dom += rev;
+            var includeInMode = mode === 'total' ? true : (mode === 'intl' ? isIntl : !isIntl);
+            if (includeInMode) {
+                o2.m[mIdx] += rev;
+                o2.total += rev;
+            }
+        }
+
+        // 3. จัดเรียงที่ทำการตามจังหวัด (ลำดับ ปข.10) + รหัสไปรษณีย์
+        var offList = Object.keys(offices).map(function (z) {
+            var o = offices[z];
+            o.target = mode === 'dom' ? o.targetDom : (mode === 'intl' ? o.targetIntl : o.targetTotal);
+            o.pct = o.target > 0 ? (o.total * 100 / o.target) : 0;
+            o.tier = tierOf(o.pct, o.target > 0);
+            return o;
+        }).filter(function (o) {
+            return o.total > 0 || o.targetTotal > 0 || o.dom > 0 || o.intl > 0;
+        }).sort(function (a, b) {
+            var pa = PROV_ORDER.indexOf(a.prov); if (pa < 0) pa = 99;
+            var pb = PROV_ORDER.indexOf(b.prov); if (pb < 0) pb = 99;
+            if (pa !== pb) return pa - pb;
+            return a.zip.localeCompare(b.zip);
+        });
+
+        // 4. สรุปรายจังหวัด (7 จังหวัด + 2 ศป.)
+        var provMap = {};
+        offList.forEach(function (o) {
+            if (!provMap[o.prov]) provMap[o.prov] = { prov: o.prov, rev: 0, target: 0, dom: 0, intl: 0, count: 0 };
+            var p = provMap[o.prov];
+            p.rev += o.total; p.target += o.target; p.dom += o.dom; p.intl += o.intl; p.count++;
+        });
+        var provList = Object.keys(provMap).map(function (k) {
+            var p = provMap[k];
+            p.pct = p.target > 0 ? (p.rev * 100 / p.target) : 0;
+            p.tier = tierOf(p.pct, p.target > 0);
+            return p;
+        }).sort(function (a, b) {
+            var pa = PROV_ORDER.indexOf(a.prov); if (pa < 0) pa = 99;
+            var pb = PROV_ORDER.indexOf(b.prov); if (pb < 0) pb = 99;
+            return pa - pb || a.prov.localeCompare(b.prov, 'th');
+        });
+
+        // 5. รวมทั้งหมด
+        var tot = { m: [0,0,0,0,0,0,0,0,0,0,0,0], rev: 0, target: 0, dom: 0, intl: 0, metCount: 0 };
+        offList.forEach(function (o) {
+            for (var k = 0; k < 12; k++) tot.m[k] += o.m[k];
+            tot.rev += o.total; tot.target += o.target; tot.dom += o.dom; tot.intl += o.intl;
+            if (o.target > 0 && o.total >= o.target) tot.metCount++;
+        });
+        tot.pct = tot.target > 0 ? (tot.rev * 100 / tot.target) : 0;
+        tot.tier = tierOf(tot.pct, tot.target > 0);
+
+        return { yearAD: yearAD, yearBE: yearAD + 543, mode: mode, scope: scope, offList: offList, provList: provList, tot: tot };
+    };
+
+    var ensureStyles = function () {
+        if (document.getElementById('thpAmrStyles')) return;
+        var s = document.createElement('style');
+        s.id = 'thpAmrStyles';
+        s.textContent =
+            '.amr-ov{position:fixed;inset:0;z-index:9999;background:rgba(15,23,42,.55);display:flex;align-items:center;justify-content:center;padding:14px;font-family:Prompt,sans-serif}' +
+            '.amr-ov.hidden{display:none}' +
+            '.amr-box{width:100%;max-width:1640px;height:94vh;background:#f8fafc;border-radius:18px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 24px 60px rgba(0,0,0,.35);border:1px solid #e2e8f0}' +
+            '.amr-hdr{background:#fff;padding:13px 20px;border-bottom:1px solid #e2e8f0;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;flex-shrink:0}' +
+            '.amr-hl{display:flex;align-items:center;gap:12px}' +
+            '.amr-ic{width:40px;height:40px;border-radius:12px;background:#fff7ed;color:#c2410c;border:1px solid #fed7aa;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0}' +
+            '.amr-ht h2{margin:0;font-size:17px;font-weight:800;color:#0f172a;line-height:1.25}' +
+            '.amr-ht p{margin:2px 0 0;font-size:12px;color:#64748b}' +
+            '.amr-hr{display:flex;align-items:center;gap:8px;flex-wrap:wrap}' +
+            '.amr-sel{font-family:inherit;font-size:12.5px;font-weight:700;color:#0f172a;background:#fff;border:1px solid #cbd5e1;border-radius:10px;padding:6px 11px;cursor:pointer}' +
+            '.amr-seg{display:inline-flex;background:#f1f5f9;padding:3px;border-radius:10px;border:1px solid #e2e8f0}' +
+            '.amr-seg button{font-family:inherit;font-size:12px;font-weight:600;border:0;background:transparent;color:#475569;padding:5px 11px;border-radius:8px;cursor:pointer}' +
+            '.amr-seg button.on{background:#c2410c;color:#fff}' +
+            '.amr-pdf{font-family:inherit;font-size:12.5px;font-weight:700;background:#dc2626;color:#fff;border:0;border-radius:10px;padding:7px 14px;display:inline-flex;align-items:center;gap:6px;cursor:pointer}' +
+            '.amr-pdf:hover{background:#b91c1c}' +
+            '.amr-x{width:34px;height:34px;border-radius:10px;border:1px solid #e2e8f0;background:#fff;color:#64748b;display:inline-flex;align-items:center;justify-content:center;font-size:15px;cursor:pointer}' +
+            '.amr-x:hover{background:#f1f5f9;color:#0f172a}' +
+            '.amr-body{flex:1;overflow-y:auto;padding:16px 20px 22px;display:flex;flex-direction:column;gap:14px}' +
+            '.amr-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}' +
+            '.amr-kpi{background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:12px 15px}' +
+            '.amr-kl{font-size:12px;color:#64748b;font-weight:600;display:flex;align-items:center;justify-content:space-between;gap:6px}' +
+            '.amr-kv{font-size:23px;font-weight:800;color:#0f172a;margin-top:4px;font-variant-numeric:tabular-nums;display:flex;align-items:baseline;gap:6px}' +
+            '.amr-kv small{font-size:12px;font-weight:600;color:#64748b}' +
+            '.amr-kbar{height:7px;border-radius:999px;background:#f1f5f9;overflow:hidden;margin-top:8px}.amr-kbar i{display:block;height:100%;border-radius:inherit}' +
+            '.amr-ks{font-size:11.5px;color:#64748b;margin-top:5px}' +
+            '.amr-pill{display:inline-block;min-width:64px;text-align:center;padding:2px 8px;border-radius:6px;font-size:11.5px;font-weight:700;font-variant-numeric:tabular-nums}' +
+            '.amr-pill.t-g{background:#15803d;color:#fff}.amr-pill.t-o{background:#ea580c;color:#fff}.amr-pill.t-p{background:#e06666;color:#fff}.amr-pill.t-r{background:#dc2626;color:#fff}.amr-pill.t-n{background:#e2e8f0;color:#475569}' +
+            '.amr-card{background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:15px 17px}' +
+            '.amr-ch{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:11px;flex-wrap:wrap}' +
+            '.amr-ch h3{margin:0;font-size:15px;font-weight:800;color:#0f172a;display:flex;align-items:center;gap:8px}.amr-ch h3 i{color:#c2410c}' +
+            '.amr-sub{font-size:12px;color:#64748b;font-weight:500}' +
+            '.amr-pgrid{display:grid;grid-template-columns:430px minmax(0,1fr);gap:16px;align-items:stretch}' +
+            '.amr-ptbl{width:100%;border-collapse:collapse;font-size:12.5px}' +
+            '.amr-ptbl th{background:#0b3d2e;color:#fff;font-weight:600;padding:8px 9px;text-align:right;font-size:11.5px}' +
+            '.amr-ptbl th:first-child{text-align:left;border-radius:8px 0 0 0}.amr-ptbl th:last-child{text-align:center;border-radius:0 8px 0 0}' +
+            '.amr-ptbl td{padding:6px 9px;border-bottom:1px solid #f1f5f9;text-align:right;font-variant-numeric:tabular-nums}' +
+            '.amr-ptbl td:first-child{text-align:left;font-weight:700;color:#1e293b}.amr-ptbl td:last-child{text-align:center}' +
+            '.amr-ptbl tbody tr.is-row{cursor:pointer}.amr-ptbl tbody tr.is-row:hover{background:#fff7ed}.amr-ptbl tbody tr.is-on{background:#ffedd5}' +
+            '.amr-ptbl tr.tot td{background:#f0fdf4;font-weight:800;border-top:2px solid #86efac;border-bottom:0}' +
+            '.amr-cbox{border:1px solid #f1f5f9;border-radius:12px;padding:13px 15px 10px;background:#fafbfc;display:flex;flex-direction:column;justify-content:space-between;min-height:290px}' +
+            '.amr-chd{display:flex;align-items:center;justify-content:space-between;font-size:12px;color:#475569;margin-bottom:8px;flex-wrap:wrap;gap:6px}' +
+            '.amr-clg{display:flex;gap:12px;font-size:11.5px}.amr-clg span{display:inline-flex;align-items:center;gap:5px}' +
+            '.amr-bars{display:grid;gap:10px;align-items:end;height:215px;padding:28px 4px 0;border-bottom:1.5px solid #cbd5e1;position:relative}' +
+            '.amr-bcol{display:flex;flex-direction:column;align-items:center;height:100%;justify-content:flex-end;position:relative;cursor:pointer}' +
+            '.amr-bval{position:absolute;z-index:3;font-size:10px;font-weight:700;color:#0f172a;background:#fff;padding:1px 4px;border-radius:4px;border:1px solid #e2e8f0;white-space:nowrap;font-variant-numeric:tabular-nums}' +
+            '.amr-bel{width:70%;border-radius:6px 6px 0 0;min-height:3px;transition:opacity .15s}.amr-bcol:hover .amr-bel{opacity:.85}' +
+            '.amr-tick{position:absolute;left:4%;right:4%;height:3px;background:#0f172a;border-radius:2px;z-index:2}' +
+            '.amr-tick::after{content:"";position:absolute;right:-2px;top:-2px;width:7px;height:7px;border-radius:50%;background:#0f172a}' +
+            '.amr-blbls{display:grid;gap:10px;padding:6px 4px 0}.amr-blbls span{font-size:11px;font-weight:600;color:#334155;text-align:center;line-height:1.25}' +
+            '.amr-lg4{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:10px;padding-top:9px;border-top:1px solid #e2e8f0;font-size:11.5px;color:#475569}' +
+            '.amr-lg4 span{display:inline-flex;align-items:center;gap:5px;font-weight:600}.amr-lg4 i{width:11px;height:11px;border-radius:3px;display:inline-block}' +
+            '.amr-tools{display:flex;align-items:center;gap:7px;flex-wrap:wrap}' +
+            '.amr-inp{font-family:inherit;font-size:12px;padding:6px 10px;border:1px solid #cbd5e1;border-radius:9px;width:205px;background:#fff}' +
+            '.amr-chip{font-family:inherit;font-size:11.5px;font-weight:600;padding:5px 10px;border-radius:999px;border:1px solid #e2e8f0;background:#fff;color:#475569;cursor:pointer;display:inline-flex;align-items:center;gap:5px}' +
+            '.amr-chip.on{background:#0f172a;color:#fff;border-color:#0f172a}' +
+            '.amr-chip i.dot{width:8px;height:8px;border-radius:50%;display:inline-block}' +
+            '.amr-tw{overflow:auto;max-height:520px;border:1px solid #e2e8f0;border-radius:12px}' +
+            '.amr-mtbl{width:100%;border-collapse:collapse;font-size:11.5px;font-variant-numeric:tabular-nums}' +
+            '.amr-mtbl th{padding:7px 6px;border:1px solid #cbd5e1;font-weight:700;text-align:center;white-space:nowrap}' +
+            '.amr-mtbl thead tr:first-child th{background:#f1f5f9;color:#0f172a;position:sticky;top:0;z-index:3}' +
+            '.amr-mtbl thead tr:nth-child(2) th{background:#f8fafc;color:#334155;font-size:11px;position:sticky;top:31px;z-index:3}' +
+            '.amr-mtbl th.h-sum{background:#15803d!important;color:#fff!important}.amr-mtbl th.h-tgt{background:#ea580c!important;color:#fff!important}' +
+            '.amr-mtbl th.h-pct{background:#0f172a!important;color:#fff!important}.amr-mtbl th.h-sep{background:#0b3d2e!important;color:#fff!important}' +
+            '.amr-mtbl td{padding:5.5px 6px;border:1px solid #e2e8f0;text-align:right;white-space:nowrap;color:#334155}' +
+            '.amr-mtbl tbody tr:hover td{background:#fffaf5}' +
+            '.amr-mtbl td.c{text-align:center;color:#64748b;font-weight:600}.amr-mtbl td.l{text-align:left;font-weight:700;color:#0f172a}' +
+            '.amr-mtbl td.c-sum{background:#f0fdf4;font-weight:800;color:#166534}.amr-mtbl td.c-tgt{background:#fff7ed;font-weight:700;color:#9a3412}.amr-mtbl td.c-sep{background:#f8fafc;color:#1e293b}' +
+            '.amr-mtbl tr.tot td{background:#f1f5f9;font-weight:800;color:#0f172a;border-top:2px solid #94a3b8;position:sticky;bottom:0;z-index:2}' +
+            '.amr-mtbl tr.tot td.c-sum{background:#dcfce7;color:#14532d}.amr-mtbl tr.tot td.c-tgt{background:#ffedd5;color:#7c2d12}' +
+            '.amr-pfilt{font-size:11.5px;background:#fff7ed;color:#c2410c;border:1px solid #fed7aa;padding:3px 10px;border-radius:999px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:5px}' +
+            '@media(max-width:1100px){.amr-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.amr-pgrid{grid-template-columns:minmax(0,1fr)}}' +
+            '@media(max-width:640px){.amr-kpis{grid-template-columns:minmax(0,1fr)}.amr-ov{padding:6px}.amr-box{height:96vh}}';
+        document.head.appendChild(s);
+    };
+
+    var renderModalBody = function () {
+        var box = document.getElementById('thpAmrBody');
+        var hdrTitle = document.getElementById('thpAmrTitle');
+        var hdrSub = document.getElementById('thpAmrSub');
+        if (!box) return;
+        var D = computeReport(st.year, st.mode);
+        st.data = D;
+        var modeLbl = { total: 'เป้ารวม (ในประเทศ + ระหว่างประเทศ)', dom: 'เป้าในประเทศ', intl: 'เป้าระหว่างประเทศ' }[st.mode];
+        if (hdrTitle) hdrTitle.textContent = 'รายงานประจำปี (รายเดือน) ปี พ.ศ. ' + D.yearBE;
+        if (hdrSub) hdrSub.textContent = 'ผลการดำเนินงานรายได้ทีมขายประจำที่ทำการ (Sales Team) ในสังกัด ปข.10 · สิทธิ์: ' + D.scope.label + ' (' + D.offList.length + ' แห่ง) · ' + modeLbl;
+
+        // กรองตารางที่ทำการตามจังหวัด/สี/คำค้นหา
+        var q = st.search.trim().toLowerCase();
+        var filtered = D.offList.filter(function (o) {
+            if (st.provFilter && o.prov !== st.provFilter) return false;
+            if (st.tierFilter !== 'all' && o.tier.key !== st.tierFilter) return false;
+            if (q && (o.zip.indexOf(q) === -1 && o.name.toLowerCase().indexOf(q) === -1 && o.prov.toLowerCase().indexOf(q) === -1)) return false;
+            return true;
+        });
+
+        // รวมเฉพาะที่กรอง (สำหรับแถวรวม)
+        var fTot = { m: [0,0,0,0,0,0,0,0,0,0,0,0], rev: 0, target: 0, dom: 0, intl: 0 };
+        filtered.forEach(function (o) {
+            for (var k = 0; k < 12; k++) fTot.m[k] += o.m[k];
+            fTot.rev += o.total; fTot.target += o.target; fTot.dom += o.dom; fTot.intl += o.intl;
+        });
+        fTot.pct = fTot.target > 0 ? (fTot.rev * 100 / fTot.target) : 0;
+        fTot.tier = tierOf(fTot.pct, fTot.target > 0);
+
+        var domShare = (D.tot.dom + D.tot.intl) > 0 ? (D.tot.dom * 100 / (D.tot.dom + D.tot.intl)).toFixed(2) : '0.00';
+        var intlShare = (D.tot.dom + D.tot.intl) > 0 ? (D.tot.intl * 100 / (D.tot.dom + D.tot.intl)).toFixed(2) : '0.00';
+        var diff = D.tot.rev - D.tot.target;
+
+        // 1. KPI Strip
+        var html = '<div class="amr-kpis">' +
+            '<div class="amr-kpi"><div class="amr-kl"><span>รายได้สะสม ปี ' + D.yearBE + '</span><span class="amr-pill ' + D.tot.tier.cls + '">' + (D.tot.target > 0 ? D.tot.pct.toFixed(2) + '%' : '-') + '</span></div>' +
+                '<div class="amr-kv">' + fmt0(D.tot.rev) + ' <small>บาท</small></div>' +
+                '<div class="amr-kbar"><i style="width:' + Math.min(100, D.tot.pct) + '%;background:' + D.tot.tier.color + '"></i></div>' +
+                '<div class="amr-ks">ถึงเป้าแล้ว <strong>' + D.tot.metCount + '</strong> แห่ง จาก ' + D.offList.length + ' ที่ทำการ</div></div>' +
+            '<div class="amr-kpi"><div class="amr-kl"><span>เป้าหมายรายได้ทั้งปี ' + D.yearBE + '</span><i class="fas fa-bullseye" style="color:#c2410c"></i></div>' +
+                '<div class="amr-kv">' + fmt0(D.tot.target) + ' <small>บาท</small></div>' +
+                '<div class="amr-kbar"><i style="width:100%;background:#cbd5e1"></i></div>' +
+                '<div class="amr-ks">' + (D.tot.target > 0 ? (diff >= 0 ? 'เกินเป้า <strong style="color:#15803d">+' + fmt0(diff) + ' บาท</strong>' : 'ยังขาดอีก <strong style="color:#dc2626">' + fmt0(-diff) + ' บาท</strong>') : 'ไม่มีข้อมูลเป้าหมายในปีนี้') + '</div></div>' +
+            '<div class="amr-kpi"><div class="amr-kl"><span>รายได้ในประเทศ</span><span style="color:#15803d;font-weight:700">' + domShare + '%</span></div>' +
+                '<div class="amr-kv">' + fmt0(D.tot.dom) + ' <small>บาท</small></div>' +
+                '<div class="amr-kbar"><i style="width:' + Math.min(100, Number(domShare)) + '%;background:#15803d"></i></div>' +
+                '<div class="amr-ks">กลุ่มบริการในประเทศ + e-Parcel + โลจิสติกส์</div></div>' +
+            '<div class="amr-kpi"><div class="amr-kl"><span>รายได้ระหว่างประเทศ</span><span style="color:#2563eb;font-weight:700">' + intlShare + '%</span></div>' +
+                '<div class="amr-kv">' + fmt0(D.tot.intl) + ' <small>บาท</small></div>' +
+                '<div class="amr-kbar"><i style="width:' + Math.min(100, Math.max(D.tot.intl > 0 ? 4 : 0, Number(intlShare))) + '%;background:#2563eb"></i></div>' +
+                '<div class="amr-ks">กลุ่มบริการระหว่างประเทศ (3.)</div></div></div>';
+
+        // 2. Province Summary + Bar Chart (แสดงเมื่อมีมากกว่า 1 พื้นที่ หรือเป็นระดับจังหวัด)
+        if (D.provList.length > 0 && D.scope.type !== 'office') {
+            var maxVal = Math.max(1, Math.max.apply(null, D.provList.map(function (p) { return Math.max(p.rev, p.target); })));
+            var colsStyle = 'grid-template-columns:repeat(' + D.provList.length + ',minmax(0,1fr))';
+            var provRowsHtml = D.provList.map(function (p) {
+                var on = st.provFilter === p.prov;
+                return '<tr class="is-row' + (on ? ' is-on' : '') + '" data-prov="' + esc(p.prov) + '">' +
+                    '<td>' + esc(p.prov) + '</td><td>' + fmt0(p.rev) + '</td><td>' + fmt0(p.target) + '</td>' +
+                    '<td><span class="amr-pill ' + p.tier.cls + '">' + (p.target > 0 ? p.pct.toFixed(2) + '%' : '-') + '</span></td></tr>';
+            }).join('') +
+            '<tr class="tot"><td>รวมทั้งหมด</td><td>' + fmt0(D.tot.rev) + '</td><td>' + fmt0(D.tot.target) + '</td>' +
+            '<td><span class="amr-pill ' + D.tot.tier.cls + '">' + (D.tot.target > 0 ? D.tot.pct.toFixed(2) + '%' : '-') + '</span></td></tr>';
+
+            var barsHtml = D.provList.map(function (p) {
+                var h = Math.max(2, p.rev * 100 / maxVal);
+                var th = p.target > 0 ? (p.target * 100 / maxVal) : 0;
+                var lblBot = Math.min(96, Math.max(h, th) + 2.5);
+                return '<div class="amr-bcol" data-prov="' + esc(p.prov) + '" title="' + esc(p.prov) + ': รายได้ ' + fmt0(p.rev) + ' / เป้า ' + fmt0(p.target) + ' (' + p.pct.toFixed(2) + '%)">' +
+                    '<span class="amr-bval" style="bottom:' + lblBot + '%">' + fmt0(p.rev) + '</span>' +
+                    '<div class="amr-bel" style="height:' + h + '%;background:' + p.tier.color + '"></div>' +
+                    (p.target > 0 ? '<div class="amr-tick" style="bottom:' + th + '%"></div>' : '') + '</div>';
+            }).join('');
+            var lblsHtml = D.provList.map(function (p) {
+                return '<span>' + esc(p.prov.replace('ศป.อุบลราชธานี', 'ศป.อุบลฯ')) + '</span>';
+            }).join('');
+
+            html += '<div class="amr-card"><div class="amr-ch"><h3><i class="fas fa-map-marked-alt"></i>ผลการดำเนินงานรายได้ทีมขายแต่ละจังหวัด ในสังกัด ปข.10 ประจำปี ' + D.yearBE + '</h3>' +
+                '<span class="amr-sub">คลิกชื่อจังหวัดในตารางหรือแท่งกราฟเพื่อกรองที่ทำการด้านล่าง</span></div>' +
+                '<div class="amr-pgrid"><table class="amr-ptbl"><thead><tr><th>จังหวัด</th><th>รายได้ ปี ' + D.yearBE + '</th><th>เป้าหมาย ปี ' + D.yearBE + '</th><th>% ความสำเร็จ</th></tr></thead><tbody>' + provRowsHtml + '</tbody></table>' +
+                '<div class="amr-cbox"><div class="amr-chd"><strong>เปรียบเทียบรายได้สะสมกับเป้าหมายรายจังหวัด (บาท)</strong><div class="amr-clg"><span><i style="width:12px;height:12px;border-radius:3px;background:#15803d;display:inline-block"></i>รายได้ ปี ' + D.yearBE + ' (สีตามเกณฑ์)</span><span><i style="width:16px;height:3px;background:#0f172a;display:inline-block"></i>เป้าหมาย ปี ' + D.yearBE + '</span></div></div>' +
+                '<div><div class="amr-bars" style="' + colsStyle + '">' + barsHtml + '</div><div class="amr-blbls" style="' + colsStyle + '">' + lblsHtml + '</div></div>' +
+                '<div class="amr-lg4"><strong style="color:#0f172a">เกณฑ์สี % ความสำเร็จ:</strong><span><i style="background:#15803d"></i>≥ 100%</span><span><i style="background:#ea580c"></i>75% – 99.99%</span><span><i style="background:#e06666"></i>50% – 74.99%</span><span><i style="background:#dc2626"></i>ต่ำกว่า 50%</span></div></div></div></div>';
+        }
+
+        // 3. Monthly Office Table (12 Months)
+        var tierBtn = function (k, label, dotCol) {
+            return '<button type="button" class="amr-chip' + (st.tierFilter === k ? ' on' : '') + '" data-tier="' + k + '">' +
+                (dotCol ? '<i class="dot" style="background:' + dotCol + '"></i>' : '') + label + '</button>';
+        };
+        var rowsHtml = filtered.length ? filtered.map(function (o, idx) {
+            return '<tr><td class="c">' + (idx + 1) + '</td><td class="c">' + esc(o.zip) + '</td><td class="l">' + esc(o.name) + '</td>' +
+                o.m.map(function (v) { return '<td>' + fmt0(v) + '</td>'; }).join('') +
+                '<td class="c-sum">' + fmt0(o.total) + '</td><td class="c-tgt">' + fmt0(o.target) + '</td>' +
+                '<td class="c"><span class="amr-pill ' + o.tier.cls + '">' + (o.target > 0 ? o.pct.toFixed(2) + '%' : '-') + '</span></td>' +
+                '<td class="c-sep">' + fmt0(o.dom) + '</td><td class="c-sep">' + fmt0(o.intl) + '</td></tr>';
+        }).join('') : '<tr><td colspan="20" class="c" style="padding:24px">ไม่พบข้อมูลที่ตรงกับเงื่อนไขการค้นหา</td></tr>';
+
+        var totRowHtml = filtered.length ? '<tr class="tot"><td colspan="3" class="c">รวม (' + filtered.length + ' ที่ทำการ)</td>' +
+            fTot.m.map(function (v) { return '<td>' + fmt0(v) + '</td>'; }).join('') +
+            '<td class="c-sum">' + fmt0(fTot.rev) + '</td><td class="c-tgt">' + fmt0(fTot.target) + '</td>' +
+            '<td class="c"><span class="amr-pill ' + fTot.tier.cls + '">' + (fTot.target > 0 ? fTot.pct.toFixed(2) + '%' : '-') + '</span></td>' +
+            '<td class="c-sep">' + fmt0(fTot.dom) + '</td><td class="c-sep">' + fmt0(fTot.intl) + '</td></tr>' : '';
+
+        html += '<div class="amr-card"><div class="amr-ch"><h3><i class="fas fa-table"></i>ผลการดำเนินงานรายได้ทีมขายประจำที่ทำการ (ม.ค. – ธ.ค. ' + D.yearBE + ') <span class="amr-sub">' + filtered.length + ' ที่ทำการ</span>' +
+            (st.provFilter ? ' <button type="button" class="amr-pfilt" id="thpAmrClearProv"><i class="fas fa-filter"></i> ' + esc(st.provFilter) + ' <i class="fas fa-times"></i></button>' : '') + '</h3>' +
+            '<div class="amr-tools"><input type="text" class="amr-inp" id="thpAmrSearch" placeholder="ค้นหารหัสหรือชื่อที่ทำการ..." value="' + esc(st.search) + '">' +
+            tierBtn('all', 'ทั้งหมด (' + D.offList.length + ')', '') +
+            tierBtn('g', '≥100%', '#15803d') + tierBtn('o', '75–99%', '#ea580c') + tierBtn('p', '50–74%', '#e06666') + tierBtn('r', '<50%', '#dc2626') + '</div></div>' +
+            '<div class="amr-tw"><table class="amr-mtbl"><thead><tr>' +
+            '<th rowspan="2">ลำดับ</th><th rowspan="2">รหัส</th><th rowspan="2" style="text-align:left;min-width:115px">ที่ทำการ</th>' +
+            '<th colspan="13">ผลการดำเนินงานรายได้ทีมขายประจำที่ทำการ (Sales Team) ในสังกัด ปข.10 ประจำปี ' + D.yearBE + '</th>' +
+            '<th rowspan="2" class="h-tgt">เป้าหมายรายได้</th><th rowspan="2" class="h-pct">% ความสำเร็จ</th><th colspan="2" class="h-sep">แยกรายได้*</th></tr><tr>' +
+            MONTHS_SHORT.map(function (m) { return '<th>' + m + '</th>'; }).join('') +
+            '<th class="h-sum">รวม*</th><th class="h-sep">ในประเทศ</th><th class="h-sep">ระหว่างประเทศ</th></tr></thead>' +
+            '<tbody>' + rowsHtml + totRowHtml + '</tbody></table></div></div>';
+
+        box.innerHTML = html;
+
+        // Bind events inside body
+        var srch = document.getElementById('thpAmrSearch');
+        if (srch) {
+            srch.addEventListener('input', function () {
+                st.search = srch.value;
+                var pos = srch.selectionStart;
+                renderModalBody();
+                var nsrch = document.getElementById('thpAmrSearch');
+                if (nsrch) { nsrch.focus(); try { nsrch.setSelectionRange(pos, pos); } catch (e) {} }
+            });
+        }
+        var clrProv = document.getElementById('thpAmrClearProv');
+        if (clrProv) clrProv.addEventListener('click', function () { st.provFilter = ''; renderModalBody(); });
+        box.querySelectorAll('[data-prov]').forEach(function (el) {
+            el.addEventListener('click', function () {
+                var pv = el.getAttribute('data-prov');
+                st.provFilter = (st.provFilter === pv) ? '' : pv;
+                renderModalBody();
+            });
+        });
+        box.querySelectorAll('[data-tier]').forEach(function (el) {
+            el.addEventListener('click', function () {
+                st.tierFilter = el.getAttribute('data-tier');
+                renderModalBody();
+            });
+        });
+    };
+
+    var ensureJsPdf = function () {
+        if (window.jspdf && window.jspdf.jsPDF) return Promise.resolve();
+        return new Promise(function (ok, no) {
+            var sc = document.createElement('script');
+            sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';
+            sc.onload = ok; sc.onerror = function () { no(new Error('โหลดไลบรารี PDF ไม่สำเร็จ')); };
+            document.head.appendChild(sc);
+        });
+    };
+
+    var downloadAnnualMonthlyPDF = async function () {
+        var D = st.data;
+        if (!D || !D.offList.length) {
+            if (typeof Swal !== 'undefined') Swal.fire('ไม่มีข้อมูล', 'ไม่พบข้อมูลสำหรับสร้างไฟล์ PDF', 'warning');
+            return;
+        }
+        if (typeof showGlobalLoader === 'function') showGlobalLoader('กำลังสร้างรายงาน PDF ประจำปี (รายเดือน)...');
+        var root = null;
+        try {
+            if (typeof html2canvas === 'undefined') throw new Error('ไม่พบไลบรารี html2canvas');
+            await ensureJsPdf();
+            try { if (document.fonts && document.fonts.ready) await document.fonts.ready; } catch (e) {}
+
+            var d = new Date();
+            var printed = d.getDate() + '/' + (d.getMonth() + 1) + '/' + (d.getFullYear() + 543) + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0') + ' น.';
+            var modeLbl = { total: 'เป้ารวม', dom: 'เป้าในประเทศ', intl: 'เป้าระหว่างประเทศ' }[D.mode];
+            var pdfCss =
+                '.amrp{position:absolute;left:-12000px;top:0;width:1123px;font-family:Prompt,sans-serif;color:#0f172a}' +
+                '.amrp *{box-sizing:border-box}' +
+                '.amrp .sh{position:relative;width:1123px;height:794px;background:#fff;padding:24px 28px;display:flex;flex-direction:column;gap:10px;overflow:hidden}' +
+                '.amrp .hd{display:flex;align-items:baseline;justify-content:space-between;border-bottom:2px solid #c2410c;padding-bottom:8px}' +
+                '.amrp .hd b{font-size:17px;color:#0b3d2e}.amrp .hd span{font-size:11px;color:#64748b}' +
+                '.amrp .ft{margin-top:auto;display:flex;justify-content:space-between;font-size:9.5px;color:#94a3b8;padding-top:4px}' +
+                '.amrp table{width:100%;border-collapse:collapse;font-size:9.5px;font-variant-numeric:tabular-nums}' +
+                '.amrp th{padding:2px 4px 7px;border:1px solid #cbd5e1;font-weight:700;text-align:center;vertical-align:middle;white-space:nowrap}' +
+                '.amrp td{padding:1.5px 4px 6px;border:1px solid #e2e8f0;text-align:right;vertical-align:middle;white-space:nowrap}' +
+                '.amrp td.c{text-align:center;color:#64748b}.amrp td.l{text-align:left;font-weight:700;color:#0f172a}' +
+                '.amrp th.h0{background:#f1f5f9;color:#0f172a}.amrp th.h-sum{background:#15803d;color:#fff}.amrp th.h-tgt{background:#ea580c;color:#fff}.amrp th.h-pct{background:#0f172a;color:#fff}.amrp th.h-sep{background:#0b3d2e;color:#fff}' +
+                '.amrp td.c-sum{background:#f0fdf4;font-weight:700;color:#166534}.amrp td.c-tgt{background:#fff7ed;font-weight:700;color:#9a3412}.amrp td.c-sep{background:#f8fafc}' +
+                '.amrp tr.tot td{background:#f1f5f9;font-weight:800;border-top:2px solid #94a3b8}.amrp tr.tot td.c-sum{background:#dcfce7}.amrp tr.tot td.c-tgt{background:#ffedd5}' +
+                '.amrp .pl{display:inline-block;min-width:48px;height:17px;line-height:12px;text-align:center;border-radius:4px;font-size:9px;font-weight:700;color:#fff;vertical-align:middle}' +
+                '.amrp .t-g{background:#15803d}.amrp .t-o{background:#ea580c}.amrp .t-p{background:#e06666}.amrp .t-r{background:#dc2626}.amrp .t-n{background:#94a3b8}' +
+                '.amrp .pgrid{display:grid;grid-template-columns:390px minmax(0,1fr);gap:16px;align-items:stretch;flex:1}' +
+                '.amrp .ptbl th{background:#0b3d2e;color:#fff;font-size:11px;padding:4px 8px 9px}.amrp .ptbl td{font-size:11px;padding:3px 8px 8px}' +
+                '.amrp .cbox{border:1px solid #e2e8f0;border-radius:10px;padding:12px 14px;background:#fafbfc;display:flex;flex-direction:column;justify-content:space-between}' +
+                '.amrp .bars{display:grid;gap:8px;align-items:end;height:260px;padding:28px 4px 0;border-bottom:1.5px solid #cbd5e1;position:relative}' +
+                '.amrp .bcol{display:flex;flex-direction:column;align-items:center;height:100%;justify-content:flex-end;position:relative}' +
+                '.amrp .bval{position:absolute;z-index:3;font-size:9px;font-weight:700;color:#0f172a;background:#fff;padding:0 3px 3px;border-radius:3px;border:1px solid #e2e8f0;white-space:nowrap}' +
+                '.amrp .bel{width:70%;border-radius:5px 5px 0 0;min-height:3px}' +
+                '.amrp .tick{position:absolute;left:4%;right:4%;height:2.5px;background:#0f172a;z-index:2}' +
+                '.amrp .blbls{display:grid;gap:8px;padding:6px 4px 0}.amrp .blbls span{font-size:10px;font-weight:600;text-align:center;color:#334155}' +
+                '.amrp .lg4{display:flex;gap:14px;font-size:10.5px;color:#475569;padding-top:8px;border-top:1px solid #e2e8f0}.amrp .lg4 span{display:inline-flex;align-items:center;gap:5px}.amrp .lg4 i{width:10px;height:10px;border-radius:2px;display:inline-block;position:relative;top:2px}';
+
+            root = document.createElement('div');
+            root.className = 'amrp';
+            root.innerHTML = '<style>' + pdfCss + '</style>';
+            document.body.appendChild(root);
+
+            var sheets = [];
+            var addSheet = function (bodyHtml) {
+                var s = document.createElement('div'); s.className = 'sh'; s.innerHTML = bodyHtml;
+                root.appendChild(s); sheets.push(s); return s;
+            };
+            var mkHeader = function (sub) {
+                return '<div class="hd"><b>รายงานผลการดำเนินงานรายได้ทีมขายประจำที่ทำการ (Sales Team) ปข.10 ประจำปี ' + D.yearBE + '</b><span>' + esc(sub) + ' · ' + esc(modeLbl) + '</span></div>';
+            };
+            var mkFooter = function (pNo, pTot) {
+                return '<div class="ft"><span>https://salesreg10.vercel.app · ' + esc(D.scope.label) + '</span><span>พิมพ์เมื่อ ' + printed + ' · หน้า ' + pNo + '/' + pTot + '</span></div>';
+            };
+
+            // หน้า 1: สรุปรายจังหวัด + กราฟ (ถ้ามีมากกว่า 1 พื้นที่)
+            var hasProvPage = D.provList.length > 0 && D.scope.type !== 'office';
+            var rowsPerPage = 23;
+            var totalOffPages = Math.max(1, Math.ceil(D.offList.length / rowsPerPage));
+            var totalPages = (hasProvPage ? 1 : 0) + totalOffPages;
+            var curPage = 0;
+
+            if (hasProvPage) {
+                curPage++;
+                var maxV = Math.max(1, Math.max.apply(null, D.provList.map(function (p) { return Math.max(p.rev, p.target); })));
+                var cSty = 'grid-template-columns:repeat(' + D.provList.length + ',minmax(0,1fr))';
+                var pRows = D.provList.map(function (p) {
+                    return '<tr><td class="l">' + esc(p.prov) + '</td><td>' + fmt0(p.rev) + '</td><td>' + fmt0(p.target) + '</td><td class="c"><span class="pl ' + p.tier.cls + '">' + (p.target > 0 ? p.pct.toFixed(2) + '%' : '-') + '</span></td></tr>';
+                }).join('') +
+                '<tr class="tot"><td class="l">รวมทั้งหมด</td><td>' + fmt0(D.tot.rev) + '</td><td>' + fmt0(D.tot.target) + '</td><td class="c"><span class="pl ' + D.tot.tier.cls + '">' + (D.tot.target > 0 ? D.tot.pct.toFixed(2) + '%' : '-') + '</span></td></tr>';
+                var pBars = D.provList.map(function (p) {
+                    var h = Math.max(2, p.rev * 100 / maxV), th = p.target > 0 ? (p.target * 100 / maxV) : 0, lb = Math.min(96, Math.max(h, th) + 2.5);
+                    return '<div class="bcol"><span class="bval" style="bottom:' + lb + '%">' + fmt0(p.rev) + '</span><div class="bel" style="height:' + h + '%;background:' + p.tier.color + '"></div>' + (p.target > 0 ? '<div class="tick" style="bottom:' + th + '%"></div>' : '') + '</div>';
+                }).join('');
+                var pLbls = D.provList.map(function (p) { return '<span>' + esc(p.prov.replace('ศป.อุบลราชธานี', 'ศป.อุบลฯ')) + '</span>'; }).join('');
+                addSheet(mkHeader('สรุปรายได้แต่ละจังหวัด (7 จังหวัด + 2 ศป.)') +
+                    '<div class="pgrid"><div><table class="ptbl"><thead><tr><th style="text-align:left">จังหวัด</th><th>รายได้ ปี ' + D.yearBE + '</th><th>เป้าหมาย ปี ' + D.yearBE + '</th><th>% สำเร็จ</th></tr></thead><tbody>' + pRows + '</tbody></table>' +
+                    '<div style="margin-top:12px;padding:10px 12px;border:1px solid #e2e8f0;border-radius:8px;background:#f8fafc;font-size:11px;line-height:1.7">' +
+                    '<div><b>รายได้รวมสะสม:</b> ' + fmt0(D.tot.rev) + ' บาท (' + (D.tot.target > 0 ? D.tot.pct.toFixed(2) + '%' : '-') + ')</div>' +
+                    '<div><b>รายได้ในประเทศ:</b> ' + fmt0(D.tot.dom) + ' บาท</div>' +
+                    '<div><b>รายได้ระหว่างประเทศ:</b> ' + fmt0(D.tot.intl) + ' บาท</div>' +
+                    '<div><b>ที่ทำการถึงเป้า (≥100%):</b> ' + D.tot.metCount + ' จาก ' + D.offList.length + ' แห่ง</div></div></div>' +
+                    '<div class="cbox"><div style="font-size:12px;font-weight:700;color:#0f172a;display:flex;justify-content:space-between"><span>เปรียบเทียบรายได้สะสมกับเป้าหมายรายจังหวัด (บาท)</span><span style="font-weight:500;color:#475569">แท่งสี = รายได้ · ขีดดำ = เป้าหมาย</span></div>' +
+                    '<div><div class="bars" style="' + cSty + '">' + pBars + '</div><div class="blbls" style="' + cSty + '">' + pLbls + '</div></div>' +
+                    '<div class="lg4"><b>เกณฑ์สี % ความสำเร็จ:</b><span><i style="background:#15803d"></i>≥ 100%</span><span><i style="background:#ea580c"></i>75%–99.99%</span><span><i style="background:#e06666"></i>50%–74.99%</span><span><i style="background:#dc2626"></i>&lt; 50%</span></div></div></div>' +
+                    mkFooter(curPage, totalPages));
+            }
+
+            // หน้า 2+: ตารางรายเดือน 12 เดือน แยกรายที่ทำการ
+            var tHead = '<thead><tr><th rowspan="2" class="h0" style="width:28px">#</th><th rowspan="2" class="h0" style="width:42px">รหัส</th><th rowspan="2" class="h0" style="text-align:left;width:96px">ที่ทำการ</th>' +
+                '<th colspan="13" class="h0">ผลการดำเนินงานรายได้ทีมขายประจำที่ทำการ (Sales Team) ปข.10 ประจำปี ' + D.yearBE + '</th>' +
+                '<th rowspan="2" class="h-tgt">เป้าหมาย</th><th rowspan="2" class="h-pct">% สำเร็จ</th><th colspan="2" class="h-sep">แยกรายได้*</th></tr><tr>' +
+                MONTHS_SHORT.map(function (m) { return '<th class="h0">' + m + '</th>'; }).join('') +
+                '<th class="h-sum">รวม*</th><th class="h-sep">ในประเทศ</th><th class="h-sep">ระหว่างประเทศ</th></tr></thead>';
+
+            for (var pIdx = 0; pIdx < totalOffPages; pIdx++) {
+                curPage++;
+                var slice = D.offList.slice(pIdx * rowsPerPage, (pIdx + 1) * rowsPerPage);
+                var startNo = pIdx * rowsPerPage;
+                var bRows = slice.map(function (o, k) {
+                    return '<tr><td class="c">' + (startNo + k + 1) + '</td><td class="c">' + esc(o.zip) + '</td><td class="l">' + esc(o.name) + '</td>' +
+                        o.m.map(function (v) { return '<td>' + fmt0(v) + '</td>'; }).join('') +
+                        '<td class="c-sum">' + fmt0(o.total) + '</td><td class="c-tgt">' + fmt0(o.target) + '</td>' +
+                        '<td class="c"><span class="pl ' + o.tier.cls + '">' + (o.target > 0 ? o.pct.toFixed(2) + '%' : '-') + '</span></td>' +
+                        '<td class="c-sep">' + fmt0(o.dom) + '</td><td class="c-sep">' + fmt0(o.intl) + '</td></tr>';
+                }).join('');
+                if (pIdx === totalOffPages - 1) {
+                    bRows += '<tr class="tot"><td colspan="3" class="c">รวมทั้งหมด (' + D.offList.length + ' แห่ง)</td>' +
+                        D.tot.m.map(function (v) { return '<td>' + fmt0(v) + '</td>'; }).join('') +
+                        '<td class="c-sum">' + fmt0(D.tot.rev) + '</td><td class="c-tgt">' + fmt0(D.tot.target) + '</td>' +
+                        '<td class="c"><span class="pl ' + D.tot.tier.cls + '">' + (D.tot.target > 0 ? D.tot.pct.toFixed(2) + '%' : '-') + '</span></td>' +
+                        '<td class="c-sep">' + fmt0(D.tot.dom) + '</td><td class="c-sep">' + fmt0(D.tot.intl) + '</td></tr>';
+                }
+                addSheet(mkHeader('ตารางรายเดือน แยกรายที่ทำการ (' + (startNo + 1) + '–' + (startNo + slice.length) + ' จาก ' + D.offList.length + ')') +
+                    '<table>' + tHead + '<tbody>' + bRows + '</tbody></table>' + mkFooter(curPage, totalPages));
+            }
+
+            var pdf = new window.jspdf.jsPDF('l', 'mm', 'a4');
+            var W = pdf.internal.pageSize.getWidth(), H = pdf.internal.pageSize.getHeight();
+            for (var si = 0; si < sheets.length; si++) {
+                if (typeof showGlobalLoader === 'function') showGlobalLoader('กำลังสร้างหน้า PDF ' + (si + 1) + ' จาก ' + sheets.length + '...');
+                var cv = await html2canvas(sheets[si], { scale: 2, useCORS: true, backgroundColor: '#ffffff' });
+                if (si > 0) pdf.addPage('a4', 'l');
+                pdf.addImage(cv.toDataURL('image/jpeg', 0.94), 'JPEG', 0, 0, W, H);
+            }
+            var stamp = d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0');
+            pdf.save('Annual_Monthly_Report_' + D.yearBE + '_' + stamp + '.pdf');
+            if (typeof Swal !== 'undefined') Swal.fire({ icon: 'success', title: 'ดาวน์โหลด PDF สำเร็จ', timer: 1800, showConfirmButton: false });
+        } catch (err) {
+            if (typeof Swal !== 'undefined') Swal.fire('สร้าง PDF ไม่สำเร็จ', err && err.message ? err.message : String(err), 'error');
+        } finally {
+            if (root) root.remove();
+            if (typeof hideGlobalLoader === 'function') hideGlobalLoader();
+        }
+    };
+
+    var closeModal = function () {
+        var el = document.getElementById('thpAnnualMonthlyModal');
+        if (el) el.classList.add('hidden');
+    };
+
+    window.openAnnualMonthlyReportModal = function () {
+        if (typeof window.thpCloseHeaderMenus === 'function') window.thpCloseHeaderMenus();
+        ensureStyles();
+        var rawRows = getRawRows();
+        var targets = Array.isArray(window.globalRevenueTargets) ? window.globalRevenueTargets : [];
+        if (!rawRows.length && !targets.length) {
+            if (typeof Swal !== 'undefined') Swal.fire('กำลังโหลดข้อมูล', 'กรุณารอให้ข้อมูลหน้าสรุปการใช้บริการโหลดเสร็จก่อน แล้วลองเปิดใหม่อีกครั้งครับ', 'info');
+            return;
+        }
+        var years = getAvailableYears(rawRows, targets);
+        if (!st.year || years.indexOf(st.year) === -1) st.year = years[0];
+        st.mode = (window.thpTargetMode === 'dom' || window.thpTargetMode === 'intl') ? window.thpTargetMode : 'total';
+        st.provFilter = ''; st.tierFilter = 'all'; st.search = '';
+
+        var modal = document.getElementById('thpAnnualMonthlyModal');
+        if (!modal) {
+            modal = document.createElement('div');
+            modal.id = 'thpAnnualMonthlyModal';
+            modal.className = 'amr-ov';
+            modal.innerHTML =
+                '<div class="amr-box" role="dialog" aria-modal="true" aria-labelledby="thpAmrTitle">' +
+                '<div class="amr-hdr"><div class="amr-hl"><div class="amr-ic"><i class="fas fa-calendar-alt"></i></div>' +
+                '<div class="amr-ht"><h2 id="thpAmrTitle">รายงานประจำปี (รายเดือน)</h2><p id="thpAmrSub"></p></div></div>' +
+                '<div class="amr-hr">' +
+                '<select class="amr-sel" id="thpAmrYear"></select>' +
+                '<div class="amr-seg" id="thpAmrMode"><button type="button" data-m="total">เป้ารวม</button><button type="button" data-m="dom">เป้าในประเทศ</button><button type="button" data-m="intl">เป้าระหว่างประเทศ</button></div>' +
+                '<button type="button" class="amr-pdf" id="thpAmrPdfBtn"><i class="fas fa-file-pdf"></i> ดาวน์โหลด PDF</button>' +
+                '<button type="button" class="amr-x" id="thpAmrClose" aria-label="ปิดหน้าต่าง"><i class="fas fa-times"></i></button>' +
+                '</div></div><div class="amr-body" id="thpAmrBody"></div></div>';
+            document.body.appendChild(modal);
+            modal.addEventListener('click', function (e) { if (e.target === modal) closeModal(); });
+            document.getElementById('thpAmrClose').addEventListener('click', closeModal);
+            document.getElementById('thpAmrPdfBtn').addEventListener('click', downloadAnnualMonthlyPDF);
+            document.getElementById('thpAmrYear').addEventListener('change', function (e) {
+                st.year = parseInt(e.target.value, 10) || years[0];
+                renderModalBody();
+            });
+            document.getElementById('thpAmrMode').addEventListener('click', function (e) {
+                var b = e.target.closest('button[data-m]'); if (!b) return;
+                st.mode = b.getAttribute('data-m');
+                document.querySelectorAll('#thpAmrMode button').forEach(function (x) { x.classList.toggle('on', x === b); });
+                renderModalBody();
+            });
+            document.addEventListener('keydown', function (e) {
+                if (e.key === 'Escape') {
+                    var m = document.getElementById('thpAnnualMonthlyModal');
+                    if (m && !m.classList.contains('hidden')) closeModal();
+                }
+            });
+        }
+        var yrSel = document.getElementById('thpAmrYear');
+        if (yrSel) {
+            yrSel.innerHTML = years.map(function (y) { return '<option value="' + y + '"' + (y === st.year ? ' selected' : '') + '>ปี พ.ศ. ' + (y + 543) + '</option>'; }).join('');
+        }
+        document.querySelectorAll('#thpAmrMode button').forEach(function (x) { x.classList.toggle('on', x.getAttribute('data-m') === st.mode); });
+        modal.classList.remove('hidden');
+        renderModalBody();
+    };
+})();
 </script>
 
             <!-- 🎯 PAGE: วางแผนเป้าหมายรายได้ (เฉพาะ admin) -->
@@ -33282,13 +33914,13 @@
                 if (target.action) target.action();
             }
 
-            const headerBtns = ['headerCustomerSheetBtn', 'headerContractDlWrap', 'headerContractResetBtn', 'headerAiReportBtn', 'headerRevenueReportBtn', 'headerTopCustomersBtn', 'headerNewCustomerBtn', 'headerInactiveBtn', 'headerVolumeAlertBtn', 'headerKhorLorReportBtn', 'headerPostNewsResetBtn', 'headerMergeImageBtn', 'headerPostNewsDownloadBtn', 'headerDbVisitBtn', 'headerDbRevenueBtn', 'headerExtractA1A14Container', 'headerYearSelectorContainer', 'headerPKChartBtn', 'headerVisitSummaryBtn', 'headerFuzeAgentReloadBtn', 'headerFuzeAgentDownloadBtn'];
+            const headerBtns = ['headerCustomerSheetBtn', 'headerContractDlWrap', 'headerContractResetBtn', 'headerAiReportBtn', 'headerRevenueReportBtn', 'headerTopCustomersBtn', 'headerAnnualMonthlyReportBtn', 'headerNewCustomerBtn', 'headerInactiveBtn', 'headerVolumeAlertBtn', 'headerKhorLorReportBtn', 'headerPostNewsResetBtn', 'headerMergeImageBtn', 'headerPostNewsDownloadBtn', 'headerDbVisitBtn', 'headerDbRevenueBtn', 'headerExtractA1A14Container', 'headerYearSelectorContainer', 'headerPKChartBtn', 'headerVisitSummaryBtn', 'headerFuzeAgentReloadBtn', 'headerFuzeAgentDownloadBtn'];
             headerBtns.forEach(id => { const el = document.getElementById(id); if (el) el.classList.add('hidden'); });
             // หน้า สร้างสัญญา: เวลาอัปเดตไปอยู่ท้ายต่อจากปุ่ม ล้างฟอร์ม (ผู้ใช้ขอ 2026-11-18)
             (function () { const si = document.getElementById('headerSyncInfo'); if (si) si.style.order = (pageId === 'contract' || pageId === 'contract-customer') ? '99' : ''; })();
 
             if (pageId === 'revenue-report') {
-                ['headerAiReportBtn', 'headerRevenueReportBtn', 'headerTopCustomersBtn', 'headerNewCustomerBtn', 'headerInactiveBtn', 'headerVolumeAlertBtn'].forEach(id => { const el = document.getElementById(id); if (el) el.classList.remove('hidden'); });
+                ['headerAiReportBtn', 'headerRevenueReportBtn', 'headerTopCustomersBtn', 'headerAnnualMonthlyReportBtn', 'headerNewCustomerBtn', 'headerInactiveBtn', 'headerVolumeAlertBtn'].forEach(id => { const el = document.getElementById(id); if (el) el.classList.remove('hidden'); });
                 if (typeof currentUserInfo !== 'undefined' && currentUserInfo && currentUserInfo.user && String(currentUserInfo.user).trim().toLowerCase() === 'admin') {
                     const el = document.getElementById('headerKhorLorReportBtn'); if (el) el.classList.remove('hidden');
                 }
