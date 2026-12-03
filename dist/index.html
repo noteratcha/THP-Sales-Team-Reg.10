@@ -1122,7 +1122,7 @@
     // ตัวอย่างเช่น วันที่ 5 มิ.ย. 2026 เวลา 14:30 น. -> Ver. 2026.06.05.1430
     // เวลาอัพเดตโค้ดครั้งใหญ่ ควรเปลี่ยนเลขเวอร์ชันนี้ด้วย เพื่อล้างแคชเก่าออก
     // ---------------------------------------------------------
-    var APP_VERSION = 'Ver. 2026.1203.1524';
+    var APP_VERSION = 'Ver. 2026.1203.1618';
 
     // ฟังก์ชันซ่อน/แสดงข้อมูลส่วนตัวและ Footer ใน Sidebar
     function toggleSidebarInfo() {
@@ -22647,6 +22647,17 @@
     #page-contract-customer .cc-dirty[hidden] { display: none; }
     #page-contract-customer .cc-dirty i { width: 8px; height: 8px; border-radius: 50%; background: #f59e0b; }
     /* ปุ่ม FAB "ลูกค้ารายถัดไป" (ผู้ใช้ขอ 2026-12-03) */
+    #page-contract-customer .cc-fabs { position: fixed; right: 28px; bottom: 28px; z-index: 60; display: flex; flex-direction: column; align-items: flex-end; gap: 12px; }
+    #page-contract-customer .cc-fabs .cc-fab { position: relative; right: auto; bottom: auto; min-width: 210px; }
+    #page-contract-customer .cc-fab.is-save { background: #fff; color: #c2410c; box-shadow: 0 0 0 2px #ea580c inset, 0 10px 24px -8px rgba(15, 23, 42, .35); }
+    #page-contract-customer .cc-fab.is-save:hover { background: #fff7ed; }
+    #page-contract-customer .cc-fab.is-save > i { background: #ffedd5; }
+    #page-contract-customer .cc-fab.is-save:disabled { opacity: .6; cursor: wait; transform: none; }
+    #page-contract-customer .cc-fab.is-new { background: #16a34a; box-shadow: 0 10px 24px -6px rgba(22, 163, 74, .5), 0 4px 10px rgba(0, 0, 0, .12); }
+    #page-contract-customer .cc-fab.is-new:hover { background: #15803d; }
+    #page-contract-customer .cc-fab-n { position: absolute; top: -6px; right: -4px; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 999px; background: #dc2626; color: #fff; font-size: 12px; font-weight: 700; line-height: 22px; font-style: normal; text-align: center; box-shadow: 0 0 0 2px #fff; }
+    #page-contract-customer .cc-fabsave .cc-actions > .cc-btn[onclick^="thpCcSave"] { display: none; }
+    #page-contract-customer .cc-fabsave .cc-actions { padding-bottom: 90px; }
     #page-contract-customer .cc-fab { position: fixed; right: 28px; bottom: 28px; z-index: 60; display: inline-flex; align-items: center; gap: 12px; padding: 12px 22px 12px 14px; border: 0; border-radius: 999px; background: #ea580c; color: #fff; cursor: pointer; font-family: inherit; text-align: left; box-shadow: 0 10px 24px -6px rgba(234, 88, 12, .55), 0 4px 10px rgba(0, 0, 0, .12); transition: transform .15s, box-shadow .15s, background .15s; animation: ccFabIn .25s ease-out; }
     #page-contract-customer .cc-fab:hover { background: #c2410c; transform: translateY(-2px); box-shadow: 0 14px 28px -6px rgba(234, 88, 12, .6), 0 6px 12px rgba(0, 0, 0, .14); }
     #page-contract-customer .cc-fab:focus-visible { outline: 3px solid #fdba74; outline-offset: 3px; }
@@ -22654,7 +22665,7 @@
     #page-contract-customer .cc-fab b { display: block; font-size: 14.5px; line-height: 1.25; }
     #page-contract-customer .cc-fab small { display: block; font-size: 11.5px; opacity: .9; line-height: 1.3; }
     @keyframes ccFabIn { from { opacity: 0; transform: translateY(12px) scale(.96); } to { opacity: 1; transform: none; } }
-    @media (max-width: 600px) { #page-contract-customer .cc-fab { right: 16px; bottom: 16px; padding: 10px 16px 10px 10px; } #page-contract-customer .cc-fab small { display: none; } }
+    @media (max-width: 600px) { #page-contract-customer .cc-fabs { right: 16px; bottom: 16px; gap: 10px; } #page-contract-customer .cc-fabs .cc-fab { min-width: 0; } #page-contract-customer .cc-fab { right: 16px; bottom: 16px; padding: 10px 16px 10px 10px; } #page-contract-customer .cc-fab small { display: none; } }
     #page-contract-customer .cc-files-group.is-flash { animation: ccFlash 2.4s ease-out; }
     @keyframes ccFlash { 0%, 40% { box-shadow: 0 0 0 4px rgba(234, 88, 12, .35); } 100% { box-shadow: 0 0 0 0 rgba(234, 88, 12, 0); } }
     #page-contract-customer .cc-file-spl { display: inline-flex; align-items: center; gap: 4px; margin-right: 6px; padding: 1px 8px; border-radius: 999px; background: #eef2ff; color: #4338ca; font-weight: 600; }
@@ -22692,8 +22703,12 @@
     .ccs-pg { font-size: 12px; font-weight: 600; color: var(--c); white-space: nowrap; text-align: right; padding-right: 18px; }
     .ccs-pg em { display: block; font-size: 11px; color: #9ca3af; font-weight: 400; font-style: normal; }
     .ccs-me { font-size: 10.5px; background: #0b3d2e; color: #fff; border-radius: 999px; padding: 0 7px; margin-left: 6px; font-weight: 500; vertical-align: middle; }
-    .ccs-rm { position: absolute; top: 4px; right: 4px; width: 26px; height: 26px; border: 0; border-radius: 8px; background: transparent; color: #9ca3af; cursor: pointer; font-size: 13px; }
+    .ccs-rm { position: absolute; top: 50%; right: 6px; transform: translateY(-50%); width: 26px; height: 26px; border: 0; border-radius: 8px; background: transparent; color: #9ca3af; cursor: pointer; font-size: 13px; }
     .ccs-rm:hover { background: #fee2e2; color: #dc2626; }
+    .ccs-rm:focus-visible { outline: 2px solid #ea580c; outline-offset: 1px; }
+    .ccs-cu:has(.ccs-rm) .ccs-pg { padding-right: 28px; }
+    .ccs-unhid { align-self: flex-start; border: 0; background: none; color: #64748b; font: inherit; font-size: 12.5px; cursor: pointer; padding: 4px 2px; text-decoration: underline; text-underline-offset: 3px; }
+    .ccs-unhid:hover { color: #ea580c; }
     .ccs .ccs-diff { color: #92400e; } .ccs .ccs-err { color: #dc2626; }
     .ccs-add { display: flex; gap: 6px; margin-top: 10px; } .ccs-add input { flex: 1; font: 14px 'Prompt', sans-serif; border: 1px dashed #cbd5e1; border-radius: 10px; padding: 8px 12px; min-height: 38px; }
     .ccs-hint { font-size: 12px; color: #6b7280; background: #fff7ed; border-radius: 8px; padding: 8px 10px; margin: 10px 0 0; }
@@ -22705,6 +22720,7 @@
     .ccs-pgc .ccs-num { position: absolute; left: 0; right: 0; bottom: 0; font-size: 11.5px; font-weight: 600; padding: 3px 6px; background: #f3f4f6; color: #6b7280; display: flex; justify-content: space-between; gap: 4px; white-space: nowrap; }
     .ccs-pgc .ccs-num span:last-child { overflow: hidden; text-overflow: ellipsis; }
     .ccs-pgc.as { border-color: var(--c); } .ccs-pgc.as .ccs-num { background: var(--c); color: #fff; }
+    .ccs-pgc.ccs-flash { animation: ccFlash 2.2s ease-out; }
     .ccs-pgc.skip { border-style: dashed; } .ccs-pgc.skip img { opacity: .55; } .ccs-pgc.blank img { opacity: .3; }
     .ccs-ld { position: absolute; inset: 0; display: grid; place-items: center; font-size: 11px; color: #9ca3af; }
     .ccs-mv { position: absolute; top: 4px; left: 4px; background: #f59e0b; color: #fff; font-size: 10px; border-radius: 999px; padding: 0 6px; }
@@ -23107,6 +23123,7 @@
                     '<span class="cc-dirty" hidden></span><span class="cc-note">' + (it.src === 'list' ? 'ชีตรายชื่อแถว ' + it.listRow : 'ทะเบียนแถว ' + it.rowNo) + ' · บันทึกเมื่อ ' + esc(v['บันทึกเมื่อ'] || '-') + ' · ช่องที่เว้นว่างไม่เขียนทับข้อมูลเดิมในชีต</span></div></div>';
             }).join('');
             el.querySelectorAll('.cc-found').forEach(function (c) { setupManual(c, true); });
+            setTimeout(function () { spFab(); }, 0);
         };
 
         // ===== เพิ่มไฟล์แนบ: อัปโหลดทีละไฟล์ → Drive + ชิปในคอลัมน์ R =====
@@ -23374,6 +23391,7 @@
             box().innerHTML = '<div class="cc-load" role="status" aria-live="polite"><div class="cc-load-ring"><i class="fas fa-search"></i></div>' +
                 '<b>กำลังค้นหาลูกค้า</b><p>ค้นจาก' + kind + ' ในทะเบียนสัญญาปี 2570 และชีตรายชื่อลูกค้า</p>' +
                 '<div class="cc-load-bar"><span></span></div><small id="ccLoadSec">0 วินาที · พิมพ์เลขใหม่แล้วกดค้นหาได้ทันที ระบบจะยกเลิกรายการเดิม</small></div>';
+            spFab();
             searchTimer = setInterval(function () {
                 var s = document.getElementById('ccLoadSec');
                 if (!s || my !== searchSeq) { clearInterval(searchTimer); return; }
@@ -23812,15 +23830,18 @@
         var spRender = function () {
             if (!SP) return;
             var E = SP.mode === 'edit';
+            // ปุ่ม ✕ ทุกรายยกเว้นรายที่เปิดอยู่ (ผู้ใช้ขอ 2026-12-03): รายที่ยังไม่มีไฟล์ = เอาออก · รายที่แบ่งไฟล์ไว้แล้ว = ซ่อนจากรายการ (หน้าและไฟล์เดิมไม่เปลี่ยน)
+            var nHid = SP.custs.filter(function (c) { return c.hid; }).length;
             spQ('ccsCust').innerHTML = SP.custs.map(function (c, k) {
-                var p = spPages(k), ch = E && c.oldId && spChanged(k), rm = !c.me && !c.oldId;
+                if (c.hid) return '';
+                var p = spPages(k), ch = E && c.oldId && spChanged(k), rm = !c.me;
                 return '<div class="ccs-cu' + (k === SP.act ? ' on' : '') + (c.bad ? ' bad' : '') + '" style="--c:' + spColor(k) + '"><button type="button" class="ccs-cub" data-k="' + k + '" aria-pressed="' + (k === SP.act) + '"><i></i><span><b>' + esc(spName(c)) + (c.me ? '<span class="ccs-me">ลูกค้าที่เปิดอยู่</span>' : '') + '</b>' +
                     '<small>' + esc([String(c.v['รหัสที่ทำการ'] || ''), c.v['รหัสบริการปัจจุบัน'] ? 'Package ' + c.v['รหัสบริการปัจจุบัน'] : '', c.listRow > 0 ? 'แถว ' + c.listRow : ''].filter(Boolean).join(' · ')) + '</small>' +
                     (c.bad ? '<small class="ccs-err">ไม่พบแถวในชีตรายชื่อ — แก้ไม่ได้</small>' : '') +
                     (ch ? '<small class="ccs-diff">เดิม หน้า ' + (rangesOf(c.oldPages, '–') || '—') + ' → ใหม่ หน้า ' + (rangesOf(p, '–') || '—') + '</small>' : '') + '</span>' +
                     '<span class="ccs-pg' + (p.length ? '' : ' none') + '">' + (p.length ? 'หน้า ' + rangesOf(p, '–') + '<em>' + p.length + ' หน้า</em>' : 'ยังไม่มีหน้า') + '</span></button>' +
-                    (rm ? '<button type="button" class="ccs-rm" data-rm="' + k + '" aria-label="เอา ' + esc(spName(c)) + ' ออก" title="เอาออก">✕</button>' : '') + '</div>';
-            }).join('');
+                    (rm ? '<button type="button" class="ccs-rm" data-rm="' + k + '" aria-label="' + (c.oldId ? 'ซ่อน ' : 'เอา ') + esc(spName(c)) + ' ออกจากรายการ" title="' + (c.oldId ? 'ซ่อนจากรายการ (หน้าและไฟล์เดิมไม่เปลี่ยน)' : 'เอาออก') + '">✕</button>' : '') + '</div>';
+            }).join('') + (nHid ? '<button type="button" class="ccs-unhid" data-act="unhide"><i class="fas fa-eye"></i> แสดงรายที่ซ่อนไว้ (' + nHid + ' ราย)</button>' : '');
             // การ์ดหน้า: ปุ่มเลือกหน้า + ปุ่มดูหน้าขนาดใหญ่ + ป้าย "เริ่มสัญญา" (ผู้ใช้ขอ 2026-12-03)
             var pc = function (i) {
                 var o = SP.own[i], bl = SP.blank[i], mv = E && SP.saved && o !== SP.saved[i], t = SP.thumbs[i];
@@ -23836,9 +23857,9 @@
                 : G.length > 1 ? '<div><b>พบสัญญา ' + G.length + ' ฉบับ</b><span>' + (SP.detBy === 'card' ? 'ระบบดูจากหน้าที่มีรูปบัตรประชาชน (หน้าสุดท้ายของแต่ละชุด)' : SP.detBy === 'head' ? 'ระบบดูจากหน้าที่มีหัวกระดาษแบบเดียวกับหน้า 1 ว่าเป็นหน้าแรกของสัญญา' : 'จากหน้าแรกของสัญญาที่ตั้งไว้') + ' — ตรวจด้วยปุ่ม <i class="fas fa-magnifying-glass-plus"></i> แล้วแก้ได้' +
                     '</span></div>' +
                     '<span class="ccs-sp"><button type="button" class="ccs-tb pri" data-act="auto">กำหนดหน้าตามสัญญาที่พบ (เรียงตามรายชื่อ)</button><button type="button" class="ccs-tb gy" data-act="flat">' + (SP.flat ? 'แบ่งกลุ่มตามสัญญา' : 'ดูแบบไม่แบ่งกลุ่ม') + '</button></span>' +
-                    (G.length > SP.custs.length ? '<span class="ccs-detx"><i class="fas fa-user-plus"></i> มีลูกค้า ' + SP.custs.length + ' ราย น้อยกว่าจำนวนสัญญา (' + G.length + ' ฉบับ) — เพิ่มลูกค้าที่ช่อง "+ เพิ่มลูกค้า" ทางซ้าย หรือเลือกเฉพาะหน้าของรายนี้ก็ได้</span>' : '')
+                    (G.length > SP.custs.length ? '<span class="ccs-detx"><i class="fas fa-user-plus"></i> มีลูกค้า ' + SP.custs.length + ' ราย น้อยกว่าจำนวนสัญญา (' + G.length + ' ฉบับ) — เลือกเฉพาะหน้าของรายนี้ แล้วใช้ปุ่ม "ลูกค้ารายถัดไป" เพื่อแบ่งให้รายอื่นต่อ</span>' : '')
                 : '<div><b>ไม่พบหน้าแรกของสัญญาฉบับอื่น</b><span>หน้าแรกของแต่ละฉบับอาจใช้แบบฟอร์มต่างกัน — กด <i class="fas fa-magnifying-glass-plus"></i> ที่หน้าแรกของแต่ละฉบับ แล้วติ๊ก "หน้าแรกของสัญญา" เพื่อแบ่งกลุ่มเอง</span></div>';
-            var custOpts = function (sel) { return '<option value="-1">— เลือกลูกค้าของฉบับนี้ —</option>' + SP.custs.map(function (c, k) { return c.bad ? '' : '<option value="' + k + '"' + (sel === k ? ' selected' : '') + '>' + esc(spName(c)) + '</option>'; }).join(''); };
+            var custOpts = function (sel) { return '<option value="-1">— เลือกลูกค้าของฉบับนี้ —</option>' + SP.custs.map(function (c, k) { return c.bad || (c.hid && sel !== k) ? '' : '<option value="' + k + '"' + (sel === k ? ' selected' : '') + '>' + esc(spName(c)) + '</option>'; }).join(''); };
             spQ('ccsGrid').innerHTML = !SP.n ? '<div class="ccs-loading">กำลังเปิดไฟล์ PDF...</div>'
                 : !SP.groupsOn ? '<div class="ccs-grid">' + SP.own.map(function (_, i) { return pc(i); }).join('') + '</div>'
                 : G.map(function (g, n) {
@@ -23853,7 +23874,7 @@
             var ab = spQ('ccsAct'), ac = SP.custs[SP.act];
             spQ('ccsGrid').style.setProperty('--act', ac ? spColor(SP.act) : '#ea580c');
             if (ab) ab.innerHTML = !SP.n || !SP.custs.length ? '' : '<span class="ccs-actl"><i class="fas fa-hand-pointer"></i> คลิก/ลาก ใส่หน้าให้:</span>' +
-                SP.custs.map(function (c, k) { return c.bad ? '' : '<button type="button" class="ccs-chip' + (k === SP.act ? ' on' : '') + '" data-k="' + k + '" style="--c:' + spColor(k) + '" aria-pressed="' + (k === SP.act) + '" title="' + esc(spName(c)) + '"><i></i><span>' + esc(spName(c)) + '</span><em>' + spPages(k).length + '</em></button>'; }).join('') +
+                SP.custs.map(function (c, k) { return c.bad || c.hid ? '' : '<button type="button" class="ccs-chip' + (k === SP.act ? ' on' : '') + '" data-k="' + k + '" style="--c:' + spColor(k) + '" aria-pressed="' + (k === SP.act) + '" title="' + esc(spName(c)) + '"><i></i><span>' + esc(spName(c)) + '</span><em>' + spPages(k).length + '</em></button>'; }).join('') +
                 '<span class="ccs-actr' + (un.length ? '' : ' ok') + '">' + (un.length ? 'ยังไม่กำหนด <b>' + un.length + '</b> หน้า' : '<b><i class="fas fa-check"></i> กำหนดครบทุกหน้าแล้ว</b>') + '</span>';
             spQ('ccsLeft').textContent = !SP.n ? '' : un.length ? 'ยังไม่ได้กำหนด ' + un.length + ' หน้า (หน้า ' + rangesOf(un, '–') + ')' : 'กำหนดครบทุกหน้าแล้ว';
             var tA = 0, tB = 0, nf = 0, est = true;
@@ -23885,11 +23906,24 @@
             };
             next();
         };
+        // พร้อมเลือกหน้าแล้ว → เลื่อนไปหน้าแรกที่ยังไม่กำหนด (ต่อจากรายล่าสุด) ให้เอง (ผู้ใช้ขอ 2026-12-03)
+        var spScrollUn = function () {
+            var S = SP; if (!S || !S.n) return;
+            var i = -1; for (var j = 0; j < S.n; j++) if (S.own[j] < 0 && !S.blank[j]) { i = j; break; }
+            if (i <= 0) return;
+            setTimeout(function () {
+                if (SP !== S) return;
+                var b = spQ('ccsGrid').querySelector('.ccs-pgc[data-i="' + i + '"]'); if (!b) return;
+                var t = (S.groupsOn && b.closest('.ccs-grp')) || b;
+                t.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                b.classList.add('ccs-flash'); setTimeout(function () { b.classList.remove('ccs-flash'); }, 2200);
+            }, 150);
+        };
         var spThumbs = function () {
             var S = SP, i = 0;
             var next = function () {
                 if (SP !== S) return;
-                if (i >= S.n) { S.thumbsDone = true; spDetect(S); if (!S.detected && S.saved) S.start = S.saved.map(function (o, j) { return j === 0 || (o >= 0 && o !== S.saved[j - 1]); }); spHead(); spRender(); spPrecompute(); return; }
+                if (i >= S.n) { S.thumbsDone = true; spDetect(S); if (!S.detected && S.saved) S.start = S.saved.map(function (o, j) { return j === 0 || (o >= 0 && o !== S.saved[j - 1]); }); spHead(); spRender(); spPrecompute(); spScrollUn(); return; }
                 var k = i++;
                 renderCanvas(S.doc, k, 180, true).then(function (r) {
                     var c = r.canvas, x = c.getContext('2d'), d = x.getImageData(0, 0, c.width, c.height).data, ink = 0;
@@ -23921,7 +23955,8 @@
             el.innerHTML = '<div class="ccs-pop"><div class="ccs-ph"><div><h3 id="ccsT"></h3><p id="ccsP"></p></div><button type="button" class="ccs-x" data-act="close" aria-label="ปิด">✕</button></div>' +
                 '<div class="ccs-steps" id="ccsSteps"></div><div class="ccs-area"><div class="ccs-card" id="ccsSrc"></div><div class="ccs-main">' +
                 '<div class="ccs-card"><div class="ccs-ch"><h4>ลูกค้าในไฟล์นี้</h4><span class="ccs-sp"><button type="button" class="ccs-tb" data-act="even">แบ่งเท่าๆ กัน</button></span></div><div class="ccs-cust" id="ccsCust"></div>' +
-                '<form class="ccs-add" id="ccsAdd"><input id="ccsQ" inputmode="numeric" autocomplete="off" placeholder="+ เพิ่มลูกค้า: เลขบัตรประชาชน" aria-label="เพิ่มลูกค้าในไฟล์นี้ (Post Family 8 หลัก หรือเลขบัตรประชาชน 13 หลัก)"><button type="submit" class="ccs-tb">เพิ่ม</button></form><p class="ccs-addst" id="ccsAddSt" role="status" aria-live="polite" hidden></p>' +
+                // ช่อง "+ เพิ่มลูกค้า" เอาออกตามที่ผู้ใช้ขอ (2026-12-03) — เพิ่มลูกค้ารายถัดไปด้วยปุ่ม FAB "ลูกค้ารายถัดไป" แทน
+
                 '<p class="ccs-hint">เลือกลูกค้า แล้วคลิกหน้าทางขวา หรือ<b>คลิกค้างแล้วลากผ่านหลายหน้า</b>เพื่อเลือกทีเดียว · ลากจากหน้าที่เลือกไว้แล้ว = ยกเลิกหน้าที่ลากผ่าน · กด Shift ค้างแล้วคลิกเพื่อเลือกเป็นช่วง</p></div>' +
                 '<div class="ccs-card"><div class="ccs-ch"><h4>หน้าในไฟล์</h4><span class="ccs-tot" id="ccsLeft"></span><span class="ccs-sp"><button type="button" class="ccs-tb gy" data-act="clear">ล้างทั้งหมด</button></span></div><div class="ccs-det" id="ccsDet"></div><div class="ccs-actbar" id="ccsAct"></div><div id="ccsGrid"></div>' +
                 '<div class="ccs-leg">หน้าเส้นประ = ไม่นำไปใช้ (หน้าว่าง หรือยังไม่กำหนดลูกค้า) · <i class="fas fa-magnifying-glass-plus"></i> = ดูหน้าขนาดใหญ่ · เลือกลูกค้าของทั้งฉบับได้จากช่องเลือกที่หัวกลุ่ม</div></div></div>' +
@@ -23972,7 +24007,7 @@
                 if (s) { var k = Number(s.value), g = spGroups()[Number(s.getAttribute('data-g'))] || []; g.forEach(function (i) { if (!SP.blank[i] || k < 0) SP.own[i] = k; }); return spRender(); }
                 if (e.target.id === 'ccsVs' && SP.view > 0) { SP.start[SP.view] = e.target.checked; SP.flat = false; SP.end = null; spRender(); spView(SP.view); }
             });
-            spQ('ccsAdd').addEventListener('submit', function (e) { e.preventDefault(); spAddCust(); });
+            if (spQ('ccsAdd')) spQ('ccsAdd').addEventListener('submit', function (e) { e.preventDefault(); spAddCust(); });
             spHead(); spRender();
             var S = SP;
             pdfSource(S.bytes).then(function (src) {
@@ -24001,6 +24036,7 @@
             if (act === 'vnext') return spView(SP.view + 1);
             if (act === 'vassign') { var cv = SP.custs[SP.act]; if (cv && !cv.bad && SP.view != null) { SP.own[SP.view] = SP.own[SP.view] === SP.act ? -1 : SP.act; spRender(); spView(SP.view); } return; }
             if (act === 'flat') { SP.flat = !SP.flat; return spRender(); }
+            if (act === 'unhide') { SP.custs.forEach(function (c) { c.hid = false; }); return spRender(); }
             if (act === 'auto') {
                 var ks0 = SP.custs.map(function (c, k) { return c.bad ? -1 : k; }).filter(function (k) { return k >= 0; });
                 spGroups().forEach(function (g, n) { g.forEach(function (i) { SP.own[i] = SP.blank[i] || n >= ks0.length ? -1 : ks0[n]; }); });
@@ -24025,6 +24061,12 @@
             }
             if (t.hasAttribute('data-rm')) {
                 var r = Number(t.getAttribute('data-rm'));
+                if (SP.custs[r] && SP.custs[r].oldId) {
+                    // แบ่งไฟล์ไว้แล้ว → ซ่อนเท่านั้น (หน้ายังเป็นของรายนั้น ไม่สร้าง/ลบไฟล์)
+                    SP.custs[r].hid = true;
+                    if (SP.act === r) { var mk = SP.custs.findIndex(function (c) { return c.me; }); SP.act = mk >= 0 ? mk : SP.custs.findIndex(function (c) { return !c.hid; }); if (SP.act < 0) SP.act = 0; }
+                    return spRender();
+                }
                 SP.custs.splice(r, 1);
                 SP.own = SP.own.map(function (o) { return o === r ? -1 : o > r ? o - 1 : o; });
                 if (SP.saved) SP.saved = SP.saved.map(function (o) { return o === r ? -1 : o > r ? o - 1 : o; });
@@ -24274,6 +24316,7 @@
             });
             var s = card.querySelector('.cc-dirty'); if (!s) return;
             s.hidden = !n; s.innerHTML = n ? '<i></i>แก้ไขแล้ว ' + n + ' ช่อง ยังไม่ได้บันทึก' : '';
+            if (card.classList.contains('cc-fabsave')) spFab();
         };
         ['input', 'change'].forEach(function (ev) { document.addEventListener(ev, function (e) { var c = e.target && e.target.closest ? e.target.closest('#ccResult .cc-card') : null; if (c && e.target.classList.contains('cc-fill')) fxDirty(c); }); });
         window.thpCcFxAll = function (btn) { var g = btn.closest('.cc-files-group'), idx = Number(g.getAttribute('data-i')), it = last.items[idx]; if (!it) return; it.fxAll = !it.fxAll; redrawFiles(idx); };
@@ -24282,17 +24325,48 @@
         var spMultiInput = function (el) { var g = el.closest('.cc-files-group'); return g ? g.querySelector('.cc-file-multi input[type=file]') : null; };
         // ===== ปุ่ม FAB "ลูกค้ารายถัดไป" (ผู้ใช้ขอ 2026-12-03): ไฟล์ต้นฉบับล่าสุดยังแบ่งไม่ครบ → ดึงข้อมูลลูกค้ารายถัดไปได้ทันทีจากทุกตำแหน่งของหน้า =====
         var spNextGo = false;
+        // กลุ่มปุ่ม FAB มุมขวาล่าง (2026-12-03): "บันทึกลงชีต" (แทนปุ่มในการ์ด เมื่อมีลูกค้า 1 ราย) + "ลูกค้ารายถัดไป" (ไฟล์ต้นฉบับยังไม่ครบ) / "เริ่มข้อมูลใหม่" (ครบแล้ว)
+        var fabBtn = function (wrap, id, cls, onclick) {
+            var f = document.getElementById(id);
+            if (!f) { f = document.createElement('button'); f.type = 'button'; f.id = id; f.onclick = onclick; wrap.appendChild(f); }
+            f.className = 'cc-fab ' + cls; return f;
+        };
         var spFab = function () {
             var pg = document.getElementById('page-contract-customer'); if (!pg) return;
-            var x = (spNow.items || [])[0], left = x ? spLeft(x) : 0, show = !!x && left !== 0 && last.items.some(function (it) { return it.listRow > 0; });
-            var f = document.getElementById('ccNextFab');
-            if (!show) { if (f) f.remove(); return; }
-            if (!f) { f = document.createElement('button'); f.type = 'button'; f.id = 'ccNextFab'; f.className = 'cc-fab'; f.onclick = function () { window.thpCcSplitNext(); }; pg.appendChild(f); }
-            f.setAttribute('aria-label', 'ดึงข้อมูลลูกค้ารายถัดไปในไฟล์ต้นฉบับ');
-            f.innerHTML = '<i class="fas fa-user-plus"></i><span><b>ลูกค้ารายถัดไป</b><small>' + (left > 0 ? 'ไฟล์ต้นฉบับเหลือ ' + left + ' หน้า' : 'ไฟล์ต้นฉบับยังแบ่งไม่ครบ') + '</small></span>';
+            var wrap = document.getElementById('ccFabs');
+            if (!wrap) { wrap = document.createElement('div'); wrap.id = 'ccFabs'; wrap.className = 'cc-fabs'; pg.appendChild(wrap); }
+            // ปุ่มบันทึก: เฉพาะเมื่อผลค้นหามีการ์ดลูกค้า 1 ใบ (หลายใบใช้ปุ่มในการ์ดตามเดิม)
+            var cards = document.querySelectorAll('#ccResult .cc-found'), sv = document.getElementById('ccSaveFab');
+            document.querySelectorAll('#ccResult .cc-card.cc-fabsave').forEach(function (c) { if (cards.length !== 1) c.classList.remove('cc-fabsave'); });
+            if (cards.length === 1) {
+                var card = cards[0], inb = card.querySelector('.cc-actions .cc-btn[onclick^="thpCcSave"]');
+                if (inb) {
+                    card.classList.add('cc-fabsave');
+                    sv = fabBtn(wrap, 'ccSaveFab', 'is-save', function () { var b = document.querySelector('#ccResult .cc-fabsave .cc-actions .cc-btn[onclick^="thpCcSave"]'); if (b) b.click(); });
+                    var dt = card.querySelector('.cc-dirty'), dn = dt && !dt.hidden ? (/(\d+)/.exec(dt.textContent) || [])[1] : 0;
+                    sv.disabled = !!inb.disabled;
+                    sv.setAttribute('aria-label', 'บันทึกข้อมูลลูกค้าลงชีต' + (dn ? ' (แก้ไขแล้ว ' + dn + ' ช่อง ยังไม่ได้บันทึก)' : ''));
+                    sv.innerHTML = '<i class="fas fa-save"></i><span><b>บันทึกลงชีต</b><small>' + (dn ? 'แก้ไขแล้ว ' + dn + ' ช่อง ยังไม่ได้บันทึก' : esc(String(last.items[Number(inb.getAttribute('data-i'))] && last.items[Number(inb.getAttribute('data-i'))].v['ชื่อลูกค้า'] || 'ข้อมูลลูกค้ารายนี้'))) + '</small></span>' + (dn ? '<em class="cc-fab-n">' + dn + '</em>' : '');
+                } else if (sv) sv.remove();
+            } else if (sv) sv.remove();
+            // ปุ่มลูกค้ารายถัดไป / เริ่มข้อมูลใหม่
+            var x = (spNow.items || [])[0], left = x ? spLeft(x) : 0, hasRow = last.items.some(function (it) { return it.listRow > 0; });
+            var nx = document.getElementById('ccNextFab');
+            if (!x || !hasRow) { if (nx) nx.remove(); }
+            else if (left !== 0) {
+                nx = fabBtn(wrap, 'ccNextFab', '', function () { window.thpCcSplitNext(); });
+                nx.setAttribute('aria-label', 'ดึงข้อมูลลูกค้ารายถัดไปในไฟล์ต้นฉบับ');
+                nx.innerHTML = '<i class="fas fa-user-plus"></i><span><b>ลูกค้ารายถัดไป</b><small>' + (left > 0 ? 'ไฟล์ต้นฉบับเหลือ ' + left + ' หน้า' : 'ไฟล์ต้นฉบับยังแบ่งไม่ครบ') + '</small></span>';
+            } else {
+                nx = fabBtn(wrap, 'ccNextFab', 'is-new', function () { window.thpCcSplitNext(true); });
+                nx.setAttribute('aria-label', 'ไฟล์ต้นฉบับแบ่งครบแล้ว เริ่มข้อมูลใหม่');
+                nx.innerHTML = '<i class="fas fa-rotate-right"></i><span><b>เริ่มข้อมูลใหม่</b><small>ไฟล์ต้นฉบับแบ่งครบแล้ว</small></span>';
+            }
+            if (!wrap.children.length) wrap.remove();
         };
         // FAB: บันทึกข้อมูลรายที่เปิดอยู่ลงชีตก่อน (ผู้ใช้ขอ 2026-12-03 — ไม่ต้องกด "บันทึกลงชีต" เอง) แล้วดึงลูกค้ารายถัดไป
-        window.thpCcSplitNext = function () {
+        // isNew = ไฟล์ต้นฉบับแบ่งครบแล้ว → ปุ่ม "เริ่มข้อมูลใหม่": บันทึกรายที่เปิดอยู่ แล้วล้างหน้าเพื่อค้นลูกค้ารายใหม่ (ผู้ใช้ขอ 2026-12-03)
+        window.thpCcSplitNext = function (isNew) {
             var x = (spNow.items || [])[0], left = x ? spLeft(x) : -1;
             // การ์ดลูกค้าที่มีแถวในชีตรายชื่อแล้ว (ตรวจช่องก่อน — ช่องผิดจะแจ้งเตือนและหยุด)
             var saves = [];
@@ -24303,19 +24377,32 @@
                 saves.push({ it: it, ex0: ex0, name: it.v['ชื่อลูกค้า'] || ex0['ชื่อลูกค้า'] || '' });
             }
             var who = saves.map(function (s) { return '<b>' + esc(s.name) + '</b> (แถว ' + s.it.listRow + ')'; }).join(', ');
-            Swal.fire({ title: 'ลูกค้ารายถัดไป', returnFocus: false, width: 560, input: 'text', inputPlaceholder: 'x-xxxx-xxxxx-xx-x (หรือ Post Family 8 หลัก)',
+            var srcNm = x ? 'ไฟล์ต้นฉบับ <b>' + esc(String(x.name || '').replace(/^ต้นฉบับ(?:รวม)?_[^_]*_/, '')) + '</b>' : '';
+            var saveBox = saves.length ? '<label style="display:flex;gap:8px;align-items:flex-start;justify-content:center;margin-top:12px;font-size:14px;text-align:left;cursor:pointer"><input type="checkbox" id="ccNextSave" checked style="width:18px;height:18px;margin-top:2px;flex:0 0 auto">' +
+                '<span>บันทึกข้อมูล ' + who + ' ลงชีตก่อน<br><small style="color:#64748b">ไฟล์แนบบันทึกลงชีตแล้วตั้งแต่ตอนอัปโหลด · ช่องนี้บันทึกข้อมูลในฟอร์ม (เหมือนกด "บันทึกลงชีต")</small></span></label>' : '';
+            var opts = isNew ? {
+                title: 'เริ่มข้อมูลใหม่', icon: 'question', returnFocus: false, width: 560,
+                html: (srcNm ? srcNm + ' <b style="color:#16a34a">แบ่งครบทุกหน้าแล้ว</b>' : '') + saveBox +
+                    '<div style="margin-top:8px;font-size:12px;color:#64748b">ล้างหน้าจอแล้วค้นหาลูกค้ารายใหม่ได้ทันที · ไฟล์สแกนชุดใหม่ให้กด "เริ่มไฟล์ต้นฉบับใหม่" ในกล่องไฟล์แนบของลูกค้ารายแรก</div>',
+                showCancelButton: true, confirmButtonText: '<i class="fas fa-rotate-right"></i> ' + (saves.length ? 'บันทึกแล้วเริ่มใหม่' : 'เริ่มใหม่'), cancelButtonText: 'ยกเลิก', confirmButtonColor: '#16a34a', reverseButtons: true,
+                preConfirm: function () { var c = document.getElementById('ccNextSave'); return { v: '', save: !!(c && c.checked) }; }
+            } : { title: 'ลูกค้ารายถัดไป', returnFocus: false, width: 560, input: 'text', inputPlaceholder: 'x-xxxx-xxxxx-xx-x (หรือ Post Family 8 หลัก)',
                 inputAttributes: { inputmode: 'numeric', autocomplete: 'off', maxlength: '20', 'data-cid': '1', 'aria-label': 'เลขบัตรประชาชนลูกค้ารายถัดไป' },
-                html: (x ? 'ไฟล์ต้นฉบับ <b>' + esc(String(x.name || '').replace(/^ต้นฉบับ(?:รวม)?_[^_]*_/, '')) + '</b>' + (left > 0 ? ' เหลืออีก <b>' + left + ' หน้า</b>' : '') : '') +
-                    (saves.length ? '<label style="display:flex;gap:8px;align-items:flex-start;justify-content:center;margin-top:12px;font-size:14px;text-align:left;cursor:pointer"><input type="checkbox" id="ccNextSave" checked style="width:18px;height:18px;margin-top:2px;flex:0 0 auto">' +
-                        '<span>บันทึกข้อมูล ' + who + ' ลงชีตก่อน<br><small style="color:#64748b">ไฟล์แนบบันทึกลงชีตแล้วตั้งแต่ตอนอัปโหลด · ช่องนี้บันทึกข้อมูลในฟอร์ม (เหมือนกด "บันทึกลงชีต")</small></span></label>' : '') +
+                html: srcNm + (x && left > 0 ? ' เหลืออีก <b>' + left + ' หน้า</b>' : '') + saveBox +
                     '<div style="margin-top:8px;font-size:12px;color:#64748b">ดึงข้อมูลแล้วกด "เลือกหน้าของรายนี้จากไฟล์นี้" ในกล่องไฟล์แนบได้ต่อเลย</div>',
                 showCancelButton: true, confirmButtonText: '<i class="fas fa-search"></i> ' + (saves.length ? 'บันทึกแล้วดึงข้อมูล' : 'ดึงข้อมูล'), cancelButtonText: 'ยกเลิก', confirmButtonColor: '#ea580c', reverseButtons: true,
                 inputValidator: function (v) { v = String(v || '').replace(/\D/g, ''); return v.length === 13 || v.length === 8 ? null : 'กรอกเลขบัตรประชาชน 13 หลัก หรือหมายเลข Post Family 8 หลัก'; },
                 preConfirm: function (v) { var c = document.getElementById('ccNextSave'); return { v: v, save: !!(c && c.checked) }; }
-            }).then(function (a) {
+            };
+            Swal.fire(opts).then(function (a) {
                 if (!a.isConfirmed) return;
                 var v = String(a.value.v || '').replace(/\D/g, ''), q = document.getElementById('ccQuery');
-                var go = function () {
+                var go = isNew ? function () {
+                    // ล้างหน้าจอกลับเป็นค่าเริ่มต้น แล้วรอค้นหาลูกค้ารายใหม่
+                    q.value = ''; box().innerHTML = ''; last = { q: '', items: [] }; spFab();
+                    var top = document.getElementById('page-contract-customer'); if (top) top.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    setTimeout(function () { q.focus({ preventScroll: true }); }, 400);
+                } : function () {
                     q.value = v.length === 13 ? v.charAt(0) + '-' + v.substr(1, 4) + '-' + v.substr(5, 5) + '-' + v.substr(10, 2) + '-' + v.charAt(12) : v;
                     spNextGo = true; window.thpCcSearch();
                     // ช่องค้นหาด้านบนแสดงเลขที่กรอกใน popup FAB (ผู้ใช้ขอ 2026-12-03 แทนการล้างช่อง)
@@ -24330,10 +24417,10 @@
                         });
                     });
                 }, Promise.resolve()).then(function () {
-                    Swal.fire({ icon: 'success', title: 'บันทึกลงชีตแล้ว', text: 'กำลังดึงข้อมูลลูกค้ารายถัดไป...', timer: 1200, showConfirmButton: false, returnFocus: false });
+                    Swal.fire({ icon: 'success', title: 'บันทึกลงชีตแล้ว', text: isNew ? 'เริ่มข้อมูลใหม่ — ค้นหาลูกค้ารายใหม่ได้เลย' : 'กำลังดึงข้อมูลลูกค้ารายถัดไป...', timer: 1200, showConfirmButton: false, returnFocus: false });
                     go();
                 }).catch(function (err) {
-                    Swal.fire({ icon: 'error', title: 'บันทึกลงชีตไม่สำเร็จ', text: (err && err.message ? err.message : String(err)) + ' — ยังไม่ได้ดึงลูกค้ารายถัดไป ตรวจข้อมูลแล้วกด "บันทึกลงชีต" หรือกดปุ่มลูกค้ารายถัดไปอีกครั้ง', returnFocus: false });
+                    Swal.fire({ icon: 'error', title: 'บันทึกลงชีตไม่สำเร็จ', text: (err && err.message ? err.message : String(err)) + '' + (isNew ? ' — ยังไม่ได้ล้างหน้าจอ ตรวจข้อมูลแล้วกด "บันทึกลงชีต" หรือ "เริ่มข้อมูลใหม่" อีกครั้ง' : ' — ยังไม่ได้ดึงลูกค้ารายถัดไป ตรวจข้อมูลแล้วกด "บันทึกลงชีต" หรือกดปุ่มลูกค้ารายถัดไปอีกครั้ง'), returnFocus: false });
                 });
             });
         };
