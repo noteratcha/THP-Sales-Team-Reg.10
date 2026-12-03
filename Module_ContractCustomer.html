@@ -204,6 +204,96 @@
     #page-contract-customer .cc-multi span { color: #a16207; }
     #page-contract-customer .cc-office-chip { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; color: #1e40af; background: #eff6ff; border: 1px solid #bfdbfe; white-space: nowrap; }
     #page-contract-customer .cc-office-chip.is-multi { color: #92400e; background: #fef3c7; border-color: #fcd34d; font-size: 13px; }
+    /* ===== แนบไฟล์สัญญารวมหลายราย (ผู้ใช้ขอ 2026-12-03) ===== */
+    #page-contract-customer .cc-file-multi { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; padding: 5px 13px; border-radius: 999px; border: 1px solid #fed7aa; background: #fff7ed; color: #c2410c; cursor: pointer; position: relative; }
+    #page-contract-customer .cc-file-multi:hover { background: #ffedd5; }
+    #page-contract-customer .cc-file-multi:focus-within { outline: 2px solid #fdba74; outline-offset: 2px; }
+    #page-contract-customer .cc-file-multi input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+    #page-contract-customer .cc-files-group h4 .cc-file-multi i { color: #c2410c; width: auto; }
+    #page-contract-customer .cc-year + .cc-file-multi { margin-left: 0; }
+    #page-contract-customer .cc-file-multi + .cc-file-add { margin-left: 0; }
+    #page-contract-customer .cc-file-spl { display: inline-flex; align-items: center; gap: 4px; margin-right: 6px; padding: 1px 8px; border-radius: 999px; background: #eef2ff; color: #4338ca; font-weight: 600; }
+    #page-contract-customer .cc-file-btn.cc-file-ed { border-color: #c7d2fe; color: #4338ca; background: #eef2ff; }
+    .ccs { position: fixed; inset: 0; z-index: 1040; background: rgba(15, 23, 42, .55); overflow-y: auto; padding: 16px; font-family: 'Prompt', 'Sarabun', sans-serif; color: #1f2937; font-size: 14px; line-height: 1.5; }
+    .ccs *, .ccs *::before, .ccs *::after { box-sizing: border-box; min-width: 0; }
+    .ccs-pop { background: #fff; border-radius: 16px; box-shadow: 0 20px 40px -12px rgba(0, 0, 0, .35); overflow: hidden; max-width: 1400px; margin: 0 auto; }
+    .ccs-ph { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 14px 20px; border-bottom: 1px solid #f3f4f6; }
+    .ccs-ph h3 { margin: 0; font-size: 18px; font-weight: 700; } .ccs-ph p { margin: 0; font-size: 12px; color: #6b7280; }
+    .ccs-x { border: 0; background: none; font-size: 20px; color: #9ca3af; cursor: pointer; width: 40px; height: 40px; border-radius: 10px; flex: 0 0 auto; }
+    .ccs-x:hover { background: #f3f4f6; color: #374151; }
+    .ccs-steps { display: flex; gap: 8px; flex-wrap: wrap; padding: 12px 20px; background: #fafafa; border-bottom: 1px solid #f3f4f6; font-size: 13px; }
+    .ccs-st { display: flex; align-items: center; gap: 8px; padding: 4px 12px 4px 4px; border-radius: 999px; background: #fff; border: 1px solid #e5e7eb; color: #6b7280; }
+    .ccs-st b { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: #f3f4f6; font-size: 12px; }
+    .ccs-st.done b { background: #22c55e; color: #fff; } .ccs-st.on { border-color: #e27d3d; color: #9a4a17; font-weight: 600; } .ccs-st.on b { background: #e27d3d; color: #fff; }
+    .ccs-area { background: #f9fafb; padding: 18px 20px; display: flex; flex-direction: column; gap: 16px; }
+    .ccs-card { background: #fff; border: 1px solid #eceef1; border-radius: 18px; padding: 16px 18px; box-shadow: 0 4px 20px -4px rgba(0, 0, 0, .05); }
+    .ccs-ch { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; } .ccs-ch h4 { margin: 0; font-size: 15px; font-weight: 700; }
+    .ccs-sp { margin-left: auto; display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+    .ccs-file { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+    .ccs-fm { flex: 1 1 320px; overflow-wrap: anywhere; } .ccs-fm .m { font-size: 12px; color: #6b7280; }
+    .ccs-fi { width: 40px; height: 48px; border-radius: 6px; background: #fee2e2; color: #dc2626; display: grid; place-items: center; font-weight: 700; font-size: 11px; flex: 0 0 auto; }
+    .ccs-fi.e { background: #e0e7ff; color: #4338ca; }
+    .ccs-spl { background: #eef2ff; color: #4338ca; border-radius: 4px; padding: 0 6px; font-size: 11px; font-weight: 600; }
+    .ccs-tb { font: 600 12px 'Prompt', sans-serif; padding: 6px 12px; border-radius: 8px; border: 1px solid #bfdbfe; background: #eff6ff; color: #2563eb; cursor: pointer; min-height: 34px; text-decoration: none; display: inline-flex; align-items: center; }
+    .ccs-tb.gy { color: #374151; border-color: #e5e7eb; background: #fff; }
+    .ccs-main { display: grid; grid-template-columns: minmax(0, 360px) minmax(0, 1fr); gap: 16px; align-items: start; }
+    .ccs-cust { display: flex; flex-direction: column; gap: 8px; }
+    .ccs-cu { position: relative; }
+    .ccs-cub { display: grid; grid-template-columns: 14px 1fr auto; gap: 10px; align-items: center; padding: 10px 12px; border: 2px solid #e5e7eb; border-radius: 12px; cursor: pointer; background: #fff; text-align: left; font: inherit; width: 100%; color: inherit; }
+    .ccs-cu.on .ccs-cub { border-color: var(--c); background: color-mix(in srgb, var(--c) 8%, #fff); }
+    .ccs-cu.bad .ccs-cub { opacity: .6; }
+    .ccs-cub > i { width: 14px; height: 14px; border-radius: 4px; background: var(--c); }
+    .ccs-cub b { display: block; font-size: 13.5px; } .ccs-cub small { display: block; font-size: 11.5px; color: #6b7280; line-height: 1.35; }
+    .ccs-pg { font-size: 12px; font-weight: 600; color: var(--c); white-space: nowrap; text-align: right; padding-right: 18px; }
+    .ccs-pg em { display: block; font-size: 11px; color: #9ca3af; font-weight: 400; font-style: normal; }
+    .ccs-me { font-size: 10.5px; background: #0b3d2e; color: #fff; border-radius: 999px; padding: 0 7px; margin-left: 6px; font-weight: 500; vertical-align: middle; }
+    .ccs-rm { position: absolute; top: 4px; right: 4px; width: 26px; height: 26px; border: 0; border-radius: 8px; background: transparent; color: #9ca3af; cursor: pointer; font-size: 13px; }
+    .ccs-rm:hover { background: #fee2e2; color: #dc2626; }
+    .ccs .ccs-diff { color: #92400e; } .ccs .ccs-err { color: #dc2626; }
+    .ccs-add { display: flex; gap: 6px; margin-top: 10px; } .ccs-add input { flex: 1; font: 14px 'Prompt', sans-serif; border: 1px dashed #cbd5e1; border-radius: 10px; padding: 8px 12px; min-height: 38px; }
+    .ccs-hint { font-size: 12px; color: #6b7280; background: #fff7ed; border-radius: 8px; padding: 8px 10px; margin: 10px 0 0; }
+    .ccs-card > .ccs-hint:first-of-type { margin: 0 0 10px; }
+    .ccs-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 14px; }
+    .ccs-pgc { position: relative; border: 3px solid #e5e7eb; border-radius: 8px; background: #fff; cursor: pointer; padding: 0 0 22px; aspect-ratio: 1 / 1.414; overflow: hidden; font: inherit; display: block; }
+    .ccs-pgc img { display: block; width: 100%; height: 100%; object-fit: contain; object-position: top; }
+    .ccs-pgc:focus-visible { outline: 3px solid #2563eb; outline-offset: 2px; }
+    .ccs-pgc .ccs-num { position: absolute; left: 0; right: 0; bottom: 0; font-size: 11.5px; font-weight: 600; padding: 3px 6px; background: #f3f4f6; color: #6b7280; display: flex; justify-content: space-between; gap: 4px; white-space: nowrap; }
+    .ccs-pgc .ccs-num span:last-child { overflow: hidden; text-overflow: ellipsis; }
+    .ccs-pgc.as { border-color: var(--c); } .ccs-pgc.as .ccs-num { background: var(--c); color: #fff; }
+    .ccs-pgc.skip { border-style: dashed; } .ccs-pgc.skip img { opacity: .55; } .ccs-pgc.blank img { opacity: .3; }
+    .ccs-ld { position: absolute; inset: 0; display: grid; place-items: center; font-size: 11px; color: #9ca3af; }
+    .ccs-mv { position: absolute; top: 4px; right: 4px; background: #f59e0b; color: #fff; font-size: 10px; border-radius: 999px; padding: 0 6px; }
+    .ccs-loading { padding: 30px; text-align: center; color: #6b7280; }
+    .ccs-leg { font-size: 12px; color: #6b7280; margin-top: 10px; }
+    .ccs-opt { font-size: 13px; }
+    .ccs-seg { display: inline-flex; background: #f1f5f9; border-radius: 10px; padding: 3px; flex-wrap: wrap; }
+    .ccs-seg button { border: 0; background: none; font: 600 12.5px 'Prompt', sans-serif; padding: 7px 12px; border-radius: 8px; color: #6b7280; cursor: pointer; }
+    .ccs-seg button[aria-pressed=true] { background: #fff; color: #0b3d2e; box-shadow: 0 1px 2px rgba(0, 0, 0, .1); }
+    .ccs-scroll { overflow-x: auto; }
+    .ccs-tbl { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 720px; }
+    .ccs-tbl th { background: #0b3d2e; color: #fff; font-weight: 600; font-size: 12px; padding: 10px; text-align: left; white-space: nowrap; }
+    .ccs-tbl .r { text-align: right; }
+    .ccs-tbl td { padding: 10px; border-bottom: 1px solid #f3f4f6; vertical-align: middle; }
+    .ccs-tbl td small { color: #6b7280; }
+    .ccs-tbl tr.same { opacity: .6; }
+    .ccs-tbl code { font: 12.5px 'Prompt', sans-serif; background: #f8fafc; border: 1px solid #eef2f6; border-radius: 6px; padding: 2px 6px; overflow-wrap: anywhere; color: #1f2937; }
+    .ccs-sz { white-space: nowrap; } .ccs-sz s { color: #9ca3af; } .ccs-sz b { color: #16a34a; }
+    .ccs-dot { display: inline-block; width: 10px; height: 10px; border-radius: 3px; background: var(--c); margin-right: 6px; }
+    .ccs-thumbs { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; align-items: center; }
+    .ccs-mini { width: 40px; height: 56px; border: 2px solid var(--c); border-radius: 4px; background: #fff; position: relative; overflow: hidden; }
+    .ccs-mini img { width: 100%; height: 100%; object-fit: cover; object-position: top; display: block; }
+    .ccs-mini b { position: absolute; left: 0; right: 0; bottom: 0; background: var(--c); color: #fff; font-size: 10px; text-align: center; line-height: 14px; }
+    .ccs-more { font-size: 12px; color: #6b7280; }
+    .ccs-chg { display: inline-block; font-size: 11.5px; font-weight: 600; border-radius: 999px; padding: 2px 9px; white-space: nowrap; }
+    .ccs-chg.y { background: #fef3c7; color: #92400e; } .ccs-chg.n { background: #f3f4f6; color: #6b7280; } .ccs-chg.a { background: #dcfce7; color: #166534; }
+    .ccs-foot { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; padding: 14px 20px; border-top: 1px solid #f3f4f6; position: sticky; bottom: 0; background: #fff; }
+    .ccs-tot { font-size: 13px; color: #6b7280; } .ccs-tot b { color: #16a34a; }
+    .ccs-fr { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    .ccs-warn { color: #dc2626; font-size: 12.5px; }
+    .ccs-go { border: 0; background: #e27d3d; color: #fff; font: 700 14px 'Prompt', sans-serif; padding: 11px 22px; border-radius: 999px; cursor: pointer; box-shadow: 0 4px 10px rgba(226, 125, 61, .35); min-height: 44px; }
+    .ccs-go[disabled] { background: #d1d5db; box-shadow: none; cursor: not-allowed; }
+    @media (max-width: 860px) { .ccs-main { grid-template-columns: minmax(0, 1fr); } }
+    @media (max-width: 600px) { .ccs { padding: 0; } .ccs-pop { border-radius: 0; } .ccs-area { padding: 12px; } .ccs-card { padding: 14px; } .ccs-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; } }
 </style>
 
 <script>
@@ -330,13 +420,17 @@
                 var meta = [x.size >= 0 ? fmtSize(x.size) : '', x.created ? (isCt ? 'สร้างเมื่อ ' : 'แนบเมื่อ ') + x.created : '', x.updated && x.updated !== x.created ? 'แก้ไข ' + x.updated : ''].filter(Boolean).join(' · ');
                 return '<div class="cc-file' + (isCt ? ' cc-file-ct' : '') + '">' + (isCt ? '<span class="cc-file-tag"><i class="fas fa-star"></i> สัญญาจากระบบ</span>' : '<span class="cc-file-no">' + no + '</span>') +
                     '<i class="fas ' + ic(x.name) + ' cc-file-ic"></i><span class="cc-file-name">' + esc(x.name) +
-                    (meta || x.folder ? '<small class="cc-file-meta">' + (!isCt && x.folder ? '<span class="cc-file-fd' + (x.folder === 'ปี ' + DEF_YEAR ? ' is-new' : '') + '" title="โฟลเดอร์ที่เก็บไฟล์ใน Drive"><i class="fas fa-folder"></i> ' + esc(x.folder) + '</span>' : '') + esc(meta) +
+                    (meta || x.folder ? '<small class="cc-file-meta">' + (!isCt && x.folder ? '<span class="cc-file-fd' + (x.folder === 'ปี ' + DEF_YEAR ? ' is-new' : '') + '" title="โฟลเดอร์ที่เก็บไฟล์ใน Drive"><i class="fas fa-folder"></i> ' + esc(x.folder) + '</span>' : '') +
+                        // ไฟล์ที่ตัดจากไฟล์รวมหลายราย (2026-12-03)
+                        (!isCt && x.split && x.split.src ? '<span class="cc-file-spl" title="ไฟล์นี้ตัดจากไฟล์ PDF รวมหลายราย"><i class="fas fa-layer-group"></i> ตัดจากไฟล์รวม “' + esc(x.split.n || 'ไฟล์รวม') + '” · หน้า ' + esc(String(x.split.p || '').replace(/-/g, '–').replace(/,/g, ', ')) + '</span>' : '') + esc(meta) +
                         // เจ้าของไฟล์ใน Drive (ผู้ใช้ขอ 2026-11-30)
                         (x.owner ? '<span class="cc-file-ow" title="เจ้าของไฟล์ใน Google Drive"><i class="fas fa-user-circle"></i> ' + esc(x.owner) + '</span>' : '') + '</small>' : '') + '</span>' +
                     // สัญญาจากระบบ: เปิดผ่านระบบ (ไม่ต้องมีสิทธิ์ไฟล์ใน Drive) — ผู้ใช้ขอ 2026-11-30 ให้ทุกคนเปิดดูได้
                     (isCt && x.id ? '<button type="button" class="cc-file-btn" data-id="' + esc(x.id) + '" onclick="thpCcOpenCt(this,false)"><i class="fas fa-eye"></i> เปิดดู</button><button type="button" class="cc-file-btn" data-id="' + esc(x.id) + '" onclick="thpCcOpenCt(this,true)"><i class="fas fa-download"></i> ดาวน์โหลด</button>' :
                     '<a class="cc-file-btn" href="' + esc(view) + '" target="_blank" rel="noopener"><i class="fas fa-eye"></i> เปิดดู</a>' +
                     (dl ? '<a class="cc-file-btn" href="' + esc(dl) + '" target="_blank" rel="noopener"><i class="fas fa-download"></i> ดาวน์โหลด</a>' : '')) +
+                    (!isCt && canAdd && x.split && x.split.src ? '<button type="button" class="cc-file-btn cc-file-ed" data-src="' + esc(x.split.src) + '" onclick="thpCcSplitEdit(this)" title="เปิดไฟล์ต้นฉบับรวมเพื่อแก้หน้าที่แบ่งให้แต่ละลูกค้า"><i class="fas fa-pen"></i> แก้การแบ่งหน้า</button>' +
+                        '<a class="cc-file-btn" href="https://drive.google.com/file/d/' + encodeURIComponent(x.split.src) + '/view" target="_blank" rel="noopener"><i class="fas fa-layer-group"></i> ดูต้นฉบับรวม</a>' : '') +
                     (!isCt && canAdd && x.id ? '<button type="button" class="cc-file-btn" data-id="' + esc(x.id) + '" data-name="' + esc(x.name) + '" data-folder="' + esc(x.folder || '') + '" onclick="thpCcMoveYear(this)" title="ย้ายไฟล์ไปโฟลเดอร์ปีอื่น"><i class="fas fa-folder-open"></i> ย้ายโฟลเดอร์</button>' : '') +
                     (!isCt && canAdd && x.id ? '<button type="button" class="cc-file-btn cc-file-del" data-id="' + esc(x.id) + '" data-name="' + esc(x.name) + '" onclick="thpCcDelFile(this)" title="ลบไฟล์แนบ"><i class="fas fa-trash-alt"></i> ลบ</button>' : '') + '</div>';
             };
@@ -356,8 +450,10 @@
                 : !canAdd ? '' : err ? '<div class="cc-ro cc-ro-empty" style="color:#b91c1c"><i class="fas fa-exclamation-triangle"></i> อ่านไฟล์แนบไม่ได้: ' + esc(err) + '</div>' : '<div class="cc-ro cc-ro-empty">— ยังไม่มีไฟล์แนบในชีตรายชื่อ</div>');
             return '<div class="cc-mgroup cc-files-group" data-i="' + idx + '"><h4><i class="fas fa-paperclip"></i> ไฟล์แนบ <small>(' + (ct ? 'สัญญา 1 ไฟล์ · ' : '') + 'ไฟล์แนบ ' + files.length + ' ไฟล์)</small>' +
                 (canAdd ? yearSel(it0.attachYear, 'thpCcYear(this)') +
+                    // แนบไฟล์รวมหลายราย (ผู้ใช้ขอ 2026-12-03): PDF 1 ไฟล์มีสัญญาหลายลูกค้า → แบ่งหน้าเป็นไฟล์ละราย
+                    '<label class="cc-file-multi" title="PDF 1 ไฟล์มีสัญญาหลายลูกค้า: แบ่งหน้าเป็นไฟล์ละ 1 ลูกค้า"><i class="fas fa-layer-group"></i> แนบไฟล์รวมหลายราย<input type="file" accept=".pdf,application/pdf" onchange="thpCcSplitNew(this)" aria-label="แนบไฟล์ PDF รวมหลายราย"></label>' +
                     '<label class="cc-file-add"><i class="fas fa-plus"></i> เพิ่มไฟล์<input type="file" multiple accept=".pdf,.jpg,.jpeg,.png,.webp,.doc,.docx,.xls,.xlsx" onchange="thpCcUpload(this)" aria-label="เพิ่มไฟล์แนบ"></label>' : '') + '</h4>' +
-                '<div class="cc-files">' + rows + '</div><div class="cc-file-hint">' + (canAdd ? 'กด "เพิ่มไฟล์" หรือลากไฟล์มาวางในกรอบนี้ · PDF, รูปภาพ, Word, Excel ไม่เกิน 10 MB ต่อไฟล์ · ไฟล์จะถูกเก็บใน Drive และเพิ่มเป็นชิปไฟล์ในคอลัมน์ "ไฟล์แนบ"' : 'กด "บันทึกลงชีต" ก่อน จึงจะเพิ่มไฟล์แนบได้') + '</div></div>';
+                '<div class="cc-files">' + rows + '</div><div class="cc-file-hint">' + (canAdd ? 'กด "เพิ่มไฟล์" (ไฟล์ของลูกค้ารายนี้) หรือลากไฟล์มาวางในกรอบนี้ · กด "แนบไฟล์รวมหลายราย" เมื่อ PDF 1 ไฟล์มีสัญญาหลายลูกค้า · PDF/รูปภาพที่ใหญ่เกิน 1.5 MB ระบบย่อให้อัตโนมัติก่อนอัปโหลด (ไม่เกิน 10 MB ต่อไฟล์) · ไฟล์จะถูกเก็บใน Drive และเพิ่มเป็นชิปไฟล์ในคอลัมน์ "ไฟล์แนบ"' : 'กด "บันทึกลงชีต" ก่อน จึงจะเพิ่มไฟล์แนบได้') + '</div></div>';
         };
         var pending = []; // ไฟล์ที่เลือกในฟอร์มลูกค้าใหม่ (ยังไม่อัปโหลด)
         var pendingRows = function () {
@@ -466,8 +562,9 @@
             docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', xls: 'application/vnd.ms-excel', xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' };
         var readB64 = function (file) { return new Promise(function (ok, no) { var r = new FileReader(); r.onload = function () { ok(String(r.result).split(',')[1] || ''); }; r.onerror = function () { no(r.error); }; r.readAsDataURL(file); }); };
         var callGs = function (fn, payload) { return new Promise(function (ok, no) { google.script.run.withSuccessHandler(ok).withFailureHandler(no)[fn](payload, currentUserInfo); }); };
-        var badFiles = function (list) { return list.filter(function (f) { var ext = (f.name.split('.').pop() || '').toLowerCase(); return !MIME_BY_EXT[ext] || f.size > 10 * 1024 * 1024 || !f.size; }); };
-        var warnBad = function (bad) { Swal.fire({ icon: 'warning', title: 'เพิ่มไฟล์ไม่ได้', html: 'ไฟล์ต่อไปนี้ไม่ใช่ PDF/รูปภาพ/Word/Excel หรือใหญ่เกิน 10 MB:<br><b>' + bad.map(function (f) { return esc(f.name); }).join('<br>') + '</b>', returnFocus: false }); };
+        // PDF/รูปภาพรับได้ถึง 40 MB (ระบบย่อก่อนส่ง ต้องเหลือไม่เกิน 10 MB) · Word/Excel ไม่เกิน 10 MB — ผู้ใช้ขอ 2026-12-03
+        var badFiles = function (list) { return list.filter(function (f) { var ext = (f.name.split('.').pop() || '').toLowerCase(), max = /^(pdf|jpe?g|png|webp)$/.test(ext) ? 40 : 10; return !MIME_BY_EXT[ext] || f.size > max * 1024 * 1024 || !f.size; }); };
+        var warnBad = function (bad) { Swal.fire({ icon: 'warning', title: 'เพิ่มไฟล์ไม่ได้', html: 'ไฟล์ต่อไปนี้ไม่ใช่ PDF/รูปภาพ/Word/Excel หรือใหญ่เกินกำหนด (PDF/รูปภาพ 40 MB · Word/Excel 10 MB):<br><b>' + bad.map(function (f) { return esc(f.name); }).join('<br>') + '</b>', returnFocus: false }); };
         var failHtml = function (fails) { return fails.map(function (x) { return '<div style="text-align:left"><b>' + esc(x[0]) + '</b>: ' + esc(x[1]) + '</div>'; }).join(''); };
         // ===== หน้าแสดงสถานะเต็มจอ: กำลังบันทึก / กำลังอัปโหลดไฟล์แนบ (ผู้ใช้ขอ 2026-12-01) =====
         // steps = [{ t: ข้อความ, sub: รายละเอียด, w: น้ำหนักในแถบรวม }] → { set(i, 'run'|'ok'|'err', note), close() }
@@ -551,11 +648,18 @@
                     var file = list[k];
                     if (prog) prog.set(base + k, 'run', 'กำลังเตรียมไฟล์...');
                     else Swal.fire({ title: 'กำลังอัปโหลดไฟล์แนบ ' + (k + 1) + '/' + list.length, text: file.name, allowOutsideClick: false, didOpen: function () { Swal.showLoading(); } });
-                    readB64(file).then(function (b64) {
-                        if (prog) prog.set(base + k, 'run', 'กำลังส่งไฟล์ขึ้น Google Drive...');
-                        return callGs('uploadCustomerAttachment', { listRow: listRow, v: v, year: Number(year) || DEF_YEAR, fileName: file.name, mime: MIME_BY_EXT[(file.name.split('.').pop() || '').toLowerCase()], data: b64 });
+                    // ย่อขนาด PDF/รูปภาพที่ใหญ่เกิน 1.5 MB ก่อนส่ง (ผู้ใช้ขอ 2026-12-03) — ย่อแล้วไม่เล็กลงจะใช้ไฟล์เดิม
+                    var sf = null, shrinkTxt = '';
+                    shrinkFile(file, function (t) { if (prog) prog.set(base + k, 'run', t); }).then(function (r) {
+                        sf = r;
+                        if (sf.shrunk) shrinkTxt = ' · ย่อจาก ' + fmtSize(file.size) + ' เหลือ ' + fmtSize(sf.blob.size);
+                        if (sf.blob.size > 10 * 1024 * 1024) throw new Error('ไฟล์ใหญ่เกิน 10 MB' + (sf.shrunk ? ' แม้ย่อขนาดแล้ว (' + fmtSize(sf.blob.size) + ')' : ' (' + fmtSize(file.size) + ')'));
+                        return readB64(sf.blob);
+                    }).then(function (b64) {
+                        if (prog) prog.set(base + k, 'run', (shrinkTxt ? shrinkTxt.slice(3) + ' · ' : '') + 'กำลังส่งไฟล์ขึ้น Google Drive...');
+                        return callGs('uploadCustomerAttachment', { listRow: listRow, v: v, year: Number(year) || DEF_YEAR, fileName: sf.name, mime: sf.mime, data: b64 });
                     }).then(function (res) {
-                        if (res && res.status === 'success') { done++; if (onOk) onOk(res); if (prog) prog.set(base + k, 'ok', 'เก็บในโฟลเดอร์ สัญญาขนส่ง › ปี ' + (Number(year) || DEF_YEAR)); }
+                        if (res && res.status === 'success') { done++; if (onOk) onOk(res); if (prog) prog.set(base + k, 'ok', 'เก็บในโฟลเดอร์ สัญญาขนส่ง › ปี ' + (Number(year) || DEF_YEAR) + shrinkTxt); }
                         else { fails.push([file.name, (res && res.message) || 'ไม่ทราบสาเหตุ']); if (prog) prog.set(base + k, 'err', (res && res.message) || 'ไม่ทราบสาเหตุ'); }
                         step();
                     }).catch(function (err) { var m = err && err.message ? err.message : String(err); fails.push([file.name, m]); if (prog) prog.set(base + k, 'err', m); step(); });
@@ -875,5 +979,435 @@
         };
         // ออกจากระบบ/สลับผู้ใช้: ล้างผลค้นหา (มีข้อมูลส่วนบุคคล)
         window.thpCcClear = function () { searchSeq++; clearInterval(searchTimer); last ={ q: '', items: [] }; var el = box(); if (el) el.innerHTML = ''; var i = document.getElementById('ccQuery'); if (i) i.value = ''; };
+
+        // ===== แนบไฟล์สัญญารวมหลายราย + ย่อขนาดไฟล์ก่อนอัปโหลด (ผู้ใช้ขอ 2026-12-03) =====
+        // PDF 1 ไฟล์มีสัญญาหลายลูกค้า → กำหนดหน้าให้แต่ละราย → ตัดเป็นไฟล์ละ 1 ลูกค้า (ย่อขนาด) แนบเข้าแถวของแต่ละราย
+        // ต้นฉบับรวม (ย่อแล้ว) เก็บใน สัญญาขนส่ง › ปี xxxx › ไฟล์ต้นฉบับรวม + บันทึกหน้าในชีต "บันทึกแบ่งไฟล์สัญญา" → "แก้การแบ่งหน้า" ภายหลังได้
+        var SPL_C = ['#e27d3d', '#2563eb', '#16a34a', '#9333ea', '#db2777', '#0891b2', '#ca8a04', '#4f46e5'];
+        var PDFJS_BASE = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
+        var loadJs = function (src, ready) {
+            if (ready()) return Promise.resolve();
+            return new Promise(function (ok, no) { var s = document.createElement('script'); s.src = src; s.onload = function () { ok(); }; s.onerror = function () { no(new Error('โหลดไลบรารีไม่สำเร็จ (ตรวจอินเทอร์เน็ต)')); }; document.head.appendChild(s); });
+        };
+        var pdfLibs = function () {
+            return Promise.all([
+                loadJs(PDFJS_BASE + 'pdf.min.js', function () { return !!window.pdfjsLib; }).then(function () { window.pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS_BASE + 'pdf.worker.min.js'; }),
+                loadJs('https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js', function () { return !!window.PDFLib; })
+            ]);
+        };
+        var b64ToU8 = function (b64) { var bin = atob(b64), u = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u; };
+        var u8ToB64 = function (u8) { var s = '', CH = 0x8000; for (var i = 0; i < u8.length; i += CH) s += String.fromCharCode.apply(null, u8.subarray(i, i + CH)); return btoa(s); };
+        // [0,1,2,4] → "1-3,5" (sep = ตัวคั่นช่วง)
+        var rangesOf = function (a, sep) {
+            sep = sep || '-'; if (!a.length) return '';
+            var r = [], s = a[0], p = a[0];
+            a.slice(1).concat([null]).forEach(function (x) { if (x === p + 1) { p = x; return; } r.push(s === p ? String(s + 1) : (s + 1) + sep + (p + 1)); s = p = x; });
+            return r.join(', ');
+        };
+        var parseRanges = function (s) {
+            var out = [];
+            String(s || '').replace(/[–—]/g, '-').split(',').forEach(function (t) {
+                var m = /^\s*(\d+)\s*(?:-\s*(\d+))?\s*$/.exec(t); if (!m) return;
+                var a = +m[1], b = m[2] ? +m[2] : a; for (var i = a; i <= b && i - a < 2000; i++) out.push(i - 1);
+            });
+            return out;
+        };
+        // แหล่ง PDF สำหรับตัด/ย่อ: { bytes, doc (pdf.js), n, jpg: { 'std:3': {bytes,w,h} }, lib (pdf-lib) }
+        var pdfSource = function (bytes) {
+            return pdfLibs().then(function () { return window.pdfjsLib.getDocument({ data: bytes.slice() }).promise; })
+                .then(function (doc) { return { bytes: bytes, doc: doc, n: doc.numPages, jpg: {}, lib: null }; });
+        };
+        var renderCanvas = function (doc, i, scaleOrWidth, byWidth) {
+            return doc.getPage(i + 1).then(function (pg) {
+                var v1 = pg.getViewport({ scale: 1 }), sc = byWidth ? scaleOrWidth / v1.width : scaleOrWidth, vp = pg.getViewport({ scale: sc });
+                var c = document.createElement('canvas'); c.width = Math.max(1, Math.ceil(vp.width)); c.height = Math.max(1, Math.ceil(vp.height));
+                var x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height);
+                return pg.render({ canvasContext: x, viewport: vp }).promise.then(function () { return { canvas: c, w: v1.width, h: v1.height }; });
+            });
+        };
+        var canvasJpeg = function (c, q) { return new Promise(function (ok, no) { c.toBlob(function (b) { if (!b) return no(new Error('แปลงภาพไม่สำเร็จ')); b.arrayBuffer().then(function (ab) { ok(new Uint8Array(ab)); }, no); }, 'image/jpeg', q); }); };
+        var QUAL = { std: { dpi: 150, q: 0.7, t: 'มาตรฐาน (150 dpi)' }, hi: { dpi: 200, q: 0.8, t: 'คมชัด (200 dpi)' }, no: { t: 'ไม่ย่อ' } };
+        var pageJpeg = function (S, i, mode) {
+            var k = mode + ':' + i; if (S.jpg[k]) return Promise.resolve(S.jpg[k]);
+            return renderCanvas(S.doc, i, QUAL[mode].dpi / 72).then(function (r) {
+                return canvasJpeg(r.canvas, QUAL[mode].q).then(function (b) { r.canvas.width = r.canvas.height = 0; return (S.jpg[k] = { bytes: b, w: r.w, h: r.h }); });
+            });
+        };
+        // สร้าง PDF จากหน้าที่เลือก: mode 'no' = คัดลอกหน้าเดิม (ไม่ลดคุณภาพ) / 'std','hi' = แปลงเป็นภาพ JPEG
+        var buildPdf = function (S, pages, mode) {
+            var L = window.PDFLib;
+            if (mode === 'no') {
+                return (S.lib ? Promise.resolve(S.lib) : L.PDFDocument.load(S.bytes, { ignoreEncryption: true }).then(function (d) { return (S.lib = d); })).then(function (src) {
+                    return L.PDFDocument.create().then(function (out) { return out.copyPages(src, pages).then(function (cp) { cp.forEach(function (p) { out.addPage(p); }); return out.save(); }); });
+                });
+            }
+            return L.PDFDocument.create().then(function (out) {
+                var ch = Promise.resolve();
+                pages.forEach(function (i) {
+                    ch = ch.then(function () { return pageJpeg(S, i, mode); }).then(function (j) {
+                        return out.embedJpg(j.bytes).then(function (img) { out.addPage([j.w, j.h]).drawImage(img, { x: 0, y: 0, width: j.w, height: j.h }); });
+                    });
+                });
+                return ch.then(function () { return out.save(); });
+            });
+        };
+        // ไฟล์ที่เล็กที่สุดระหว่าง "หน้าเดิม" กับ "ย่อแล้ว" (ย่อแล้วใหญ่กว่า → ใช้หน้าเดิม)
+        var buildBest = function (S, pages, mode) {
+            return buildPdf(S, pages, 'no').catch(function () { return null; }).then(function (a) {
+                if (mode === 'no' && a) return a;
+                return buildPdf(S, pages, mode === 'no' ? 'std' : mode).then(function (b) { return a && a.length <= b.length ? a : b; });
+            });
+        };
+        // ย่อไฟล์ก่อนอัปโหลด (ปุ่ม "เพิ่มไฟล์"): PDF/รูปภาพที่ใหญ่เกิน 1.5 MB → { blob, name, mime, shrunk }
+        var SHRINK_MIN = 1.5 * 1048576;
+        var shrinkImage = function (file) {
+            return new Promise(function (ok) {
+                var url = URL.createObjectURL(file), im = new Image();
+                im.onload = function () {
+                    var k = Math.min(1, 2400 / Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement('canvas');
+                    c.width = Math.max(1, Math.round(im.naturalWidth * k)); c.height = Math.max(1, Math.round(im.naturalHeight * k));
+                    var x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(im, 0, 0, c.width, c.height);
+                    URL.revokeObjectURL(url); c.toBlob(function (b) { ok(b); }, 'image/jpeg', 0.82);
+                };
+                im.onerror = function () { URL.revokeObjectURL(url); ok(null); };
+                im.src = url;
+            });
+        };
+        var shrinkFile = function (file, note) {
+            var ext = (file.name.split('.').pop() || '').toLowerCase(), keep = { blob: file, name: file.name, mime: MIME_BY_EXT[ext], shrunk: false };
+            if (file.size <= SHRINK_MIN) return Promise.resolve(keep);
+            var p;
+            if (ext === 'pdf') {
+                if (note) note('กำลังย่อขนาดไฟล์ PDF (' + fmtSize(file.size) + ')...');
+                p = file.arrayBuffer().then(function (ab) { return pdfSource(new Uint8Array(ab)); }).then(function (S) {
+                    var all = []; for (var i = 0; i < S.n; i++) all.push(i);
+                    return buildPdf(S, all, 'std').then(function (b) { S.doc.destroy(); return b.length < file.size * 0.9 ? { blob: new Blob([b], { type: 'application/pdf' }), name: file.name, mime: 'application/pdf', shrunk: true } : keep; });
+                });
+            } else if (/^(jpe?g|png|webp)$/.test(ext)) {
+                if (note) note('กำลังย่อขนาดรูปภาพ (' + fmtSize(file.size) + ')...');
+                p = shrinkImage(file).then(function (b) { return b && b.size < file.size * 0.9 ? { blob: b, name: file.name.replace(/\.[^.]+$/, '') + '.jpg', mime: 'image/jpeg', shrunk: true } : keep; });
+            } else return Promise.resolve(keep);
+            return p.catch(function () { return keep; }); // ย่อไม่ได้ → ใช้ไฟล์เดิม
+        };
+
+        // ----- หน้าต่างแบ่งหน้า -----
+        var SP = null;
+        var spQ = function (id) { return document.getElementById(id); };
+        var spName = function (c) { return String((c.v && c.v['ชื่อลูกค้า']) || '-'); };
+        var spColor = function (k) { return SPL_C[k % SPL_C.length]; };
+        var thDate = function (s) {
+            s = String(s || '').trim(); var m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})/.exec(s), y;
+            if (m) { y = +m[3]; if (y < 2400) y += 543; return ('0' + m[1]).slice(-2) + '-' + ('0' + m[2]).slice(-2) + '-' + y; }
+            m = /^(\d{4})-(\d{2})-(\d{2})/.exec(s); if (m) { y = +m[1]; if (y < 2400) y += 543; return m[3] + '-' + m[2] + '-' + y; }
+            return '';
+        };
+        var spFileName = function (c) {
+            var v = c.v || {}, d1 = thDate(v['วันที่เริ่มต้น']), d2 = thDate(v['วันที่สิ้นสุด']);
+            return [String(v['รหัสที่ทำการ'] || '').replace(/\D/g, ''), String(v['รหัสบริการปัจจุบัน'] || '').trim(), spName(c), d1 && d2 ? d1 + ' ถึง ' + d2 : (d1 || d2)].filter(Boolean).join('_') + '.pdf';
+        };
+        var spPages = function (k) { var a = []; SP.own.forEach(function (o, i) { if (o === k) a.push(i); }); return a; };
+        var spChanged = function (k) { var c = SP.custs[k]; return !c.oldId || spPages(k).join() !== (c.oldPages || []).join(); };
+        var spJobs = function () {
+            return SP.custs.map(function (c, k) {
+                var p = spPages(k);
+                if (c.bad) return null;
+                if (SP.mode === 'edit' && c.oldId) return !spChanged(k) ? null : { k: k, c: c, p: p, kind: p.length ? 'replace' : 'delete' };
+                return p.length ? { k: k, c: c, p: p, kind: 'new' } : null;
+            }).filter(Boolean);
+        };
+        var spUnassigned = function () { var a = []; SP.own.forEach(function (o, i) { if (o < 0 && !SP.blank[i]) a.push(i); }); return a; };
+        var spEst = function (pages) { // ขนาดโดยประมาณ { a: หน้าเดิม, b: ย่อแล้ว|null }
+            var a = SP.bytes.length / Math.max(1, SP.n) * pages.length, b = 0, ok = true;
+            if (SP.q === 'no') return { a: Math.round(a), b: null };
+            pages.forEach(function (i) { var j = SP.jpg[SP.q + ':' + i]; if (j) b += j.bytes.length + 600; else ok = false; });
+            return { a: Math.round(a), b: ok ? Math.round(Math.min(a, b)) : null };
+        };
+        var spHead = function () {
+            var E = SP.mode === 'edit';
+            spQ('ccsT').textContent = E ? 'แก้การแบ่งหน้า' : 'แนบไฟล์สัญญารวมหลายราย';
+            spQ('ccsP').textContent = E ? 'เปิดจากไฟล์ต้นฉบับรวมใน Drive พร้อมการแบ่งหน้าครั้งก่อน — สร้างไฟล์ใหม่เฉพาะลูกค้าที่หน้าเปลี่ยน' : 'แบ่งไฟล์ PDF ที่สแกนรวมกันเป็นไฟล์ละ 1 ลูกค้า แล้วย่อขนาดก่อนอัปโหลด';
+            spQ('ccsSteps').innerHTML = E ? '<span class="ccs-st done"><b>✓</b>โหลดต้นฉบับจาก Drive</span><span class="ccs-st on"><b>2</b>แก้หน้าที่กำหนดผิด</span><span class="ccs-st"><b>3</b>ตรวจและบันทึกการแก้ไข</span>'
+                : '<span class="ccs-st done"><b>✓</b>เลือกไฟล์ PDF</span><span class="ccs-st on"><b>2</b>กำหนดหน้าให้ลูกค้า</span><span class="ccs-st"><b>3</b>ตรวจภาพย่อ ชื่อไฟล์ แล้วอัปโหลด</span>';
+            var nb = SP.blank.filter(Boolean).length, blankTxt = nb ? ' · พบหน้าว่าง ' + nb + ' หน้า (หน้า ' + rangesOf(SP.blank.map(function (b, i) { return b ? i : -1; }).filter(function (i) { return i >= 0; }), '–') + ') ระบบข้ามให้' : '';
+            spQ('ccsSrc').innerHTML = '<div class="ccs-file"><div class="ccs-fi' + (E ? ' e' : '') + '">PDF</div><div class="ccs-fm"><b>' + esc(SP.fileName) + (E ? ' <span class="ccs-spl">ต้นฉบับรวมใน Drive</span>' : '') + '</b><div class="m">' +
+                (SP.n ? SP.n + ' หน้า · ' : 'กำลังเปิดไฟล์... · ') + fmtSize(SP.bytes.length) + (E ? ' · เก็บใน สัญญาขนส่ง › ปี ' + SP.year + ' › ไฟล์ต้นฉบับรวม' + (SP.at ? ' · แบ่งครั้งล่าสุด ' + esc(SP.at) + (SP.by ? ' โดย ' + esc(SP.by) : '') : '') : blankTxt + ' · ต้นฉบับ (ย่อแล้ว) จะเก็บไว้ใน Drive เพื่อใช้แก้การแบ่งหน้าภายหลัง') + '</div></div>' +
+                '<span class="ccs-sp">' + (E ? (SP.srcUrl ? '<a class="ccs-tb gy" href="' + esc(SP.srcUrl) + '" target="_blank" rel="noopener">เปิดดูต้นฉบับ</a>' : '') : yearSel(SP.year, 'thpCcSplitYear(this)')) + '</span></div>';
+            var th = spQ('ccsStH'); if (th) th.style.display = E ? '' : 'none';
+        };
+        var spRender = function () {
+            if (!SP) return;
+            var E = SP.mode === 'edit';
+            spQ('ccsCust').innerHTML = SP.custs.map(function (c, k) {
+                var p = spPages(k), ch = E && c.oldId && spChanged(k), rm = !c.me && !c.oldId;
+                return '<div class="ccs-cu' + (k === SP.act ? ' on' : '') + (c.bad ? ' bad' : '') + '" style="--c:' + spColor(k) + '"><button type="button" class="ccs-cub" data-k="' + k + '" aria-pressed="' + (k === SP.act) + '"><i></i><span><b>' + esc(spName(c)) + (c.me ? '<span class="ccs-me">ลูกค้าที่เปิดอยู่</span>' : '') + '</b>' +
+                    '<small>' + esc([String(c.v['รหัสที่ทำการ'] || ''), c.v['รหัสบริการปัจจุบัน'] ? 'Package ' + c.v['รหัสบริการปัจจุบัน'] : '', c.listRow > 0 ? 'แถว ' + c.listRow : ''].filter(Boolean).join(' · ')) + '</small>' +
+                    (c.bad ? '<small class="ccs-err">ไม่พบแถวในชีตรายชื่อ — แก้ไม่ได้</small>' : '') +
+                    (ch ? '<small class="ccs-diff">เดิม หน้า ' + (rangesOf(c.oldPages, '–') || '—') + ' → ใหม่ หน้า ' + (rangesOf(p, '–') || '—') + '</small>' : '') + '</span>' +
+                    '<span class="ccs-pg">' + (p.length ? 'หน้า ' + rangesOf(p, '–') : 'ยังไม่มีหน้า') + '<em>' + p.length + ' หน้า</em></span></button>' +
+                    (rm ? '<button type="button" class="ccs-rm" data-rm="' + k + '" aria-label="เอา ' + esc(spName(c)) + ' ออก" title="เอาออก">✕</button>' : '') + '</div>';
+            }).join('');
+            spQ('ccsGrid').innerHTML = SP.n ? SP.own.map(function (o, i) {
+                var bl = SP.blank[i], mv = E && SP.saved && o !== SP.saved[i], t = SP.thumbs[i];
+                return '<button type="button" class="ccs-pgc' + (o >= 0 ? ' as' : '') + (o < 0 ? ' skip' : '') + (bl ? ' blank' : '') + '" data-i="' + i + '" style="--c:' + (o >= 0 ? spColor(o) : '#e5e7eb') + '" aria-label="หน้า ' + (i + 1) + (o >= 0 ? ' ของ ' + esc(spName(SP.custs[o])) : '') + '">' +
+                    (t ? '<img src="' + t + '" alt="">' : '<span class="ccs-ld">กำลังโหลด…</span>') + (mv ? '<span class="ccs-mv">แก้แล้ว</span>' : '') +
+                    '<span class="ccs-num"><span>หน้า ' + (i + 1) + '</span><span>' + (o >= 0 ? esc(spName(SP.custs[o]).replace(/^(นางสาว|นาย|นาง|น\.ส\.|ร้าน|บริษัท)\s*/, '').split(' ')[0]) : bl ? 'หน้าว่าง' : '—') + '</span></span></button>';
+            }).join('') : '<div class="ccs-loading">กำลังเปิดไฟล์ PDF...</div>';
+            var un = spUnassigned();
+            spQ('ccsLeft').textContent = !SP.n ? '' : un.length ? 'ยังไม่ได้กำหนด ' + un.length + ' หน้า (หน้า ' + rangesOf(un, '–') + ')' : 'กำหนดครบทุกหน้าแล้ว';
+            var tA = 0, tB = 0, nf = 0, est = true;
+            spQ('ccsSum').innerHTML = SP.custs.map(function (c, k) {
+                var p = spPages(k), ch = !E || !c.oldId || spChanged(k);
+                if (!p.length) return '<tr><td><span class="ccs-dot" style="--c:' + spColor(k) + '"></span>' + esc(spName(c)) + '</td><td colspan="3" class="ccs-err">' + (E && c.oldId ? 'ไม่มีหน้าแล้ว — ไฟล์เดิมจะถูกเอาออกและย้ายไปถังขยะ' : 'ยังไม่ได้กำหนดหน้า — จะไม่สร้างไฟล์ให้ลูกค้ารายนี้') + '</td>' +
+                    (E ? '<td>' + (c.oldId ? '<span class="ccs-chg y">เอาไฟล์เดิมออก</span>' : '') + '</td>' : '') + '</tr>';
+                var e = spEst(p); if (ch && !c.bad) { nf++; tA += e.a; if (e.b == null) est = SP.q === 'no'; else tB += e.b; }
+                var sz = SP.q === 'no' ? '≈ ' + fmtSize(e.a) : e.b == null ? '≈ ' + fmtSize(e.a) + ' <small>(กำลังคำนวณขนาดหลังย่อ…)</small>' : '<s>' + fmtSize(e.a) + '</s> → <b>≈ ' + fmtSize(e.b) + '</b>';
+                var st = c.bad ? '<span class="ccs-chg n">แก้ไม่ได้</span>' : !c.oldId ? '<span class="ccs-chg a">ไฟล์ใหม่</span>' : ch ? '<span class="ccs-chg y">เปลี่ยน · สร้างไฟล์ใหม่แทนไฟล์เดิม</span>' : '<span class="ccs-chg n">คงเดิม · ไม่แตะไฟล์</span>';
+                return '<tr' + (E && !ch ? ' class="same"' : '') + '><td><span class="ccs-dot" style="--c:' + spColor(k) + '"></span>' + esc(spName(c)) + '</td><td>หน้า ' + rangesOf(p, '–') + ' <small>(' + p.length + ' หน้า)</small><div class="ccs-thumbs">' +
+                    p.slice(0, 12).map(function (i) { return '<span class="ccs-mini" style="--c:' + spColor(k) + '">' + (SP.thumbs[i] ? '<img src="' + SP.thumbs[i] + '" alt="">' : '') + '<b>' + (i + 1) + '</b></span>'; }).join('') + (p.length > 12 ? '<span class="ccs-more">+' + (p.length - 12) + '</span>' : '') + '</div></td>' +
+                    '<td><code>' + esc(spFileName(c)) + '</code></td><td class="r ccs-sz">' + sz + '</td>' + (E ? '<td>' + st + '</td>' : '') + '</tr>';
+            }).join('');
+            var jobs = SP.n ? spJobs() : [], nUp = jobs.filter(function (j) { return j.kind !== 'delete'; }).length, nDel = jobs.length - nUp;
+            spQ('ccsTot').innerHTML = !jobs.length ? (E ? 'ยังไม่มีการเปลี่ยนแปลง' : '') : (E ? 'จะสร้างไฟล์ใหม่ ' + nUp + ' ไฟล์' + (nDel ? ' · เอาไฟล์เดิมออก ' + nDel + ' ไฟล์' : '') : 'จะอัปโหลด ' + nUp + ' ไฟล์') +
+                (nUp ? ' · รวม ' + (SP.q === 'no' || !est ? '≈ ' + fmtSize(tA) : '<s>' + fmtSize(tA) + '</s> → <b>≈ ' + fmtSize(tB) + '</b>') : '') + (E ? '' : ' + ต้นฉบับรวม 1 ไฟล์');
+            var go = spQ('ccsGo'); go.disabled = !jobs.length || SP.busy;
+            go.textContent = E ? 'บันทึกการแก้ไข (' + jobs.length + ' รายการ)' : 'อัปโหลด ' + nUp + ' ไฟล์';
+            spQ('ccsWarn').textContent = SP.n && un.length ? 'เหลือ ' + un.length + ' หน้าที่ยังไม่ได้กำหนด' : '';
+        };
+        // คำนวณภาพ JPEG ของทุกหน้าเบื้องหลัง เพื่อแสดงขนาดหลังย่อ (ยกเลิกเมื่อปิด/เปลี่ยนโหมด)
+        var spPrecompute = function () {
+            var S = SP, tok = ++S.pre, mode = S.q; if (mode === 'no') return;
+            var i = 0, next = function () {
+                if (SP !== S || S.pre !== tok || i >= S.n) { if (SP === S) spRender(); return; }
+                var k = i++; if (S.blank[k]) return next();
+                pageJpeg(S, k, mode).then(function () { if (k % 4 === 3) spRender(); next(); }, next);
+            };
+            next();
+        };
+        var spThumbs = function () {
+            var S = SP, i = 0;
+            var next = function () {
+                if (SP !== S) return;
+                if (i >= S.n) { spHead(); spRender(); spPrecompute(); return; }
+                var k = i++;
+                renderCanvas(S.doc, k, 180, true).then(function (r) {
+                    var c = r.canvas, x = c.getContext('2d'), d = x.getImageData(0, 0, c.width, c.height).data, ink = 0;
+                    for (var p = 0; p < d.length; p += 16) if (d[p] * 0.3 + d[p + 1] * 0.59 + d[p + 2] * 0.11 < 200) ink++;
+                    S.blank[k] = ink / (d.length / 16) < 0.002;
+                    S.thumbs[k] = c.toDataURL('image/jpeg', 0.75);
+                    spRender(); next();
+                }, function () { S.thumbs[k] = ''; next(); });
+            };
+            next();
+        };
+        var spClose = function () {
+            var el = spQ('ccSplit'); if (el) el.remove();
+            document.removeEventListener('keydown', spKey);
+            if (SP && SP.doc) { try { SP.doc.destroy(); } catch (e) { } }
+            SP = null;
+        };
+        var spKey = function (e) { if (e.key === 'Escape' && SP && !SP.busy && !document.querySelector('.swal2-container') && !document.getElementById('ccProg')) spClose(); };
+        var spOpen = function (o) {
+            spClose();
+            SP = Object.assign({ own: [], saved: null, blank: [], thumbs: [], q: 'std', act: 0, n: 0, jpg: {}, lib: null, pre: 0, busy: false }, o);
+            var el = document.createElement('div'); el.id = 'ccSplit'; el.className = 'ccs'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-labelledby', 'ccsT');
+            el.innerHTML = '<div class="ccs-pop"><div class="ccs-ph"><div><h3 id="ccsT"></h3><p id="ccsP"></p></div><button type="button" class="ccs-x" data-act="close" aria-label="ปิด">✕</button></div>' +
+                '<div class="ccs-steps" id="ccsSteps"></div><div class="ccs-area"><div class="ccs-card" id="ccsSrc"></div><div class="ccs-main">' +
+                '<div class="ccs-card"><div class="ccs-ch"><h4>ลูกค้าในไฟล์นี้</h4><span class="ccs-sp"><button type="button" class="ccs-tb" data-act="even">แบ่งเท่าๆ กัน</button></span></div><div class="ccs-cust" id="ccsCust"></div>' +
+                '<form class="ccs-add" id="ccsAdd"><input id="ccsQ" inputmode="numeric" autocomplete="off" placeholder="+ เพิ่มลูกค้า: Post Family 8 หลัก / เลขบัตร 13 หลัก" aria-label="เพิ่มลูกค้าในไฟล์นี้ (Post Family 8 หลัก หรือเลขบัตรประชาชน 13 หลัก)"><button type="submit" class="ccs-tb">เพิ่ม</button></form>' +
+                '<p class="ccs-hint">เลือกลูกค้า แล้วคลิกหน้าทางขวา · กด Shift ค้างแล้วคลิกเพื่อเลือกเป็นช่วง · คลิกหน้าของลูกค้าคนเดิมอีกครั้งเพื่อยกเลิก</p></div>' +
+                '<div class="ccs-card"><div class="ccs-ch"><h4>หน้าในไฟล์</h4><span class="ccs-tot" id="ccsLeft"></span><span class="ccs-sp"><button type="button" class="ccs-tb gy" data-act="clear">ล้างทั้งหมด</button></span></div><div class="ccs-grid" id="ccsGrid"></div>' +
+                '<div class="ccs-leg">หน้าเส้นประ = ไม่นำไปใช้ (หน้าว่าง หรือยังไม่กำหนดลูกค้า)</div></div></div>' +
+                '<div class="ccs-card"><div class="ccs-ch"><h4>ตรวจชื่อไฟล์และขนาด</h4><span class="ccs-sp ccs-opt"><span>ย่อขนาดไฟล์</span><span class="ccs-seg" id="ccsQual">' +
+                ['std', 'hi', 'no'].map(function (q) { return '<button type="button" data-q="' + q + '" aria-pressed="' + (q === 'std') + '">' + QUAL[q].t + '</button>'; }).join('') + '</span></span></div>' +
+                '<p class="ccs-hint">ตรวจภาพย่อของแต่ละไฟล์ก่อนอัปโหลด: หน้าแรกต้องเป็นสัญญาของลูกค้ารายนั้น และไม่มีหน้าของรายอื่นปน · ชื่อไฟล์จริงตั้งจากข้อมูลในชีตรายชื่อ · ถ้าย่อแล้วใหญ่กว่าเดิม ระบบใช้ไฟล์เดิม</p>' +
+                '<div class="ccs-scroll"><table class="ccs-tbl"><thead><tr><th>ลูกค้า</th><th>หน้าในไฟล์ (ภาพย่อ)</th><th>ชื่อไฟล์ที่จะบันทึกใน Drive</th><th class="r">ขนาด</th><th id="ccsStH">สถานะ</th></tr></thead><tbody id="ccsSum"></tbody></table></div></div></div>' +
+                '<div class="ccs-foot"><span class="ccs-tot" id="ccsTot"></span><span class="ccs-fr"><span class="ccs-warn" id="ccsWarn"></span><button type="button" class="ccs-go" id="ccsGo" data-act="go">อัปโหลด</button></span></div></div>';
+            document.body.appendChild(el);
+            document.addEventListener('keydown', spKey);
+            el.addEventListener('click', spClick);
+            spQ('ccsAdd').addEventListener('submit', function (e) { e.preventDefault(); spAddCust(); });
+            spHead(); spRender();
+            var S = SP;
+            pdfSource(S.bytes).then(function (src) {
+                if (SP !== S) { src.doc.destroy(); return; }
+                S.doc = src.doc; S.n = src.n;
+                for (var i = 0; i < S.n; i++) { S.blank.push(false); S.thumbs.push(''); S.own.push(-1); }
+                if (S.mode === 'edit') {
+                    S.custs.forEach(function (c, k) { (c.oldPages || []).forEach(function (i) { if (i >= 0 && i < S.n) S.own[i] = k; }); });
+                    S.saved = S.own.slice();
+                }
+                spHead(); spRender(); spThumbs();
+                var b = el.querySelector('.ccs-cub'); if (b) b.focus();
+            }).catch(function (err) {
+                spClose();
+                Swal.fire({ icon: 'error', title: 'เปิดไฟล์ PDF ไม่ได้', text: (err && err.message ? err.message : String(err)) + (/password/i.test(String(err && err.name)) ? ' (ไฟล์มีรหัสผ่าน)' : ''), returnFocus: false });
+            });
+        };
+        window.thpCcSplitYear = function (sel) { if (SP) SP.year = Number(sel.value) || DEF_YEAR; };
+        var spClick = function (e) {
+            if (!SP || SP.busy) return;
+            var t = e.target.closest('[data-act],[data-k],[data-rm],[data-i],[data-q]'); if (!t) return;
+            var act = t.getAttribute('data-act');
+            if (act === 'close') return spClose();
+            if (act === 'go') return spGo();
+            if (act === 'clear') { SP.own = SP.own.map(function () { return -1; }); return spRender(); }
+            if (act === 'even') {
+                var use = SP.own.map(function (_, i) { return i; }).filter(function (i) { return !SP.blank[i]; });
+                var ks = SP.custs.map(function (c, k) { return c.bad ? -1 : k; }).filter(function (k) { return k >= 0; });
+                if (!ks.length) return;
+                var per = Math.ceil(use.length / ks.length);
+                SP.own = SP.own.map(function () { return -1; });
+                use.forEach(function (p, j) { SP.own[p] = ks[Math.min(ks.length - 1, Math.floor(j / per))]; });
+                return spRender();
+            }
+            if (t.hasAttribute('data-q')) {
+                SP.q = t.getAttribute('data-q');
+                spQ('ccsQual').querySelectorAll('button').forEach(function (b) { b.setAttribute('aria-pressed', String(b === t)); });
+                spRender(); spPrecompute(); return;
+            }
+            if (t.hasAttribute('data-rm')) {
+                var r = Number(t.getAttribute('data-rm'));
+                SP.custs.splice(r, 1);
+                SP.own = SP.own.map(function (o) { return o === r ? -1 : o > r ? o - 1 : o; });
+                if (SP.saved) SP.saved = SP.saved.map(function (o) { return o === r ? -1 : o > r ? o - 1 : o; });
+                if (SP.act >= SP.custs.length) SP.act = Math.max(0, SP.custs.length - 1);
+                return spRender();
+            }
+            if (t.hasAttribute('data-k')) { SP.act = Number(t.getAttribute('data-k')); spRender(); var b = spQ('ccsCust').querySelector('[data-k="' + SP.act + '"]'); if (b) b.focus(); return; }
+            if (t.hasAttribute('data-i')) {
+                var i = Number(t.getAttribute('data-i')), c = SP.custs[SP.act];
+                if (!c) return;
+                if (c.bad) return Swal.fire({ icon: 'warning', title: 'แก้หน้าของลูกค้ารายนี้ไม่ได้', text: 'ไม่พบแถวในชีตรายชื่อ', returnFocus: false });
+                if (e.shiftKey && SP.lastClick != null) {
+                    var a = Math.min(SP.lastClick, i), z = Math.max(SP.lastClick, i);
+                    for (var x = a; x <= z; x++) if (!SP.blank[x] || x === i) SP.own[x] = SP.act;
+                } else SP.own[i] = SP.own[i] === SP.act ? -1 : SP.act;
+                SP.lastClick = i; spRender();
+                var g = spQ('ccsGrid').querySelector('[data-i="' + i + '"]'); if (g) g.focus();
+            }
+        };
+        // เพิ่มลูกค้าในไฟล์: ค้นจาก Post Family / เลขบัตร (ต้องมีแถวในชีตรายชื่อแล้ว)
+        var spAddCust = function () {
+            var inp = spQ('ccsQ'), q = String(inp.value || '').replace(/\D/g, '');
+            if (q.length !== 8 && q.length !== 13) { Swal.fire({ icon: 'warning', title: 'กรอกไม่ถูกต้อง', text: 'กรอกหมายเลข Post Family 8 หลัก หรือเลขบัตรประชาชน 13 หลัก', returnFocus: false }).then(function () { inp.focus(); }); return; }
+            var S = SP; inp.disabled = true;
+            callGs('findCustomerForSheet', { q: q }).then(function (res) {
+                inp.disabled = false; if (SP !== S) return;
+                if (!(res && res.status === 'success')) throw new Error((res && res.message) || 'ไม่ทราบสาเหตุ');
+                var items = (res.items || []).filter(function (x) { return x.listRow > 0; });
+                if (!items.length) return Swal.fire({ icon: 'info', title: 'ไม่พบลูกค้าในชีตรายชื่อ', text: (res.items || []).length ? 'ลูกค้ารายนี้ยังไม่มีแถวในชีตรายชื่อ — ค้นหาแล้วกด "บันทึกลงชีต" ก่อน' : 'ไม่พบข้อมูลจากเลขที่กรอก', returnFocus: false });
+                var pick = items.length === 1 ? Promise.resolve(items[0]) : Swal.fire({ title: 'ลูกค้ามี ' + items.length + ' ที่ทำการ', input: 'select', returnFocus: false,
+                    inputOptions: items.reduce(function (o, x, i) { o[i] = (x.v['รหัสที่ทำการ'] || '') + ' ' + (x.v['ที่ทำการรับฝาก'] || '') + ' · แถว ' + x.listRow; return o; }, {}), showCancelButton: true, confirmButtonText: 'เพิ่ม', cancelButtonText: 'ยกเลิก', confirmButtonColor: '#ea580c'
+                }).then(function (a) { return a.isConfirmed ? items[Number(a.value)] : null; });
+                return pick.then(function (x) {
+                    if (!x || SP !== S) return;
+                    var dup = S.custs.map(function (c) { return c.listRow; }).indexOf(x.listRow);
+                    if (dup >= 0) { S.act = dup; spRender(); return; }
+                    S.custs.push({ listRow: x.listRow, v: x.v }); S.act = S.custs.length - 1; inp.value = ''; spRender();
+                });
+            }).catch(function (err) { inp.disabled = false; Swal.fire({ icon: 'error', title: 'ค้นหาไม่สำเร็จ', text: err && err.message ? err.message : String(err), returnFocus: false }); });
+        };
+        var spApplyFiles = function (listRow, r) {
+            last.items.forEach(function (it, i) { if (it.listRow === listRow) { it.files = r.files || it.files; it.filesErr = r.filesErr || ''; redrawFiles(i); } });
+        };
+        var spOne = function (S, j, prog, si) {
+            var c = j.c;
+            if (j.kind === 'delete') {
+                prog.set(si, 'run', 'กำลังเอาไฟล์เดิมออก...');
+                return callGs('deleteCustomerAttachment', { listRow: c.listRow, v: c.v, id: c.oldId }).then(function (r) {
+                    if (!(r && r.status === 'success')) throw new Error((r && r.message) || 'ไม่ทราบสาเหตุ');
+                    spApplyFiles(c.listRow, r); prog.set(si, 'ok', r.trashed ? 'เอาออกจากชีตและย้ายไฟล์เดิมไปถังขยะแล้ว' : 'เอาออกจากชีตแล้ว (ย้ายไฟล์ไปถังขยะไม่ได้)');
+                });
+            }
+            prog.set(si, 'run', 'กำลังสร้างไฟล์ PDF (' + j.p.length + ' หน้า)...');
+            return buildBest(S, j.p, S.q).then(function (b) {
+                if (b.length > 10 * 1048576) throw new Error('ไฟล์ใหญ่เกิน 10 MB (' + fmtSize(b.length) + ') — เลือก "มาตรฐาน (150 dpi)" แล้วลองใหม่');
+                prog.set(si, 'run', 'กำลังส่งขึ้น Google Drive (' + fmtSize(b.length) + ')...');
+                return callGs('uploadCustomerAttachment', { listRow: c.listRow, v: c.v, year: S.year, fileName: spFileName(c), mime: 'application/pdf', data: u8ToB64(b),
+                    split: { src: S.srcId, n: S.srcName, p: rangesOf(j.p, '-').replace(/\s/g, '') }, replaceId: j.kind === 'replace' ? c.oldId : '' }).then(function (r) {
+                    if (!(r && r.status === 'success')) throw new Error((r && r.message) || 'ไม่ทราบสาเหตุ');
+                    spApplyFiles(c.listRow, r);
+                    prog.set(si, 'ok', fmtSize(b.length) + ' · ' + (r.fileName || '') + (r.replaced ? (r.replaced.trashed ? ' · ไฟล์เดิมย้ายไปถังขยะแล้ว' : ' · ' + (r.replaced.err || 'ไฟล์เดิมยังอยู่')) : ''));
+                });
+            });
+        };
+        var spGo = function () {
+            var S = SP, jobs = spJobs(); if (!jobs.length || !S.n) return;
+            var un = spUnassigned();
+            var ask = un.length ? Swal.fire({ icon: 'warning', title: 'ยังไม่ได้กำหนด ' + un.length + ' หน้า', html: 'หน้า ' + esc(rangesOf(un, '–')) + ' จะไม่ถูกนำไปแนบให้ลูกค้ารายใด<br>ดำเนินการต่อหรือไม่?', showCancelButton: true, reverseButtons: true,
+                confirmButtonText: 'ดำเนินการต่อ', cancelButtonText: 'กลับไปกำหนดหน้า', confirmButtonColor: '#ea580c', returnFocus: false }).then(function (a) { return a.isConfirmed; }) : Promise.resolve(true);
+            ask.then(function (ok) { return ok && (S.mode === 'new' ? confirmYear(S.year, jobs.length) : true); }).then(function (ok) {
+                if (!ok || SP !== S) return;
+                S.busy = true; S.pre++;
+                var E = S.mode === 'edit', base = E ? 0 : 1, steps = [];
+                if (!E) steps.push({ t: 'ไฟล์ต้นฉบับรวม (ย่อขนาด)', sub: 'เก็บใน สัญญาขนส่ง › ปี ' + S.year + ' › ไฟล์ต้นฉบับรวม', w: 2, run: 'กำลังเก็บไฟล์ต้นฉบับรวม' });
+                jobs.forEach(function (j) {
+                    steps.push({ t: spName(j.c), sub: j.kind === 'delete' ? 'ไม่มีหน้าแล้ว — เอาไฟล์เดิมออก (ย้ายไปถังขยะ)' : 'หน้า ' + rangesOf(j.p, '–') + ' (' + j.p.length + ' หน้า)' + (j.kind === 'replace' ? ' · แทนไฟล์เดิม' : ''),
+                        w: Math.max(1, j.p.length / 2), run: (j.kind === 'delete' ? 'กำลังเอาไฟล์เดิมออก: ' : 'กำลังสร้างและอัปโหลดไฟล์: ') + spName(j.c) });
+                });
+                spQ('ccSplit').style.display = 'none';
+                var prog = ccProg(E ? 'กำลังบันทึกการแก้ไขการแบ่งหน้า' : 'กำลังแบ่งไฟล์และอัปโหลด', S.fileName, steps), res = { done: 0, fails: [] };
+                var srcStep = E ? Promise.resolve() : (function () {
+                    prog.set(0, 'run', 'กำลังย่อขนาดไฟล์ต้นฉบับ...');
+                    var all = []; for (var i = 0; i < S.n; i++) all.push(i);
+                    return buildBest(S, all, S.q).then(function (b) {
+                        if (b.length > 25 * 1048576) throw new Error('ไฟล์ต้นฉบับใหญ่เกิน 25 MB แม้ย่อแล้ว (' + fmtSize(b.length) + ')');
+                        prog.set(0, 'run', 'กำลังส่งขึ้น Google Drive (' + fmtSize(b.length) + ')...');
+                        return callGs('uploadSplitSource', { year: S.year, fileName: S.fileName, data: u8ToB64(b) }).then(function (r) {
+                            if (!(r && r.status === 'success')) throw new Error((r && r.message) || 'ไม่ทราบสาเหตุ');
+                            S.srcId = r.id; S.srcName = S.fileName;
+                            prog.set(0, 'ok', fmtSize(S.bytes.length) + ' → ' + fmtSize(b.length) + ' · ' + r.folder);
+                        });
+                    });
+                })();
+                srcStep.then(function () {
+                    return jobs.reduce(function (ch, j, i) {
+                        return ch.then(function () {
+                            return spOne(S, j, prog, base + i).then(function () { res.done++; }, function (err) { var m = err && err.message ? err.message : String(err); res.fails.push([spName(j.c), m]); prog.set(base + i, 'err', m); });
+                        });
+                    }, Promise.resolve());
+                }).then(function () {
+                    var n = jobs.length, kind = res.fails.length ? (res.done ? 'warn' : 'err') : 'ok';
+                    prog.finish({ kind: kind, name: S.fileName, btn: 'ปิด', fails: res.fails, auto: kind === 'ok' ? 8 : 0,
+                        title: E ? (res.fails.length ? 'บันทึกการแก้ไขได้ ' + res.done + ' จาก ' + n + ' รายการ' : 'บันทึกการแก้ไขการแบ่งหน้าแล้ว') : (res.fails.length ? 'แนบไฟล์ได้ ' + res.done + ' จาก ' + n + ' ราย' : 'แบ่งไฟล์และแนบครบ ' + n + ' ราย'),
+                        rows: (E ? [] : [['fa-box-archive', 'ไฟล์ต้นฉบับรวม', 'สัญญาขนส่ง › ปี ' + S.year + ' › ไฟล์ต้นฉบับรวม', 'ok']]).concat([
+                            ['fa-file-pdf', E ? 'ไฟล์ที่แก้ไข' : 'ไฟล์ของลูกค้า', res.done + ' / ' + n + (E ? ' รายการ' : ' ราย') + ' · คอลัมน์ "ไฟล์แนบ" ของแต่ละแถว', res.fails.length ? (res.done ? 'warn' : 'err') : 'ok'],
+                            ['fa-table-list', 'ชีต "บันทึกแบ่งไฟล์สัญญา"', 'บันทึกหน้าที่แบ่งของแต่ละราย (ใช้ตอน "แก้การแบ่งหน้า")', res.done ? 'ok' : 'warn']]) }).then(spClose);
+                }, function (err) {
+                    var m = err && err.message ? err.message : String(err);
+                    prog.set(0, 'err', m);
+                    prog.finish({ kind: 'err', title: 'แนบไฟล์ไม่สำเร็จ', name: S.fileName, msg: 'เก็บไฟล์ต้นฉบับรวมไม่ได้: ' + m + ' — ยังไม่ได้อัปโหลดไฟล์ของลูกค้า', btn: 'กลับไปแก้ไข' }).then(function () {
+                        S.busy = false; var el = spQ('ccSplit'); if (el && SP === S) { el.style.display = ''; spRender(); }
+                    });
+                });
+            });
+        };
+        // ปุ่ม "แนบไฟล์รวมหลายราย" ในกล่องไฟล์แนบ (ลูกค้าที่มีแถวในชีตรายชื่อแล้ว)
+        window.thpCcSplitNew = function (inp) {
+            var grp = inp.closest('.cc-files-group'), idx = Number(grp.getAttribute('data-i')), it = last.items[idx];
+            var f = (inp.files || [])[0]; inp.value = '';
+            if (!it || !f) return;
+            if (!/\.pdf$/i.test(f.name)) return Swal.fire({ icon: 'warning', title: 'เลือกไฟล์ PDF', text: 'แนบไฟล์รวมหลายรายใช้ได้กับไฟล์ PDF เท่านั้น', returnFocus: false });
+            if (f.size > 100 * 1048576) return Swal.fire({ icon: 'warning', title: 'ไฟล์ใหญ่เกินไป', text: 'ไฟล์ PDF ต้องไม่เกิน 100 MB', returnFocus: false });
+            var ys = grp.querySelector('.cc-year'); if (ys) it.attachYear = ys.value;
+            f.arrayBuffer().then(function (ab) {
+                spOpen({ mode: 'new', fileName: f.name, bytes: new Uint8Array(ab), year: Number(it.attachYear) || DEF_YEAR, custs: [{ listRow: it.listRow, v: it.v, me: true }] });
+            });
+        };
+        // ปุ่ม "แก้การแบ่งหน้า" บนไฟล์ที่ตัดจากไฟล์รวม
+        window.thpCcSplitEdit = function (btn) {
+            var src = btn.getAttribute('data-src'), grp = btn.closest('.cc-files-group'), it = grp ? last.items[Number(grp.getAttribute('data-i'))] : null;
+            if (!src) return;
+            Swal.fire({ title: 'กำลังโหลดไฟล์ต้นฉบับรวม...', allowOutsideClick: false, returnFocus: false, didOpen: function () { Swal.showLoading(); } });
+            callGs('getSplitSource', { src: src }).then(function (r) {
+                if (!(r && r.status === 'success')) throw new Error((r && r.message) || 'ไม่ทราบสาเหตุ');
+                if (!(r.rows || []).length) throw new Error('ไม่พบบันทึกการแบ่งหน้าของไฟล์นี้ (ไฟล์ที่ตัดอาจถูกลบหมดแล้ว)');
+                Swal.close();
+                var custs = r.rows.map(function (x) { return { listRow: x.listRow, v: x.v, oldId: x.fileId, oldPages: parseRanges(x.pages), bad: !(x.listRow > 0), me: !!(it && x.listRow === it.listRow) }; });
+                custs.sort(function (a, b) { return (b.me ? 1 : 0) - (a.me ? 1 : 0); });
+                var lastRow = r.rows[r.rows.length - 1];
+                spOpen({ mode: 'edit', fileName: String(r.name || '').replace(/^ต้นฉบับรวม_[^_]*_/, ''), bytes: b64ToU8(r.data), year: r.year || DEF_YEAR, srcId: src, srcName: String(r.name || '').replace(/^ต้นฉบับรวม_[^_]*_/, ''), srcUrl: r.url, at: lastRow.at, by: lastRow.by, custs: custs });
+            }).catch(function (err) { Swal.fire({ icon: 'error', title: 'เปิดไฟล์ต้นฉบับรวมไม่สำเร็จ', text: err && err.message ? err.message : String(err), returnFocus: false }); });
+        };
     })();
 </script>

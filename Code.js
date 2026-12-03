@@ -6180,7 +6180,7 @@ function customerListAttachments_(listSh, row) {
     var m = /\/d\/([\w-]{10,})|[?&]id=([\w-]{10,})/.exec(url), id = m ? (m[1] || m[2]) : '';
     var key = id || url; if (seen[key]) return; seen[key] = true;
     name = String(name || '').replace(/\s+/g, ' ').trim();
-    var size = -1, created = '', updated = '', folder = '', owner = '';
+    var size = -1, created = '', updated = '', folder = '', owner = '', split = null;
     if (id) { // ขนาด + วันเวลาไฟล์ (ผู้ใช้ขอ 2026-11-23)
       try {
         var f = DriveApp.getFileById(id), fmt = function (d) { return d ? Utilities.formatDate(d, 'Asia/Bangkok', 'dd/MM/yyyy HH:mm') : ''; };
@@ -6190,10 +6190,12 @@ function customerListAttachments_(listSh, row) {
         try { var pit = f.getParents(); if (pit.hasNext()) folder = String(pit.next().getName() || ''); } catch (eP) { }
         // เจ้าของไฟล์ใน Drive (อีเมล) — ผู้ใช้ขอ 2026-11-30 (ไฟล์ของคนอื่นอาจย้าย/ลบไม่ได้)
         try { var ow = f.getOwner(); owner = ow ? String(ow.getEmail() || '') : ''; } catch (eO) { }
+        // ไฟล์ที่ตัดจากไฟล์รวมหลายราย (2026-12-03): { src, n, p } จากคำอธิบายไฟล์
+        try { var mS = /\[SPLIT\](\{[^\n]*\})/.exec(String(f.getDescription() || '')); if (mS) split = JSON.parse(mS[1]); } catch (eS) { }
       } catch (e) { }
     }
     if ((!name || name.length < 3) && chipText) name = chipText;
-    out.push({ name: name || 'ไฟล์แนบ', url: url, id: id, size: size, created: created, updated: updated, folder: folder, owner: owner });
+    out.push({ name: name || 'ไฟล์แนบ', url: url, id: id, size: size, created: created, updated: updated, folder: folder, owner: owner, split: split });
   };
   // 1) ชิปไฟล์ (smart chip) อ่านได้ผ่าน Sheets API เท่านั้น: values.chipRuns[].chip.richLinkProperties.uri
   var errs = [], val = customerListCell_(listSh, row, errs);
@@ -6315,8 +6317,11 @@ function uploadCustomerAttachment_(payload, actor) {
     var yName = 'ปี ' + (py >= 2500 && py <= 2700 ? py : customerAttachYear_(listSh, row, payload.v || {}));
     var fit = base.getFoldersByName(yName);
     var folder = fit.hasNext() ? fit.next() : base.createFolder(yName);
+    // ไฟล์ที่ตัดจากไฟล์รวมหลายราย (ผู้ใช้ขอ 2026-12-03): จดต้นฉบับ+หน้าไว้ในคำอธิบายไฟล์ ใช้แสดงป้าย/แก้การแบ่งหน้าภายหลัง
+    var sp = splitPayload_(payload.split);
     var file = folder.createFile(Utilities.newBlob(bytes, mime, fileName))
-      .setDescription('แนบจากระบบ THP Sales Team Reg.10 (เพิ่มข้อมูลลูกค้า) โดย ' + actor.user + (actor.name ? ' (' + actor.name + ')' : ''));
+      .setDescription('แนบจากระบบ THP Sales Team Reg.10 (เพิ่มข้อมูลลูกค้า) โดย ' + actor.user + (actor.name ? ' (' + actor.name + ')' : '') +
+        (sp ? '\n[SPLIT]' + JSON.stringify({ src: sp.src, n: sp.n, p: sp.p }) : ''));
     var uri = file.getUrl();
     var errs = [], val = customerListCell_(listSh, row, errs);
     if (!val) return { status: 'error', message: 'อัปโหลดไฟล์แล้ว แต่อ่านช่องไฟล์แนบไม่ได้: ' + errs.join(' | '), url: uri };
@@ -6332,9 +6337,29 @@ function uploadCustomerAttachment_(payload, actor) {
       var werr2 = customerListWriteChips_(listSh, row, t2, uris.map(function (u, i) { return { startIndex: i * 2, chip: { richLinkProperties: { uri: u } } }; }));
       if (werr2) return { status: 'error', message: 'อัปโหลดไฟล์แล้ว แต่เขียนลงชีตไม่ได้: ' + werr2 + ' (ครั้งแรก: ' + werr + ')', url: uri };
     }
+    // แก้การแบ่งหน้า: ไฟล์ใหม่แทนไฟล์เดิม → เอาชิปไฟล์เดิมออก + ย้ายไฟล์เดิมไปถังขยะ (กู้คืนได้ 30 วัน)
+    var rid = String(payload.replaceId || '').trim(), replaced = null;
+    if (/^[\w-]{10,}$/.test(rid) && rid !== file.getId()) {
+      replaced = { id: rid, removed: false, trashed: false, err: '' };
+      SpreadsheetApp.flush();
+      var cur = customerListAttachments_(listSh, row);
+      if (cur.some(function (f) { return f.id === rid; })) {
+        var keep = cur.filter(function (f) { return f.id !== rid; }).map(function (f) { return f.url; });
+        var werr3 = customerListWriteChips_(listSh, row, keep.map(function () { return '@'; }).join('\n'), keep.map(function (u, i) { return { startIndex: i * 2, chip: { richLinkProperties: { uri: u } } }; }));
+        if (werr3) replaced.err = 'เอาไฟล์เดิมออกจากชีตไม่ได้: ' + werr3; else replaced.removed = true;
+      } else replaced.removed = true; // ไม่มีในชีตแล้ว
+      if (replaced.removed) { try { DriveApp.getFileById(rid).setTrashed(true); replaced.trashed = true; } catch (eT) { replaced.err = 'ย้ายไฟล์เดิมไปถังขยะไม่ได้: ' + String(eT && eT.message || eT).slice(0, 160); } }
+    }
+    if (sp) {
+      try {
+        var lg = splitLogSheet_(true), vv2 = payload.v || {};
+        lg.appendRow([new Date(), actor.user, sp.src, sp.n, row, String(vv2['ชื่อลูกค้า'] || ''), String(vv2['รหัสที่ทำการ'] || ''), String(vv2['หมายเลขสมาชิก THP-'] || '').replace(/\D/g, ''), "'" + sp.p, file.getId(), fileName, 'ใช้งาน']);
+        if (replaced && replaced.removed) splitLogMark_(rid, 'แทนที่แล้ว');
+      } catch (eLg) { }
+    }
     SpreadsheetApp.flush();
     var files = customerListAttachments_(listSh, row);
-    return { status: 'success', fileName: fileName, url: uri, folder: yName, files: files.slice(), filesErr: files.err || '' };
+    return { status: 'success', fileName: fileName, url: uri, id: file.getId(), folder: yName, replaced: replaced, files: files.slice(), filesErr: files.err || '' };
   } catch (e) {
     if (typeof sendErrorToLine_ === 'function') sendErrorToLine_(e, 'uploadCustomerAttachment_');
     return { status: 'error', message: e.toString() };
@@ -6363,6 +6388,7 @@ function deleteCustomerAttachment_(payload, actor) {
       var f = DriveApp.getFileById(id);
       f.setTrashed(true); trashed = true;
     } catch (eT) { trashErr = String(eT && eT.message || eT).slice(0, 160); }
+    try { splitLogMark_(id, 'ลบแล้ว'); } catch (eLg) { }
     SpreadsheetApp.flush();
     var after = customerListAttachments_(listSh, row);
     return { status: 'success', trashed: trashed, trashErr: trashErr, files: after.slice(), filesErr: after.err || '' };
@@ -6397,6 +6423,92 @@ function moveCustomerAttachmentYear_(payload, actor) {
     if (typeof sendErrorToLine_ === 'function') sendErrorToLine_(e, 'moveCustomerAttachmentYear_');
     return { status: 'error', message: e.toString() };
   } finally { try { lock.releaseLock(); } catch (eL) { } }
+}
+// ===== แนบไฟล์สัญญารวมหลายราย (ผู้ใช้ขอ 2026-12-03) =====
+// PDF 1 ไฟล์มีสัญญาหลายลูกค้า → หน้าเว็บตัดเป็นไฟล์ละ 1 ลูกค้า (uploadCustomerAttachment + split)
+// เก็บไฟล์ต้นฉบับรวมไว้ใน สัญญาขนส่ง › ปี xxxx › ไฟล์ต้นฉบับรวม + จดหน้าที่แบ่งในชีต "บันทึกแบ่งไฟล์สัญญา" → กลับมาแก้การแบ่งหน้าได้
+var SPLIT_LOG_SHEET = 'บันทึกแบ่งไฟล์สัญญา';
+var SPLIT_SRC_FOLDER = 'ไฟล์ต้นฉบับรวม';
+var SPLIT_LOG_HEAD = ['เวลา', 'ผู้ทำ', 'รหัสไฟล์ต้นฉบับ', 'ชื่อไฟล์ต้นฉบับ', 'แถวชีตรายชื่อ', 'ชื่อลูกค้า', 'รหัสที่ทำการ', 'หมายเลขสมาชิก THP-', 'หน้า', 'รหัสไฟล์', 'ชื่อไฟล์', 'สถานะ'];
+function splitPayload_(s) {
+  if (!s || !/^[\w-]{10,}$/.test(String(s.src || ''))) return null;
+  var p = String(s.p || '').replace(/[–—]/g, '-').replace(/\s+/g, '');
+  if (!/^[\d,\-]{1,300}$/.test(p)) return null;
+  return { src: String(s.src), n: String(s.n || '').replace(/[\u0000-\u001f]/g, ' ').slice(0, 150), p: p };
+}
+function splitLogSheet_(create) {
+  var ss = SpreadsheetApp.openById(RENEWAL_SS_ID), sh = ss.getSheetByName(SPLIT_LOG_SHEET);
+  if (!sh && create) {
+    sh = ss.insertSheet(SPLIT_LOG_SHEET);
+    sh.getRange(1, 1, 1, SPLIT_LOG_HEAD.length).setValues([SPLIT_LOG_HEAD]).setFontWeight('bold').setBackground('#0b3d2e').setFontColor('#ffffff');
+    sh.setFrozenRows(1);
+  }
+  return sh;
+}
+// เปลี่ยนสถานะแถวบันทึกของไฟล์ (คอลัมน์ J = รหัสไฟล์) ที่ยัง "ใช้งาน"
+function splitLogMark_(fileId, status) {
+  var sh = splitLogSheet_(false); if (!sh || sh.getLastRow() < 2) return;
+  var n = sh.getLastRow() - 1, vals = sh.getRange(2, 10, n, 3).getValues();
+  for (var i = 0; i < n; i++) if (String(vals[i][0]) === fileId && String(vals[i][2]) === 'ใช้งาน') sh.getRange(i + 2, 12).setValue(status);
+}
+// อัปโหลดไฟล์ต้นฉบับรวม (ย่อแล้ว) → { id, name, url } — admin เท่านั้น · payload = { year, fileName, data (base64 PDF) }
+function uploadSplitSource_(payload, actor) {
+  try {
+    if (!renewalIsAdmin_(actor)) return { status: 'error', message: 'เฉพาะผู้ดูแลระบบ (admin)' };
+    payload = payload || {};
+    var bytes = Utilities.base64Decode(String(payload.data || ''));
+    if (!bytes.length || bytes.length > 25 * 1024 * 1024) return { status: 'error', message: 'ไฟล์ต้นฉบับว่างหรือใหญ่เกิน 25 MB' };
+    var py = Number(payload.year); if (!(py >= 2500 && py <= 2700)) py = new Date().getFullYear() + 543;
+    var base = DriveApp.getFolderById(CUSTOMER_ATTACH_BASE_ID), yName = 'ปี ' + py;
+    var pick = function (parent, name) { var it = parent.getFoldersByName(name); while (it.hasNext()) { var f = it.next(); if (!f.isTrashed()) return f; } return parent.createFolder(name); };
+    var folder = pick(pick(base, yName), SPLIT_SRC_FOLDER);
+    var nm = String(payload.fileName || 'ไฟล์รวม.pdf').replace(/[\\/:*?"<>|\u0000-\u001f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 120);
+    if (!/\.pdf$/i.test(nm)) nm += '.pdf';
+    var now = new Date();
+    nm = 'ต้นฉบับรวม_' + Utilities.formatDate(now, 'Asia/Bangkok', 'dd-MM-') + (Number(Utilities.formatDate(now, 'Asia/Bangkok', 'yyyy')) + 543) + ' ' + Utilities.formatDate(now, 'Asia/Bangkok', 'HHmm') + '_' + nm;
+    var file = folder.createFile(Utilities.newBlob(bytes, 'application/pdf', nm))
+      .setDescription('[SPLITSRC] ไฟล์ต้นฉบับรวมสำหรับแบ่งไฟล์สัญญาหลายราย — THP Sales Team Reg.10 โดย ' + actor.user);
+    return { status: 'success', id: file.getId(), name: nm, url: file.getUrl(), folder: yName + ' › ' + SPLIT_SRC_FOLDER };
+  } catch (e) {
+    if (typeof sendErrorToLine_ === 'function') sendErrorToLine_(e, 'uploadSplitSource_');
+    return { status: 'error', message: e.toString() };
+  }
+}
+// เปิดไฟล์ต้นฉบับรวม + การแบ่งหน้าที่ยังใช้งาน (สำหรับ "แก้การแบ่งหน้า") — admin เท่านั้น · payload = { src }
+function getSplitSource_(payload, actor) {
+  try {
+    if (!renewalIsAdmin_(actor)) return { status: 'error', message: 'เฉพาะผู้ดูแลระบบ (admin)' };
+    var src = String((payload && payload.src) || '').trim();
+    if (!/^[\w-]{10,}$/.test(src)) return { status: 'error', message: 'ไม่ทราบไฟล์ต้นฉบับ' };
+    var f;
+    try { f = DriveApp.getFileById(src); } catch (eF) { return { status: 'error', message: 'เปิดไฟล์ต้นฉบับรวมไม่ได้ (อาจถูกลบ): ' + String(eF && eF.message || eF).slice(0, 120) }; }
+    if (f.isTrashed()) return { status: 'error', message: 'ไฟล์ต้นฉบับรวมอยู่ในถังขยะ — กู้คืนใน Drive ก่อน' };
+    if (String(f.getDescription() || '').indexOf('[SPLITSRC]') !== 0) return { status: 'error', message: 'ไฟล์นี้ไม่ใช่ไฟล์ต้นฉบับรวมของระบบ' };
+    var year = 0;
+    try { var p1 = f.getParents(); if (p1.hasNext()) { var p2 = p1.next().getParents(); if (p2.hasNext()) { var m = /(\d{4})/.exec(p2.next().getName()); if (m) year = Number(m[1]); } } } catch (eY) { }
+    var rows = [], sh = splitLogSheet_(false), listSh = renewalSheet_();
+    if (sh && sh.getLastRow() > 1) {
+      var vals = sh.getRange(2, 1, sh.getLastRow() - 1, SPLIT_LOG_HEAD.length).getDisplayValues();
+      var data = listSh ? listSh.getDataRange().getDisplayValues() : null, c = data ? renewalCols_(data[0]) : null;
+      vals.forEach(function (r) {
+        if (r[2] !== src || r[11] !== 'ใช้งาน') return;
+        var v = { 'ชื่อลูกค้า': r[5], 'รหัสที่ทำการ': r[6], 'หมายเลขสมาชิก THP-': r[7] };
+        var idx = data ? renewalFindRow_(data, c, String(r[7] || '').replace(/\D/g, ''), r[5], r[6]) : -1;
+        var lr = idx > 0 ? idx + 1 : -1;
+        if (lr > 0) { // ข้อมูลเต็มของแถว (ใช้ตั้งชื่อไฟล์/แสดงผล)
+          v['รหัสบริการปัจจุบัน'] = data[lr - 1][colIndex_('H') - 1] || '';
+          v['วันที่เริ่มต้น'] = data[lr - 1][colIndex_('M') - 1] || '';
+          v['วันที่สิ้นสุด'] = data[lr - 1][colIndex_('O') - 1] || '';
+        }
+        rows.push({ listRow: lr, v: v, pages: String(r[8] || ''), fileId: r[9], fileName: r[10], at: r[0], by: r[1] });
+      });
+    }
+    var bytes = f.getBlob().getBytes();
+    return { status: 'success', name: f.getName(), size: bytes.length, year: year, url: f.getUrl(), data: Utilities.base64Encode(bytes), rows: rows };
+  } catch (e) {
+    if (typeof sendErrorToLine_ === 'function') sendErrorToLine_(e, 'getSplitSource_');
+    return { status: 'error', message: e.toString() };
+  }
 }
 function findCustomerForSheet_(payload, actor) {
   try {
@@ -7812,7 +7924,8 @@ var API_ALLOWED_FUNCTIONS = [
   'generateTransportContract', 'getContractTemplatePdf', 'getContractTemplateFile',
   'getRenewalCustomers', 'getRenewalCustomer', 'setRenewalEnabled', 'createRenewalArchive',
   'findCustomerForSheet', 'saveCustomerToSheets', 'getRenewalBulk', 'generateContractBulk',
-  'listContractFiles', 'getContractFileData', 'getSignedFileData', 'moveSignedAttachment', 'setContractNoRenew', 'getContractPromoSummary', 'checkContractExisting', 'deleteContractFile', 'checkContractDuplicate', 'getPackageDashboard', 'uploadCustomerAttachment', 'deleteCustomerAttachment', 'moveCustomerAttachmentYear'
+  'listContractFiles', 'getContractFileData', 'getSignedFileData', 'moveSignedAttachment', 'setContractNoRenew', 'getContractPromoSummary', 'checkContractExisting', 'deleteContractFile', 'checkContractDuplicate', 'getPackageDashboard', 'uploadCustomerAttachment', 'deleteCustomerAttachment', 'moveCustomerAttachmentYear',
+  'uploadSplitSource', 'getSplitSource'
 ];
 
 
@@ -7850,6 +7963,8 @@ var AUTH_SESSION_USER_ARG = {
   uploadCustomerAttachment: 1,   // (payload, actor) — admin เท่านั้น
   deleteCustomerAttachment: 1,   // (payload, actor) — admin เท่านั้น
   moveCustomerAttachmentYear: 1, // (payload, actor) — admin เท่านั้น
+  uploadSplitSource: 1,          // (payload, actor) — admin เท่านั้น (ไฟล์ต้นฉบับรวมหลายราย)
+  getSplitSource: 1,             // (payload, actor) — admin เท่านั้น (แก้การแบ่งหน้า)
   getRenewalBulk: 1,             // (payload, actor) — admin เท่านั้น (สร้างสัญญาทั้งที่ทำการ)
   generateContractBulk: 1,       // (payload, actor) — admin เท่านั้น
   listContractFiles: 0,          // (actor) — admin ทั้งหมด / ปจ. ทั้งจังหวัด / ที่ทำการ เฉพาะของตน
