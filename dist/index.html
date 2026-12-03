@@ -1122,7 +1122,7 @@
     // ตัวอย่างเช่น วันที่ 5 มิ.ย. 2026 เวลา 14:30 น. -> Ver. 2026.06.05.1430
     // เวลาอัพเดตโค้ดครั้งใหญ่ ควรเปลี่ยนเลขเวอร์ชันนี้ด้วย เพื่อล้างแคชเก่าออก
     // ---------------------------------------------------------
-    var APP_VERSION = 'Ver. 2026.1203.1641';
+    var APP_VERSION = 'Ver. 2026.1203.1651';
 
     // ฟังก์ชันซ่อน/แสดงข้อมูลส่วนตัวและ Footer ใน Sidebar
     function toggleSidebarInfo() {
@@ -22863,7 +22863,9 @@
         var collectExtra = function (card) {
             var out = {};
             card.querySelectorAll('.cc-fill').forEach(function (el) {
-                var k = el.getAttribute('data-k'), v = String(el.value || '').trim(); if (!k || !v) return;
+                var k = el.getAttribute('data-k'), v = String(el.value || '').trim();
+                if (k === 'ค่าธรรมเนียม COD(%)' && !v) v = '3'; // ไม่ระบุ = 3% (ผู้ใช้ขอ 2026-12-03)
+                if (!k || !v) return;
                 if (el.type === 'date') { var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v); if (m) v = Number(m[3]) + '/' + Number(m[2]) + '/' + m[1]; }
                 if (k === 'หมายเลขสมาชิก THP-' || k === 'รหัสที่ทำการ' || k === 'CUSTOMER_POSTCODE' || k === 'เลขบัตรประชาชน' || k === 'เบอร์ Wallet@post') v = v.replace(/\D/g, '');
                 if (k === 'เลขบัตรประชาชน' && v.length === 13) v = v.charAt(0) + ' ' + v.substr(1, 4) + ' ' + v.substr(5, 5) + ' ' + v.substr(10, 2) + ' ' + v.charAt(12);
@@ -23073,7 +23075,8 @@
             var zip = q('รหัสที่ทำการ'); if (zip) zip.addEventListener('input', function () { zip.value = zip.value.replace(/\D/g, '').slice(0, 5); showOffice(card); });
             if (card.querySelector('[data-office-name]')) { loadOffices(card); showOffice(card); }
             // 3) COD เริ่มต้น 3%
-            var cod = q('ค่าธรรมเนียม COD(%)'); if (cod && !cod.value && !found) cod.value = '3';
+            // ลูกค้าที่ค้นเจอแต่ช่อง COD ว่าง → ใส่ 3 ให้ด้วย (ผู้ใช้ขอ 2026-12-03) — นับเป็นช่องที่แก้ ยังไม่บันทึก
+            var cod = q('ค่าธรรมเนียม COD(%)'); if (cod && !cod.value) { cod.value = '3'; if (found) setTimeout(function () { fxDirty(card); }, 0); }
             // 4) วันที่เริ่มสัญญา = วันนี้
             var dt = q('วันที่เริ่มต้น'); if (dt && !dt.value && !found) { var d = new Date(); dt.value = d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
             // วันที่สิ้นสุด = สิ้นปีของปีที่เริ่มสัญญา (เปลี่ยนวันเริ่มแล้วตามให้ จนกว่าจะแก้เอง) — ผู้ใช้ขอ 2026-11-21
