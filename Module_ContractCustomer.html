@@ -1995,7 +1995,7 @@
                 var go = function () {
                     q.value = v.length === 13 ? v.charAt(0) + '-' + v.substr(1, 4) + '-' + v.substr(5, 5) + '-' + v.substr(10, 2) + '-' + v.charAt(12) : v;
                     spNextGo = true; window.thpCcSearch();
-                    q.value = ''; // ช่องค้นหาด้านบนกลับเป็นค่าเริ่มต้น (ผู้ใช้ขอ 2026-12-03) — thpCcSearch อ่านเลขไปแล้ว
+                    // ช่องค้นหาด้านบนแสดงเลขที่กรอกใน popup FAB (ผู้ใช้ขอ 2026-12-03 แทนการล้างช่อง)
                     var top = document.getElementById('page-contract-customer'); if (top) top.scrollIntoView({ behavior: 'smooth', block: 'start' });
                 };
                 if (!a.value.save || !saves.length) return go();
