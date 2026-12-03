@@ -6356,6 +6356,11 @@ function uploadCustomerAttachment_(payload, actor) {
         lg.appendRow([new Date(), actor.user, sp.src, sp.n, row, String(vv2['ชื่อลูกค้า'] || ''), String(vv2['รหัสที่ทำการ'] || ''), String(vv2['หมายเลขสมาชิก THP-'] || '').replace(/\D/g, ''), "'" + sp.p, file.getId(), fileName, 'ใช้งาน']);
         if (replaced && replaced.removed) splitLogMark_(rid, 'แทนที่แล้ว');
       } catch (eLg) { }
+      // ไฟล์ต้นฉบับที่อัปโหลดก่อนเก็บจำนวนหน้า: เติม pages=N จากหน้าเว็บ (ใช้นับหน้าที่เหลือ)
+      var tp = Math.floor(Number(payload.split && payload.split.t) || 0);
+      if (tp > 0 && tp < 5000) {
+        try { var sf = DriveApp.getFileById(sp.src), sd = String(sf.getDescription() || ''); if (sd.indexOf('[SPLITSRC]') === 0 && !/pages=\d+/.test(sd)) sf.setDescription(sd + ' pages=' + tp + splitBlankTag_(payload.split.b)); } catch (eSd) { }
+      }
     }
     SpreadsheetApp.flush();
     var files = customerListAttachments_(listSh, row);
@@ -6436,6 +6441,15 @@ function splitPayload_(s) {
   if (!/^[\d,\-]{1,300}$/.test(p)) return null;
   return { src: String(s.src), n: String(s.n || '').replace(/[\u0000-\u001f]/g, ' ').slice(0, 150), p: p };
 }
+// หน้าว่างของไฟล์ต้นฉบับ (เช่น "2-3,7") → " blank=2-3,7" ในคำอธิบายไฟล์ (นับเป็นหน้าที่จัดการแล้ว)
+function splitBlankTag_(b) { b = String(b || '').replace(/\s+/g, ''); return /^[\d,\-]{1,300}$/.test(b) ? ' blank=' + b : ''; }
+function splitRangeSet_(s, set) {
+  String(s || '').replace(/[–—]/g, '-').split(',').forEach(function (t) {
+    var mm = /^\s*(\d+)\s*(?:-\s*(\d+))?\s*$/.exec(t); if (!mm) return;
+    for (var i = +mm[1]; i <= (mm[2] ? +mm[2] : +mm[1]) && i - mm[1] < 2000; i++) set[i] = 1;
+  });
+  return set;
+}
 function splitLogSheet_(create) {
   var ss = SpreadsheetApp.openById(RENEWAL_SS_ID), sh = ss.getSheetByName(SPLIT_LOG_SHEET);
   if (!sh && create) {
@@ -6467,10 +6481,38 @@ function uploadSplitSource_(payload, actor) {
     var now = new Date();
     nm = 'ต้นฉบับ_' + Utilities.formatDate(now, 'Asia/Bangkok', 'dd-MM-') + (Number(Utilities.formatDate(now, 'Asia/Bangkok', 'yyyy')) + 543) + ' ' + Utilities.formatDate(now, 'Asia/Bangkok', 'HHmm') + '_' + nm;
     var file = folder.createFile(Utilities.newBlob(bytes, 'application/pdf', nm))
-      .setDescription('[SPLITSRC] ไฟล์ต้นฉบับสำหรับแบ่งไฟล์สัญญาหลายราย — THP Sales Team Reg.10 โดย ' + actor.user);
+      .setDescription('[SPLITSRC] ไฟล์ต้นฉบับสำหรับแบ่งไฟล์สัญญาหลายราย — THP Sales Team Reg.10 โดย ' + actor.user + (Number(payload.pages) > 0 ? ' pages=' + Math.floor(Number(payload.pages)) : '') + splitBlankTag_(payload.blank));
     return { status: 'success', id: file.getId(), name: nm, url: file.getUrl(), folder: yName + ' › ' + SPLIT_SRC_FOLDER };
   } catch (e) {
     if (typeof sendErrorToLine_ === 'function') sendErrorToLine_(e, 'uploadSplitSource_');
+    return { status: 'error', message: e.toString() };
+  }
+}
+// รายการไฟล์ต้นฉบับล่าสุด + จำนวนหน้าที่แบ่งแล้ว (ปุ่ม "เลือกหน้าจากไฟล์รวม" ของลูกค้าแต่ละราย — ผู้ใช้ขอ 2026-12-03) — admin เท่านั้น
+function listSplitSources_(payload, actor) {
+  try {
+    if (!renewalIsAdmin_(actor)) return { status: 'error', message: 'เฉพาะผู้ดูแลระบบ (admin)' };
+    var sh = splitLogSheet_(false); if (!sh || sh.getLastRow() < 2) return { status: 'success', items: [] };
+    var vals = sh.getRange(2, 1, sh.getLastRow() - 1, SPLIT_LOG_HEAD.length).getValues(), m = {};
+    vals.forEach(function (r) {
+      var src = String(r[2] || ''); if (!/^[\w-]{10,}$/.test(src)) return;
+      var o = m[src] || (m[src] = { src: src, name: String(r[3] || ''), at: 0, used: {}, n: 0, list: [] });
+      var tm = r[0] instanceof Date ? r[0].getTime() : 0; if (tm > o.at) o.at = tm;
+      if (String(r[11]) !== 'ใช้งาน') return;
+      o.n++;
+      // รายที่แนบแล้ว (แสดงในกล่องไฟล์แนบ — ผู้ใช้ขอ 2026-12-03): ชื่อ + ที่ทำการ + หน้า + THP (ใช้ดูว่าเป็นลูกค้าที่เปิดอยู่ไหม)
+      o.list.push({ name: String(r[5] || ''), zip: String(r[6] || ''), thp: String(r[7] || '').replace(/\D/g, ''), row: Number(r[4]) || 0, p: String(r[8] || '').replace(/^'/, '') });
+      splitRangeSet_(r[8], o.used);
+    });
+    var items = Object.keys(m).map(function (k) { return m[k]; }).sort(function (a, b) { return b.at - a.at; }).slice(0, 10).map(function (o) {
+      var total = 0;
+      try { var f = DriveApp.getFileById(o.src); if (f.isTrashed()) return null; var ds = String(f.getDescription() || ''), mp = /pages=(\d+)/.exec(ds), mb = /blank=([\d,\-]+)/.exec(ds); if (mp) total = Number(mp[1]); } catch (eF) { return null; }
+      var blank = mb ? Object.keys(splitRangeSet_(mb[1], {})).filter(function (k) { return !o.used[k]; }).length : 0; // หน้าว่างที่ไม่ได้แนบให้ใคร
+      return { src: o.src, name: o.name, at: o.at ? Utilities.formatDate(new Date(o.at), 'Asia/Bangkok', 'dd/MM/yyyy HH:mm') : '', customers: o.n, used: Object.keys(o.used).length, blank: blank, total: total, list: o.list };
+    }).filter(Boolean);
+    return { status: 'success', items: items };
+  } catch (e) {
+    if (typeof sendErrorToLine_ === 'function') sendErrorToLine_(e, 'listSplitSources_');
     return { status: 'error', message: e.toString() };
   }
 }
@@ -7925,7 +7967,7 @@ var API_ALLOWED_FUNCTIONS = [
   'getRenewalCustomers', 'getRenewalCustomer', 'setRenewalEnabled', 'createRenewalArchive',
   'findCustomerForSheet', 'saveCustomerToSheets', 'getRenewalBulk', 'generateContractBulk',
   'listContractFiles', 'getContractFileData', 'getSignedFileData', 'moveSignedAttachment', 'setContractNoRenew', 'getContractPromoSummary', 'checkContractExisting', 'deleteContractFile', 'checkContractDuplicate', 'getPackageDashboard', 'uploadCustomerAttachment', 'deleteCustomerAttachment', 'moveCustomerAttachmentYear',
-  'uploadSplitSource', 'getSplitSource'
+  'uploadSplitSource', 'getSplitSource', 'listSplitSources'
 ];
 
 
@@ -7965,6 +8007,7 @@ var AUTH_SESSION_USER_ARG = {
   moveCustomerAttachmentYear: 1, // (payload, actor) — admin เท่านั้น
   uploadSplitSource: 1,          // (payload, actor) — admin เท่านั้น (ไฟล์ต้นฉบับหลายราย)
   getSplitSource: 1,             // (payload, actor) — admin เท่านั้น (แก้การแบ่งหน้า)
+  listSplitSources: 1,           // (payload, actor) — admin เท่านั้น (เลือกหน้าจากไฟล์รวม)
   getRenewalBulk: 1,             // (payload, actor) — admin เท่านั้น (สร้างสัญญาทั้งที่ทำการ)
   generateContractBulk: 1,       // (payload, actor) — admin เท่านั้น
   listContractFiles: 0,          // (actor) — admin ทั้งหมด / ปจ. ทั้งจังหวัด / ที่ทำการ เฉพาะของตน
