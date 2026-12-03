@@ -1931,8 +1931,9 @@
         var spNowHtml = function (it) {
             var items = spNow.items || [], x = items[0];
             var others = items.slice(x ? 1 : 0).filter(function (y) { return spLeft(y) !== 0; }).length;
-            // ยังไม่มีไฟล์ต้นฉบับ → 2 ทางเลือก
-            if (!x) return '<div class="cc-fx-empty"><button type="button" class="cc-fx-tile" onclick="thpCcMultiOpen(this)"><span class="cc-fx-ti"><i class="fas fa-layer-group"></i></span><span><b>แนบไฟล์รวมหลายราย</b><small>PDF 1 ไฟล์มีสัญญาหลายลูกค้า → ระบบช่วยแบ่งหน้าเป็นไฟล์ละราย</small></span></button></div>';
+            // ยังไม่มีไฟล์ต้นฉบับ หรือไฟล์ล่าสุดแบ่งครบแล้ว (ผู้ใช้ขอ 2026-12-03 ไม่ต้องแสดงไฟล์ที่ครบแล้ว) → ไทล์แนบไฟล์รวมใหม่ (เปิดเลือกไฟล์ทันที)
+            if (!x || spLeft(x) === 0) return '<div class="cc-fx-empty"><button type="button" class="cc-fx-tile" onclick="thpCcMultiPick(this)"><span class="cc-fx-ti"><i class="fas fa-layer-group"></i></span><span><b>แนบไฟล์รวมหลายราย</b><small>' + (x ? 'ไฟล์ต้นฉบับล่าสุดแบ่งครบแล้ว · ' : '') + 'PDF 1 ไฟล์มีสัญญาหลายลูกค้า → ระบบช่วยแบ่งหน้าเป็นไฟล์ละราย</small></span></button>' +
+                (others ? '<button type="button" class="cc-fx-link" onclick="thpCcSplitPick(this)">ไฟล์ต้นฉบับอื่นที่ยังไม่ครบ (' + others + ')</button>' : '') + '</div>';
             var left = spLeft(x), done = left === 0, list = x.list || [];
             var meIn = list.some(function (c) { return spIsMe(c, it); });
             var nm = String(x.name || '').replace(/^ต้นฉบับ(?:รวม)?_[^_]*_/, '');
@@ -2060,7 +2061,7 @@
             var opts = isNew ? {
                 title: 'เริ่มข้อมูลใหม่', icon: 'question', returnFocus: false, width: 560,
                 html: (srcNm ? srcNm + ' <b style="color:#16a34a">แบ่งครบทุกหน้าแล้ว</b>' : '') + saveBox +
-                    '<div style="margin-top:8px;font-size:12px;color:#64748b">ล้างหน้าจอแล้วค้นหาลูกค้ารายใหม่ได้ทันที · ไฟล์สแกนชุดใหม่ให้กด "เริ่มไฟล์ต้นฉบับใหม่" ในกล่องไฟล์แนบของลูกค้ารายแรก</div>',
+                    '<div style="margin-top:8px;font-size:12px;color:#64748b">ล้างหน้าจอแล้วค้นหาลูกค้ารายใหม่ได้ทันที · ไฟล์สแกนชุดใหม่ให้กด "แนบไฟล์รวมหลายราย" ในกล่องไฟล์แนบของลูกค้ารายแรก</div>',
                 showCancelButton: true, confirmButtonText: '<i class="fas fa-rotate-right"></i> ' + (saves.length ? 'บันทึกแล้วเริ่มใหม่' : 'เริ่มใหม่'), cancelButtonText: 'ยกเลิก', confirmButtonColor: '#16a34a', reverseButtons: true,
                 preConfirm: function () { var c = document.getElementById('ccNextSave'); return { v: '', save: !!(c && c.checked) }; }
             } : { title: 'ลูกค้ารายถัดไป', returnFocus: false, width: 560, input: 'text', inputPlaceholder: 'x-xxxx-xxxxx-xx-x (หรือ Post Family 8 หลัก)',
@@ -2112,6 +2113,8 @@
             }).then(function (a) { if (a.isConfirmed) spPickFile(inp); });
         };
         // เปิดหน้าต่างเลือกไฟล์ของปุ่ม "แนบไฟล์รวมหลายราย" โดยไม่ถามซ้ำ
+        // ไทล์ "แนบไฟล์รวมหลายราย" (ไม่มีไฟล์ต้นฉบับ/ไฟล์ล่าสุดครบแล้ว) → เปิดเลือกไฟล์ทันที ไม่ต้องยืนยัน
+        window.thpCcMultiPick = function (btn) { var inp = spMultiInput(btn); if (inp) spPickFile(inp); };
         var spPickFile = function (inp) { var lab = inp.closest('label'); if (lab) lab.setAttribute('data-ok', '1'); inp.click(); if (lab) setTimeout(function () { lab.removeAttribute('data-ok'); }, 0); };
         // ปุ่ม "แนบไฟล์รวมหลายราย": ไฟล์ต้นฉบับล่าสุดยังแบ่งไม่ครบ → ถามก่อน (เลือกหน้าจากไฟล์เดิม / เริ่มไฟล์ใหม่) · แบ่งครบแล้ว → ยืนยันเริ่มไฟล์ใหม่
         window.thpCcSplitGate = function (ev, lab) {
@@ -2120,7 +2123,7 @@
             ev.preventDefault();
             var inp = lab.querySelector('input'), left = spLeft(x), nm = String(x.name || '').replace(/^ต้นฉบับ(?:รวม)?_[^_]*_/, '');
             var go = function () { spPickFile(inp); };
-            if (left === 0) return window.thpCcSplitStartNew(lab);
+            if (left === 0) return spPickFile(inp); // ไฟล์ล่าสุดครบแล้ว → เลือกไฟล์ใหม่ได้เลย
             Swal.fire({ icon: 'warning', title: 'ไฟล์ต้นฉบับล่าสุดยังแบ่งไม่ครบ', returnFocus: false, width: 560, showDenyButton: true, showCancelButton: true,
                 html: 'ไฟล์ <b>' + esc(nm) + '</b> ' + (left > 0 ? 'ยังเหลืออีก <b>' + left + ' หน้า</b> (จาก ' + x.total + ' หน้า)' : 'แบ่งแล้ว ' + x.used + ' หน้า') + ' · แนบแล้ว ' + (x.list || []).length + ' ราย<br><br>ถ้าสัญญาของลูกค้ารายนี้อยู่ในไฟล์เดิม ให้เลือกหน้าจากไฟล์เดิม',
                 confirmButtonText: '<i class="fas fa-object-ungroup"></i> เลือกหน้าจากไฟล์เดิม', denyButtonText: 'เริ่มไฟล์ต้นฉบับใหม่', cancelButtonText: 'ยกเลิก',
