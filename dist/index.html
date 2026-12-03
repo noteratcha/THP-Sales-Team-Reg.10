@@ -1122,7 +1122,7 @@
     // ตัวอย่างเช่น วันที่ 5 มิ.ย. 2026 เวลา 14:30 น. -> Ver. 2026.06.05.1430
     // เวลาอัพเดตโค้ดครั้งใหญ่ ควรเปลี่ยนเลขเวอร์ชันนี้ด้วย เพื่อล้างแคชเก่าออก
     // ---------------------------------------------------------
-    var APP_VERSION = 'Ver. 2026.1203.1455';
+    var APP_VERSION = 'Ver. 2026.1203.1505';
 
     // ฟังก์ชันซ่อน/แสดงข้อมูลส่วนตัวและ Footer ใน Sidebar
     function toggleSidebarInfo() {
@@ -23519,8 +23519,9 @@
         };
 
         // ช่องค้นหา: จัดรูปแบบเลขบัตร x-xxxx-xxxxx-xx-x ระหว่างพิมพ์ (8 หลัก = Post Family ไม่จัด)
+        // ใช้กับช่องค้นหาหลัก, ช่อง "+ เพิ่มลูกค้า" ในหน้าต่างแบ่งหน้า และช่องในปุ่ม FAB "ลูกค้ารายถัดไป" (ผู้ใช้ขอ 2026-12-03)
         document.addEventListener('input', function (e) {
-            if (!e.target || e.target.id !== 'ccQuery') return;
+            if (!e.target || !(e.target.id === 'ccQuery' || e.target.id === 'ccsQ' || (e.target.hasAttribute && e.target.hasAttribute('data-cid')))) return;
             var d = e.target.value.replace(/\D/g, '').slice(0, 13);
             if (d.length <= 8) { e.target.value = d; return; }
             var o = ''; [1, 4, 5, 2, 1].reduce(function (i, n) { if (d.length > i) o += (o ? '-' : '') + d.substr(i, n); return i + n; }, 0);
@@ -24302,8 +24303,8 @@
                 saves.push({ it: it, ex0: ex0, name: it.v['ชื่อลูกค้า'] || ex0['ชื่อลูกค้า'] || '' });
             }
             var who = saves.map(function (s) { return '<b>' + esc(s.name) + '</b> (แถว ' + s.it.listRow + ')'; }).join(', ');
-            Swal.fire({ title: 'ลูกค้ารายถัดไป', returnFocus: false, width: 560, input: 'text', inputPlaceholder: 'เลขบัตรประชาชน 13 หลัก หรือ Post Family 8 หลัก',
-                inputAttributes: { inputmode: 'numeric', autocomplete: 'off', maxlength: '20', 'aria-label': 'เลขบัตรประชาชนลูกค้ารายถัดไป' },
+            Swal.fire({ title: 'ลูกค้ารายถัดไป', returnFocus: false, width: 560, input: 'text', inputPlaceholder: 'x-xxxx-xxxxx-xx-x (หรือ Post Family 8 หลัก)',
+                inputAttributes: { inputmode: 'numeric', autocomplete: 'off', maxlength: '20', 'data-cid': '1', 'aria-label': 'เลขบัตรประชาชนลูกค้ารายถัดไป' },
                 html: (x ? 'ไฟล์ต้นฉบับ <b>' + esc(String(x.name || '').replace(/^ต้นฉบับ(?:รวม)?_[^_]*_/, '')) + '</b>' + (left > 0 ? ' เหลืออีก <b>' + left + ' หน้า</b>' : '') : '') +
                     (saves.length ? '<label style="display:flex;gap:8px;align-items:flex-start;justify-content:center;margin-top:12px;font-size:14px;text-align:left;cursor:pointer"><input type="checkbox" id="ccNextSave" checked style="width:18px;height:18px;margin-top:2px;flex:0 0 auto">' +
                         '<span>บันทึกข้อมูล ' + who + ' ลงชีตก่อน<br><small style="color:#64748b">ไฟล์แนบบันทึกลงชีตแล้วตั้งแต่ตอนอัปโหลด · ช่องนี้บันทึกข้อมูลในฟอร์ม (เหมือนกด "บันทึกลงชีต")</small></span></label>' : '') +
@@ -24317,6 +24318,7 @@
                 var go = function () {
                     q.value = v.length === 13 ? v.charAt(0) + '-' + v.substr(1, 4) + '-' + v.substr(5, 5) + '-' + v.substr(10, 2) + '-' + v.charAt(12) : v;
                     spNextGo = true; window.thpCcSearch();
+                    q.value = ''; // ช่องค้นหาด้านบนกลับเป็นค่าเริ่มต้น (ผู้ใช้ขอ 2026-12-03) — thpCcSearch อ่านเลขไปแล้ว
                     var top = document.getElementById('page-contract-customer'); if (top) top.scrollIntoView({ behavior: 'smooth', block: 'start' });
                 };
                 if (!a.value.save || !saves.length) return go();
