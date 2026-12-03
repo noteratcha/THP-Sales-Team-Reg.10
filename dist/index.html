@@ -1122,7 +1122,7 @@
     // ตัวอย่างเช่น วันที่ 5 มิ.ย. 2026 เวลา 14:30 น. -> Ver. 2026.06.05.1430
     // เวลาอัพเดตโค้ดครั้งใหญ่ ควรเปลี่ยนเลขเวอร์ชันนี้ด้วย เพื่อล้างแคชเก่าออก
     // ---------------------------------------------------------
-    var APP_VERSION = 'Ver. 2026.1203.1651';
+    var APP_VERSION = 'Ver. 2026.1203.1724';
 
     // ฟังก์ชันซ่อน/แสดงข้อมูลส่วนตัวและ Footer ใน Sidebar
     function toggleSidebarInfo() {
@@ -23424,6 +23424,7 @@
             var el = box(), t = new Date(), hm = ('0' + t.getHours()).slice(-2) + ':' + ('0' + t.getMinutes()).slice(-2);
             if (el) el.innerHTML = '<div class="cc-done' + (warn ? ' is-warn' : '') + '" role="status"><i class="fas ' + (warn ? 'fa-exclamation-circle' : 'fa-check-circle') + '"></i><div><b>บันทึกข้อมูล' + (name ? ' ' + esc(name) : '') + ' เรียบร้อยแล้ว</b>' +
                 '<span>' + (row > 1 ? 'ชีตรายชื่อแถว ' + row + ' · ' : '') + 'เวลา ' + hm + ' น.' + (warn ? ' · มีไฟล์แนบที่ยังไม่ได้อัปโหลด' : '') + ' — ค้นหาลูกค้ารายถัดไปได้เลย</span></div></div>';
+            spFab(); // ไม่มีการ์ดแล้ว → ซ่อน FAB บันทึก/เริ่มข้อมูลใหม่
             var go = function () { var i = document.getElementById('ccQuery'); if (i) { i.scrollIntoView({ block: 'center', behavior: 'smooth' }); i.focus({ preventScroll: true }); } };
             if (sw && sw.then) sw.then(go); else go();
         };
@@ -24328,7 +24329,7 @@
         var spItemOf = function (el) { var g = el.closest('.cc-files-group'); return g ? last.items[Number(g.getAttribute('data-i'))] : null; };
         var spMultiInput = function (el) { var g = el.closest('.cc-files-group'); return g ? g.querySelector('.cc-file-multi input[type=file]') : null; };
         // ===== ปุ่ม FAB "ลูกค้ารายถัดไป" (ผู้ใช้ขอ 2026-12-03): ไฟล์ต้นฉบับล่าสุดยังแบ่งไม่ครบ → ดึงข้อมูลลูกค้ารายถัดไปได้ทันทีจากทุกตำแหน่งของหน้า =====
-        var spNextGo = false;
+        var spNextGo = false, spNowSeen = false;
         // กลุ่มปุ่ม FAB มุมขวาล่าง (2026-12-03): "บันทึกลงชีต" (แทนปุ่มในการ์ด เมื่อมีลูกค้า 1 ราย) + "ลูกค้ารายถัดไป" (ไฟล์ต้นฉบับยังไม่ครบ) / "เริ่มข้อมูลใหม่" (ครบแล้ว)
         var fabBtn = function (wrap, id, cls, onclick) {
             var f = document.getElementById(id);
@@ -24337,6 +24338,9 @@
         };
         var spFab = function () {
             var pg = document.getElementById('page-contract-customer'); if (!pg) return;
+            // ปรับปุ่มทุกครั้งที่ผลค้นหาเปลี่ยน (เช่น บันทึกเสร็จแล้วการ์ดหายไป)
+            var rb = box(); if (rb && !rb._fabObs && window.MutationObserver) { rb._fabObs = new MutationObserver(function () { clearTimeout(rb._fabT); rb._fabT = setTimeout(spFab, 50); }); rb._fabObs.observe(rb, { childList: true }); }
+            if (last.items.some(function (it) { return it.listRow > 0; }) && spNow.items) spNowSeen = true;
             var wrap = document.getElementById('ccFabs');
             if (!wrap) { wrap = document.createElement('div'); wrap.id = 'ccFabs'; wrap.className = 'cc-fabs'; pg.appendChild(wrap); }
             // ปุ่มบันทึก: เฉพาะเมื่อผลค้นหามีการ์ดลูกค้า 1 ใบ (หลายใบใช้ปุ่มในการ์ดตามเดิม)
@@ -24354,9 +24358,10 @@
                 } else if (sv) sv.remove();
             } else if (sv) sv.remove();
             // ปุ่มลูกค้ารายถัดไป / เริ่มข้อมูลใหม่
-            var x = (spNow.items || [])[0], left = x ? spLeft(x) : 0, hasRow = last.items.some(function (it) { return it.listRow > 0; });
+            // หน้าจอไม่มีการ์ดลูกค้าแล้ว (บันทึกเสร็จ/เริ่มใหม่) → ไม่แสดง "เริ่มข้อมูลใหม่" (ผู้ใช้แจ้ง 2026-12-03) · "ลูกค้ารายถัดไป" ยังแสดงถ้าไฟล์ต้นฉบับยังไม่ครบ
+            var x = (spNow.items || [])[0], left = x ? spLeft(x) : 0, hasRow = cards.length > 0 && last.items.some(function (it) { return it.listRow > 0; });
             var nx = document.getElementById('ccNextFab');
-            if (!x || !hasRow) { if (nx) nx.remove(); }
+            if (!x || (!hasRow && (left === 0 || !spNowSeen))) { if (nx) nx.remove(); }
             else if (left !== 0) {
                 nx = fabBtn(wrap, 'ccNextFab', '', function () { window.thpCcSplitNext(); });
                 nx.setAttribute('aria-label', 'ดึงข้อมูลลูกค้ารายถัดไปในไฟล์ต้นฉบับ');
@@ -24532,7 +24537,8 @@
     #page-contract-files .cf-act .cf-drf button { width: 28px; height: 28px; padding: 0; justify-content: center; border: 0; border-radius: 8px; background: none; color: #9ca3af; }
     #page-contract-files .cf-act .cf-drf button:hover { background: #f3f4f6; color: #374151; }
     #page-contract-files .cf-att { padding: 5px 8px 5px 10px; gap: 4px; }
-    #page-contract-files .cf-osum { display: inline-flex; flex-wrap: wrap; gap: 4px 10px; margin-left: 10px; font-weight: 600; }
+    #page-contract-files .cf-osum { display: inline-flex; flex-wrap: wrap; gap: 4px 10px; margin-left: 10px; font-weight: 600; align-items: center; }
+    #page-contract-files .cf-okmark { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: #16a34a; color: #fff; font-size: 11px; margin-left: 6px; flex: 0 0 auto; box-shadow: 0 0 0 2px #dcfce7; vertical-align: middle; }
     #page-contract-files .cf-act button.cf-del-btn { color: #6b7280; border-color: #e5e7eb; }
     #page-contract-files .cf-act button.cf-del-btn:hover { color: #b91c1c; border-color: #fca5a5; background: #fef2f2; }
     @media (max-width: 1180px) { #page-contract-files .cf-dash { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
@@ -25085,7 +25091,8 @@
                 return '<span class="cf-seen' + (v ? '' : ' is-zero') + '" title="เปิดดูแล้ว ' + fmt(v) + ' จาก ' + fmt(nAll) + ' ไฟล์"><i class="fas fa-eye"></i>' + fmt(v) + '</span>' +
                     '<span class="cf-seen' + (d ? '' : ' is-zero') + '" title="ดาวน์โหลดแล้ว ' + fmt(d) + ' จาก ' + fmt(nAll) + ' ไฟล์"><i class="fas fa-download"></i>' + fmt(d) + '</span>' +
                     (all.nr ? '<span class="cf-seen is-nr" title="แจ้งไม่ต่อสัญญาปี ' + sy + ' ' + fmt(all.nr) + ' ราย"><i class="fas fa-ban"></i>' + fmt(all.nr) + '</span>' : '') +
-                    '<span class="cf-seen' + (s ? ' is-sign' : ' is-zero') + '" title="ดำเนินการต่อสัญญาปี ' + sy + ' แล้ว ' + fmt(s) + ' จาก ' + fmt(all.length) + ' ราย (ส่งฉบับใหม่ ' + fmt(s - (all.nr || 0)) + ' · ไม่ต่อสัญญา ' + fmt(all.nr || 0) + ')"><i class="fas fa-file-signature"></i>' + fmt(s) + '/' + fmt(all.length) + '</span>';
+                    '<span class="cf-seen' + (s ? ' is-sign' : ' is-zero') + '" title="ดำเนินการต่อสัญญาปี ' + sy + ' แล้ว ' + fmt(s) + ' จาก ' + fmt(all.length) + ' ราย (ส่งฉบับใหม่ ' + fmt(s - (all.nr || 0)) + ' · ไม่ต่อสัญญา ' + fmt(all.nr || 0) + ')"><i class="fas fa-file-signature"></i>' + fmt(s) + '/' + fmt(all.length) + '</span>' +
+                    (nAll && s >= nAll ? '<span class="cf-okmark" title="ดำเนินการครบทุกรายแล้ว" aria-label="ดำเนินการครบทุกรายแล้ว"><i class="fas fa-check"></i></span>' : '');
             };
             // จำนวนไฟล์ที่นับ (ไม่รวมฉบับเก่า) + บอกจำนวนฉบับเก่าแยก — ให้ตรงกับการ์ด/ตารางสรุป
             var cntTxt = function (arr) { var o = arr.filter(function (f) { return f.superseded; }).length; return fmt(arr.length - o) + ' ไฟล์' + (o ? ' (+ฉบับเก่า ' + fmt(o) + ')' : ''); };
@@ -25094,7 +25101,9 @@
                 var a = g.filter(function (f) { return !f.cancelled && !f.superseded; }), c = { sg: 0, nr: 0, dl: 0 }, rest = 0;
                 a.forEach(function (f) { var s = stageOf(f); if (c.hasOwnProperty(s)) c[s]++; else rest++; });
                 return '<span class="cf-osum"><span style="color:#6d28d9">ส่งแล้ว ' + fmt(c.sg) + '</span>' + (c.nr ? '<span style="color:#dc2626">ไม่ต่อ ' + fmt(c.nr) + '</span>' : '') +
-                    '<span style="color:#1d4ed8">ดาวน์โหลด ' + fmt(c.dl) + '</span><span style="color:#6b7280">ยังไม่ดำเนินการ ' + fmt(rest) + '</span></span>';
+                    '<span style="color:#1d4ed8">ดาวน์โหลด ' + fmt(c.dl) + '</span><span style="color:#6b7280">ยังไม่ดำเนินการ ' + fmt(rest) + '</span>' +
+                    // ดำเนินการครบแล้ว → เครื่องหมายถูกต่อท้าย (ผู้ใช้ขอ 2026-12-03)
+                    (a.length && !rest ? '<span class="cf-okmark" title="ดำเนินการครบทุกรายแล้ว" aria-label="ดำเนินการครบทุกรายแล้ว"><i class="fas fa-check"></i></span>' : '') + '</span>';
             };
             var seen = function (P) {
                 var all = []; P.oOrder.forEach(function (k) { all = all.concat(P.offices[k]); });

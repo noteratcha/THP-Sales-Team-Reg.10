@@ -1101,6 +1101,7 @@
             var el = box(), t = new Date(), hm = ('0' + t.getHours()).slice(-2) + ':' + ('0' + t.getMinutes()).slice(-2);
             if (el) el.innerHTML = '<div class="cc-done' + (warn ? ' is-warn' : '') + '" role="status"><i class="fas ' + (warn ? 'fa-exclamation-circle' : 'fa-check-circle') + '"></i><div><b>บันทึกข้อมูล' + (name ? ' ' + esc(name) : '') + ' เรียบร้อยแล้ว</b>' +
                 '<span>' + (row > 1 ? 'ชีตรายชื่อแถว ' + row + ' · ' : '') + 'เวลา ' + hm + ' น.' + (warn ? ' · มีไฟล์แนบที่ยังไม่ได้อัปโหลด' : '') + ' — ค้นหาลูกค้ารายถัดไปได้เลย</span></div></div>';
+            spFab(); // ไม่มีการ์ดแล้ว → ซ่อน FAB บันทึก/เริ่มข้อมูลใหม่
             var go = function () { var i = document.getElementById('ccQuery'); if (i) { i.scrollIntoView({ block: 'center', behavior: 'smooth' }); i.focus({ preventScroll: true }); } };
             if (sw && sw.then) sw.then(go); else go();
         };
@@ -2005,7 +2006,7 @@
         var spItemOf = function (el) { var g = el.closest('.cc-files-group'); return g ? last.items[Number(g.getAttribute('data-i'))] : null; };
         var spMultiInput = function (el) { var g = el.closest('.cc-files-group'); return g ? g.querySelector('.cc-file-multi input[type=file]') : null; };
         // ===== ปุ่ม FAB "ลูกค้ารายถัดไป" (ผู้ใช้ขอ 2026-12-03): ไฟล์ต้นฉบับล่าสุดยังแบ่งไม่ครบ → ดึงข้อมูลลูกค้ารายถัดไปได้ทันทีจากทุกตำแหน่งของหน้า =====
-        var spNextGo = false;
+        var spNextGo = false, spNowSeen = false;
         // กลุ่มปุ่ม FAB มุมขวาล่าง (2026-12-03): "บันทึกลงชีต" (แทนปุ่มในการ์ด เมื่อมีลูกค้า 1 ราย) + "ลูกค้ารายถัดไป" (ไฟล์ต้นฉบับยังไม่ครบ) / "เริ่มข้อมูลใหม่" (ครบแล้ว)
         var fabBtn = function (wrap, id, cls, onclick) {
             var f = document.getElementById(id);
@@ -2014,6 +2015,9 @@
         };
         var spFab = function () {
             var pg = document.getElementById('page-contract-customer'); if (!pg) return;
+            // ปรับปุ่มทุกครั้งที่ผลค้นหาเปลี่ยน (เช่น บันทึกเสร็จแล้วการ์ดหายไป)
+            var rb = box(); if (rb && !rb._fabObs && window.MutationObserver) { rb._fabObs = new MutationObserver(function () { clearTimeout(rb._fabT); rb._fabT = setTimeout(spFab, 50); }); rb._fabObs.observe(rb, { childList: true }); }
+            if (last.items.some(function (it) { return it.listRow > 0; }) && spNow.items) spNowSeen = true;
             var wrap = document.getElementById('ccFabs');
             if (!wrap) { wrap = document.createElement('div'); wrap.id = 'ccFabs'; wrap.className = 'cc-fabs'; pg.appendChild(wrap); }
             // ปุ่มบันทึก: เฉพาะเมื่อผลค้นหามีการ์ดลูกค้า 1 ใบ (หลายใบใช้ปุ่มในการ์ดตามเดิม)
@@ -2031,9 +2035,10 @@
                 } else if (sv) sv.remove();
             } else if (sv) sv.remove();
             // ปุ่มลูกค้ารายถัดไป / เริ่มข้อมูลใหม่
-            var x = (spNow.items || [])[0], left = x ? spLeft(x) : 0, hasRow = last.items.some(function (it) { return it.listRow > 0; });
+            // หน้าจอไม่มีการ์ดลูกค้าแล้ว (บันทึกเสร็จ/เริ่มใหม่) → ไม่แสดง "เริ่มข้อมูลใหม่" (ผู้ใช้แจ้ง 2026-12-03) · "ลูกค้ารายถัดไป" ยังแสดงถ้าไฟล์ต้นฉบับยังไม่ครบ
+            var x = (spNow.items || [])[0], left = x ? spLeft(x) : 0, hasRow = cards.length > 0 && last.items.some(function (it) { return it.listRow > 0; });
             var nx = document.getElementById('ccNextFab');
-            if (!x || !hasRow) { if (nx) nx.remove(); }
+            if (!x || (!hasRow && (left === 0 || !spNowSeen))) { if (nx) nx.remove(); }
             else if (left !== 0) {
                 nx = fabBtn(wrap, 'ccNextFab', '', function () { window.thpCcSplitNext(); });
                 nx.setAttribute('aria-label', 'ดึงข้อมูลลูกค้ารายถัดไปในไฟล์ต้นฉบับ');

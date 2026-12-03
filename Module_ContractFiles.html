@@ -69,7 +69,8 @@
     #page-contract-files .cf-act .cf-drf button { width: 28px; height: 28px; padding: 0; justify-content: center; border: 0; border-radius: 8px; background: none; color: #9ca3af; }
     #page-contract-files .cf-act .cf-drf button:hover { background: #f3f4f6; color: #374151; }
     #page-contract-files .cf-att { padding: 5px 8px 5px 10px; gap: 4px; }
-    #page-contract-files .cf-osum { display: inline-flex; flex-wrap: wrap; gap: 4px 10px; margin-left: 10px; font-weight: 600; }
+    #page-contract-files .cf-osum { display: inline-flex; flex-wrap: wrap; gap: 4px 10px; margin-left: 10px; font-weight: 600; align-items: center; }
+    #page-contract-files .cf-okmark { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: #16a34a; color: #fff; font-size: 11px; margin-left: 6px; flex: 0 0 auto; box-shadow: 0 0 0 2px #dcfce7; vertical-align: middle; }
     #page-contract-files .cf-act button.cf-del-btn { color: #6b7280; border-color: #e5e7eb; }
     #page-contract-files .cf-act button.cf-del-btn:hover { color: #b91c1c; border-color: #fca5a5; background: #fef2f2; }
     @media (max-width: 1180px) { #page-contract-files .cf-dash { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
@@ -622,7 +623,8 @@
                 return '<span class="cf-seen' + (v ? '' : ' is-zero') + '" title="เปิดดูแล้ว ' + fmt(v) + ' จาก ' + fmt(nAll) + ' ไฟล์"><i class="fas fa-eye"></i>' + fmt(v) + '</span>' +
                     '<span class="cf-seen' + (d ? '' : ' is-zero') + '" title="ดาวน์โหลดแล้ว ' + fmt(d) + ' จาก ' + fmt(nAll) + ' ไฟล์"><i class="fas fa-download"></i>' + fmt(d) + '</span>' +
                     (all.nr ? '<span class="cf-seen is-nr" title="แจ้งไม่ต่อสัญญาปี ' + sy + ' ' + fmt(all.nr) + ' ราย"><i class="fas fa-ban"></i>' + fmt(all.nr) + '</span>' : '') +
-                    '<span class="cf-seen' + (s ? ' is-sign' : ' is-zero') + '" title="ดำเนินการต่อสัญญาปี ' + sy + ' แล้ว ' + fmt(s) + ' จาก ' + fmt(all.length) + ' ราย (ส่งฉบับใหม่ ' + fmt(s - (all.nr || 0)) + ' · ไม่ต่อสัญญา ' + fmt(all.nr || 0) + ')"><i class="fas fa-file-signature"></i>' + fmt(s) + '/' + fmt(all.length) + '</span>';
+                    '<span class="cf-seen' + (s ? ' is-sign' : ' is-zero') + '" title="ดำเนินการต่อสัญญาปี ' + sy + ' แล้ว ' + fmt(s) + ' จาก ' + fmt(all.length) + ' ราย (ส่งฉบับใหม่ ' + fmt(s - (all.nr || 0)) + ' · ไม่ต่อสัญญา ' + fmt(all.nr || 0) + ')"><i class="fas fa-file-signature"></i>' + fmt(s) + '/' + fmt(all.length) + '</span>' +
+                    (nAll && s >= nAll ? '<span class="cf-okmark" title="ดำเนินการครบทุกรายแล้ว" aria-label="ดำเนินการครบทุกรายแล้ว"><i class="fas fa-check"></i></span>' : '');
             };
             // จำนวนไฟล์ที่นับ (ไม่รวมฉบับเก่า) + บอกจำนวนฉบับเก่าแยก — ให้ตรงกับการ์ด/ตารางสรุป
             var cntTxt = function (arr) { var o = arr.filter(function (f) { return f.superseded; }).length; return fmt(arr.length - o) + ' ไฟล์' + (o ? ' (+ฉบับเก่า ' + fmt(o) + ')' : ''); };
@@ -631,7 +633,9 @@
                 var a = g.filter(function (f) { return !f.cancelled && !f.superseded; }), c = { sg: 0, nr: 0, dl: 0 }, rest = 0;
                 a.forEach(function (f) { var s = stageOf(f); if (c.hasOwnProperty(s)) c[s]++; else rest++; });
                 return '<span class="cf-osum"><span style="color:#6d28d9">ส่งแล้ว ' + fmt(c.sg) + '</span>' + (c.nr ? '<span style="color:#dc2626">ไม่ต่อ ' + fmt(c.nr) + '</span>' : '') +
-                    '<span style="color:#1d4ed8">ดาวน์โหลด ' + fmt(c.dl) + '</span><span style="color:#6b7280">ยังไม่ดำเนินการ ' + fmt(rest) + '</span></span>';
+                    '<span style="color:#1d4ed8">ดาวน์โหลด ' + fmt(c.dl) + '</span><span style="color:#6b7280">ยังไม่ดำเนินการ ' + fmt(rest) + '</span>' +
+                    // ดำเนินการครบแล้ว → เครื่องหมายถูกต่อท้าย (ผู้ใช้ขอ 2026-12-03)
+                    (a.length && !rest ? '<span class="cf-okmark" title="ดำเนินการครบทุกรายแล้ว" aria-label="ดำเนินการครบทุกรายแล้ว"><i class="fas fa-check"></i></span>' : '') + '</span>';
             };
             var seen = function (P) {
                 var all = []; P.oOrder.forEach(function (k) { all = all.concat(P.offices[k]); });
