@@ -6426,9 +6426,9 @@ function moveCustomerAttachmentYear_(payload, actor) {
 }
 // ===== แนบไฟล์สัญญารวมหลายราย (ผู้ใช้ขอ 2026-12-03) =====
 // PDF 1 ไฟล์มีสัญญาหลายลูกค้า → หน้าเว็บตัดเป็นไฟล์ละ 1 ลูกค้า (uploadCustomerAttachment + split)
-// เก็บไฟล์ต้นฉบับรวมไว้ใน สัญญาขนส่ง › ปี xxxx › ไฟล์ต้นฉบับรวม + จดหน้าที่แบ่งในชีต "บันทึกแบ่งไฟล์สัญญา" → กลับมาแก้การแบ่งหน้าได้
+// เก็บไฟล์ต้นฉบับไว้ใน สัญญาขนส่ง › ปี xxxx › ไฟล์ต้นฉบับ + จดหน้าที่แบ่งในชีต "บันทึกแบ่งไฟล์สัญญา" → กลับมาแก้การแบ่งหน้าได้
 var SPLIT_LOG_SHEET = 'บันทึกแบ่งไฟล์สัญญา';
-var SPLIT_SRC_FOLDER = 'ไฟล์ต้นฉบับรวม';
+var SPLIT_SRC_FOLDER = 'ไฟล์ต้นฉบับ';
 var SPLIT_LOG_HEAD = ['เวลา', 'ผู้ทำ', 'รหัสไฟล์ต้นฉบับ', 'ชื่อไฟล์ต้นฉบับ', 'แถวชีตรายชื่อ', 'ชื่อลูกค้า', 'รหัสที่ทำการ', 'หมายเลขสมาชิก THP-', 'หน้า', 'รหัสไฟล์', 'ชื่อไฟล์', 'สถานะ'];
 function splitPayload_(s) {
   if (!s || !/^[\w-]{10,}$/.test(String(s.src || ''))) return null;
@@ -6451,7 +6451,7 @@ function splitLogMark_(fileId, status) {
   var n = sh.getLastRow() - 1, vals = sh.getRange(2, 10, n, 3).getValues();
   for (var i = 0; i < n; i++) if (String(vals[i][0]) === fileId && String(vals[i][2]) === 'ใช้งาน') sh.getRange(i + 2, 12).setValue(status);
 }
-// อัปโหลดไฟล์ต้นฉบับรวม (ย่อแล้ว) → { id, name, url } — admin เท่านั้น · payload = { year, fileName, data (base64 PDF) }
+// อัปโหลดไฟล์ต้นฉบับ (ย่อแล้ว) → { id, name, url } — admin เท่านั้น · payload = { year, fileName, data (base64 PDF) }
 function uploadSplitSource_(payload, actor) {
   try {
     if (!renewalIsAdmin_(actor)) return { status: 'error', message: 'เฉพาะผู้ดูแลระบบ (admin)' };
@@ -6465,25 +6465,25 @@ function uploadSplitSource_(payload, actor) {
     var nm = String(payload.fileName || 'ไฟล์รวม.pdf').replace(/[\\/:*?"<>|\u0000-\u001f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 120);
     if (!/\.pdf$/i.test(nm)) nm += '.pdf';
     var now = new Date();
-    nm = 'ต้นฉบับรวม_' + Utilities.formatDate(now, 'Asia/Bangkok', 'dd-MM-') + (Number(Utilities.formatDate(now, 'Asia/Bangkok', 'yyyy')) + 543) + ' ' + Utilities.formatDate(now, 'Asia/Bangkok', 'HHmm') + '_' + nm;
+    nm = 'ต้นฉบับ_' + Utilities.formatDate(now, 'Asia/Bangkok', 'dd-MM-') + (Number(Utilities.formatDate(now, 'Asia/Bangkok', 'yyyy')) + 543) + ' ' + Utilities.formatDate(now, 'Asia/Bangkok', 'HHmm') + '_' + nm;
     var file = folder.createFile(Utilities.newBlob(bytes, 'application/pdf', nm))
-      .setDescription('[SPLITSRC] ไฟล์ต้นฉบับรวมสำหรับแบ่งไฟล์สัญญาหลายราย — THP Sales Team Reg.10 โดย ' + actor.user);
+      .setDescription('[SPLITSRC] ไฟล์ต้นฉบับสำหรับแบ่งไฟล์สัญญาหลายราย — THP Sales Team Reg.10 โดย ' + actor.user);
     return { status: 'success', id: file.getId(), name: nm, url: file.getUrl(), folder: yName + ' › ' + SPLIT_SRC_FOLDER };
   } catch (e) {
     if (typeof sendErrorToLine_ === 'function') sendErrorToLine_(e, 'uploadSplitSource_');
     return { status: 'error', message: e.toString() };
   }
 }
-// เปิดไฟล์ต้นฉบับรวม + การแบ่งหน้าที่ยังใช้งาน (สำหรับ "แก้การแบ่งหน้า") — admin เท่านั้น · payload = { src }
+// เปิดไฟล์ต้นฉบับ + การแบ่งหน้าที่ยังใช้งาน (สำหรับ "แก้การแบ่งหน้า") — admin เท่านั้น · payload = { src }
 function getSplitSource_(payload, actor) {
   try {
     if (!renewalIsAdmin_(actor)) return { status: 'error', message: 'เฉพาะผู้ดูแลระบบ (admin)' };
     var src = String((payload && payload.src) || '').trim();
     if (!/^[\w-]{10,}$/.test(src)) return { status: 'error', message: 'ไม่ทราบไฟล์ต้นฉบับ' };
     var f;
-    try { f = DriveApp.getFileById(src); } catch (eF) { return { status: 'error', message: 'เปิดไฟล์ต้นฉบับรวมไม่ได้ (อาจถูกลบ): ' + String(eF && eF.message || eF).slice(0, 120) }; }
-    if (f.isTrashed()) return { status: 'error', message: 'ไฟล์ต้นฉบับรวมอยู่ในถังขยะ — กู้คืนใน Drive ก่อน' };
-    if (String(f.getDescription() || '').indexOf('[SPLITSRC]') !== 0) return { status: 'error', message: 'ไฟล์นี้ไม่ใช่ไฟล์ต้นฉบับรวมของระบบ' };
+    try { f = DriveApp.getFileById(src); } catch (eF) { return { status: 'error', message: 'เปิดไฟล์ต้นฉบับไม่ได้ (อาจถูกลบ): ' + String(eF && eF.message || eF).slice(0, 120) }; }
+    if (f.isTrashed()) return { status: 'error', message: 'ไฟล์ต้นฉบับอยู่ในถังขยะ — กู้คืนใน Drive ก่อน' };
+    if (String(f.getDescription() || '').indexOf('[SPLITSRC]') !== 0) return { status: 'error', message: 'ไฟล์นี้ไม่ใช่ไฟล์ต้นฉบับของระบบ' };
     var year = 0;
     try { var p1 = f.getParents(); if (p1.hasNext()) { var p2 = p1.next().getParents(); if (p2.hasNext()) { var m = /(\d{4})/.exec(p2.next().getName()); if (m) year = Number(m[1]); } } } catch (eY) { }
     var rows = [], sh = splitLogSheet_(false), listSh = renewalSheet_();
@@ -7963,7 +7963,7 @@ var AUTH_SESSION_USER_ARG = {
   uploadCustomerAttachment: 1,   // (payload, actor) — admin เท่านั้น
   deleteCustomerAttachment: 1,   // (payload, actor) — admin เท่านั้น
   moveCustomerAttachmentYear: 1, // (payload, actor) — admin เท่านั้น
-  uploadSplitSource: 1,          // (payload, actor) — admin เท่านั้น (ไฟล์ต้นฉบับรวมหลายราย)
+  uploadSplitSource: 1,          // (payload, actor) — admin เท่านั้น (ไฟล์ต้นฉบับหลายราย)
   getSplitSource: 1,             // (payload, actor) — admin เท่านั้น (แก้การแบ่งหน้า)
   getRenewalBulk: 1,             // (payload, actor) — admin เท่านั้น (สร้างสัญญาทั้งที่ทำการ)
   generateContractBulk: 1,       // (payload, actor) — admin เท่านั้น

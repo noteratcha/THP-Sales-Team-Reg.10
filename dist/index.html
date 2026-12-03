@@ -1122,7 +1122,7 @@
     // ตัวอย่างเช่น วันที่ 5 มิ.ย. 2026 เวลา 14:30 น. -> Ver. 2026.06.05.1430
     // เวลาอัพเดตโค้ดครั้งใหญ่ ควรเปลี่ยนเลขเวอร์ชันนี้ด้วย เพื่อล้างแคชเก่าออก
     // ---------------------------------------------------------
-    var APP_VERSION = 'Ver. 2026.1203.1135';
+    var APP_VERSION = 'Ver. 2026.1203.1153';
 
     // ฟังก์ชันซ่อน/แสดงข้อมูลส่วนตัวและ Footer ใน Sidebar
     function toggleSidebarInfo() {
@@ -22752,8 +22752,8 @@
                     (isCt && x.id ? '<button type="button" class="cc-file-btn" data-id="' + esc(x.id) + '" onclick="thpCcOpenCt(this,false)"><i class="fas fa-eye"></i> เปิดดู</button><button type="button" class="cc-file-btn" data-id="' + esc(x.id) + '" onclick="thpCcOpenCt(this,true)"><i class="fas fa-download"></i> ดาวน์โหลด</button>' :
                     '<a class="cc-file-btn" href="' + esc(view) + '" target="_blank" rel="noopener"><i class="fas fa-eye"></i> เปิดดู</a>' +
                     (dl ? '<a class="cc-file-btn" href="' + esc(dl) + '" target="_blank" rel="noopener"><i class="fas fa-download"></i> ดาวน์โหลด</a>' : '')) +
-                    (!isCt && canAdd && x.split && x.split.src ? '<button type="button" class="cc-file-btn cc-file-ed" data-src="' + esc(x.split.src) + '" onclick="thpCcSplitEdit(this)" title="เปิดไฟล์ต้นฉบับรวมเพื่อแก้หน้าที่แบ่งให้แต่ละลูกค้า"><i class="fas fa-pen"></i> แก้การแบ่งหน้า</button>' +
-                        '<a class="cc-file-btn" href="https://drive.google.com/file/d/' + encodeURIComponent(x.split.src) + '/view" target="_blank" rel="noopener"><i class="fas fa-layer-group"></i> ดูต้นฉบับรวม</a>' : '') +
+                    (!isCt && canAdd && x.split && x.split.src ? '<button type="button" class="cc-file-btn cc-file-ed" data-src="' + esc(x.split.src) + '" onclick="thpCcSplitEdit(this)" title="เปิดไฟล์ต้นฉบับเพื่อแก้หน้าที่แบ่งให้แต่ละลูกค้า"><i class="fas fa-pen"></i> แก้การแบ่งหน้า</button>' +
+                        '<a class="cc-file-btn" href="https://drive.google.com/file/d/' + encodeURIComponent(x.split.src) + '/view" target="_blank" rel="noopener"><i class="fas fa-layer-group"></i> ดูต้นฉบับ</a>' : '') +
                     (!isCt && canAdd && x.id ? '<button type="button" class="cc-file-btn" data-id="' + esc(x.id) + '" data-name="' + esc(x.name) + '" data-folder="' + esc(x.folder || '') + '" onclick="thpCcMoveYear(this)" title="ย้ายไฟล์ไปโฟลเดอร์ปีอื่น"><i class="fas fa-folder-open"></i> ย้ายโฟลเดอร์</button>' : '') +
                     (!isCt && canAdd && x.id ? '<button type="button" class="cc-file-btn cc-file-del" data-id="' + esc(x.id) + '" data-name="' + esc(x.name) + '" onclick="thpCcDelFile(this)" title="ลบไฟล์แนบ"><i class="fas fa-trash-alt"></i> ลบ</button>' : '') + '</div>';
             };
@@ -23305,7 +23305,7 @@
 
         // ===== แนบไฟล์สัญญารวมหลายราย + ย่อขนาดไฟล์ก่อนอัปโหลด (ผู้ใช้ขอ 2026-12-03) =====
         // PDF 1 ไฟล์มีสัญญาหลายลูกค้า → กำหนดหน้าให้แต่ละราย → ตัดเป็นไฟล์ละ 1 ลูกค้า (ย่อขนาด) แนบเข้าแถวของแต่ละราย
-        // ต้นฉบับรวม (ย่อแล้ว) เก็บใน สัญญาขนส่ง › ปี xxxx › ไฟล์ต้นฉบับรวม + บันทึกหน้าในชีต "บันทึกแบ่งไฟล์สัญญา" → "แก้การแบ่งหน้า" ภายหลังได้
+        // ต้นฉบับ (ย่อแล้ว) เก็บใน สัญญาขนส่ง › ปี xxxx › ไฟล์ต้นฉบับ + บันทึกหน้าในชีต "บันทึกแบ่งไฟล์สัญญา" → "แก้การแบ่งหน้า" ภายหลังได้
         var SPL_C = ['#e27d3d', '#2563eb', '#16a34a', '#9333ea', '#db2777', '#0891b2', '#ca8a04', '#4f46e5'];
         var PDFJS_BASE = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
         var loadJs = function (src, ready) {
@@ -23448,12 +23448,12 @@
         var spHead = function () {
             var E = SP.mode === 'edit';
             spQ('ccsT').textContent = E ? 'แก้การแบ่งหน้า' : 'แนบไฟล์สัญญารวมหลายราย';
-            spQ('ccsP').textContent = E ? 'เปิดจากไฟล์ต้นฉบับรวมใน Drive พร้อมการแบ่งหน้าครั้งก่อน — สร้างไฟล์ใหม่เฉพาะลูกค้าที่หน้าเปลี่ยน' : 'แบ่งไฟล์ PDF ที่สแกนรวมกันเป็นไฟล์ละ 1 ลูกค้า แล้วย่อขนาดก่อนอัปโหลด';
+            spQ('ccsP').textContent = E ? 'เปิดจากไฟล์ต้นฉบับใน Drive พร้อมการแบ่งหน้าครั้งก่อน — สร้างไฟล์ใหม่เฉพาะลูกค้าที่หน้าเปลี่ยน' : 'แบ่งไฟล์ PDF ที่สแกนรวมกันเป็นไฟล์ละ 1 ลูกค้า แล้วย่อขนาดก่อนอัปโหลด';
             spQ('ccsSteps').innerHTML = E ? '<span class="ccs-st done"><b>✓</b>โหลดต้นฉบับจาก Drive</span><span class="ccs-st on"><b>2</b>แก้หน้าที่กำหนดผิด</span><span class="ccs-st"><b>3</b>ตรวจและบันทึกการแก้ไข</span>'
                 : '<span class="ccs-st done"><b>✓</b>เลือกไฟล์ PDF</span><span class="ccs-st on"><b>2</b>กำหนดหน้าให้ลูกค้า</span><span class="ccs-st"><b>3</b>ตรวจภาพย่อ ชื่อไฟล์ แล้วอัปโหลด</span>';
             var nb = SP.blank.filter(Boolean).length, blankTxt = nb ? ' · พบหน้าว่าง ' + nb + ' หน้า (หน้า ' + rangesOf(SP.blank.map(function (b, i) { return b ? i : -1; }).filter(function (i) { return i >= 0; }), '–') + ') ระบบข้ามให้' : '';
-            spQ('ccsSrc').innerHTML = '<div class="ccs-file"><div class="ccs-fi' + (E ? ' e' : '') + '">PDF</div><div class="ccs-fm"><b>' + esc(SP.fileName) + (E ? ' <span class="ccs-spl">ต้นฉบับรวมใน Drive</span>' : '') + '</b><div class="m">' +
-                (SP.n ? SP.n + ' หน้า · ' : 'กำลังเปิดไฟล์... · ') + fmtSize(SP.bytes.length) + (E ? ' · เก็บใน สัญญาขนส่ง › ปี ' + SP.year + ' › ไฟล์ต้นฉบับรวม' + (SP.at ? ' · แบ่งครั้งล่าสุด ' + esc(SP.at) + (SP.by ? ' โดย ' + esc(SP.by) : '') : '') : blankTxt + ' · ต้นฉบับ (ย่อแล้ว) จะเก็บไว้ใน Drive เพื่อใช้แก้การแบ่งหน้าภายหลัง') + '</div></div>' +
+            spQ('ccsSrc').innerHTML = '<div class="ccs-file"><div class="ccs-fi' + (E ? ' e' : '') + '">PDF</div><div class="ccs-fm"><b>' + esc(SP.fileName) + (E ? ' <span class="ccs-spl">ต้นฉบับใน Drive</span>' : '') + '</b><div class="m">' +
+                (SP.n ? SP.n + ' หน้า · ' : 'กำลังเปิดไฟล์... · ') + fmtSize(SP.bytes.length) + (E ? ' · เก็บใน สัญญาขนส่ง › ปี ' + SP.year + ' › ไฟล์ต้นฉบับ' + (SP.at ? ' · แบ่งครั้งล่าสุด ' + esc(SP.at) + (SP.by ? ' โดย ' + esc(SP.by) : '') : '') : blankTxt + ' · ต้นฉบับ (ย่อแล้ว) จะเก็บไว้ใน Drive เพื่อใช้แก้การแบ่งหน้าภายหลัง') + '</div></div>' +
                 '<span class="ccs-sp">' + (E ? (SP.srcUrl ? '<a class="ccs-tb gy" href="' + esc(SP.srcUrl) + '" target="_blank" rel="noopener">เปิดดูต้นฉบับ</a>' : '') : yearSel(SP.year, 'thpCcSplitYear(this)')) + '</span></div>';
             var th = spQ('ccsStH'); if (th) th.style.display = E ? '' : 'none';
         };
@@ -23491,7 +23491,7 @@
             }).join('');
             var jobs = SP.n ? spJobs() : [], nUp = jobs.filter(function (j) { return j.kind !== 'delete'; }).length, nDel = jobs.length - nUp;
             spQ('ccsTot').innerHTML = !jobs.length ? (E ? 'ยังไม่มีการเปลี่ยนแปลง' : '') : (E ? 'จะสร้างไฟล์ใหม่ ' + nUp + ' ไฟล์' + (nDel ? ' · เอาไฟล์เดิมออก ' + nDel + ' ไฟล์' : '') : 'จะอัปโหลด ' + nUp + ' ไฟล์') +
-                (nUp ? ' · รวม ' + (SP.q === 'no' || !est ? '≈ ' + fmtSize(tA) : '<s>' + fmtSize(tA) + '</s> → <b>≈ ' + fmtSize(tB) + '</b>') : '') + (E ? '' : ' + ต้นฉบับรวม 1 ไฟล์');
+                (nUp ? ' · รวม ' + (SP.q === 'no' || !est ? '≈ ' + fmtSize(tA) : '<s>' + fmtSize(tA) + '</s> → <b>≈ ' + fmtSize(tB) + '</b>') : '') + (E ? '' : ' + ต้นฉบับ 1 ไฟล์');
             var go = spQ('ccsGo'); go.disabled = !jobs.length || SP.busy;
             go.textContent = E ? 'บันทึกการแก้ไข (' + jobs.length + ' รายการ)' : 'อัปโหลด ' + nUp + ' ไฟล์';
             spQ('ccsWarn').textContent = SP.n && un.length ? 'เหลือ ' + un.length + ' หน้าที่ยังไม่ได้กำหนด' : '';
@@ -23663,7 +23663,7 @@
                 if (!ok || SP !== S) return;
                 S.busy = true; S.pre++;
                 var E = S.mode === 'edit', base = E ? 0 : 1, steps = [];
-                if (!E) steps.push({ t: 'ไฟล์ต้นฉบับรวม (ย่อขนาด)', sub: 'เก็บใน สัญญาขนส่ง › ปี ' + S.year + ' › ไฟล์ต้นฉบับรวม', w: 2, run: 'กำลังเก็บไฟล์ต้นฉบับรวม' });
+                if (!E) steps.push({ t: 'ไฟล์ต้นฉบับ (ย่อขนาด)', sub: 'เก็บใน สัญญาขนส่ง › ปี ' + S.year + ' › ไฟล์ต้นฉบับ', w: 2, run: 'กำลังเก็บไฟล์ต้นฉบับ' });
                 jobs.forEach(function (j) {
                     steps.push({ t: spName(j.c), sub: j.kind === 'delete' ? 'ไม่มีหน้าแล้ว — เอาไฟล์เดิมออก (ย้ายไปถังขยะ)' : 'หน้า ' + rangesOf(j.p, '–') + ' (' + j.p.length + ' หน้า)' + (j.kind === 'replace' ? ' · แทนไฟล์เดิม' : ''),
                         w: Math.max(1, j.p.length / 2), run: (j.kind === 'delete' ? 'กำลังเอาไฟล์เดิมออก: ' : 'กำลังสร้างและอัปโหลดไฟล์: ') + spName(j.c) });
@@ -23693,13 +23693,13 @@
                     var n = jobs.length, kind = res.fails.length ? (res.done ? 'warn' : 'err') : 'ok';
                     prog.finish({ kind: kind, name: S.fileName, btn: 'ปิด', fails: res.fails, auto: kind === 'ok' ? 8 : 0,
                         title: E ? (res.fails.length ? 'บันทึกการแก้ไขได้ ' + res.done + ' จาก ' + n + ' รายการ' : 'บันทึกการแก้ไขการแบ่งหน้าแล้ว') : (res.fails.length ? 'แนบไฟล์ได้ ' + res.done + ' จาก ' + n + ' ราย' : 'แบ่งไฟล์และแนบครบ ' + n + ' ราย'),
-                        rows: (E ? [] : [['fa-box-archive', 'ไฟล์ต้นฉบับรวม', 'สัญญาขนส่ง › ปี ' + S.year + ' › ไฟล์ต้นฉบับรวม', 'ok']]).concat([
+                        rows: (E ? [] : [['fa-box-archive', 'ไฟล์ต้นฉบับ', 'สัญญาขนส่ง › ปี ' + S.year + ' › ไฟล์ต้นฉบับ', 'ok']]).concat([
                             ['fa-file-pdf', E ? 'ไฟล์ที่แก้ไข' : 'ไฟล์ของลูกค้า', res.done + ' / ' + n + (E ? ' รายการ' : ' ราย') + ' · คอลัมน์ "ไฟล์แนบ" ของแต่ละแถว', res.fails.length ? (res.done ? 'warn' : 'err') : 'ok'],
                             ['fa-table-list', 'ชีต "บันทึกแบ่งไฟล์สัญญา"', 'บันทึกหน้าที่แบ่งของแต่ละราย (ใช้ตอน "แก้การแบ่งหน้า")', res.done ? 'ok' : 'warn']]) }).then(spClose);
                 }, function (err) {
                     var m = err && err.message ? err.message : String(err);
                     prog.set(0, 'err', m);
-                    prog.finish({ kind: 'err', title: 'แนบไฟล์ไม่สำเร็จ', name: S.fileName, msg: 'เก็บไฟล์ต้นฉบับรวมไม่ได้: ' + m + ' — ยังไม่ได้อัปโหลดไฟล์ของลูกค้า', btn: 'กลับไปแก้ไข' }).then(function () {
+                    prog.finish({ kind: 'err', title: 'แนบไฟล์ไม่สำเร็จ', name: S.fileName, msg: 'เก็บไฟล์ต้นฉบับไม่ได้: ' + m + ' — ยังไม่ได้อัปโหลดไฟล์ของลูกค้า', btn: 'กลับไปแก้ไข' }).then(function () {
                         S.busy = false; var el = spQ('ccSplit'); if (el && SP === S) { el.style.display = ''; spRender(); }
                     });
                 });
@@ -23721,7 +23721,7 @@
         window.thpCcSplitEdit = function (btn) {
             var src = btn.getAttribute('data-src'), grp = btn.closest('.cc-files-group'), it = grp ? last.items[Number(grp.getAttribute('data-i'))] : null;
             if (!src) return;
-            Swal.fire({ title: 'กำลังโหลดไฟล์ต้นฉบับรวม...', allowOutsideClick: false, returnFocus: false, didOpen: function () { Swal.showLoading(); } });
+            Swal.fire({ title: 'กำลังโหลดไฟล์ต้นฉบับ...', allowOutsideClick: false, returnFocus: false, didOpen: function () { Swal.showLoading(); } });
             callGs('getSplitSource', { src: src }).then(function (r) {
                 if (!(r && r.status === 'success')) throw new Error((r && r.message) || 'ไม่ทราบสาเหตุ');
                 if (!(r.rows || []).length) throw new Error('ไม่พบบันทึกการแบ่งหน้าของไฟล์นี้ (ไฟล์ที่ตัดอาจถูกลบหมดแล้ว)');
@@ -23729,8 +23729,8 @@
                 var custs = r.rows.map(function (x) { return { listRow: x.listRow, v: x.v, oldId: x.fileId, oldPages: parseRanges(x.pages), bad: !(x.listRow > 0), me: !!(it && x.listRow === it.listRow) }; });
                 custs.sort(function (a, b) { return (b.me ? 1 : 0) - (a.me ? 1 : 0); });
                 var lastRow = r.rows[r.rows.length - 1];
-                spOpen({ mode: 'edit', fileName: String(r.name || '').replace(/^ต้นฉบับรวม_[^_]*_/, ''), bytes: b64ToU8(r.data), year: r.year || DEF_YEAR, srcId: src, srcName: String(r.name || '').replace(/^ต้นฉบับรวม_[^_]*_/, ''), srcUrl: r.url, at: lastRow.at, by: lastRow.by, custs: custs });
-            }).catch(function (err) { Swal.fire({ icon: 'error', title: 'เปิดไฟล์ต้นฉบับรวมไม่สำเร็จ', text: err && err.message ? err.message : String(err), returnFocus: false }); });
+                spOpen({ mode: 'edit', fileName: String(r.name || '').replace(/^ต้นฉบับ(?:รวม)?_[^_]*_/, ''), bytes: b64ToU8(r.data), year: r.year || DEF_YEAR, srcId: src, srcName: String(r.name || '').replace(/^ต้นฉบับ(?:รวม)?_[^_]*_/, ''), srcUrl: r.url, at: lastRow.at, by: lastRow.by, custs: custs });
+            }).catch(function (err) { Swal.fire({ icon: 'error', title: 'เปิดไฟล์ต้นฉบับไม่สำเร็จ', text: err && err.message ? err.message : String(err), returnFocus: false }); });
         };
     })();
 </script>
