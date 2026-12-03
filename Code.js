@@ -6287,6 +6287,25 @@ function uploadCustomerAttachment_(payload, actor) {
     var bytes = Utilities.base64Decode(String(payload.data || ''));
     if (!bytes.length || bytes.length > 10 * 1024 * 1024) return { status: 'error', message: 'ไฟล์ว่างหรือใหญ่เกิน 10 MB' };
     var fileName = String(payload.fileName || 'ไฟล์แนบ').replace(/[\\/:*?"<>|\u0000-\u001f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 150) || 'ไฟล์แนบ';
+    // ตั้งชื่อไฟล์ใหม่: รหัสไปรษณีย์_Package_ชื่อนามสกุล_วันเดือนปี.นามสกุลไฟล์เดิม (ผู้ใช้ขอ 2026-12-03)
+    // Package = คอลัมน์ H, วันเดือนปี = วันที่เริ่ม (M) ถึง วันที่สิ้นสุดสัญญา (O) รูปแบบ dd-mm-yyyy พ.ศ.
+    // เช่น 01-12-2569 ถึง 30-11-2570 · ไม่มีทั้งสองวัน → ใช้วันที่อัปโหลด
+    try {
+      var cleanPart = function (s) { return String(s || '').replace(/[\\/:*?"<>|_\u0000-\u001f]/g, ' ').replace(/\s+/g, ' ').trim(); };
+      var vv = payload.v || {};
+      var ext = (/\.([A-Za-z0-9]{1,5})$/.exec(fileName) || [])[1] || '';
+      var pkg = cleanPart(listSh.getRange(row, colIndex_('H')).getDisplayValue()).slice(0, 40);
+      var thD = function (col) {
+        var m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(String(listSh.getRange(row, colIndex_(col)).getDisplayValue() || '').trim());
+        if (!m) return '';
+        var y = +m[3]; if (y < 2400) y += 543;
+        return ('0' + m[1]).slice(-2) + '-' + ('0' + m[2]).slice(-2) + '-' + y;
+      };
+      var dS = thD('M'), dE = thD('O'), dStr = dS && dE ? dS + ' ถึง ' + dE : (dS || dE);
+      if (!dStr) { var nd = new Date(); dStr = Utilities.formatDate(nd, 'Asia/Bangkok', 'dd-MM-') + (Number(Utilities.formatDate(nd, 'Asia/Bangkok', 'yyyy')) + 543); }
+      var parts = [cleanPart(vv['รหัสที่ทำการ']).replace(/\D/g, ''), pkg, cleanPart(vv['ชื่อลูกค้า']).slice(0, 80), dStr].filter(function (x) { return x; });
+      if (parts.length >= 2) fileName = parts.join('_') + (ext ? '.' + ext.toLowerCase() : '');
+    } catch (eN) { /* ตั้งชื่อไม่ได้ → ใช้ชื่อไฟล์เดิม */ }
     // รอล็อกก่อนสร้างไฟล์ (แก้ 2026-12-01): เดิมสร้างไฟล์ใน Drive ก่อนแล้วรอล็อก 20 วินาที — งานนำเข้ารายได้ของส่วนขยายถือล็อกนาน
     // → "หมดเวลาการล็อก" ไฟล์ค้างใน Drive แต่ไม่มีในชีต · ตอนนี้รอได้ถึง 90 วินาที และไม่สร้างไฟล์ถ้าได้ล็อกไม่ทัน
     if (!lock.tryLock(90000)) return { status: 'error', code: 'LOCK', message: 'ระบบกำลังบันทึกงานอื่นอยู่ (รอนานเกิน 90 วินาที) — ยังไม่ได้อัปโหลดไฟล์ กรุณากด "แนบอีกครั้ง"' };
