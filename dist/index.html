@@ -1122,7 +1122,7 @@
     // ตัวอย่างเช่น วันที่ 5 มิ.ย. 2026 เวลา 14:30 น. -> Ver. 2026.06.05.1430
     // เวลาอัพเดตโค้ดครั้งใหญ่ ควรเปลี่ยนเลขเวอร์ชันนี้ด้วย เพื่อล้างแคชเก่าออก
     // ---------------------------------------------------------
-    var APP_VERSION = 'Ver. 2026.1203.1733';
+    var APP_VERSION = 'Ver. 2026.1203.1736';
 
     // ฟังก์ชันซ่อน/แสดงข้อมูลส่วนตัวและ Footer ใน Sidebar
     function toggleSidebarInfo() {
@@ -25094,7 +25094,7 @@
                     '<span class="cf-seen' + (d ? '' : ' is-zero') + '" title="ดาวน์โหลดแล้ว ' + fmt(d) + ' จาก ' + fmt(nAll) + ' ไฟล์"><i class="fas fa-download"></i>' + fmt(d) + '</span>' +
                     (all.nr ? '<span class="cf-seen is-nr" title="แจ้งไม่ต่อสัญญาปี ' + sy + ' ' + fmt(all.nr) + ' ราย"><i class="fas fa-ban"></i>' + fmt(all.nr) + '</span>' : '') +
                     '<span class="cf-seen' + (s ? ' is-sign' : ' is-zero') + '" title="ดำเนินการต่อสัญญาปี ' + sy + ' แล้ว ' + fmt(s) + ' จาก ' + fmt(all.length) + ' ราย (ส่งฉบับใหม่ ' + fmt(s - (all.nr || 0)) + ' · ไม่ต่อสัญญา ' + fmt(all.nr || 0) + ')"><i class="fas fa-file-signature"></i>' + fmt(s) + '/' + fmt(all.length) + '</span>' +
-                    (nAll && s >= nAll ? '<span class="cf-okmark" title="ดำเนินการครบทุกรายแล้ว" aria-label="ดำเนินการครบทุกรายแล้ว"><i class="fas fa-check"></i></span>' : '');
+                    (nAll && s >= nAll && s > all.nr ? '<span class="cf-okmark" title="ดำเนินการครบทุกรายแล้ว" aria-label="ดำเนินการครบทุกรายแล้ว"><i class="fas fa-check"></i></span>' : '');
             };
             // จำนวนไฟล์ที่นับ (ไม่รวมฉบับเก่า) + บอกจำนวนฉบับเก่าแยก — ให้ตรงกับการ์ด/ตารางสรุป
             var cntTxt = function (arr) { var o = arr.filter(function (f) { return f.superseded; }).length; return fmt(arr.length - o) + ' ไฟล์' + (o ? ' (+ฉบับเก่า ' + fmt(o) + ')' : ''); };
@@ -25106,7 +25106,8 @@
                     '<span style="color:#1d4ed8">ดาวน์โหลด ' + fmt(c.dl) + '</span><span style="color:#6b7280">ยังไม่ดำเนินการ ' + fmt(rest) + '</span>' +
                     // ดำเนินการครบแล้ว → เครื่องหมายถูกต่อท้าย (ผู้ใช้ขอ 2026-12-03) — นับเฉพาะส่งสัญญาฉบับปี sy แล้ว + ไม่ต่อสัญญา
                     // (แค่ดาวน์โหลดแล้วรอส่งกลับ ไม่นับว่าครบ — ผู้ใช้แจ้งปัญหา 2026-12-03)
-                    (a.length && c.sg + c.nr === a.length ? '<span class="cf-okmark" title="ดำเนินการครบทุกรายแล้ว" aria-label="ดำเนินการครบทุกรายแล้ว"><i class="fas fa-check"></i></span>' : '') + '</span>';
+                    // + ต้องมีไฟล์แนบสัญญาฉบับปี sy อย่างน้อย 1 ราย (ผู้ใช้ขอ 2026-12-03 "ต้องมีไฟล์แนบ ... ถึงจะเรียบร้อย") — แจ้งไม่ต่อทั้งหมดไม่ได้ถูก
+                    (a.length && c.sg > 0 && c.sg + c.nr === a.length ? '<span class="cf-okmark" title="ดำเนินการครบทุกรายแล้ว" aria-label="ดำเนินการครบทุกรายแล้ว"><i class="fas fa-check"></i></span>' : '') + '</span>';
             };
             var seen = function (P) {
                 var all = []; P.oOrder.forEach(function (k) { all = all.concat(P.offices[k]); });
