@@ -6287,7 +6287,7 @@ function uploadCustomerAttachment_(payload, actor) {
     var mime = String(payload.mime || '');
     if (CUSTOMER_ATTACH_MIME.indexOf(mime) === -1) return { status: 'error', message: 'รองรับเฉพาะ PDF, รูปภาพ (JPG/PNG/WEBP), Word, Excel' };
     var bytes = Utilities.base64Decode(String(payload.data || ''));
-    if (!bytes.length || bytes.length > 10 * 1024 * 1024) return { status: 'error', message: 'ไฟล์ว่างหรือใหญ่เกิน 10 MB' };
+    if (!bytes.length || bytes.length > 25 * 1024 * 1024) return { status: 'error', message: 'ไฟล์ว่างหรือใหญ่เกิน 25 MB' }; // ผู้ใช้ขอ 2026-12-03 (เดิม 10 MB)
     var fileName = String(payload.fileName || 'ไฟล์แนบ').replace(/[\\/:*?"<>|\u0000-\u001f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 150) || 'ไฟล์แนบ';
     // ตั้งชื่อไฟล์ใหม่: รหัสไปรษณีย์_Package_ชื่อนามสกุล_วันเดือนปี.นามสกุลไฟล์เดิม (ผู้ใช้ขอ 2026-12-03)
     // Package = คอลัมน์ H, วันเดือนปี = วันที่เริ่ม (M) ถึง วันที่สิ้นสุดสัญญา (O) รูปแบบ dd-mm-yyyy พ.ศ.

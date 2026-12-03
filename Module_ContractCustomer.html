@@ -623,7 +623,7 @@
                         return '<div class="cc-file"><span class="cc-file-no">' + (i + 1) + '</span><i class="fas ' + ic(f.name) + ' cc-file-ic"></i><span class="cc-file-name">' + esc(f.name) + '<small class="cc-file-meta">' + fmtSize(f.size) + ' · รออัปโหลด</small></span>' +
                             '<button type="button" class="cc-file-btn" onclick="thpCcUnpickReg(' + idx + ',' + i + ')"><i class="fas fa-times"></i> เอาออก</button></div>';
                     }).join('') : '<div class="cc-ro cc-ro-empty">— ยังไม่ได้เลือกไฟล์แนบ</div>') + '</div>' +
-                    '<div class="cc-file-hint">กด "เพิ่มไฟล์" หรือลากไฟล์มาวางในกรอบนี้ · ไฟล์จะอัปโหลดอัตโนมัติหลังกด <b>"บันทึกลงชีต"</b> (ลูกค้ารายนี้ยังไม่มีแถวในชีตรายชื่อ) · PDF, รูปภาพ, Word, Excel ไม่เกิน 10 MB ต่อไฟล์</div></div>';
+                    '<div class="cc-file-hint">กด "เพิ่มไฟล์" หรือลากไฟล์มาวางในกรอบนี้ · ไฟล์จะอัปโหลดอัตโนมัติหลังกด <b>"บันทึกลงชีต"</b> (ลูกค้ารายนี้ยังไม่มีแถวในชีตรายชื่อ) · PDF, รูปภาพ, Word, Excel ไม่เกิน 25 MB ต่อไฟล์</div></div>';
             }
             // ===== กล่องไฟล์แนบแบบใหม่ (ผู้ใช้ขอ 2026-12-03 "ทำลงหน้าจริง" จากตัวอย่าง) =====
             // หัวกล่อง: โฟลเดอร์ปี + เพิ่มไฟล์ · ส่วน "สัญญาจากไฟล์รวม" (การ์ดสถานะ) · ส่วน "ไฟล์ของลูกค้ารายนี้" (เปิดดู + เมนู ⋯, ย่อไฟล์เก่า)
@@ -668,7 +668,7 @@
                 spNowSlot(idx) +
                 // ส่วนที่ 2: ไฟล์ของลูกค้ารายนี้
                 '<div class="cc-fx-sec"><p class="cc-fx-st">ไฟล์ของลูกค้ารายนี้</p><div class="cc-files cc-fx-list">' + rows + '</div>' +
-                '<div class="cc-fx-drop"><i class="fas fa-cloud-arrow-up"></i> ลากไฟล์มาวางที่นี่ หรือกด <b>+ เพิ่มไฟล์</b> · PDF/รูปใหญ่เกิน 1.5 MB ระบบย่อให้อัตโนมัติ (ไม่เกิน 10 MB ต่อไฟล์) · เก็บใน Drive และเพิ่มชิปในคอลัมน์ "ไฟล์แนบ" ทันที</div></div></div>';
+                '<div class="cc-fx-drop"><i class="fas fa-cloud-arrow-up"></i> ลากไฟล์มาวางที่นี่ หรือกด <b>+ เพิ่มไฟล์</b> · PDF/รูปใหญ่เกิน 1.5 MB ระบบย่อให้อัตโนมัติ (ไม่เกิน 25 MB ต่อไฟล์) · เก็บใน Drive และเพิ่มชิปในคอลัมน์ "ไฟล์แนบ" ทันที</div></div></div>';
         };
         var pending = []; // ไฟล์ที่เลือกในฟอร์มลูกค้าใหม่ (ยังไม่อัปโหลด)
         var pendingRows = function () {
@@ -685,7 +685,7 @@
                 // ลูกค้าใหม่ยังไม่มีแถวในชีต → เลือกไฟล์ไว้ก่อน อัปโหลดหลังบันทึกสำเร็จ (ผู้ใช้ขอ 2026-11-23)
                 '<div class="cc-mgroup cc-files-group cc-pending"><h4><i class="fas fa-paperclip"></i> ไฟล์แนบ <small>(อัปโหลดอัตโนมัติหลังกดบันทึกลูกค้าใหม่)</small>' + yearSel() +
                 '<label class="cc-file-add"><i class="fas fa-plus"></i> เพิ่มไฟล์<input type="file" multiple accept=".pdf,.jpg,.jpeg,.png,.webp,.doc,.docx,.xls,.xlsx" onchange="thpCcPick(this)" aria-label="เพิ่มไฟล์แนบ"></label></h4>' +
-                '<div class="cc-files" id="ccPendingList">' + pendingRows() + '</div><div class="cc-file-hint">กด "เพิ่มไฟล์" หรือลากไฟล์มาวางในกรอบนี้ · PDF, รูปภาพ, Word, Excel ไม่เกิน 10 MB ต่อไฟล์ · ไฟล์จะถูกเก็บใน Drive และเพิ่มเป็นชิปไฟล์ในคอลัมน์ "ไฟล์แนบ"</div></div>' +
+                '<div class="cc-files" id="ccPendingList">' + pendingRows() + '</div><div class="cc-file-hint">กด "เพิ่มไฟล์" หรือลากไฟล์มาวางในกรอบนี้ · PDF, รูปภาพ, Word, Excel ไม่เกิน 25 MB ต่อไฟล์ · ไฟล์จะถูกเก็บใน Drive และเพิ่มเป็นชิปไฟล์ในคอลัมน์ "ไฟล์แนบ"</div></div>' +
                 '<div class="cc-actions"><button type="button" class="cc-btn" onclick="thpCcSaveManual(this)"><i class="fas fa-save"></i> บันทึกลูกค้าใหม่</button>' +
                 '<button type="button" class="cc-btn cc-btn-2" onclick="thpCcClear()"><i class="fas fa-times"></i> ยกเลิก</button>' +
                 '<span class="cc-note">บันทึกลงชีต "การตอบแบบฟอร์ม 1" (เพิ่มแถว), "รายชื่อ/สัญญา A1-A12" และทะเบียนสัญญา "ปี 2570"</span></div></div>';
@@ -791,9 +791,9 @@
             docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', xls: 'application/vnd.ms-excel', xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' };
         var readB64 = function (file) { return new Promise(function (ok, no) { var r = new FileReader(); r.onload = function () { ok(String(r.result).split(',')[1] || ''); }; r.onerror = function () { no(r.error); }; r.readAsDataURL(file); }); };
         var callGs = function (fn, payload) { return new Promise(function (ok, no) { google.script.run.withSuccessHandler(ok).withFailureHandler(no)[fn](payload, currentUserInfo); }); };
-        // PDF/รูปภาพรับได้ถึง 40 MB (ระบบย่อก่อนส่ง ต้องเหลือไม่เกิน 10 MB) · Word/Excel ไม่เกิน 10 MB — ผู้ใช้ขอ 2026-12-03
-        var badFiles = function (list) { return list.filter(function (f) { var ext = (f.name.split('.').pop() || '').toLowerCase(), max = /^(pdf|jpe?g|png|webp)$/.test(ext) ? 40 : 10; return !MIME_BY_EXT[ext] || f.size > max * 1024 * 1024 || !f.size; }); };
-        var warnBad = function (bad) { Swal.fire({ icon: 'warning', title: 'เพิ่มไฟล์ไม่ได้', html: 'ไฟล์ต่อไปนี้ไม่ใช่ PDF/รูปภาพ/Word/Excel หรือใหญ่เกินกำหนด (PDF/รูปภาพ 40 MB · Word/Excel 10 MB):<br><b>' + bad.map(function (f) { return esc(f.name); }).join('<br>') + '</b>', returnFocus: false }); };
+        // PDF/รูปภาพรับได้ถึง 40 MB (ระบบย่อก่อนส่ง ต้องเหลือไม่เกิน 25 MB) · Word/Excel ไม่เกิน 25 MB — ผู้ใช้ขอ 2026-12-03 (เดิม 10 MB)
+        var badFiles = function (list) { return list.filter(function (f) { var ext = (f.name.split('.').pop() || '').toLowerCase(), max = /^(pdf|jpe?g|png|webp)$/.test(ext) ? 40 : 25; return !MIME_BY_EXT[ext] || f.size > max * 1024 * 1024 || !f.size; }); };
+        var warnBad = function (bad) { Swal.fire({ icon: 'warning', title: 'เพิ่มไฟล์ไม่ได้', html: 'ไฟล์ต่อไปนี้ไม่ใช่ PDF/รูปภาพ/Word/Excel หรือใหญ่เกินกำหนด (PDF/รูปภาพ 40 MB · Word/Excel 25 MB):<br><b>' + bad.map(function (f) { return esc(f.name); }).join('<br>') + '</b>', returnFocus: false }); };
         var failHtml = function (fails) { return fails.map(function (x) { return '<div style="text-align:left"><b>' + esc(x[0]) + '</b>: ' + esc(x[1]) + '</div>'; }).join(''); };
         // ===== หน้าแสดงสถานะเต็มจอ: กำลังบันทึก / กำลังอัปโหลดไฟล์แนบ (ผู้ใช้ขอ 2026-12-01) =====
         // steps = [{ t: ข้อความ, sub: รายละเอียด, w: น้ำหนักในแถบรวม }] → { set(i, 'run'|'ok'|'err', note), close() }
@@ -882,7 +882,7 @@
                     shrinkFile(file, function (t) { if (prog) prog.set(base + k, 'run', t); }).then(function (r) {
                         sf = r;
                         if (sf.shrunk) shrinkTxt = ' · ย่อจาก ' + fmtSize(file.size) + ' เหลือ ' + fmtSize(sf.blob.size);
-                        if (sf.blob.size > 10 * 1024 * 1024) throw new Error('ไฟล์ใหญ่เกิน 10 MB' + (sf.shrunk ? ' แม้ย่อขนาดแล้ว (' + fmtSize(sf.blob.size) + ')' : ' (' + fmtSize(file.size) + ')'));
+                        if (sf.blob.size > 25 * 1024 * 1024) throw new Error('ไฟล์ใหญ่เกิน 25 MB' + (sf.shrunk ? ' แม้ย่อขนาดแล้ว (' + fmtSize(sf.blob.size) + ')' : ' (' + fmtSize(file.size) + ')'));
                         return readB64(sf.blob);
                     }).then(function (b64) {
                         if (prog) prog.set(base + k, 'run', (shrinkTxt ? shrinkTxt.slice(3) + ' · ' : '') + 'กำลังส่งไฟล์ขึ้น Google Drive...');
@@ -1761,7 +1761,7 @@
             }
             prog.set(si, 'run', 'กำลังสร้างไฟล์ PDF (' + j.p.length + ' หน้า)...');
             return buildBest(S, j.p, S.q).then(function (b) {
-                if (b.length > 10 * 1048576) throw new Error('ไฟล์ใหญ่เกิน 10 MB (' + fmtSize(b.length) + ') — เลือก "มาตรฐาน (150 dpi)" แล้วลองใหม่');
+                if (b.length > 25 * 1048576) throw new Error('ไฟล์ใหญ่เกิน 25 MB (' + fmtSize(b.length) + ') — เลือก "มาตรฐาน (150 dpi)" แล้วลองใหม่');
                 prog.set(si, 'run', 'กำลังส่งขึ้น Google Drive (' + fmtSize(b.length) + ')...');
                 return callGs('uploadCustomerAttachment', { listRow: c.listRow, v: c.v, year: S.year, fileName: spFileName(c), mime: 'application/pdf', data: u8ToB64(b),
                     split: { src: S.srcId, n: S.srcName, p: rangesOf(j.p, '-').replace(/\s/g, ''), t: S.n, b: spBlankStr(S) }, replaceId: j.kind === 'replace' ? c.oldId : '' }).then(function (r) {
