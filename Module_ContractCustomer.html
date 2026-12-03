@@ -585,7 +585,8 @@
         // เลือกปี (พ.ศ.) ของโฟลเดอร์เก็บไฟล์แนบ: สัญญาขนส่ง › ปี xxxx — ค่าเริ่มต้นปีปัจจุบัน (ผู้ใช้ขอ 2026-11-23)
         // ค่าเริ่มต้นเปลี่ยนเป็น ปี 2570 (ปีสัญญาใหม่) — ผู้ใช้ขอ 2026-11-30
         var curBE = function () { return new Date().getFullYear() + 543; };
-        var DEF_YEAR = 2570;
+        // ปีโฟลเดอร์เริ่มต้น = ปีสัญญาที่ตรวจ (กติกาเดียวกับ CONTRACT_SIGN_YEAR ใน Code.js): พ.ย.–ธ.ค. = ปี พ.ศ. + 1 (เวลาไทย) — 2026-12-03
+        var DEF_YEAR = (function () { var t = new Date(Date.now() + 7 * 3600000); return t.getUTCFullYear() + 543 + (t.getUTCMonth() >= 10 ? 1 : 0); })();
         var yearSel = function (sel, onch) {
             var c = curBE(), y = Number(sel) || DEF_YEAR, ys = [c - 1, c, c + 1];
             if (ys.indexOf(DEF_YEAR) === -1) ys.push(DEF_YEAR);

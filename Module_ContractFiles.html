@@ -550,7 +550,8 @@
             if (dash) {
                 // เป้าหมายหลัก + ขั้นตอนงาน (ออกแบบใหม่ 2026-11-30) — กดขั้นเพื่อกรองรายการ
                 var nNr = cnt('norenew'), tgt = n, nSg = cnt('sign') + nNr, pS = tgt ? nSg * 100 / tgt : 0; // ดำเนินการแล้ว = ส่งฉบับใหม่ + ไม่ต่อสัญญา (ผู้ใช้ขอ 2026-11-30)
-                var msLeft = Date.parse('2026-12-20T23:59:59+07:00') - Date.now(), days = Math.ceil(msLeft / 86400000);
+                // กำหนดส่ง = 20 ธ.ค. ของปีก่อนปีสัญญา (สัญญาปี 2570 → 20 ธ.ค. 2569) — ตามปีสัญญาจากหลังบ้าน (2026-12-03)
+                var dlBE = sy - 1, msLeft = Date.parse((dlBE - 543) + '-12-20T23:59:59+07:00') - Date.now(), days = Math.ceil(msLeft / 86400000);
                 var offices = {}; act.forEach(function (f) { offices[f.office] = 1; });
                 var STG = [['none', 'ยังไม่เปิด', '#cbd5e1'], ['st_v', 'เปิดดูอย่างเดียว', '#93c5fd'], ['st_dl', 'ดาวน์โหลด รอส่งกลับ', '#2563eb'], ['sign', 'ส่งฉบับใหม่แล้ว', '#6d28d9'], ['norenew', 'ไม่ต่อสัญญา', '#ef4444']];
                 var sc = STG.map(function (s) { return cnt(s[0]); }), nDlw = sc[2];
@@ -558,8 +559,8 @@
                     '<div class="n"><b>' + fmt(nSg) + '</b><span>จาก ' + fmt(tgt) + ' ราย</span><strong>' + pS.toFixed(2) + '%</strong></div><div class="sub" style="color:#cbd5e1">ส่งฉบับใหม่ ' + fmt(nSg - nNr) + ' · ไม่ต่อสัญญา ' + fmt(nNr) + '</div>' +
                     '<div class="bar"><i style="width:' + Math.min(100, pS) + '%"></i></div>' +
                     '<div class="sub">' + fmt(Object.keys(offices).length) + ' ที่ทำการ' + (nc ? ' · ไม่รวมยกเลิกสัญญา ' + fmt(nc) + ' ไฟล์' : '') + (st.meta && st.meta.signErr ? ' · <span style="color:#fca5a5">ตรวจไฟล์แนบไม่ได้: ' + esc(st.meta.signErr) + '</span>' : '') + '</div>' +
-                    '<div class="ft">' + (msLeft > 0 ? '<div><small>เหลือเวลาถึง 20 ธ.ค. 2569</small><b>' + fmt(days) + ' วัน</b></div><div><small>ต้องได้เฉลี่ยวันละ</small><b class="o">' + fmt(Math.ceil((tgt - nSg) / Math.max(1, days))) + ' ราย</b></div>'
-                        : '<div><small>กำหนดส่ง 20 ธ.ค. 2569</small><b>เลยกำหนดแล้ว</b></div><div><small>ยังไม่ดำเนินการ</small><b class="o">' + fmt(tgt - nSg) + ' ราย</b></div>') + '</div></div>' +
+                    '<div class="ft">' + (msLeft > 0 ? '<div><small>เหลือเวลาถึง 20 ธ.ค. ' + dlBE + '</small><b>' + fmt(days) + ' วัน</b></div><div><small>ต้องได้เฉลี่ยวันละ</small><b class="o">' + fmt(Math.ceil((tgt - nSg) / Math.max(1, days))) + ' ราย</b></div>'
+                        : '<div><small>กำหนดส่ง 20 ธ.ค. ' + dlBE + '</small><b>เลยกำหนดแล้ว</b></div><div><small>ยังไม่ดำเนินการ</small><b class="o">' + fmt(tgt - nSg) + ' ราย</b></div>') + '</div></div>' +
                     '<div class="cf-pipe"><h3>สัญญาทั้ง ' + fmt(n) + ' ฉบับ อยู่ขั้นไหน <small>กดที่ขั้นเพื่อกรองรายการด้านล่าง · เปิดดูรวม ' + fmt(sum('nView')) + ' ครั้ง · ดาวน์โหลดรวม ' + fmt(sum('nDl')) + ' ครั้ง</small></h3>' +
                     '<div class="cf-stack" aria-hidden="true">' + STG.map(function (s, i) { return '<span title="' + s[1] + ' ' + fmt(sc[i]) + '" style="width:' + (n ? sc[i] * 100 / n : 0) + '%;background:' + s[2] + '"></span>'; }).join('') + '</div>' +
                     '<div class="cf-stg">' + STG.map(function (s, i) {
@@ -634,8 +635,9 @@
                 a.forEach(function (f) { var s = stageOf(f); if (c.hasOwnProperty(s)) c[s]++; else rest++; });
                 return '<span class="cf-osum"><span style="color:#6d28d9">ส่งแล้ว ' + fmt(c.sg) + '</span>' + (c.nr ? '<span style="color:#dc2626">ไม่ต่อ ' + fmt(c.nr) + '</span>' : '') +
                     '<span style="color:#1d4ed8">ดาวน์โหลด ' + fmt(c.dl) + '</span><span style="color:#6b7280">ยังไม่ดำเนินการ ' + fmt(rest) + '</span>' +
-                    // ดำเนินการครบแล้ว → เครื่องหมายถูกต่อท้าย (ผู้ใช้ขอ 2026-12-03)
-                    (a.length && !rest ? '<span class="cf-okmark" title="ดำเนินการครบทุกรายแล้ว" aria-label="ดำเนินการครบทุกรายแล้ว"><i class="fas fa-check"></i></span>' : '') + '</span>';
+                    // ดำเนินการครบแล้ว → เครื่องหมายถูกต่อท้าย (ผู้ใช้ขอ 2026-12-03) — นับเฉพาะส่งสัญญาฉบับปี sy แล้ว + ไม่ต่อสัญญา
+                    // (แค่ดาวน์โหลดแล้วรอส่งกลับ ไม่นับว่าครบ — ผู้ใช้แจ้งปัญหา 2026-12-03)
+                    (a.length && c.sg + c.nr === a.length ? '<span class="cf-okmark" title="ดำเนินการครบทุกรายแล้ว" aria-label="ดำเนินการครบทุกรายแล้ว"><i class="fas fa-check"></i></span>' : '') + '</span>';
             };
             var seen = function (P) {
                 var all = []; P.oOrder.forEach(function (k) { all = all.concat(P.offices[k]); });
