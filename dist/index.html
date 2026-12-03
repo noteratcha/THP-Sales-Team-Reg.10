@@ -1122,7 +1122,7 @@
     // ตัวอย่างเช่น วันที่ 5 มิ.ย. 2026 เวลา 14:30 น. -> Ver. 2026.06.05.1430
     // เวลาอัพเดตโค้ดครั้งใหญ่ ควรเปลี่ยนเลขเวอร์ชันนี้ด้วย เพื่อล้างแคชเก่าออก
     // ---------------------------------------------------------
-    var APP_VERSION = 'Ver. 2026.1203.1736';
+    var APP_VERSION = 'Ver. 2026.1203.1738';
 
     // ฟังก์ชันซ่อน/แสดงข้อมูลส่วนตัวและ Footer ใน Sidebar
     function toggleSidebarInfo() {
@@ -24597,6 +24597,11 @@
     #page-contract-files .cf-att { margin-top: 8px; padding: 8px 10px; border-radius: 10px; background: #faf5ff; border: 1px solid #e9d5ff; display: flex; flex-direction: column; gap: 6px; }
     #page-contract-files .cf-att-h { font-size: 11px; font-weight: 700; color: #6b21a8; display: flex; align-items: center; gap: 6px; }
     #page-contract-files .cf-att-i { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-width: 0; }
+    #page-contract-files .cf-att-more { display: flex; flex-direction: column; gap: 6px; }
+    #page-contract-files .cf-att-more > summary { cursor: pointer; font-size: 12px; color: #7c3aed; font-weight: 600; padding: 2px 0; list-style-position: inside; }
+    #page-contract-files .cf-att-more > summary:hover { text-decoration: underline; }
+    #page-contract-files .cf-att-more[open] > summary { margin-bottom: 6px; }
+    #page-contract-files .cf-att-more .cf-att-i { opacity: .85; }
     #page-contract-files .cf-att-ic { color: #7c3aed; }
     #page-contract-files .cf-att-n { font-size: 13px; font-weight: 600; color: #111827; min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 0 1 auto; }
     #page-contract-files .cf-att-i small { font-size: 11px; color: #9ca3af; }
@@ -25119,10 +25124,14 @@
             var attList = function (f) {
                 var L = (f.signed && f.signed.files) || []; if (!L.length) return '';
                 // แถบบรรทัดเดียวต่อไฟล์ (2026-12-01) — ไม่มีหัว "ไฟล์ฉบับใหม่ที่แนบ" แล้ว
-                return '<div class="cf-att">' + L.map(function (x) {
+                // แสดงไฟล์ล่าสุดก่อน · ไฟล์ก่อนหน้าย่อไว้ กดขยายเพื่อดูทั้งหมด (ผู้ใช้ขอ 2026-12-03)
+                L = L.slice().sort(function (a, b) { return String(b.at || '').localeCompare(String(a.at || '')); });
+                var one = function (x) {
                     return '<div class="cf-att-i"><i class="fas fa-paperclip cf-att-ic" aria-hidden="true"></i><span class="cf-att-n" title="' + esc(x.name) + '">' + esc(x.name) + '</span><small>แนบ ' + esc(thDate(x.at)) + '</small>' +
                         '<span class="cf-att-b">' + attBtn(x, false) + attBtn(x, true) + (isAdm() ? '<button type="button" class="cf-att-mv" data-id="' + esc(x.id) + '" data-name="' + esc(x.name) + '" data-from="' + esc(f.id) + '" onclick="thpCfMoveAtt(this)" title="แนบผิดที่ทำการ? ย้ายไปแถวลูกค้าของที่ทำการอื่น"><i class="fas fa-right-left"></i>ย้ายที่ทำการ</button>' : '') + '</span></div>';
-                }).join('') + '</div>';
+                };
+                return '<div class="cf-att">' + one(L[0]) +
+                    (L.length > 1 ? '<details class="cf-att-more"><summary>ไฟล์ก่อนหน้า ' + fmt(L.length - 1) + ' ไฟล์ — กดเพื่อดูทั้งหมด</summary>' + L.slice(1).map(one).join('') + '</details>' : '') + '</div>';
             };
             // แถวแบบใหม่ (ผู้ใช้อนุมัติ artifact H791Epp8sBNCU1LNuJGZSQ 2026-12-01) — โทนเดิม: ลำดับ · ไอคอนสถานะ · ชื่อ + ป้ายสถานะเป็นคำ · ประวัติบรรทัดเดียว · ปุ่ม 3 ช่องตรงแนว
             // ส่งฉบับใหม่ปี 2570 แล้ว → ปุ่มด้านขวาเหลือ "ฉบับร่าง" + ไอคอนเปิดดู/ดาวน์โหลดแบบไม่มีกรอบ (ฉบับที่เซ็นแล้วเปิดจากแถบสีม่วง)
