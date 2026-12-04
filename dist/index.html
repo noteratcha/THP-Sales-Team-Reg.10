@@ -1122,7 +1122,7 @@
     // ตัวอย่างเช่น วันที่ 5 มิ.ย. 2026 เวลา 14:30 น. -> Ver. 2026.06.05.1430
     // เวลาอัพเดตโค้ดครั้งใหญ่ ควรเปลี่ยนเลขเวอร์ชันนี้ด้วย เพื่อล้างแคชเก่าออก
     // ---------------------------------------------------------
-    var APP_VERSION = 'Ver. 2026.1204.1532';
+    var APP_VERSION = 'Ver. 2026.1204.1555';
 
     // ฟังก์ชันซ่อน/แสดงข้อมูลส่วนตัวและ Footer ใน Sidebar
     function toggleSidebarInfo() {
@@ -22443,9 +22443,12 @@
     #page-contract-customer .cc-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 12px; }
     #page-contract-customer .cc-note { font-size: 12.5px; color: #6b7280; }
     /* ช่องกรอกเพิ่ม / ฟอร์มกรอกเอง (ผู้ใช้ขอ 2026-11-21) */
-    #page-contract-customer .cc-fill { width: 100%; height: 34px; border: 1px solid #d1d5db; border-radius: 8px; padding: 0 10px; font-size: 13px; background: #fff; color: #14532d; font-weight: 500; }
+    #page-contract-customer .cc-fill { width: 100%; height: 34px; border: 1px solid #d1d5db; border-radius: 8px; padding: 0 10px; font-size: 13px; background: #fff; color: #14532d; font-weight: 500; transition: border-color .15s, background-color .15s, box-shadow .15s; }
     #page-contract-customer .cc-fill::placeholder { color: #9ca3af; font-weight: 400; }
-    #page-contract-customer .cc-fill:focus { outline: none; border-color: #EA580C; box-shadow: 0 0 0 3px rgba(234, 88, 12, .15); }
+    #page-contract-customer .cc-fill.is-empty { border-color: #38bdf8; background: #f0f9ff; }
+    #page-contract-customer .cc-fill.is-empty:hover { border-color: #0284c7; }
+    #page-contract-customer .cc-fill:focus { outline: none; border-color: #EA580C; background: #fff; box-shadow: 0 0 0 3px rgba(234, 88, 12, .15); }
+    #page-contract-customer .cc-fill.is-empty:focus { border-color: #0284c7; background: #fff; box-shadow: 0 0 0 3px rgba(2, 132, 199, .18); }
     #page-contract-customer .cc-fill.cc-invalid { border-color: #dc2626; }
     #page-contract-customer .cc-box dd.cc-blank small { color: #c2410c; }
     #page-contract-customer .cc-manual { border-color: #fdba74; background: #fffaf5; }
@@ -23264,11 +23267,22 @@
             if (zip) zip.addEventListener('input', function () { if (typeof window.thpCcSyncHeaderBadge === 'function') window.thpCcSyncHeaderBadge(); });
             var pkgEl = q('รหัสบริการปัจจุบัน'); if (pkgEl) pkgEl.addEventListener('input', function () { if (typeof window.thpCcSyncHeaderBadge === 'function') window.thpCcSyncHeaderBadge(); });
             if (wn) { if (wn.value) wn.dataset.manual = '1'; wn.addEventListener('input', function () { wn.dataset.manual = wn.value ? '1' : ''; }); } // ชื่อเดิมจากทะเบียนไม่ถูกแทน
+            // 10) ไฮไลต์กรอบสีฟ้าให้ช่องที่ยังไม่ระบุ (ว่าง) — อัปเดตเรียลไทม์เมื่อกรอกหรือล้างค่า (ผู้ใช้ขอ 2026-12-04)
+            var syncEmpty = function () {
+                card.querySelectorAll('.cc-fill').forEach(function (el) {
+                    el.classList.toggle('is-empty', !String(el.value || '').trim());
+                });
+            };
+            card.addEventListener('input', syncEmpty);
+            card.addEventListener('change', syncEmpty);
+            syncEmpty();
         };
         window.thpCcLabelPick = function (sel) {
             var inp = sel.parentNode.querySelector('.cc-fill[data-k]');
             if (sel.value === '__other') { inp.classList.remove('hidden'); inp.value = ''; inp.focus(); }
             else { inp.classList.add('hidden'); inp.value = sel.value; }
+            sel.classList.toggle('is-empty', !String(sel.value || '').trim());
+            if (inp) inp.classList.toggle('is-empty', !String(inp.value || '').trim());
         };
 
         var render = function () {
