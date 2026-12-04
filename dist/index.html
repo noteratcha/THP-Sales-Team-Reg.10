@@ -1122,7 +1122,7 @@
     // ตัวอย่างเช่น วันที่ 5 มิ.ย. 2026 เวลา 14:30 น. -> Ver. 2026.06.05.1430
     // เวลาอัพเดตโค้ดครั้งใหญ่ ควรเปลี่ยนเลขเวอร์ชันนี้ด้วย เพื่อล้างแคชเก่าออก
     // ---------------------------------------------------------
-    var APP_VERSION = 'Ver. 2026.1204.1400';
+    var APP_VERSION = 'Ver. 2026.1204.1413';
 
     // ฟังก์ชันซ่อน/แสดงข้อมูลส่วนตัวและ Footer ใน Sidebar
     function toggleSidebarInfo() {
@@ -23971,7 +23971,7 @@
             spQ('ccsT').textContent = SP.pick ? 'เลือกหน้าจากไฟล์รวม' + (SP.pickName ? ' · ' + SP.pickName : '') : E ? 'แก้การแบ่งหน้า' : 'แนบไฟล์สัญญารวมหลายราย';
             spQ('ccsP').textContent = SP.pick ? 'เลือกหน้าของลูกค้ารายนี้จากหน้าที่ยังไม่ได้แบ่ง (หน้าเส้นประ) — ไฟล์ของรายที่แนบแล้วคงเดิม' : E ? 'เปิดจากไฟล์ต้นฉบับใน Drive พร้อมการแบ่งหน้าครั้งก่อน — สร้างไฟล์ใหม่เฉพาะลูกค้าที่หน้าเปลี่ยน' : 'แบ่งไฟล์ PDF ที่สแกนรวมกันเป็นไฟล์ละ 1 ลูกค้า แล้วย่อขนาดก่อนอัปโหลด';
             // หน้าต่างนี้ = ขั้นที่ 2 ของ "แนบสัญญาจากไฟล์ต้นฉบับ" (เลือกหน้าจากไฟล์ใน Drive / ไฟล์ PDF ใหม่) — ใช้ชื่อขั้นเดียวกับขั้นที่ 1 (2026-12-04)
-            if (SP.pick || !E) { spQ('ccsSteps').innerHTML = '<span class="ccs-st done"><b>✓</b>เลือกไฟล์ต้นฉบับ</span><span class="ccs-st on"><b>2</b>เลือกหน้าของสัญญา</span><span class="ccs-st"><b>3</b>บันทึกไฟล์</span>'; }
+            if (SP.pick || !E) { spQ('ccsSteps').innerHTML = '<span class="ccs-st on"><b>1</b>แนบไฟล์และเลือกหน้าของสัญญา</span><span class="ccs-st"><b>2</b>บันทึกไฟล์</span>'; }
             else spQ('ccsSteps').innerHTML = E ? '<span class="ccs-st done"><b>✓</b>โหลดต้นฉบับจาก Drive</span><span class="ccs-st on"><b>2</b>แก้หน้าที่กำหนดผิด</span><span class="ccs-st"><b>3</b>ตรวจและบันทึกการแก้ไข</span>'
                 : '<span class="ccs-st done"><b>✓</b>เลือกไฟล์ PDF</span><span class="ccs-st on"><b>2</b>กำหนดหน้าให้ลูกค้า</span><span class="ccs-st"><b>3</b>ตรวจภาพย่อ ชื่อไฟล์ แล้วอัปโหลด</span>';
             var nb = SP.blank.filter(Boolean).length, blankTxt = nb ? ' · พบหน้าว่าง ' + nb + ' หน้า (หน้า ' + rangesOf(SP.blank.map(function (b, i) { return b ? i : -1; }).filter(function (i) { return i >= 0; }), '–') + ') ระบบข้ามให้' : '';
@@ -24437,7 +24437,7 @@
         // ===== ขั้นที่ 1 "เลือกไฟล์ต้นฉบับ" (ผู้ใช้กำหนด 2026-12-04) =====
         // รายการไฟล์ต้นฉบับใน Drive ที่ยังแบ่งไม่ครบ (ติ๊กไฟล์ที่เครื่องนี้ทำล่าสุดไว้ให้) + อัปโหลดไฟล์ PDF ใหม่จากเครื่อง → ขั้นที่ 2 หน้าต่างเลือกหน้า → ขั้นที่ 3 บันทึกไฟล์ (เดิม)
         var spStepsBar = function (n) {
-            return '<div class="cc-s1-steps">' + ['เลือกไฟล์ต้นฉบับ', 'เลือกหน้าของสัญญา', 'บันทึกไฟล์'].map(function (t, i) {
+            return '<div class="cc-s1-steps">' + ['แนบไฟล์และเลือกหน้าของสัญญา', 'บันทึกไฟล์'].map(function (t, i) {
                 return '<span class="' + (i < n ? 'done' : i === n ? 'on' : '') + '"><b>' + (i < n ? '<i class="fas fa-check"></i>' : i + 1) + '</b>' + t + '</span>';
             }).join('<i class="fas fa-chevron-right cc-s1-sep"></i>') + '</div>';
         };
@@ -24484,7 +24484,7 @@
             var ex0 = checkCard(card); if (!ex0) return;
             var name = it.v['ชื่อลูกค้า'] || ex0['ชื่อลูกค้า'] || '', pend = (it.pending || []).slice();
             Swal.fire({ icon: 'question', title: 'บันทึกลูกค้าลงชีตก่อนเลือกหน้า', width: 580, returnFocus: false, showCancelButton: true, reverseButtons: true, confirmButtonColor: '#ea580c',
-                html: '<b>' + esc(name) + '</b> ยังไม่มีแถวในชีตรายชื่อ — ระบบจะ<b>เพิ่มแถวใหม่</b> (' + esc(saveWhat(it)) + ')' + (pend.length ? ' แล้วอัปโหลดไฟล์ที่รออยู่ ' + pend.length + ' ไฟล์' : '') + ' จากนั้นเข้าขั้นเลือกไฟล์ต้นฉบับ → เลือกหน้า → บันทึกไฟล์' +
+                html: '<b>' + esc(name) + '</b> ยังไม่มีแถวในชีตรายชื่อ — ระบบจะ<b>เพิ่มแถวใหม่</b> (' + esc(saveWhat(it)) + ')' + (pend.length ? ' แล้วอัปโหลดไฟล์ที่รออยู่ ' + pend.length + ' ไฟล์' : '') + ' จากนั้นเข้าขั้นแนบไฟล์และเลือกหน้าของสัญญา → บันทึกไฟล์' +
                     '<div style="margin-top:12px;padding:10px 12px;border-radius:10px;background:#fef3c7;color:#92400e;font-size:13px;text-align:left"><i class="fas fa-triangle-exclamation"></i> ถ้าในชีตรายชื่อ<b>มีแถวของลูกค้ารายนี้อยู่แล้ว</b> (แต่ระบบหาไม่เจอ) จะได้แถวซ้ำ — ตรวจในชีตก่อน (Ctrl+F ค้นนามสกุล/หมายเลข Post Family)</div>',
                 confirmButtonText: '<i class="fas fa-save"></i> บันทึกแล้วเลือกหน้า', cancelButtonText: 'ยกเลิก'
             }).then(function (a) {
@@ -24544,13 +24544,13 @@
         var SP_PAL = ['#ea580c', '#2563eb', '#16a34a', '#9333ea', '#db2777', '#0891b2', '#ca8a04', '#4f46e5', '#059669', '#dc2626'];
         var spNowHtml = function (it) {
             var items = spNow.items || [];
-            // ขั้นตอนแนบสัญญาจากไฟล์ต้นฉบับ (ผู้ใช้กำหนด 2026-12-04): ① เลือกไฟล์ต้นฉบับ → ② เลือกหน้าของสัญญา → ③ บันทึกไฟล์
+            // ขั้นตอนแนบสัญญาจากไฟล์ต้นฉบับ (ผู้ใช้กำหนดใหม่ 2026-12-04 รวมเป็น 2 ขั้น): ① แนบไฟล์และเลือกหน้าของสัญญา → ② บันทึกไฟล์
             // ลูกค้ารายนี้ยังไม่มีหน้าในไฟล์ต้นฉบับใด → ปุ่มเดียว เปิดขั้นที่ 1 · มีแล้ว → การ์ดสถานะไฟล์นั้น + แก้หน้า
             var x = items.filter(function (y) { return (y.list || []).some(function (c) { return spIsMe(c, it); }); })[0];
             if (!x) {
                 var open = items.filter(function (y) { return spLeft(y) !== 0; }), cur = spCur(), curOk = cur && spLeft(cur) !== 0;
                 return '<div class="cc-fx-empty"><button type="button" class="cc-fx-tile cc-s1-tile" onclick="thpCcSrcStep1(this)"><span class="cc-fx-ti"><i class="fas fa-layer-group"></i></span><span><b>แนบสัญญาจากไฟล์ต้นฉบับ</b>' +
-                    '<small class="cc-s1-flow"><em>1</em> เลือกไฟล์ต้นฉบับ <i class="fas fa-arrow-right"></i> <em>2</em> เลือกหน้าของสัญญา <i class="fas fa-arrow-right"></i> <em>3</em> บันทึกไฟล์</small>' +
+                    '<small class="cc-s1-flow"><em>1</em> แนบไฟล์และเลือกหน้าของสัญญา <i class="fas fa-arrow-right"></i> <em>2</em> บันทึกไฟล์</small>' +
                     '<small>' + (open.length ? 'มีไฟล์ต้นฉบับที่ยังแบ่งไม่ครบ ' + open.length + ' ไฟล์' + (curOk ? ' · เครื่องนี้ทำล่าสุด: ' + esc(String(cur.name || '').replace(/^ต้นฉบับ(?:รวม)?_[^_]*_/, '')) + (spLeft(cur) > 0 ? ' (เหลือ ' + spLeft(cur) + ' หน้า)' : '') : '') : 'ยังไม่มีไฟล์ต้นฉบับที่แบ่งไม่ครบ — อัปโหลดไฟล์ PDF ใหม่ได้ในขั้นที่ 1') + '</small></span>' +
                     '<span class="cc-s1-go">เริ่ม <i class="fas fa-chevron-right"></i></span></button></div>';
             }
