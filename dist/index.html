@@ -1122,7 +1122,7 @@
     // ตัวอย่างเช่น วันที่ 5 มิ.ย. 2026 เวลา 14:30 น. -> Ver. 2026.06.05.1430
     // เวลาอัพเดตโค้ดครั้งใหญ่ ควรเปลี่ยนเลขเวอร์ชันนี้ด้วย เพื่อล้างแคชเก่าออก
     // ---------------------------------------------------------
-    var APP_VERSION = 'Ver. 2026.1204.1009';
+    var APP_VERSION = 'Ver. 2026.1204.1052';
 
     // ฟังก์ชันซ่อน/แสดงข้อมูลส่วนตัวและ Footer ใน Sidebar
     function toggleSidebarInfo() {
@@ -22607,6 +22607,7 @@
     #page-contract-customer .cc-fx-empty { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; }
     #page-contract-customer .cc-fx-tile { display: flex; gap: 12px; align-items: flex-start; text-align: left; border: 1.5px dashed #fdba74; background: #fff7ed; border-radius: 14px; padding: 14px 16px; cursor: pointer; font: inherit; color: inherit; }
     #page-contract-customer .cc-fx-tile:hover { border-style: solid; }
+    #page-contract-customer .cc-norow-split { width: 100%; margin-top: 10px; }
     #page-contract-customer .cc-fx-tile b { display: block; color: #111827; } #page-contract-customer .cc-fx-tile small { color: #6b7280; font-size: 12.5px; }
     #page-contract-customer .cc-fx-ti { width: 40px; height: 40px; border-radius: 12px; background: #ea580c; color: #fff; display: grid; place-items: center; font-size: 16px; flex: none; }
     #page-contract-customer .cc-fx-list { display: flex; flex-direction: column; gap: 8px; }
@@ -22810,6 +22811,20 @@
     .ccs-pgc .ccs-num .un { color: #9ca3af; font-weight: 500; font-size: 10.5px; }
     .ccs-det .ccs-detx { flex-basis: 100%; display: flex; align-items: center; gap: 6px; font-size: 12.5px; color: #b91c1c; background: #fef2f2; border-radius: 8px; padding: 5px 10px; }
     .ccs-grp { scroll-margin-top: 64px; }
+    /* ย่อหน้าที่กำหนดให้รายอื่นแล้ว (2026-12-04) */
+    .ccs-fold { grid-column: 1 / -1; display: flex; align-items: center; gap: 6px 12px; flex-wrap: wrap; width: 100%; min-height: 44px; padding: 8px 12px; border: 1px dashed #cbd5e1; border-radius: 10px; background: #f8fafc; font: 13px Prompt, sans-serif; color: #475569; text-align: left; cursor: pointer; }
+    .ccs-fold:hover { background: #f1f5f9; border-color: #94a3b8; }
+    .ccs-fold:focus-visible { outline: 3px solid #2563eb; outline-offset: 2px; }
+    .ccs-grp.is-fold { padding: 0; border-style: solid; }
+    .ccs-grp.is-fold .ccs-fold { border: 0; background: transparent; }
+    .ccs-fl { white-space: nowrap; } .ccs-fl .ccs-gno { margin-right: 4px; }
+    .ccs-fws { display: flex; flex-wrap: wrap; gap: 4px 10px; flex: 1; min-width: 0; }
+    .ccs-fw { display: inline-flex; align-items: center; gap: 5px; font-size: 12.5px; color: #1f2937; }
+    .ccs-fw i { width: 9px; height: 9px; border-radius: 50%; background: var(--c); flex: none; }
+    .ccs-fw em { font-style: normal; color: #64748b; }
+    .ccs-fx { margin-left: auto; font-weight: 600; color: #2563eb; white-space: nowrap; }
+    .ccs-foldt { border: 1px solid #e2e8f0; background: #fff; color: #475569; border-radius: 999px; padding: 4px 10px; min-height: 30px; font: 12px Prompt, sans-serif; cursor: pointer; }
+    .ccs-foldt:hover { background: #f1f5f9; }
     @media (max-width: 860px) { .ccs-main { grid-template-columns: minmax(0, 1fr); } .ccs-main > .ccs-card:first-child { position: static; max-height: none; } }
     @media (max-width: 600px) { .ccs { padding: 0; } .ccs-pop { border-radius: 0; } .ccs-area { padding: 12px; } .ccs-card { padding: 14px; } .ccs-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; } }
 </style>
@@ -22965,6 +22980,8 @@
                         return '<div class="cc-file"><span class="cc-file-no">' + (i + 1) + '</span><i class="fas ' + ic(f.name) + ' cc-file-ic"></i><span class="cc-file-name">' + esc(f.name) + '<small class="cc-file-meta">' + fmtSize(f.size) + ' · รออัปโหลด</small></span>' +
                             '<button type="button" class="cc-file-btn" onclick="thpCcUnpickReg(' + idx + ',' + i + ')"><i class="fas fa-times"></i> เอาออก</button></div>';
                     }).join('') : '<div class="cc-ro cc-ro-empty">— ยังไม่ได้เลือกไฟล์แนบ</div>') + '</div>' +
+                    // สัญญาจากไฟล์รวมหลายราย สำหรับลูกค้าที่ยังไม่มีแถว (ผู้ใช้ขอ 2026-12-04): บันทึกลงชีตก่อน แล้วเปิดเลือกหน้าให้ต่อ
+                    (isAdmin() ? '<button type="button" class="cc-fx-tile cc-norow-split" onclick="thpCcSplitNoRow(this)"><span class="cc-fx-ti"><i class="fas fa-layer-group"></i></span><span><b>เลือกหน้าสัญญาจากไฟล์รวมหลายราย</b><small>ต้องบันทึกลูกค้ารายนี้ลงชีตก่อน — กดแล้วระบบบันทึกให้ แล้วเปิดเลือกหน้าต่อทันที</small></span></button>' : '') +
                     '<div class="cc-file-hint">กด "เพิ่มไฟล์" หรือลากไฟล์มาวางในกรอบนี้ · ไฟล์จะอัปโหลดอัตโนมัติหลังกด <b>"บันทึกลงชีต"</b> (ลูกค้ารายนี้ยังไม่มีแถวในชีตรายชื่อ) · PDF, รูปภาพ, Word, Excel ไม่เกิน 25 MB ต่อไฟล์</div></div>';
             }
             // ===== กล่องไฟล์แนบแบบใหม่ (ผู้ใช้ขอ 2026-12-03 "ทำลงหน้าจริง" จากตัวอย่าง) =====
@@ -22995,11 +23012,13 @@
                 return '<div class="cc-fx-f' + (isCt ? ' ct' : '') + (sp ? ' sp' : '') + '"><span class="cc-fx-ic' + (isCt ? ' ct' : '') + '"><i class="fas ' + (isCt ? 'fa-star' : ic(x.name)) + '"></i></span>' +
                     '<span class="cc-fx-nm"><b title="' + esc(x.name) + '">' + esc(x.name) + '</b><small class="cc-fx-meta">' + fxMeta(x, isCt) + '</small></span><span class="cc-fx-acts">' + acts + '</span></div>';
             };
-            // ไฟล์ที่ตัดจากไฟล์รวมขึ้นก่อน (ล่าสุดที่ทำอยู่) · แสดง 3 ไฟล์ แล้วกด "ดูทั้งหมด"
-            var ord = files.filter(function (x) { return x.split && x.split.src; }).concat(files.filter(function (x) { return !(x.split && x.split.src); }));
-            var LIM = 3, showAll = !!it0.fxAll || ord.length <= LIM + 1, vis = showAll ? ord : ord.slice(0, LIM);
+            // แสดงเฉพาะไฟล์ล่าสุด 1 ไฟล์ ที่เหลือย่อไว้ กดแล้วค่อยขยายดูทั้งหมด (ผู้ใช้ขอ 2026-12-04) — เรียงตามวันที่แนบ ใหม่ → เก่า (เท่ากัน = ไฟล์ตัดจากไฟล์รวมก่อน)
+            var fxT = function (x) { var m = /(\d{1,2})\/(\d{1,2})\/(\d{4})(?:\s+(\d{1,2}):(\d{2}))?/.exec(String(x.created || '')); return m ? Number(m[3] + ('0' + m[2]).slice(-2) + ('0' + m[1]).slice(-2) + ('0' + (m[4] || 0)).slice(-2) + (m[5] || '00')) : 0; };
+            var ord = files.map(function (x, i) { return { x: x, i: i, t: fxT(x), s: x.split && x.split.src ? 1 : 0 }; })
+                .sort(function (a, b) { return b.t - a.t || b.s - a.s || a.i - b.i; }).map(function (o) { return o.x; });
+            var LIM = 1, showAll = !!it0.fxAll || ord.length <= LIM, vis = showAll ? ord : ord.slice(0, LIM);
             var rows = (ct ? fxRow(ct, true) : '') + (ord.length ? vis.map(function (x) { return fxRow(x, false); }).join('') +
-                (ord.length > LIM + 1 ? '<button type="button" class="cc-fx-all" onclick="thpCcFxAll(this)">' + (it0.fxAll ? '<i class="fas fa-chevron-up"></i> ย่อรายการ' : '<i class="fas fa-chevron-down"></i> ดูทั้งหมด ' + ord.length + ' ไฟล์ (อีก ' + (ord.length - LIM) + ' ไฟล์)') + '</button>' : '')
+                (ord.length > LIM ? '<button type="button" class="cc-fx-all" onclick="thpCcFxAll(this)">' + (it0.fxAll ? '<i class="fas fa-chevron-up"></i> ย่อไฟล์ก่อนหน้า' : '<i class="fas fa-chevron-down"></i> ไฟล์ก่อนหน้า ' + (ord.length - LIM) + ' ไฟล์ — กดเพื่อดูทั้งหมด') + '</button>' : '')
                 : err ? '<div class="cc-ro cc-ro-empty" style="color:#b91c1c"><i class="fas fa-exclamation-triangle"></i> อ่านไฟล์แนบไม่ได้: ' + esc(err) + '</div>' : '<div class="cc-ro cc-ro-empty">— ยังไม่มีไฟล์แนบในชีตรายชื่อ</div>');
             return '<div class="cc-mgroup cc-files-group cc-fx" data-i="' + idx + '"><div class="cc-fx-h"><h4><i class="fas fa-paperclip"></i> ไฟล์แนบ <small>' + (ct ? 'สัญญา 1 · ' : '') + 'ไฟล์แนบ ' + files.length + '</small></h4>' +
                 '<span class="cc-fx-tools">' + yearSel(it0.attachYear, 'thpCcYear(this)') +
@@ -23407,7 +23426,7 @@
             google.script.run.withSuccessHandler(function (res) {
                 if (!done()) return;
                 if (!(res && res.status === 'success')) { box().innerHTML = ''; Swal.fire('ค้นหาไม่สำเร็จ', (res && res.message) || 'ไม่ทราบสาเหตุ', 'error'); return; }
-                last = { q: q, items: res.items || [] }; render(); spFab();
+                last = { q: q, items: res.items || [] }; render(); spFab(); if (spNoRowGo) setTimeout(spNoRowAfter, 150);
                 // ค้นจากช่อง "ลูกค้ารายถัดไป" ในกล่องไฟล์ต้นฉบับ → เลื่อนไปที่กล่องไฟล์แนบของรายใหม่ (ผู้ใช้ขอ 2026-12-03)
                 if (spNextGo) { spNextGo = false; setTimeout(function () { var el = document.querySelector('#page-contract-customer .cc-files-group:not(.cc-pending)'); if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'start' }); el.classList.add('is-flash'); setTimeout(function () { el.classList.remove('is-flash'); }, 2400); } }, 200); }
             }).withFailureHandler(function (err) {
@@ -23468,7 +23487,7 @@
                 }
                 prog.set(0, 'ok', 'ชีตรายชื่อแถว ' + res.listRow + (res.formAdded ? ' · แบบฟอร์มแถว ' + res.formRow : ''));
                 var finish = function (rows, warn, fails, retry, nLeft) {
-                    doneSave(prog.finish({ kind: warn ? 'warn' : 'ok', title: warn ? 'บันทึกแล้ว แต่ยังมีบางรายการไม่สำเร็จ' : 'บันทึกเรียบร้อย', name: opt.name, rows: rows, fails: fails, btn: 'ค้นหาลูกค้ารายถัดไป', auto: warn ? 0 : 5,
+                    doneSave(prog.finish({ kind: warn ? 'warn' : 'ok', title: warn ? 'บันทึกแล้ว แต่ยังมีบางรายการไม่สำเร็จ' : 'บันทึกเรียบร้อย', name: opt.name, rows: rows, fails: fails, btn: 'ค้นหาลูกค้ารายถัดไป', auto: warn ? 0 : 3,
                         retry: retry || null, retryLabel: 'แนบไฟล์ที่ไม่สำเร็จอีกครั้ง (' + (nLeft || 0) + ' ไฟล์)' }), opt.name, res.listRow, warn);
                 };
                 if (!files.length) return finish(saveRows(res), !!res.regErr);
@@ -23794,6 +23813,7 @@
             sc.forEach(function (x, i) { if (x != null && x >= th) S.start[i] = true; });
             S.detected = S.start.filter(Boolean).length > 1; if (S.detected) S.detBy = 'head';
         };
+        var spFoldable = function (i) { var o = SP.own[i]; return !!SP.fold && o >= 0 && o !== SP.act && !SP.open[i]; };
         var spGroups = function () { var g = []; for (var i = 0; i < SP.n; i++) { if (SP.start[i] || !g.length) g.push([]); g[g.length - 1].push(i); } return g; };
         // ดูหน้าขนาดใหญ่ (เลื่อนด้วย ← →) + ติ๊ก "หน้าแรกของสัญญา"
         var spView = function (i) {
@@ -23859,6 +23879,28 @@
             };
             var G = SP.n ? spGroups() : [];
             SP.groupsOn = G.length > 1 && !SP.flat;
+            // ย่อหน้าที่กำหนดให้ลูกค้ารายอื่นแล้ว (ผู้ใช้ขอ 2026-12-04) — กดแถบเพื่อแสดง / ปุ่มบนแถบติดจอสลับทั้งหมด
+            var fd = function (i) { return spFoldable(i); };
+            var whoOf = function (pages) {
+                var m = {}, ord = []; pages.forEach(function (i) { var o = SP.own[i]; if (o >= 0) { if (!m[o]) { m[o] = []; ord.push(o); } m[o].push(i); } });
+                return ord.map(function (o) { return '<span class="ccs-fw" style="--c:' + spColor(o) + '"><i></i>' + esc(spName(SP.custs[o])) + ' <em>หน้า ' + rangesOf(m[o], '–') + '</em></span>'; }).join('');
+            };
+            var foldBar = function (a, z, label, pages) {
+                return '<button type="button" class="ccs-fold" data-act="unfold" data-f="' + a + '-' + z + '" aria-label="แสดงหน้า ' + (a + 1) + '–' + (z + 1) + '">' +
+                    '<span class="ccs-fl">' + label + '</span><span class="ccs-fws">' + whoOf(pages) + '</span><span class="ccs-fx">แสดง <i class="fas fa-chevron-down"></i></span></button>';
+            };
+            var flatGrid = function (idx) {
+                var out = '', j = 0;
+                while (j < idx.length) {
+                    var i = idx[j];
+                    if (fd(i)) {
+                        var r = [i]; while (j + 1 < idx.length && idx[j + 1] === r[r.length - 1] + 1 && fd(idx[j + 1])) r.push(idx[++j]);
+                        out += r.length >= 3 ? foldBar(r[0], r[r.length - 1], 'หน้า ' + (r[0] + 1) + '–' + (r[r.length - 1] + 1) + ' · ' + r.length + ' หน้า · กำหนดแล้ว', r) : r.map(pc).join('');
+                    } else out += pc(i);
+                    j++;
+                }
+                return '<div class="ccs-grid">' + out + '</div>';
+            };
             var det = spQ('ccsDet');
             if (det) det.innerHTML = !SP.n ? '' : !SP.thumbsDone ? '<span class="ccs-detw"><i class="fas fa-circle-notch fa-spin"></i> กำลังหาหน้าแรกของสัญญาแต่ละฉบับ…</span>'
                 : G.length > 1 ? '<div><b>พบสัญญา ' + G.length + ' ฉบับ</b><span>' + (SP.detBy === 'card' ? 'ระบบดูจากหน้าที่มีรูปบัตรประชาชน (หน้าสุดท้ายของแต่ละชุด)' : SP.detBy === 'head' ? 'ระบบดูจากหน้าที่มีหัวกระดาษแบบเดียวกับหน้า 1 ว่าเป็นหน้าแรกของสัญญา' : 'จากหน้าแรกของสัญญาที่ตั้งไว้') + ' — ตรวจด้วยปุ่ม <i class="fas fa-magnifying-glass-plus"></i> แล้วแก้ได้' +
@@ -23868,12 +23910,16 @@
                 : '<div><b>ไม่พบหน้าแรกของสัญญาฉบับอื่น</b><span>หน้าแรกของแต่ละฉบับอาจใช้แบบฟอร์มต่างกัน — กด <i class="fas fa-magnifying-glass-plus"></i> ที่หน้าแรกของแต่ละฉบับ แล้วติ๊ก "หน้าแรกของสัญญา" เพื่อแบ่งกลุ่มเอง</span></div>';
             var custOpts = function (sel) { return '<option value="-1">— เลือกลูกค้าของฉบับนี้ —</option>' + SP.custs.map(function (c, k) { return c.bad || (c.hid && sel !== k) ? '' : '<option value="' + k + '"' + (sel === k ? ' selected' : '') + '>' + esc(spName(c)) + '</option>'; }).join(''); };
             spQ('ccsGrid').innerHTML = !SP.n ? '<div class="ccs-loading">กำลังเปิดไฟล์ PDF...</div>'
-                : !SP.groupsOn ? '<div class="ccs-grid">' + SP.own.map(function (_, i) { return pc(i); }).join('') + '</div>'
+                : !SP.groupsOn ? flatGrid(SP.own.map(function (_, i) { return i; }))
                 : G.map(function (g, n) {
                     var os = {}; g.forEach(function (i) { if (!SP.blank[i]) os[SP.own[i]] = 1; });
                     var ks = Object.keys(os).map(Number), o = ks.length === 1 ? ks[0] : ks.length ? -2 : -1;
-                    return '<div class="ccs-grp' + (o >= 0 ? ' as' : '') + '" style="--c:' + (o >= 0 ? spColor(o) : '#e5e7eb') + '"><div class="ccs-gh"><span class="ccs-gno">สัญญาที่ ' + (n + 1) + '</span><span>หน้า ' + (g.length > 1 ? (g[0] + 1) + '–' + (g[g.length - 1] + 1) : String(g[0] + 1)) + ' · ' + g.length + ' หน้า</span>' +
+                    var nb = g.filter(function (i) { return !SP.blank[i]; }), rng = g.length > 1 ? (g[0] + 1) + '–' + (g[g.length - 1] + 1) : String(g[0] + 1);
+                    var gFold = SP.fold && nb.length && nb.every(function (i) { return SP.own[i] >= 0 && SP.own[i] !== SP.act; });
+                    if (gFold && !g.some(function (i) { return SP.open[i]; })) return '<div class="ccs-grp as is-fold" style="--c:' + (o >= 0 ? spColor(o) : '#94a3b8') + '">' + foldBar(g[0], g[g.length - 1], '<b class="ccs-gno">สัญญาที่ ' + (n + 1) + '</b> หน้า ' + rng + ' · ' + g.length + ' หน้า', nb) + '</div>';
+                    return '<div class="ccs-grp' + (o >= 0 ? ' as' : '') + '" style="--c:' + (o >= 0 ? spColor(o) : '#e5e7eb') + '"><div class="ccs-gh"><span class="ccs-gno">สัญญาที่ ' + (n + 1) + '</span><span>หน้า ' + rng + ' · ' + g.length + ' หน้า</span>' +
                         (o >= 0 ? '<span class="ccs-gwho">→ ' + esc(spName(SP.custs[o])) + '</span>' : o === -1 ? '<span class="ccs-err">ยังไม่ระบุลูกค้า</span>' : '<span class="ccs-err">หน้าในฉบับนี้เป็นของหลายราย — ตรวจอีกครั้ง</span>') +
+                        (gFold ? '<button type="button" class="ccs-tb gy ccs-refold" data-act="refold" data-f="' + g[0] + '-' + g[g.length - 1] + '"><i class="fas fa-chevron-up"></i> ย่อ</button>' : '') +
                         '<select data-g="' + n + '" aria-label="ลูกค้าของสัญญาที่ ' + (n + 1) + '">' + custOpts(o) + '</select></div><div class="ccs-grid">' + g.map(pc).join('') + '</div></div>';
                 }).join('');
             var un = spUnassigned();
@@ -23882,6 +23928,7 @@
             spQ('ccsGrid').style.setProperty('--act', ac ? spColor(SP.act) : '#ea580c');
             if (ab) ab.innerHTML = !SP.n || !SP.custs.length ? '' : '<span class="ccs-actl"><i class="fas fa-hand-pointer"></i> คลิก/ลาก ใส่หน้าให้:</span>' +
                 SP.custs.map(function (c, k) { return c.bad || c.hid ? '' : '<button type="button" class="ccs-chip' + (k === SP.act ? ' on' : '') + '" data-k="' + k + '" style="--c:' + spColor(k) + '" aria-pressed="' + (k === SP.act) + '" title="' + esc(spName(c)) + '"><i></i><span>' + esc(spName(c)) + '</span><em>' + spPages(k).length + '</em></button>'; }).join('') +
+                (function () { var no = SP.own.filter(function (o) { return o >= 0 && o !== SP.act; }).length; return no ? '<button type="button" class="ccs-foldt" data-act="fold" aria-pressed="' + !!SP.fold + '" title="หน้าที่กำหนดให้ลูกค้ารายอื่นแล้ว ' + no + ' หน้า"><i class="fas fa-' + (SP.fold ? 'eye' : 'eye-slash') + '"></i> ' + (SP.fold ? 'แสดงหน้าที่กำหนดแล้ว (' + no + ')' : 'ย่อหน้าที่กำหนดแล้ว (' + no + ')') + '</button>' : ''; })() +
                 '<span class="ccs-actr' + (un.length ? '' : ' ok') + '">' + (un.length ? 'ยังไม่กำหนด <b>' + un.length + '</b> หน้า' : '<b><i class="fas fa-check"></i> กำหนดครบทุกหน้าแล้ว</b>') + '</span>';
             spQ('ccsLeft').textContent = !SP.n ? '' : un.length ? 'ยังไม่ได้กำหนด ' + un.length + ' หน้า (หน้า ' + rangesOf(un, '–') + ')' : 'กำหนดครบทุกหน้าแล้ว';
             var tA = 0, tB = 0, nf = 0, est = true;
@@ -23926,22 +23973,46 @@
                 b.classList.add('ccs-flash'); setTimeout(function () { b.classList.remove('ccs-flash'); }, 2200);
             }, 150);
         };
+        // ใส่ภาพย่อลงการ์ดหน้าเดียว (ไม่วาดทั้งตารางใหม่ทุกหน้า — เดิมช้ามากเมื่อไฟล์หลายสิบหน้า, 2026-12-04)
+        var spPatchThumb = function (k) {
+            var g = spQ('ccsGrid'), b = g && g.querySelector('.ccs-pgc[data-i="' + k + '"]'); if (!b || !SP.thumbs[k]) return;
+            var ld = b.querySelector('.ccs-ld'); if (!ld) return;
+            var im = document.createElement('img'); im.src = SP.thumbs[k]; im.alt = ''; im.draggable = false; ld.replaceWith(im);
+            if (!b.parentNode.querySelector('.ccs-zoom')) b.insertAdjacentHTML('afterend', '<button type="button" class="ccs-zoom" data-z="' + k + '" aria-label="ดูหน้า ' + (k + 1) + ' ขนาดใหญ่" title="ดูหน้าขนาดใหญ่"><i class="fas fa-magnifying-glass-plus"></i></button>');
+        };
         var spThumbs = function () {
-            var S = SP, i = 0;
-            var next = function () {
+            var S = SP, done = 0;
+            // หน้าที่ยังไม่ได้กำหนด/ของลูกค้าที่เลือกอยู่ โหลดก่อน — หน้าของรายอื่นที่แบ่งแล้วโหลดทีหลัง
+            var order = S.own.map(function (_, i) { return i; }), pri = function (i) { var o = S.own[i]; return o < 0 || o === S.act ? 0 : 1; };
+            order.sort(function (a, b) { return pri(a) - pri(b) || a - b; });
+            var finish = function () { S.thumbsDone = true; spDetect(S); if (!S.detected && S.saved) S.start = S.saved.map(function (o, j) { return j === 0 || (o >= 0 && o !== S.saved[j - 1]); }); spHead(); spRender(); spPrecompute(); spScrollUn(); };
+            var store = function (k, c) {
+                return new Promise(function (res) {
+                    var fb = function () { S.thumbs[k] = c.toDataURL('image/jpeg', 0.75); res(); };
+                    if (!c.toBlob || !window.URL || !URL.createObjectURL) return fb();
+                    try { c.toBlob(function (bl) { if (!bl) return fb(); var u = URL.createObjectURL(bl); if (SP !== S) { URL.revokeObjectURL(u); return res(); } S.thumbs[k] = u; res(); }, 'image/jpeg', 0.75); } catch (e) { fb(); }
+                });
+            };
+            // 2 หน้าพร้อมกัน: ขณะหน้าหนึ่งวาดใน worker อีกหน้าประมวลผลภาพบนหน้าเว็บ
+            var run = function () {
                 if (SP !== S) return;
-                if (i >= S.n) { S.thumbsDone = true; spDetect(S); if (!S.detected && S.saved) S.start = S.saved.map(function (o, j) { return j === 0 || (o >= 0 && o !== S.saved[j - 1]); }); spHead(); spRender(); spPrecompute(); spScrollUn(); return; }
-                var k = i++;
+                if (!order.length) return;
+                var k = order.shift();
                 renderCanvas(S.doc, k, 180, true).then(function (r) {
+                    if (SP !== S) return;
                     var c = r.canvas, x = c.getContext('2d'), d = x.getImageData(0, 0, c.width, c.height).data, ink = 0;
                     for (var p = 0; p < d.length; p += 16) if (d[p] * 0.3 + d[p + 1] * 0.59 + d[p + 2] * 0.11 < 200) ink++;
                     S.blank[k] = ink / (d.length / 16) < 0.002;
                     S.sig[k] = S.blank[k] ? null : spSig(d, c.width, c.height);
-                    S.thumbs[k] = c.toDataURL('image/jpeg', 0.75);
-                    spRender(); next();
-                }, function () { S.thumbs[k] = ''; next(); });
+                    return store(k, c);
+                }, function () { S.thumbs[k] = ''; }).then(function () {
+                    if (SP !== S) return;
+                    spPatchThumb(k);
+                    if (++done >= S.n) return finish();
+                    run();
+                });
             };
-            next();
+            run(); run();
         };
         // หน้าว่างที่ไม่ได้แนบให้ใคร (นับเป็นหน้าที่จัดการแล้วตอนคำนวณหน้าที่เหลือ) → "2-3, 7"
         var spBlankStr = function (S) { var a = []; for (var i = 0; i < S.n; i++) if (S.blank[i] && !(S.own[i] >= 0)) a.push(i); return rangesOf(a, '-').replace(/\s/g, ''); };
@@ -23949,6 +24020,7 @@
             var el = spQ('ccSplit'); if (el) el.remove();
             document.removeEventListener('keydown', spKey);
             if (SP && SP.doc) { try { SP.doc.destroy(); } catch (e) { } }
+            if (SP) (SP.thumbs || []).forEach(function (u) { if (/^blob:/.test(u || '')) try { URL.revokeObjectURL(u); } catch (e) { } });
             SP = null;
         };
         var spKey = function (e) {
@@ -23957,7 +24029,7 @@
             if (e.key === 'Escape' && SP && !SP.busy && !document.querySelector('.swal2-container') && !document.getElementById('ccProg')) spClose(); };
         var spOpen = function (o) {
             spClose();
-            SP = Object.assign({ own: [], saved: null, blank: [], thumbs: [], start: [], sig: [], flat: false, thumbsDone: false, detected: false, view: null, q: 'std', act: 0, n: 0, jpg: {}, lib: null, pre: 0, busy: false }, o);
+            SP = Object.assign({ own: [], saved: null, blank: [], thumbs: [], start: [], sig: [], flat: false, fold: true, open: {}, thumbsDone: false, detected: false, view: null, q: 'std', act: 0, n: 0, jpg: {}, lib: null, pre: 0, busy: false }, o);
             var el = document.createElement('div'); el.id = 'ccSplit'; el.className = 'ccs'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-labelledby', 'ccsT');
             el.innerHTML = '<div class="ccs-pop"><div class="ccs-ph"><div><h3 id="ccsT"></h3><p id="ccsP"></p></div><button type="button" class="ccs-x" data-act="close" aria-label="ปิด">✕</button></div>' +
                 '<div class="ccs-steps" id="ccsSteps"></div><div class="ccs-area"><div class="ccs-card" id="ccsSrc"></div><div class="ccs-main">' +
@@ -24043,6 +24115,15 @@
             if (act === 'vnext') return spView(SP.view + 1);
             if (act === 'vassign') { var cv = SP.custs[SP.act]; if (cv && !cv.bad && SP.view != null) { SP.own[SP.view] = SP.own[SP.view] === SP.act ? -1 : SP.act; spRender(); spView(SP.view); } return; }
             if (act === 'flat') { SP.flat = !SP.flat; return spRender(); }
+            if (act === 'fold') { SP.fold = !SP.fold; SP.open = {}; return spRender(); }
+            if (act === 'unfold' || act === 'refold') {
+                var fr = String(t.getAttribute('data-f') || '').split('-').map(Number);
+                for (var fi = fr[0]; fi <= fr[1]; fi++) { if (act === 'unfold') SP.open[fi] = 1; else delete SP.open[fi]; }
+                spRender();
+                var fb = spQ('ccsGrid').querySelector(act === 'unfold' ? '.ccs-pgc[data-i="' + fr[0] + '"]' : '[data-f="' + fr[0] + '-' + fr[1] + '"]');
+                if (fb) fb.focus({ preventScroll: act === 'unfold' });
+                return;
+            }
             if (act === 'unhide') { SP.custs.forEach(function (c) { c.hid = false; }); return spRender(); }
             if (act === 'auto') {
                 var ks0 = SP.custs.map(function (c, k) { return c.bad ? -1 : k; }).filter(function (k) { return k >= 0; });
@@ -24088,7 +24169,7 @@
                 if (c.bad) return Swal.fire({ icon: 'warning', title: 'แก้หน้าของลูกค้ารายนี้ไม่ได้', text: 'ไม่พบแถวในชีตรายชื่อ', returnFocus: false });
                 if (e.shiftKey && SP.lastClick != null) {
                     var a = Math.min(SP.lastClick, i), z = Math.max(SP.lastClick, i);
-                    for (var x = a; x <= z; x++) if (!SP.blank[x] || x === i) SP.own[x] = SP.act;
+                    for (var x = a; x <= z; x++) if ((!SP.blank[x] || x === i) && !spFoldable(x)) SP.own[x] = SP.act; // หน้าที่ย่อไว้ (ของรายอื่น) ไม่ถูกทับ
                 } else SP.own[i] = SP.own[i] === SP.act ? -1 : SP.act;
                 SP.lastClick = i; spRender();
                 var g = spQ('ccsGrid').querySelector('[data-i="' + i + '"]'); if (g) g.focus();
@@ -24145,9 +24226,8 @@
         };
         var spGo = function () {
             var S = SP, jobs = spJobs(); if (!jobs.length || !S.n) return;
-            var un = spUnassigned();
-            var ask = un.length ? Swal.fire({ icon: 'warning', title: 'ยังไม่ได้กำหนด ' + un.length + ' หน้า', html: 'หน้า ' + esc(rangesOf(un, '–')) + ' จะไม่ถูกนำไปแนบให้ลูกค้ารายใด<br>ดำเนินการต่อหรือไม่?', showCancelButton: true, reverseButtons: true,
-                confirmButtonText: 'ดำเนินการต่อ', cancelButtonText: 'กลับไปกำหนดหน้า', confirmButtonColor: '#ea580c', returnFocus: false }).then(function (a) { return a.isConfirmed; }) : Promise.resolve(true);
+            // ไม่ถามเรื่องหน้าที่ยังไม่กำหนดแล้ว (ผู้ใช้ขอ 2026-12-04) — หน้าที่เหลือยังอยู่ในไฟล์ต้นฉบับ แบ่งให้ลูกค้ารายถัดไปต่อได้ · แถบล่างแสดง "เหลือ n หน้า" อยู่แล้ว
+            var ask = Promise.resolve(true);
             ask.then(function (ok) { return ok && (S.mode === 'new' ? confirmYear(S.year, jobs.length) : true); }).then(function (ok) {
                 if (!ok || SP !== S) return;
                 S.busy = true; S.pre++;
@@ -24181,7 +24261,7 @@
                 }).then(function () {
                     spNow.items = null; spNowFill(true); // อัปเดตสถานะไฟล์ต้นฉบับในกล่องไฟล์แนบ
                     var n = jobs.length, kind = res.fails.length ? (res.done ? 'warn' : 'err') : 'ok';
-                    prog.finish({ kind: kind, name: S.fileName, btn: 'ปิด', fails: res.fails, auto: kind === 'ok' ? 8 : 0,
+                    prog.finish({ kind: kind, name: S.fileName, btn: 'ปิด', fails: res.fails, auto: kind === 'ok' ? 3 : 0,
                         title: E ? (res.fails.length ? 'บันทึกการแก้ไขได้ ' + res.done + ' จาก ' + n + ' รายการ' : 'บันทึกการแก้ไขการแบ่งหน้าแล้ว') : (res.fails.length ? 'แนบไฟล์ได้ ' + res.done + ' จาก ' + n + ' ราย' : 'แบ่งไฟล์และแนบครบ ' + n + ' ราย'),
                         rows: (E ? [] : [['fa-box-archive', 'ไฟล์ต้นฉบับ', 'สัญญาขนส่ง › ปี ' + S.year + ' › ไฟล์ต้นฉบับ', 'ok']]).concat([
                             ['fa-file-pdf', E ? 'ไฟล์ที่แก้ไข' : 'ไฟล์ของลูกค้า', res.done + ' / ' + n + (E ? ' รายการ' : ' ราย') + ' · คอลัมน์ "ไฟล์แนบ" ของแต่ละแถว', res.fails.length ? (res.done ? 'warn' : 'err') : 'ok'],
@@ -24242,6 +24322,51 @@
                     inputOptions: items.reduce(function (o, x, i) { o[i] = lab(x); return o; }, {}), showCancelButton: true, confirmButtonText: 'เปิดไฟล์', cancelButtonText: 'ยกเลิก', confirmButtonColor: '#ea580c'
                 }).then(function (a) { if (a.isConfirmed) spOpenSrc(items[Number(a.value)].src, it, true); });
             }).catch(function (err) { Swal.fire({ icon: 'error', title: 'โหลดรายการไฟล์รวมไม่สำเร็จ', text: err && err.message ? err.message : String(err), returnFocus: false }); });
+        };
+        // ===== ลูกค้าที่ยังไม่มีแถวในชีตรายชื่อ → เลือกหน้าจากไฟล์รวม (ผู้ใช้ขอ 2026-12-04) =====
+        // บันทึกลงชีตก่อน (เพิ่มแถว) → อัปโหลดไฟล์ที่รออยู่ → ค้นใหม่ → เปิดเลือกหน้าจากไฟล์ต้นฉบับของเครื่องนี้ (ไม่มีไฟล์ที่ยังไม่ครบ = เลื่อนไปที่ปุ่มแนบไฟล์รวม)
+        var spNoRowGo = null;
+        window.thpCcSplitNoRow = function (btn) {
+            var grp = btn.closest('.cc-files-group'), idx = Number(grp.getAttribute('data-i')), it = last.items[idx], card = btn.closest('.cc-card');
+            if (!it || !card) return;
+            var ex0 = checkCard(card); if (!ex0) return;
+            var name = it.v['ชื่อลูกค้า'] || ex0['ชื่อลูกค้า'] || '', pend = (it.pending || []).slice();
+            Swal.fire({ icon: 'question', title: 'บันทึกลูกค้าลงชีตก่อนเลือกหน้า', width: 580, returnFocus: false, showCancelButton: true, reverseButtons: true, confirmButtonColor: '#ea580c',
+                html: '<b>' + esc(name) + '</b> ยังไม่มีแถวในชีตรายชื่อ — ระบบจะ<b>เพิ่มแถวใหม่</b> (' + esc(saveWhat(it)) + ')' + (pend.length ? ' แล้วอัปโหลดไฟล์ที่รออยู่ ' + pend.length + ' ไฟล์' : '') + ' จากนั้นเปิดหน้าต่างเลือกหน้าให้ต่อ' +
+                    '<div style="margin-top:12px;padding:10px 12px;border-radius:10px;background:#fef3c7;color:#92400e;font-size:13px;text-align:left"><i class="fas fa-triangle-exclamation"></i> ถ้าในชีตรายชื่อ<b>มีแถวของลูกค้ารายนี้อยู่แล้ว</b> (แต่ระบบหาไม่เจอ) จะได้แถวซ้ำ — ตรวจในชีตก่อน (Ctrl+F ค้นนามสกุล/หมายเลข Post Family)</div>',
+                confirmButtonText: '<i class="fas fa-save"></i> บันทึกแล้วเลือกหน้า', cancelButtonText: 'ยกเลิก'
+            }).then(function (a) {
+                if (!a.isConfirmed) return;
+                Swal.fire({ title: 'กำลังบันทึกข้อมูลลงชีต...', text: name, allowOutsideClick: false, returnFocus: false, didOpen: function () { Swal.showLoading(); } });
+                callGs('saveCustomerToSheets', savePayload(it, ex0)).then(function (r) {
+                    if (!(r && r.status === 'success')) throw new Error((r && r.message) || 'ไม่ทราบสาเหตุ');
+                    if (!(r.listRow > 0)) throw new Error('บันทึกแล้ว แต่ชีตรายชื่อยังไม่ดึงแถวใหม่ — รอสักครู่แล้วค้นหาใหม่ จากนั้นกด "เลือกหน้าของรายนี้"');
+                    it.pending = [];
+                    var v1 = Object.assign({}, it.v, ex0);
+                    return (pend.length ? uploadFiles(pend, r.listRow, v1, it.attachYear || DEF_YEAR) : Promise.resolve({ done: 0, fails: [] })).then(function (u) {
+                        if (u.fails.length) Swal.fire({ icon: 'warning', title: 'อัปโหลดไฟล์ที่รออยู่ไม่ครบ', html: failHtml(u.fails), returnFocus: false });
+                        spNoRowGo = { listRow: r.listRow };
+                        var q = document.getElementById('ccQuery'); q.value = last.q;
+                        if (!u.fails.length) Swal.close();
+                        window.thpCcSearch();
+                    });
+                }).catch(function (err) { Swal.fire({ icon: 'error', title: 'ยังเปิดเลือกหน้าไม่ได้', text: err && err.message ? err.message : String(err), returnFocus: false }); });
+            });
+        };
+        // เรียกหลังค้นใหม่เสร็จ (thpCcSearch)
+        var spNoRowAfter = function () {
+            var g = spNoRowGo; spNoRowGo = null; if (!g) return;
+            var idx = -1; last.items.forEach(function (x, i) { if (idx < 0 && x.listRow === g.listRow) idx = i; });
+            if (idx < 0) return Swal.fire({ icon: 'info', title: 'บันทึกแล้ว', text: 'ค้นหาแล้วยังไม่พบแถวใหม่ในผลค้นหา — ลองค้นหาอีกครั้ง แล้วกด "เลือกหน้าของรายนี้"', returnFocus: false });
+            var it = last.items[idx];
+            spNowGet(true).then(function () {
+                spNowPaint(); spFab();
+                var x = spCur();
+                if (x && spLeft(x) !== 0) return spOpenSrc(x.src, it, true);
+                // ไม่มีไฟล์ต้นฉบับที่ยังไม่ครบ → เลื่อนไปที่ปุ่ม "แนบไฟล์รวมหลายราย" (เปิดหน้าต่างเลือกไฟล์ต้องกดเอง)
+                var el = document.querySelector('#page-contract-customer .cc-files-group[data-i="' + idx + '"] .cc-fx-srcsec');
+                if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); el.classList.add('is-flash'); setTimeout(function () { el.classList.remove('is-flash'); }, 2400); }
+            }, function () { });
         };
         // ===== สถานะไฟล์ต้นฉบับล่าสุดในกล่องไฟล์แนบ (ผู้ใช้ขอ 2026-12-03) =====
         // แสดงว่าไฟล์ต้นฉบับแนบให้ลูกค้ารายใดแล้ว + เหลือกี่หน้า · แบ่งครบแล้ว → ยืนยันก่อนเริ่มไฟล์ต้นฉบับใหม่
