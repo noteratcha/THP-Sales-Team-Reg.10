@@ -1122,7 +1122,7 @@
     // ตัวอย่างเช่น วันที่ 5 มิ.ย. 2026 เวลา 14:30 น. -> Ver. 2026.06.05.1430
     // เวลาอัพเดตโค้ดครั้งใหญ่ ควรเปลี่ยนเลขเวอร์ชันนี้ด้วย เพื่อล้างแคชเก่าออก
     // ---------------------------------------------------------
-    var APP_VERSION = 'Ver. 2026.1204.1413';
+    var APP_VERSION = 'Ver. 2026.1204.1459';
 
     // ฟังก์ชันซ่อน/แสดงข้อมูลส่วนตัวและ Footer ใน Sidebar
     function toggleSidebarInfo() {
@@ -22717,6 +22717,11 @@
     #page-contract-customer .cc-fab > i { width: 40px; height: 40px; border-radius: 50%; background: rgba(255, 255, 255, .2); display: grid; place-items: center; font-size: 16px; }
     #page-contract-customer .cc-fab b { display: block; font-size: 14.5px; line-height: 1.25; }
     #page-contract-customer .cc-fab small { display: block; font-size: 11.5px; opacity: .9; line-height: 1.3; }
+    /* ช่องติ๊ก "ใช้เบอร์โทรเดียวกัน" ที่เบอร์ Wallet@post (2026-12-04) */
+    #page-contract-customer .cc-wsame { display: inline-flex; align-items: center; gap: 4px; margin-left: 8px; padding: 1px 8px; border: 1px solid #d1d5db; border-radius: 999px; font-size: 11.5px; font-weight: 500; color: #374151; background: #fff; cursor: pointer; user-select: none; }
+    #page-contract-customer .cc-wsame:hover { border-color: #ea580c; color: #c2410c; }
+    #page-contract-customer .cc-wsame:focus-visible { outline: 2px solid #ea580c; outline-offset: 1px; }
+    #page-contract-customer .cc-wsame.on { border-color: #ea580c; background: #fff7ed; color: #c2410c; }
     /* ขั้นตอนแนบสัญญาจากไฟล์ต้นฉบับ: ① เลือกไฟล์ต้นฉบับ → ② เลือกหน้า → ③ บันทึก (2026-12-04) */
     #page-contract-customer .cc-s1-tile { align-items: center; }
     #page-contract-customer .cc-s1-tile > span:nth-child(2) { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
@@ -23109,7 +23114,8 @@
                     (dl ? '<a role="menuitem" href="' + esc(dl) + '" target="_blank" rel="noopener"><i class="fas fa-download"></i> ดาวน์โหลด</a>' : '') +
                     (sp ? mi('<button type="button" role="menuitem" data-src="' + esc(x.split.src) + '" onclick="thpCcSplitEdit(this)"><i class="fas fa-pen"></i> แก้การแบ่งหน้า</button>') +
                         '<a role="menuitem" href="https://drive.google.com/file/d/' + encodeURIComponent(x.split.src) + '/view" target="_blank" rel="noopener"><i class="fas fa-layer-group"></i> ดูไฟล์ต้นฉบับ</a>' : '') +
-                    (x.id ? '<button type="button" role="menuitem" data-id="' + esc(x.id) + '" data-name="' + esc(x.name) + '" data-folder="' + esc(x.folder || '') + '" onclick="thpCcMoveYear(this)"><i class="fas fa-folder-open"></i> ย้ายโฟลเดอร์</button>' +
+                    (x.id ? '<button type="button" role="menuitem" data-id="' + esc(x.id) + '" data-name="' + esc(x.name) + '" onclick="thpCcRenFile(this)"><i class="fas fa-i-cursor"></i> เปลี่ยนชื่อไฟล์</button>' +
+                        '<button type="button" role="menuitem" data-id="' + esc(x.id) + '" data-name="' + esc(x.name) + '" data-folder="' + esc(x.folder || '') + '" onclick="thpCcMoveYear(this)"><i class="fas fa-folder-open"></i> ย้ายโฟลเดอร์</button>' +
                         '<hr><button type="button" role="menuitem" class="del" data-id="' + esc(x.id) + '" data-name="' + esc(x.name) + '" onclick="thpCcDelFile(this)"><i class="fas fa-trash-alt"></i> ลบไฟล์</button>' : '') +
                     '</span></span>';
                 return '<div class="cc-fx-f' + (isCt ? ' ct' : '') + (sp ? ' sp' : '') + '"><span class="cc-fx-ic' + (isCt ? ' ct' : '') + '"><i class="fas ' + (isCt ? 'fa-star' : ic(x.name)) + '"></i></span>' +
@@ -23217,6 +23223,29 @@
                 if (wn.dataset.manual !== '1') wn.value = nm ? nm.value.trim() : (found ? String(card.querySelector('.cc-head b').textContent || '').trim() : '');
             };
             if (wt) wt.addEventListener('input', function () { wt.value = fmtTel(wt.value); mirror(); });
+            // 9) ช่องติ๊ก "ใช้เบอร์โทรเดียวกัน" (ผู้ใช้ขอ 2026-12-04): คัดลอกเบอร์โทรลูกค้ามาเป็นเบอร์ Wallet + ตามเบอร์โทรเมื่อแก้ จนกว่าจะเอาติ๊กออก/แก้เบอร์ Wallet เอง
+            // ใช้ span role=checkbox (อยู่ใน <label> ของช่องเบอร์ Wallet — input checkbox จริงจะกลายเป็นตัวที่ label ผูก)
+            var tl = q('เบอร์โทร'), wsp = wt && wt.parentNode && wt.parentNode.querySelector('span');
+            if (wt && tl && wsp && !wsp.querySelector('.cc-wsame')) {
+                var digits = function (v) { return String(v || '').replace(/\D/g, ''); };
+                var ck = document.createElement('span');
+                ck.className = 'cc-wsame'; ck.setAttribute('role', 'checkbox'); ck.tabIndex = 0;
+                ck.innerHTML = '<i class="far fa-square"></i> ใช้เบอร์โทรเดียวกัน';
+                var setCk = function (on) { ck.setAttribute('aria-checked', on ? 'true' : 'false'); ck.classList.toggle('on', on); ck.querySelector('i').className = on ? 'fas fa-square-check' : 'far fa-square'; };
+                var copyTel = function () { var v = fmtTel(tl.value); if (wt.value === v) return; wt.value = v; wt.dispatchEvent(new Event('input', { bubbles: true })); };
+                var toggle = function (e) {
+                    e.preventDefault(); e.stopPropagation();
+                    var on = ck.getAttribute('aria-checked') !== 'true';
+                    if (on && !digits(tl.value)) { setCk(false); tl.focus(); if (typeof Swal !== 'undefined') Swal.fire({ toast: true, position: 'top-end', icon: 'info', title: 'กรอกเบอร์โทรของลูกค้าก่อน', showConfirmButton: false, timer: 2500 }); return; }
+                    setCk(on); if (on) copyTel();
+                };
+                ck.addEventListener('click', toggle);
+                ck.addEventListener('keydown', function (e) { if (e.key === ' ' || e.key === 'Enter') toggle(e); });
+                setCk(!!digits(tl.value) && digits(tl.value) === digits(wt.value));
+                tl.addEventListener('input', function () { if (ck.getAttribute('aria-checked') === 'true') copyTel(); });
+                wt.addEventListener('input', function () { if (ck.getAttribute('aria-checked') === 'true' && digits(wt.value) !== digits(tl.value)) setCk(false); });
+                wsp.appendChild(ck);
+            }
             if (nm) nm.addEventListener('input', mirror);
             if (wn) { if (wn.value) wn.dataset.manual = '1'; wn.addEventListener('input', function () { wn.dataset.manual = wn.value ? '1' : ''; }); } // ชื่อเดิมจากทะเบียนไม่ถูกแทน
         };
@@ -23375,7 +23404,7 @@
                         return readB64(sf.blob);
                     }).then(function (b64) {
                         if (prog) prog.set(base + k, 'run', (shrinkTxt ? shrinkTxt.slice(3) + ' · ' : '') + 'กำลังส่งไฟล์ขึ้น Google Drive...');
-                        return callGs('uploadCustomerAttachment', { listRow: listRow, v: v, year: Number(year) || DEF_YEAR, fileName: sf.name, mime: sf.mime, data: b64 });
+                        return callGs('uploadCustomerAttachment', { listRow: listRow, v: v, year: Number(year) || DEF_YEAR, fileName: sf.name, mime: sf.mime, data: b64, dates: spDates({ listRow: listRow, v: v }) });
                     }).then(function (res) {
                         if (res && res.status === 'success') { done++; if (onOk) onOk(res); if (prog) prog.set(base + k, 'ok', 'เก็บในโฟลเดอร์ สัญญาขนส่ง › ปี ' + (Number(year) || DEF_YEAR) + shrinkTxt); }
                         else { fails.push([file.name, (res && res.message) || 'ไม่ทราบสาเหตุ']); if (prog) prog.set(base + k, 'err', (res && res.message) || 'ไม่ทราบสาเหตุ'); }
@@ -23456,6 +23485,43 @@
                     if (g) g.outerHTML = filesBox(it.files, it.listRow, it.filesErr, idx);
                     Swal.fire({ icon: 'success', title: 'ย้ายไฟล์แล้ว', html: 'ย้ายไปโฟลเดอร์ <b>สัญญาขนส่ง › ' + esc(res.folder) + '</b><br><small>ลิงก์ในคอลัมน์ "ไฟล์แนบ" ใช้ได้เหมือนเดิม</small>', returnFocus: false });
                 }).catch(function (err) { Swal.fire('ย้ายไฟล์ไม่สำเร็จ', err && err.message ? err.message : String(err), 'error'); });
+            });
+        };
+        // เปลี่ยนชื่อไฟล์แนบ (ผู้ใช้ขอ 2026-12-04) — ปุ่ม "ตั้งตามข้อมูลในฟอร์ม" = รหัสที่ทำการ_Package_ชื่อ_วันเริ่ม ถึง วันสิ้นสุด (ตามช่องในการ์ดตอนนี้)
+        window.thpCcRenFile = function (btn) {
+            var grp = btn.closest('.cc-files-group'), idx = Number(grp.getAttribute('data-i')), it = last.items[idx];
+            var id = btn.getAttribute('data-id'), name = btn.getAttribute('data-name') || '';
+            if (!it || !id) return;
+            var ext = (/(\.[A-Za-z0-9]{1,5})$/.exec(name) || [])[1] || '', base = ext ? name.slice(0, -ext.length) : name;
+            var sug = String(spFileName({ listRow: it.listRow, v: it.v }) || '').replace(/\.pdf$/i, '');
+            Swal.fire({
+                title: 'เปลี่ยนชื่อไฟล์', width: 620, returnFocus: false, showCancelButton: true, reverseButtons: true,
+                confirmButtonText: 'บันทึกชื่อใหม่', cancelButtonText: 'ยกเลิก', confirmButtonColor: '#ea580c',
+                html: '<div style="text-align:left;font-size:13.5px"><label for="ccRenIn" style="display:block;margin-bottom:4px;color:#374151">ชื่อไฟล์ใหม่' + (ext ? ' <small style="color:#6b7280">(นามสกุล ' + esc(ext) + ' เติมให้เอง)</small>' : '') + '</label>' +
+                    '<input id="ccRenIn" class="swal2-input" style="margin:0;width:100%;font-size:14px" maxlength="170" value="' + esc(base) + '">' +
+                    (sug && sug !== base ? '<button type="button" id="ccRenSug" style="margin-top:8px;font-size:12.5px;color:#c2410c;background:#fff7ed;border:1px solid #fdba74;border-radius:8px;padding:4px 10px;cursor:pointer;text-align:left"><i class="fas fa-wand-magic-sparkles"></i> ตั้งตามข้อมูลในฟอร์ม: <b>' + esc(sug) + '</b></button>' : '') +
+                    '<p style="margin:8px 0 0;color:#6b7280;font-size:12px">ชื่อเดิม: ' + esc(name) + ' · ลิงก์ในคอลัมน์ "ไฟล์แนบ" ใช้ได้เหมือนเดิม</p></div>',
+                didOpen: function (pop) {
+                    var inp = pop.querySelector('#ccRenIn'), sb = pop.querySelector('#ccRenSug');
+                    if (sb) sb.addEventListener('click', function () { inp.value = sug; inp.focus(); });
+                    inp.focus(); inp.select();
+                },
+                preConfirm: function () {
+                    var v = String(document.getElementById('ccRenIn').value || '').replace(/[\\\/:*?"<>|]/g, ' ').replace(/\s+/g, ' ').trim();
+                    if (!v) { Swal.showValidationMessage('กรุณากรอกชื่อไฟล์'); return false; }
+                    if (v === base) { Swal.showValidationMessage('ชื่อยังเหมือนเดิม'); return false; }
+                    return v;
+                }
+            }).then(function (a) {
+                if (!a.isConfirmed) return;
+                Swal.fire({ title: 'กำลังเปลี่ยนชื่อไฟล์...', allowOutsideClick: false, didOpen: function () { Swal.showLoading(); } });
+                callGs('renameCustomerAttachment', { listRow: it.listRow, v: it.v, id: id, name: a.value + ext }).then(function (res) {
+                    if (!(res && res.status === 'success')) { Swal.fire('เปลี่ยนชื่อไม่สำเร็จ', (res && res.message) || 'ไม่ทราบสาเหตุ', 'error'); return; }
+                    it.files = res.files || []; it.filesErr = res.filesErr || '';
+                    redrawFiles(idx);
+                    Swal.close();
+                    ccToast({ title: 'เปลี่ยนชื่อไฟล์แล้ว', rows: [['', res.name, 'ลิงก์เดิมใช้ได้']] });
+                }).catch(function (err) { Swal.fire('เปลี่ยนชื่อไม่สำเร็จ', err && err.message ? err.message : String(err), 'error'); });
             });
         };
         // ลบไฟล์แนบ (ผู้ใช้ขอ 2026-11-23): เอาออกจากคอลัมน์ "ไฟล์แนบ" + ย้ายไฟล์ไปถังขยะ Drive
@@ -23824,9 +23890,27 @@
             m = /^(\d{4})-(\d{2})-(\d{2})/.exec(s); if (m) { y = +m[1]; if (y < 2400) y += 543; return m[3] + '-' + m[2] + '-' + y; }
             return '';
         };
+        // ค่าที่ใช้ตั้งชื่อไฟล์ (ผู้ใช้แจ้ง 2026-12-04: ชื่อไฟล์ใช้วันที่สัญญาเดิม 2569 ไม่ตรงกับที่ระบุในฟอร์ม)
+        // ลำดับ: ช่องในการ์ดลูกค้าบนหน้า (ค่าที่แสดง/แก้ล่าสุด) → ข้อมูลการ์ดที่โหลด (last.items) → ข้อมูลที่บันทึกไว้กับไฟล์ต้นฉบับ (c.v อาจเป็นข้อมูลเก่า)
+        var spVals = function (c) {
+            var out = Object.assign({}, c.v || {});
+            if (!(c.listRow > 0) || !last || !last.items) return out;
+            for (var i = 0; i < last.items.length; i++) {
+                var it = last.items[i]; if (!it || it.listRow !== c.listRow) continue;
+                Object.assign(out, it.v || {});
+                var card = document.querySelector('#ccResult .cc-found[data-i="' + i + '"]');
+                if (card) ['วันที่เริ่มต้น', 'วันที่สิ้นสุด', 'รหัสบริการปัจจุบัน', 'รหัสที่ทำการ', 'ชื่อลูกค้า'].forEach(function (k) {
+                    var el = card.querySelector('.cc-fill[data-k="' + k + '"]'); if (el && String(el.value || '').trim()) out[k] = String(el.value).trim();
+                });
+                break;
+            }
+            return out;
+        };
+        // วันที่เริ่ม/สิ้นสุดตามฟอร์ม → หลังบ้านใช้ตั้งชื่อไฟล์แทนวันที่ในชีตรายชื่อ (คอลัมน์ M/O อาจเป็นสัญญาเดิมปี 2569) — 2026-12-04
+        var spDates = function (c) { var v = spVals(c); return { s: String(v['วันที่เริ่มต้น'] || ''), e: String(v['วันที่สิ้นสุด'] || '') }; };
         var spFileName = function (c) {
-            var v = c.v || {}, d1 = thDate(v['วันที่เริ่มต้น']), d2 = thDate(v['วันที่สิ้นสุด']);
-            return [String(v['รหัสที่ทำการ'] || '').replace(/\D/g, ''), String(v['รหัสบริการปัจจุบัน'] || '').trim(), spName(c), d1 && d2 ? d1 + ' ถึง ' + d2 : (d1 || d2)].filter(Boolean).join('_') + '.pdf';
+            var v = spVals(c), d1 = thDate(v['วันที่เริ่มต้น']), d2 = thDate(v['วันที่สิ้นสุด']);
+            return [String(v['รหัสที่ทำการ'] || '').replace(/\D/g, ''), String(v['รหัสบริการปัจจุบัน'] || '').trim(), String(v['ชื่อลูกค้า'] || '').trim() || spName(c), d1 && d2 ? d1 + ' ถึง ' + d2 : (d1 || d2)].filter(Boolean).join('_') + '.pdf';
         };
         var spPages = function (k) { var a = []; SP.own.forEach(function (o, i) { if (o === k) a.push(i); }); return a; };
         var spChanged = function (k) { var c = SP.custs[k]; return !c.oldId || spPages(k).join() !== (c.oldPages || []).join(); };
@@ -24342,7 +24426,7 @@
             return buildBest(S, j.p, S.q).then(function (b) {
                 if (b.length > 25 * 1048576) throw new Error('ไฟล์ใหญ่เกิน 25 MB (' + fmtSize(b.length) + ') — เลือก "มาตรฐาน (150 dpi)" แล้วลองใหม่');
                 prog.set(si, 'run', 'กำลังส่งขึ้น Google Drive (' + fmtSize(b.length) + ')...');
-                return callGs('uploadCustomerAttachment', { listRow: c.listRow, v: c.v, year: S.year, fileName: spFileName(c), mime: 'application/pdf', data: u8ToB64(b),
+                return callGs('uploadCustomerAttachment', { listRow: c.listRow, v: c.v, year: S.year, fileName: spFileName(c), dates: spDates(c), mime: 'application/pdf', data: u8ToB64(b),
                     split: { src: S.srcId, n: S.srcName, p: rangesOf(j.p, '-').replace(/\s/g, ''), t: S.n, b: spBlankStr(S), ex: S.custs.map(function (x) { return x.oldId || ''; }).filter(Boolean) }, replaceId: j.kind === 'replace' ? c.oldId : '' }).then(function (r) {
                     if (!(r && r.status === 'success')) throw new Error((r && r.message) || 'ไม่ทราบสาเหตุ');
                     spApplyFiles(c.listRow, r);

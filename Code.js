@@ -6350,7 +6350,14 @@ function uploadCustomerAttachment_(payload, actor) {
         var y = +m[3]; if (y < 2400) y += 543;
         return ('0' + m[1]).slice(-2) + '-' + ('0' + m[2]).slice(-2) + '-' + y;
       };
-      var dS = thD('M'), dE = thD('O'), dStr = dS && dE ? dS + ' ถึง ' + dE : (dS || dE);
+      // วันที่จากฟอร์มหน้าเว็บก่อน (ผู้ใช้แจ้ง 2026-12-04: ชื่อไฟล์ใช้วันที่ 2569 ในชีต ไม่ตรงกับที่ระบุในฟอร์ม) — รับ d/m/yyyy หรือ yyyy-mm-dd
+      var thP = function (s) {
+        s = String(s || '').trim(); var m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(s), y;
+        if (m) { y = +m[3]; if (y < 2400) y += 543; return ('0' + m[1]).slice(-2) + '-' + ('0' + m[2]).slice(-2) + '-' + y; }
+        m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s); if (m) { y = +m[1]; if (y < 2400) y += 543; return m[3] + '-' + m[2] + '-' + y; }
+        return '';
+      };
+      var pd = payload.dates || {}, dS = thP(pd.s) || thD('M'), dE = thP(pd.e) || thD('O'), dStr = dS && dE ? dS + ' ถึง ' + dE : (dS || dE);
       if (!dStr) { var nd = new Date(); dStr = Utilities.formatDate(nd, 'Asia/Bangkok', 'dd-MM-') + (Number(Utilities.formatDate(nd, 'Asia/Bangkok', 'yyyy')) + 543); }
       var parts = [cleanPart(vv['รหัสที่ทำการ']).replace(/\D/g, ''), pkg, cleanPart(vv['ชื่อลูกค้า']).slice(0, 80), dStr].filter(function (x) { return x; });
       if (parts.length >= 2) fileName = parts.join('_') + (ext ? '.' + ext.toLowerCase() : '');
@@ -6479,6 +6486,35 @@ function moveCustomerAttachmentYear_(payload, actor) {
     return { status: 'success', folder: yName, files: after.slice(), filesErr: after.err || '' };
   } catch (e) {
     if (typeof sendErrorToLine_ === 'function') sendErrorToLine_(e, 'moveCustomerAttachmentYear_');
+    return { status: 'error', message: e.toString() };
+  } finally { try { lock.releaseLock(); } catch (eL) { } }
+}
+// เปลี่ยนชื่อไฟล์แนบ (ผู้ใช้ขอ 2026-12-04) — admin เท่านั้น เหมือนย้าย/ลบ · ชิปในชีตอ้างรหัสไฟล์ ไม่ต้องแก้ · คงนามสกุลเดิม
+function renameCustomerAttachment_(payload, actor) {
+  var lock = LockService.getScriptLock();
+  try {
+    if (!renewalIsAdmin_(actor)) return { status: 'error', message: 'เฉพาะผู้ดูแลระบบ (admin)' };
+    payload = payload || {};
+    var listSh = renewalSheet_(); if (!listSh) return { status: 'error', message: 'ไม่พบชีตรายชื่อ' };
+    var row = Number(payload.listRow), id = String(payload.id || '').trim();
+    if (!/^[\w-]{10,}$/.test(id)) return { status: 'error', message: 'ไม่ทราบไฟล์ที่จะเปลี่ยนชื่อ' };
+    var nm = String(payload.name || '').replace(/[\\\/:*?"<>|\u0000-\u001F]/g, ' ').replace(/\s+/g, ' ').trim();
+    if (!nm) return { status: 'error', message: 'กรุณากรอกชื่อไฟล์' };
+    if (nm.length > 180) return { status: 'error', message: 'ชื่อไฟล์ยาวเกินไป (ไม่เกิน 180 ตัวอักษร)' };
+    if (!(row > 1) || customerListRow_(listSh, payload.v || {}) !== row) return { status: 'error', message: 'แถวลูกค้าในชีตไม่ตรงกับข้อมูลที่ค้นได้ — กรุณาค้นหาใหม่' };
+    lock.waitLock(60000);
+    if (!customerListAttachments_(listSh, row).some(function (f) { return f.id === id; })) return { status: 'error', message: 'ไม่พบไฟล์นี้ในคอลัมน์ "ไฟล์แนบ" — กรุณาค้นหาใหม่' };
+    var file = DriveApp.getFileById(id), old = file.getName();
+    var ext = (/(\.[A-Za-z0-9]{1,5})$/.exec(old) || [])[1] || '';
+    if (ext && nm.toLowerCase().slice(-ext.length) !== ext.toLowerCase()) nm += ext;
+    try { file.setName(nm); }
+    catch (eR) { return { status: 'error', message: 'เปลี่ยนชื่อไม่ได้ (ระบบอาจไม่มีสิทธิ์จัดการไฟล์นี้ใน Drive): ' + String(eR && eR.message || eR).slice(0, 160) }; }
+    try { contractFileLogSheet_(true).appendRow(["'" + Utilities.formatDate(new Date(), 'Asia/Bangkok', 'yyyy-MM-dd HH:mm'), id, nm, 'เปลี่ยนชื่อไฟล์แนบ (เดิม ' + old + ')', String(actor.user), String(actor.name || '')]); } catch (eLog) { }
+    SpreadsheetApp.flush();
+    var after = customerListAttachments_(listSh, row);
+    return { status: 'success', name: nm, old: old, files: after.slice(), filesErr: after.err || '' };
+  } catch (e) {
+    if (typeof sendErrorToLine_ === 'function') sendErrorToLine_(e, 'renameCustomerAttachment_');
     return { status: 'error', message: e.toString() };
   } finally { try { lock.releaseLock(); } catch (eL) { } }
 }
@@ -8087,7 +8123,7 @@ var API_ALLOWED_FUNCTIONS = [
   'generateTransportContract', 'getContractReqStatus', 'getContractTemplatePdf', 'getContractTemplateFile',
   'getRenewalCustomers', 'getRenewalCustomer', 'setRenewalEnabled', 'createRenewalArchive',
   'findCustomerForSheet', 'saveCustomerToSheets', 'getRenewalBulk', 'generateContractBulk',
-  'listContractFiles', 'getContractFileData', 'getSignedFileData', 'moveSignedAttachment', 'setContractNoRenew', 'getContractPromoSummary', 'checkContractExisting', 'deleteContractFile', 'checkContractDuplicate', 'getPackageDashboard', 'uploadCustomerAttachment', 'deleteCustomerAttachment', 'moveCustomerAttachmentYear',
+  'listContractFiles', 'getContractFileData', 'getSignedFileData', 'moveSignedAttachment', 'setContractNoRenew', 'getContractPromoSummary', 'checkContractExisting', 'deleteContractFile', 'checkContractDuplicate', 'getPackageDashboard', 'uploadCustomerAttachment', 'deleteCustomerAttachment', 'moveCustomerAttachmentYear', 'renameCustomerAttachment',
   'uploadSplitSource', 'getSplitSource', 'listSplitSources'
 ];
 
@@ -8127,6 +8163,7 @@ var AUTH_SESSION_USER_ARG = {
   uploadCustomerAttachment: 1,   // (payload, actor) — admin เท่านั้น
   deleteCustomerAttachment: 1,   // (payload, actor) — admin เท่านั้น
   moveCustomerAttachmentYear: 1, // (payload, actor) — admin เท่านั้น
+  renameCustomerAttachment: 1, // (payload, actor) — admin เท่านั้น (2026-12-04)
   uploadSplitSource: 1,          // (payload, actor) — admin เท่านั้น (ไฟล์ต้นฉบับหลายราย)
   getSplitSource: 1,             // (payload, actor) — admin เท่านั้น (แก้การแบ่งหน้า)
   listSplitSources: 1,           // (payload, actor) — admin เท่านั้น (เลือกหน้าจากไฟล์รวม)
