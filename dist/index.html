@@ -1122,7 +1122,7 @@
     // ตัวอย่างเช่น วันที่ 5 มิ.ย. 2026 เวลา 14:30 น. -> Ver. 2026.06.05.1430
     // เวลาอัพเดตโค้ดครั้งใหญ่ ควรเปลี่ยนเลขเวอร์ชันนี้ด้วย เพื่อล้างแคชเก่าออก
     // ---------------------------------------------------------
-    var APP_VERSION = 'Ver. 2026.1204.1555';
+    var APP_VERSION = 'Ver. 2026.1204.1608';
 
     // ฟังก์ชันซ่อน/แสดงข้อมูลส่วนตัวและ Footer ใน Sidebar
     function toggleSidebarInfo() {
@@ -24692,7 +24692,7 @@
                 '<ul class="cc-fx-leg">' + list.map(function (c, k) { var me = spIsMe(c, it); return '<li' + (me ? ' class="me"' : '') + '><i style="background:' + SP_PAL[k % SP_PAL.length] + '"></i>' + esc(c.name || '-') + (c.zip ? ' · ' + esc(c.zip) : '') + ' · หน้า ' + esc(String(c.p || '').replace(/-/g, '–').replace(/,/g, ', ')) + (me ? ' (รายนี้)' : '') + '</li>'; }).join('') +
                 (left > 0 ? '<li class="un"><i></i>ยังไม่แบ่ง ' + left + ' หน้า</li>' : '') + '</ul>' +
                 '<div class="cc-fx-act">' +
-                '<button type="button" class="cc-fx-pri" data-src="' + esc(x.src) + '" onclick="thpCcSplitPickSrc(this)"><i class="fas ' + (meIn ? 'fa-pen' : 'fa-object-group') + '"></i> ' + (meIn ? 'แก้หน้าของรายนี้' : 'เลือกหน้าจากไฟล์นี้') + '</button>' +
+                '<button type="button" class="cc-fx-pri' + (meIn ? ' grn' : '') + '" data-src="' + esc(x.src) + '" onclick="thpCcSplitPickSrc(this)"><i class="fas ' + (meIn ? 'fa-pen' : 'fa-object-group') + '"></i> ' + (meIn ? 'แก้หน้าของรายนี้' : 'เลือกหน้าจากไฟล์นี้') + '</button>' +
                 '<a class="cc-fx-sec2" href="https://drive.google.com/file/d/' + encodeURIComponent(x.src) + '/view" target="_blank" rel="noopener"><i class="fas fa-eye"></i> ดูต้นฉบับ</a>' +
                 '<button type="button" class="cc-fx-link" onclick="thpCcSrcStep1(this)"><i class="fas fa-layer-group"></i> ' + (meIn ? 'แนบจากไฟล์ต้นฉบับอื่น' : 'เปลี่ยนไฟล์ / อัปโหลดไฟล์ใหม่' + (otherN ? ' (มีอีก ' + otherN + ' ไฟล์)' : '')) + '</button>' +
                 '</div></div></div>';
