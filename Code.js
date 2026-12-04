@@ -5747,7 +5747,7 @@ function buildContractValues_(p) {
     if (!idc) return { error: 'เลขบัตรประชาชนไม่ถูกต้อง (ต้องเป็นตัวเลข 13 หลักที่ถูกต้อง)' };
     p.person_idcard = idc;
   }
-  if (!/^(\d{3}|-)$/.test(str('no_c'))) return { error: 'เลขที่หนังสือ ช่องที่ 3 ต้องเป็นตัวเลข 3 หลัก เช่น 001 หรือขีด -' }; // ผู้ใช้กำหนด 2026-11-18: ใส่ - ได้
+  if (!/^(\d{3,5}|-)$/.test(str('no_c'))) return { error: 'เลขที่หนังสือ ช่องที่ 3 ต้องเป็นตัวเลขไม่เกิน 5 หลัก เช่น 001, 12345 หรือขีด -' }; // ผู้ใช้กำหนด 2026-11-18: ใส่ - ได้ · 2026-12-04: ไม่เกิน 5 หลัก (1–2 หลักเติม 0 ข้างหน้าเป็น 3 หลัก)
   var values = {};
   Object.keys(CONTRACT_FIELD_WIDTHS).forEach(function (k) {
     var isOtherType = (type === 'corp' && k.indexOf('person_') === 0) || (type === 'person' && k.indexOf('corp_') === 0);

@@ -1122,7 +1122,7 @@
     // ตัวอย่างเช่น วันที่ 5 มิ.ย. 2026 เวลา 14:30 น. -> Ver. 2026.06.05.1430
     // เวลาอัพเดตโค้ดครั้งใหญ่ ควรเปลี่ยนเลขเวอร์ชันนี้ด้วย เพื่อล้างแคชเก่าออก
     // ---------------------------------------------------------
-    var APP_VERSION = 'Ver. 2026.1204.1052';
+    var APP_VERSION = 'Ver. 2026.1204.1141';
 
     // ฟังก์ชันซ่อน/แสดงข้อมูลส่วนตัวและ Footer ใน Sidebar
     function toggleSidebarInfo() {
@@ -20346,9 +20346,9 @@
                         <input name="no_b" class="ct-input min-w-0" aria-label="เลขที่ ส่วนที่ 2">
                         <span class="text-gray-500">)/</span>
                         <!-- ช่อง 3 = ตัวเลข 3 หลัก เช่น 001, 101 (ผู้ใช้กำหนด 2026-11-18) พิมพ์ 1 → เติมเป็น 001 เมื่อออกจากช่อง -->
-                        <input name="no_c" class="ct-input min-w-0" aria-label="เลขที่ ส่วนที่ 3 (ตัวเลข 3 หลัก หรือ -)" placeholder="เช่น 001 หรือ -"
-                            inputmode="tel" maxlength="3" pattern="(\d{3}|-)"
-                            oninput="this.value = /-/.test(this.value) ? '-' : this.value.replace(/\D/g, '').slice(0, 3)"
+                        <input name="no_c" class="ct-input min-w-0" aria-label="เลขที่ ส่วนที่ 3 (ตัวเลขไม่เกิน 5 หลัก หรือ -)" placeholder="เช่น 001 หรือ -"
+                            inputmode="tel" maxlength="5" pattern="(\d{1,5}|-)"
+                            oninput="this.value = /-/.test(this.value) ? '-' : this.value.replace(/\D/g, '').slice(0, 5)"
                             onblur="if (/^\d{1,3}$/.test(this.value)) this.value = ('000' + this.value).slice(-3); thpContractProgress()">
                     </div>
                     <p class="text-xs text-gray-500">ในสัญญาจะเป็น: <b class="text-gray-800" id="ctNoPreview">ที่ ปณท ...(...)/...</b></p>
@@ -22245,7 +22245,7 @@
             }
             var badPrice = p.prices.findIndex(function (v) { return v && !/^\d+(\.\d{1,2})?$/.test(v); });
             if (missing.length) { warnAt('กรอกข้อมูลไม่ครบ', 'กรุณากรอก: ' + missing.join(', '), f.querySelector('.ct-invalid')); return; }
-            if (p.no_c && !/^(\d{3}|-)$/.test(p.no_c)) { var nc = field('no_c'); if (nc) nc.classList.add('ct-invalid'); warnAt('เลขที่หนังสือไม่ถูกต้อง', 'ช่องที่ 3 ต้องเป็นตัวเลข 3 หลัก เช่น 001, 101 หรือขีด - (ยังไม่มีเลข)', nc); return; }
+            if (p.no_c && !/^(\d{3,5}|-)$/.test(p.no_c)) { var nc = field('no_c'); if (nc) nc.classList.add('ct-invalid'); warnAt('เลขที่หนังสือไม่ถูกต้อง', 'ช่องที่ 3 ต้องเป็นตัวเลขไม่เกิน 5 หลัก เช่น 001, 101, 12345 หรือขีด - (ยังไม่มีเลข)', nc); return; }
             if (badPrice !== -1) { var bp = document.querySelector('#ctPriceBody .ct-price-input[data-ct-price="' + badPrice + '"]'); if (bp) bp.classList.add('ct-invalid'); warnAt('อัตราค่าบริการไม่ถูกต้อง', tierLabel(badPrice + 1) + ': กรอกเป็นตัวเลขเท่านั้น', bp); return; }
             var emptyPrices = p.prices.filter(function (v) { return !v; }).length;
             var go = function () {
@@ -22665,6 +22665,57 @@
     #page-contract-customer .cc-fab > i { width: 40px; height: 40px; border-radius: 50%; background: rgba(255, 255, 255, .2); display: grid; place-items: center; font-size: 16px; }
     #page-contract-customer .cc-fab b { display: block; font-size: 14.5px; line-height: 1.25; }
     #page-contract-customer .cc-fab small { display: block; font-size: 11.5px; opacity: .9; line-height: 1.3; }
+    /* ขั้นตอนแนบสัญญาจากไฟล์ต้นฉบับ: ① เลือกไฟล์ต้นฉบับ → ② เลือกหน้า → ③ บันทึก (2026-12-04) */
+    #page-contract-customer .cc-s1-tile { align-items: center; }
+    #page-contract-customer .cc-s1-tile > span:nth-child(2) { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+    #page-contract-customer .cc-s1-flow { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 6px; color: #9a3412 !important; font-weight: 500; }
+    #page-contract-customer .cc-s1-flow em { font-style: normal; display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: #ea580c; color: #fff; font-size: 11px; font-weight: 700; }
+    #page-contract-customer .cc-s1-flow i { font-size: 10px; color: #fdba74; }
+    #page-contract-customer .cc-s1-go { flex: none; align-self: center; padding: 8px 14px; border-radius: 10px; background: #ea580c; color: #fff; font-weight: 600; font-size: 13.5px; white-space: nowrap; }
+    .cc-s1-steps { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 6px 8px; margin: 2px 0 14px; font: 13px Prompt, sans-serif; color: #94a3b8; }
+    .cc-s1-steps span { display: inline-flex; align-items: center; gap: 6px; }
+    .cc-s1-steps span b { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: #e2e8f0; color: #64748b; font-size: 12px; }
+    .cc-s1-steps span.on { color: #c2410c; font-weight: 600; } .cc-s1-steps span.on b { background: #ea580c; color: #fff; }
+    .cc-s1-steps span.done { color: #15803d; } .cc-s1-steps span.done b { background: #16a34a; color: #fff; }
+    .cc-s1-sep { font-size: 10px; color: #cbd5e1; }
+    .cc-s1 { text-align: left; font-family: Prompt, sans-serif; }
+    .cc-s1-who { margin: 0 0 10px; font-size: 13.5px; color: #475569; }
+    .cc-s1-h { margin: 0 0 6px; font-size: 12.5px; font-weight: 600; color: #64748b; }
+    .cc-s1-list { display: flex; flex-direction: column; gap: 8px; max-height: 300px; overflow: auto; }
+    .cc-s1-it { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border: 1.5px solid #e5e7eb; border-radius: 12px; cursor: pointer; background: #fff; }
+    .cc-s1-it:hover { border-color: #fdba74; }
+    .cc-s1-it:has(input:checked) { border-color: #ea580c; background: #fff7ed; }
+    .cc-s1-it input { width: 18px; height: 18px; accent-color: #ea580c; flex: none; margin: 0; }
+    .cc-s1-nm { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+    .cc-s1-nm b { font-size: 14px; color: #111827; overflow-wrap: anywhere; }
+    .cc-s1-nm small { font-size: 12px; color: #64748b; }
+    .cc-s1-pin { align-self: flex-start; font-size: 11px; font-weight: 600; color: #1d4ed8; background: #dbeafe; border-radius: 999px; padding: 1px 8px; }
+    .cc-s1-left { flex: none; text-align: center; min-width: 64px; }
+    .cc-s1-left b { display: block; font-size: 20px; color: #ea580c; line-height: 1.1; }
+    .cc-s1-left small { font-size: 11px; color: #94a3b8; }
+    .cc-s1-or { display: flex; align-items: center; gap: 10px; margin: 12px 0; color: #94a3b8; font-size: 12px; }
+    .cc-s1-or::before, .cc-s1-or::after { content: ''; flex: 1; height: 1px; background: #e5e7eb; }
+    .cc-s1-none { margin: 0 0 12px; padding: 10px 12px; border-radius: 10px; background: #f1f5f9; color: #475569; font-size: 13px; }
+    .cc-s1-up { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px 14px; border: 1.5px dashed #94a3b8; border-radius: 12px; background: #f8fafc; cursor: pointer; text-align: left; font: inherit; color: inherit; }
+    .cc-s1-up:hover { border-style: solid; border-color: #ea580c; background: #fff7ed; }
+    .cc-s1-up .cc-fx-ti { flex: none; width: 38px; height: 38px; border-radius: 10px; background: #ea580c; color: #fff; display: grid; place-items: center; }
+    .cc-s1-up b { display: block; font-size: 14px; color: #111827; } .cc-s1-up small { font-size: 12px; color: #64748b; }
+    /* แจ้งสำเร็จที่มุมขวาบน 3 วินาที (2026-12-04) */
+    .cc-toasts { position: fixed; top: 16px; right: 16px; z-index: 100001; display: flex; flex-direction: column; gap: 10px; width: min(380px, calc(100vw - 32px)); pointer-events: none; }
+    .cc-toast { position: relative; display: flex; gap: 12px; align-items: flex-start; padding: 14px 40px 16px 14px; background: #fff; border: 1px solid #bbf7d0; border-left: 5px solid #16a34a; border-radius: 12px; box-shadow: 0 10px 30px rgba(15, 23, 42, .16); font-family: Prompt, sans-serif; overflow: hidden; pointer-events: auto; animation: ccToastIn .25s ease-out; }
+    .cc-toast.is-out { opacity: 0; transform: translateX(24px); transition: opacity .25s, transform .25s; }
+    .cc-toast-ic { flex: none; width: 32px; height: 32px; border-radius: 50%; background: #16a34a; color: #fff; display: grid; place-items: center; font-size: 15px; }
+    .cc-toast-b { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+    .cc-toast-b b { font-size: 14.5px; color: #14532d; }
+    .cc-toast-who { font-size: 13px; color: #c2410c; font-weight: 600; }
+    .cc-toast-b small { font-size: 12px; color: #475569; line-height: 1.45; }
+    .cc-toast-b .cc-toast-t { color: #94a3b8; }
+    .cc-toast-x { position: absolute; top: 8px; right: 8px; width: 28px; height: 28px; border: 0; border-radius: 8px; background: transparent; color: #64748b; cursor: pointer; font-size: 13px; }
+    .cc-toast-x:hover { background: #f1f5f9; }
+    .cc-toast-bar { position: absolute; left: 0; bottom: 0; height: 3px; width: 100%; background: #16a34a; transform-origin: left; animation: ccToastBar 3s linear forwards; }
+    @keyframes ccToastIn { from { opacity: 0; transform: translateX(24px); } to { opacity: 1; transform: none; } }
+    @keyframes ccToastBar { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+    @media (prefers-reduced-motion: reduce) { .cc-toast { animation: none; } .cc-toast-bar { animation-duration: 3s; } }
     @keyframes ccFabIn { from { opacity: 0; transform: translateY(12px) scale(.96); } to { opacity: 1; transform: none; } }
     @media (max-width: 600px) { #page-contract-customer .cc-fabs { right: 16px; bottom: 16px; gap: 10px; } #page-contract-customer .cc-fabs .cc-fab { min-width: 0; } #page-contract-customer .cc-fab { right: 16px; bottom: 16px; padding: 10px 16px 10px 10px; } #page-contract-customer .cc-fab small { display: none; } }
     #page-contract-customer .cc-files-group.is-flash { animation: ccFlash 2.4s ease-out; }
@@ -22981,7 +23032,7 @@
                             '<button type="button" class="cc-file-btn" onclick="thpCcUnpickReg(' + idx + ',' + i + ')"><i class="fas fa-times"></i> เอาออก</button></div>';
                     }).join('') : '<div class="cc-ro cc-ro-empty">— ยังไม่ได้เลือกไฟล์แนบ</div>') + '</div>' +
                     // สัญญาจากไฟล์รวมหลายราย สำหรับลูกค้าที่ยังไม่มีแถว (ผู้ใช้ขอ 2026-12-04): บันทึกลงชีตก่อน แล้วเปิดเลือกหน้าให้ต่อ
-                    (isAdmin() ? '<button type="button" class="cc-fx-tile cc-norow-split" onclick="thpCcSplitNoRow(this)"><span class="cc-fx-ti"><i class="fas fa-layer-group"></i></span><span><b>เลือกหน้าสัญญาจากไฟล์รวมหลายราย</b><small>ต้องบันทึกลูกค้ารายนี้ลงชีตก่อน — กดแล้วระบบบันทึกให้ แล้วเปิดเลือกหน้าต่อทันที</small></span></button>' : '') +
+                    (isAdmin() ? '<button type="button" class="cc-fx-tile cc-norow-split" onclick="thpCcSplitNoRow(this)"><span class="cc-fx-ti"><i class="fas fa-layer-group"></i></span><span><b>เลือกหน้าสัญญาจากไฟล์รวมหลายราย</b><small>ต้องบันทึกลูกค้ารายนี้ลงชีตก่อน — กดแล้วระบบบันทึกให้ แล้วเข้าขั้นเลือกไฟล์ต้นฉบับต่อทันที</small></span></button>' : '') +
                     '<div class="cc-file-hint">กด "เพิ่มไฟล์" หรือลากไฟล์มาวางในกรอบนี้ · ไฟล์จะอัปโหลดอัตโนมัติหลังกด <b>"บันทึกลงชีต"</b> (ลูกค้ารายนี้ยังไม่มีแถวในชีตรายชื่อ) · PDF, รูปภาพ, Word, Excel ไม่เกิน 25 MB ต่อไฟล์</div></div>';
             }
             // ===== กล่องไฟล์แนบแบบใหม่ (ผู้ใช้ขอ 2026-12-03 "ทำลงหน้าจริง" จากตัวอย่าง) =====
@@ -23162,6 +23213,21 @@
         var failHtml = function (fails) { return fails.map(function (x) { return '<div style="text-align:left"><b>' + esc(x[0]) + '</b>: ' + esc(x[1]) + '</div>'; }).join(''); };
         // ===== หน้าแสดงสถานะเต็มจอ: กำลังบันทึก / กำลังอัปโหลดไฟล์แนบ (ผู้ใช้ขอ 2026-12-01) =====
         // steps = [{ t: ข้อความ, sub: รายละเอียด, w: น้ำหนักในแถบรวม }] → { set(i, 'run'|'ok'|'err', note), close() }
+        // แจ้งสำเร็จที่มุมขวาบนของจอ ค้างไว้ 3 วินาที (ผู้ใช้ขอ 2026-12-04) — ไม่บังหน้าจอ ทำงานต่อได้ทันที
+        var ccToast = function (o) {
+            var box = document.getElementById('ccToasts');
+            if (!box) { box = document.createElement('div'); box.id = 'ccToasts'; box.className = 'cc-toasts'; box.setAttribute('role', 'status'); box.setAttribute('aria-live', 'polite'); document.body.appendChild(box); }
+            var t = document.createElement('div'); t.className = 'cc-toast';
+            t.innerHTML = '<span class="cc-toast-ic"><i class="fas fa-check"></i></span><div class="cc-toast-b"><b>' + esc(o.title || 'สำเร็จ') + '</b>' +
+                (o.name ? '<span class="cc-toast-who"><i class="fas fa-user"></i> ' + esc(o.name) + '</span>' : '') +
+                (o.rows || []).slice(0, 2).map(function (r) { return '<small>' + esc(r[1]) + ' · ' + esc(r[2]) + '</small>'; }).join('') +
+                (o.took ? '<small class="cc-toast-t"><i class="fas fa-stopwatch"></i> ใช้เวลา ' + esc(o.took) + '</small>' : '') + '</div>' +
+                '<button type="button" class="cc-toast-x" aria-label="ปิดการแจ้งเตือน">✕</button><span class="cc-toast-bar"></span>';
+            box.appendChild(t);
+            var gone = false, rm = function () { if (gone) return; gone = true; t.classList.add('is-out'); setTimeout(function () { t.remove(); }, 250); };
+            t.querySelector('.cc-toast-x').addEventListener('click', rm);
+            setTimeout(rm, 3000);
+        };
         var ccProg = function (title, who, steps) {
             var old = document.getElementById('ccProg'); if (old) old.remove();
             var el = document.createElement('div'); el.id = 'ccProg'; el.className = 'ccp'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-live', 'polite');
@@ -23194,6 +23260,12 @@
                 finish: function (o) {
                     clearInterval(timer);
                     var s = Math.round((Date.now() - t0) / 1000), took = (s >= 60 ? Math.floor(s / 60) + ' นาที ' : '') + (s % 60) + ' วินาที';
+                    // สำเร็จทั้งหมด → แจ้งที่มุมจอ 3 วินาที แทนหน้าต่างกลางจอ (ผู้ใช้ขอ 2026-12-04) · ไม่สำเร็จ/บางส่วน ยังใช้หน้าต่างสรุปเหมือนเดิม
+                    if (o.kind === 'ok' && !(o.fails || []).length && !o.msg) {
+                        el.classList.add('is-out'); setTimeout(function () { el.remove(); }, 200);
+                        ccToast({ title: o.title, name: o.name, rows: o.rows, took: took });
+                        return Promise.resolve();
+                    }
                     var BIG = { ok: 'fa-check', warn: 'fa-exclamation', err: 'fa-xmark' }[o.kind] || 'fa-check';
                     var ST = { ok: '<i class="fas fa-circle-check"></i>', warn: '<i class="fas fa-circle-exclamation"></i>', err: '<i class="fas fa-circle-xmark"></i>' };
                     var card = el.querySelector('.ccp-card');
@@ -23846,7 +23918,9 @@
             var E = SP.mode === 'edit';
             spQ('ccsT').textContent = SP.pick ? 'เลือกหน้าจากไฟล์รวม' + (SP.pickName ? ' · ' + SP.pickName : '') : E ? 'แก้การแบ่งหน้า' : 'แนบไฟล์สัญญารวมหลายราย';
             spQ('ccsP').textContent = SP.pick ? 'เลือกหน้าของลูกค้ารายนี้จากหน้าที่ยังไม่ได้แบ่ง (หน้าเส้นประ) — ไฟล์ของรายที่แนบแล้วคงเดิม' : E ? 'เปิดจากไฟล์ต้นฉบับใน Drive พร้อมการแบ่งหน้าครั้งก่อน — สร้างไฟล์ใหม่เฉพาะลูกค้าที่หน้าเปลี่ยน' : 'แบ่งไฟล์ PDF ที่สแกนรวมกันเป็นไฟล์ละ 1 ลูกค้า แล้วย่อขนาดก่อนอัปโหลด';
-            spQ('ccsSteps').innerHTML = E ? '<span class="ccs-st done"><b>✓</b>โหลดต้นฉบับจาก Drive</span><span class="ccs-st on"><b>2</b>แก้หน้าที่กำหนดผิด</span><span class="ccs-st"><b>3</b>ตรวจและบันทึกการแก้ไข</span>'
+            // หน้าต่างนี้ = ขั้นที่ 2 ของ "แนบสัญญาจากไฟล์ต้นฉบับ" (เลือกหน้าจากไฟล์ใน Drive / ไฟล์ PDF ใหม่) — ใช้ชื่อขั้นเดียวกับขั้นที่ 1 (2026-12-04)
+            if (SP.pick || !E) { spQ('ccsSteps').innerHTML = '<span class="ccs-st done"><b>✓</b>เลือกไฟล์ต้นฉบับ</span><span class="ccs-st on"><b>2</b>เลือกหน้าของสัญญา</span><span class="ccs-st"><b>3</b>บันทึกไฟล์</span>'; }
+            else spQ('ccsSteps').innerHTML = E ? '<span class="ccs-st done"><b>✓</b>โหลดต้นฉบับจาก Drive</span><span class="ccs-st on"><b>2</b>แก้หน้าที่กำหนดผิด</span><span class="ccs-st"><b>3</b>ตรวจและบันทึกการแก้ไข</span>'
                 : '<span class="ccs-st done"><b>✓</b>เลือกไฟล์ PDF</span><span class="ccs-st on"><b>2</b>กำหนดหน้าให้ลูกค้า</span><span class="ccs-st"><b>3</b>ตรวจภาพย่อ ชื่อไฟล์ แล้วอัปโหลด</span>';
             var nb = SP.blank.filter(Boolean).length, blankTxt = nb ? ' · พบหน้าว่าง ' + nb + ' หน้า (หน้า ' + rangesOf(SP.blank.map(function (b, i) { return b ? i : -1; }).filter(function (i) { return i >= 0; }), '–') + ') ระบบข้ามให้' : '';
             spQ('ccsSrc').innerHTML = '<div class="ccs-file"><div class="ccs-fi' + (E ? ' e' : '') + '">PDF</div><div class="ccs-fm"><b>' + esc(SP.fileName) + (E ? ' <span class="ccs-spl">ต้นฉบับใน Drive</span>' : '') + '</b><div class="m">' +
@@ -24308,21 +24382,47 @@
             if (src) spOpenSrc(src, it, false);
         };
         // ปุ่ม "เลือกหน้าจากไฟล์รวม": เลือกไฟล์รวมที่ยังแบ่งหน้าไม่หมด แล้วเปิดโดยให้ลูกค้ารายนี้เป็นรายที่กำลังเลือกหน้า (ผู้ใช้ขอ 2026-12-03)
-        window.thpCcSplitPick = function (btn) {
-            var grp = btn.closest('.cc-files-group'), it = grp ? last.items[Number(grp.getAttribute('data-i'))] : null;
-            if (!it || !(it.listRow > 0)) return;
-            Swal.fire({ title: 'กำลังโหลดรายการไฟล์รวม...', allowOutsideClick: false, returnFocus: false, didOpen: function () { Swal.showLoading(); } });
-            callGs('listSplitSources', {}).then(function (r) {
-                if (!(r && r.status === 'success')) throw new Error((r && r.message) || 'ไม่ทราบสาเหตุ');
-                var items = (r.items || []).filter(function (x) { return spLeft(x) !== 0; });
-                if (!items.length) return Swal.fire({ icon: 'info', title: 'ไม่มีไฟล์รวมที่ยังแบ่งหน้าไม่หมด', text: 'กด "แนบไฟล์รวมหลายราย" เพื่อเริ่มจากไฟล์ PDF ใหม่', returnFocus: false });
-                var lab = function (x) { return x.name + ' · แบ่งแล้ว ' + x.used + (x.total ? '/' + x.total : '') + ' หน้า (' + x.customers + ' ราย) · ล่าสุด ' + x.at; };
-                if (items.length === 1) { spOpenSrc(items[0].src, it, true); return; }
-                return Swal.fire({ title: 'เลือกไฟล์รวม', html: 'เลือกหน้าของ <b>' + esc(it.v['ชื่อลูกค้า'] || '') + '</b> จากไฟล์ที่ยังแบ่งหน้าไม่หมด', input: 'select', width: 640, returnFocus: false,
-                    inputOptions: items.reduce(function (o, x, i) { o[i] = lab(x); return o; }, {}), showCancelButton: true, confirmButtonText: 'เปิดไฟล์', cancelButtonText: 'ยกเลิก', confirmButtonColor: '#ea580c'
-                }).then(function (a) { if (a.isConfirmed) spOpenSrc(items[Number(a.value)].src, it, true); });
-            }).catch(function (err) { Swal.fire({ icon: 'error', title: 'โหลดรายการไฟล์รวมไม่สำเร็จ', text: err && err.message ? err.message : String(err), returnFocus: false }); });
+        // ===== ขั้นที่ 1 "เลือกไฟล์ต้นฉบับ" (ผู้ใช้กำหนด 2026-12-04) =====
+        // รายการไฟล์ต้นฉบับใน Drive ที่ยังแบ่งไม่ครบ (ติ๊กไฟล์ที่เครื่องนี้ทำล่าสุดไว้ให้) + อัปโหลดไฟล์ PDF ใหม่จากเครื่อง → ขั้นที่ 2 หน้าต่างเลือกหน้า → ขั้นที่ 3 บันทึกไฟล์ (เดิม)
+        var spStepsBar = function (n) {
+            return '<div class="cc-s1-steps">' + ['เลือกไฟล์ต้นฉบับ', 'เลือกหน้าของสัญญา', 'บันทึกไฟล์'].map(function (t, i) {
+                return '<span class="' + (i < n ? 'done' : i === n ? 'on' : '') + '"><b>' + (i < n ? '<i class="fas fa-check"></i>' : i + 1) + '</b>' + t + '</span>';
+            }).join('<i class="fas fa-chevron-right cc-s1-sep"></i>') + '</div>';
         };
+        var spStep1 = function (it, inp) {
+            if (!it || !(it.listRow > 0)) return;
+            Swal.fire({ title: 'กำลังโหลดรายการไฟล์ต้นฉบับ...', allowOutsideClick: false, returnFocus: false, didOpen: function () { Swal.showLoading(); } });
+            spNowGet(true).then(function (items) {
+                spNowPaint(); spFab();
+                var list = (items || []).filter(function (x) { return spLeft(x) !== 0; }), cur = spCur(), pin = spPinGet();
+                var sel = cur && list.indexOf(cur) >= 0 ? cur.src : (list[0] ? list[0].src : '');
+                var nm = function (x) { return String(x.name || '').replace(/^ต้นฉบับ(?:รวม)?_[^_]*_/, '') || 'ไฟล์ต้นฉบับ'; };
+                var row = function (x) {
+                    var l = spLeft(x);
+                    return '<label class="cc-s1-it"><input type="radio" name="ccS1" value="' + esc(x.src) + '"' + (x.src === sel ? ' checked' : '') + '><span class="cc-s1-nm"><b>' + esc(nm(x)) + '</b>' +
+                        (x.src === pin ? '<span class="cc-s1-pin">เครื่องนี้ทำล่าสุด</span>' : '') +
+                        '<small>' + (x.total ? x.total + ' หน้า · ' : '') + 'แนบแล้ว ' + (x.list || []).length + ' ราย' + (x.at ? ' · ล่าสุด ' + esc(x.at) : '') + '</small></span>' +
+                        '<span class="cc-s1-left"><b>' + (l > 0 ? l : '?') + '</b><small>หน้าที่เหลือ</small></span></label>';
+                };
+                Swal.fire({
+                    title: 'แนบสัญญาจากไฟล์ต้นฉบับ', width: 660, returnFocus: false, showCancelButton: true, reverseButtons: true, showConfirmButton: list.length > 0,
+                    confirmButtonText: 'ถัดไป: เลือกหน้าของสัญญา <i class="fas fa-arrow-right"></i>', cancelButtonText: 'ยกเลิก', confirmButtonColor: '#ea580c',
+                    html: spStepsBar(0) + '<div class="cc-s1"><p class="cc-s1-who">ลูกค้า: <b>' + esc(it.v['ชื่อลูกค้า'] || '') + '</b></p>' +
+                        (list.length ? '<p class="cc-s1-h">ไฟล์ต้นฉบับใน Drive ที่ยังแบ่งไม่ครบ</p><div class="cc-s1-list" role="radiogroup" aria-label="ไฟล์ต้นฉบับที่ยังแบ่งไม่ครบ">' + list.map(row).join('') + '</div>' +
+                            '<div class="cc-s1-or"><span>หรือ</span></div>' : '<p class="cc-s1-none"><i class="fas fa-circle-info"></i> ยังไม่มีไฟล์ต้นฉบับที่แบ่งไม่ครบ — อัปโหลดไฟล์ PDF ใหม่</p>') +
+                        '<button type="button" class="cc-s1-up" id="ccS1Up"' + (inp ? '' : ' disabled') + '><span class="cc-fx-ti"><i class="fas fa-cloud-arrow-up"></i></span><span><b>อัปโหลดไฟล์ PDF ใหม่จากเครื่อง</b><small>ไฟล์สแกนชุดใหม่ที่มีสัญญาหลายลูกค้าในไฟล์เดียว · ไม่เกิน 25 MB</small></span></button></div>',
+                    didOpen: function (pop) {
+                        var up = pop.querySelector('#ccS1Up');
+                        // เปิดหน้าต่างเลือกไฟล์ทันทีในจังหวะที่กด (เบราว์เซอร์ต้องการให้เกิดจากการกดของผู้ใช้)
+                        if (up) up.addEventListener('click', function () { if (!inp) return; Swal.close(); spPickFile(inp); });
+                        var c = pop.querySelector('input[name=ccS1]:checked'); if (c) c.focus();
+                    },
+                    preConfirm: function () { var c = document.querySelector('.swal2-popup input[name=ccS1]:checked'); if (!c) { Swal.showValidationMessage('เลือกไฟล์ต้นฉบับก่อน'); return false; } return c.value; }
+                }).then(function (a) { if (a.isConfirmed && a.value) spOpenSrc(a.value, it, true); });
+            }, function (err) { Swal.fire({ icon: 'error', title: 'โหลดรายการไฟล์ต้นฉบับไม่สำเร็จ', text: err && err.message ? err.message : String(err), returnFocus: false }); });
+        };
+        window.thpCcSrcStep1 = function (btn) { spStep1(spItemOf(btn), spMultiInput(btn)); };
+        window.thpCcSplitPick = function (btn) { spStep1(spItemOf(btn), spMultiInput(btn)); };
         // ===== ลูกค้าที่ยังไม่มีแถวในชีตรายชื่อ → เลือกหน้าจากไฟล์รวม (ผู้ใช้ขอ 2026-12-04) =====
         // บันทึกลงชีตก่อน (เพิ่มแถว) → อัปโหลดไฟล์ที่รออยู่ → ค้นใหม่ → เปิดเลือกหน้าจากไฟล์ต้นฉบับของเครื่องนี้ (ไม่มีไฟล์ที่ยังไม่ครบ = เลื่อนไปที่ปุ่มแนบไฟล์รวม)
         var spNoRowGo = null;
@@ -24332,7 +24432,7 @@
             var ex0 = checkCard(card); if (!ex0) return;
             var name = it.v['ชื่อลูกค้า'] || ex0['ชื่อลูกค้า'] || '', pend = (it.pending || []).slice();
             Swal.fire({ icon: 'question', title: 'บันทึกลูกค้าลงชีตก่อนเลือกหน้า', width: 580, returnFocus: false, showCancelButton: true, reverseButtons: true, confirmButtonColor: '#ea580c',
-                html: '<b>' + esc(name) + '</b> ยังไม่มีแถวในชีตรายชื่อ — ระบบจะ<b>เพิ่มแถวใหม่</b> (' + esc(saveWhat(it)) + ')' + (pend.length ? ' แล้วอัปโหลดไฟล์ที่รออยู่ ' + pend.length + ' ไฟล์' : '') + ' จากนั้นเปิดหน้าต่างเลือกหน้าให้ต่อ' +
+                html: '<b>' + esc(name) + '</b> ยังไม่มีแถวในชีตรายชื่อ — ระบบจะ<b>เพิ่มแถวใหม่</b> (' + esc(saveWhat(it)) + ')' + (pend.length ? ' แล้วอัปโหลดไฟล์ที่รออยู่ ' + pend.length + ' ไฟล์' : '') + ' จากนั้นเข้าขั้นเลือกไฟล์ต้นฉบับ → เลือกหน้า → บันทึกไฟล์' +
                     '<div style="margin-top:12px;padding:10px 12px;border-radius:10px;background:#fef3c7;color:#92400e;font-size:13px;text-align:left"><i class="fas fa-triangle-exclamation"></i> ถ้าในชีตรายชื่อ<b>มีแถวของลูกค้ารายนี้อยู่แล้ว</b> (แต่ระบบหาไม่เจอ) จะได้แถวซ้ำ — ตรวจในชีตก่อน (Ctrl+F ค้นนามสกุล/หมายเลข Post Family)</div>',
                 confirmButtonText: '<i class="fas fa-save"></i> บันทึกแล้วเลือกหน้า', cancelButtonText: 'ยกเลิก'
             }).then(function (a) {
@@ -24340,7 +24440,7 @@
                 Swal.fire({ title: 'กำลังบันทึกข้อมูลลงชีต...', text: name, allowOutsideClick: false, returnFocus: false, didOpen: function () { Swal.showLoading(); } });
                 callGs('saveCustomerToSheets', savePayload(it, ex0)).then(function (r) {
                     if (!(r && r.status === 'success')) throw new Error((r && r.message) || 'ไม่ทราบสาเหตุ');
-                    if (!(r.listRow > 0)) throw new Error('บันทึกแล้ว แต่ชีตรายชื่อยังไม่ดึงแถวใหม่ — รอสักครู่แล้วค้นหาใหม่ จากนั้นกด "เลือกหน้าของรายนี้"');
+                    if (!(r.listRow > 0)) throw new Error('บันทึกแล้ว แต่ชีตรายชื่อยังไม่ดึงแถวใหม่ — รอสักครู่แล้วค้นหาใหม่ จากนั้นกด "แนบสัญญาจากไฟล์ต้นฉบับ"');
                     it.pending = [];
                     var v1 = Object.assign({}, it.v, ex0);
                     return (pend.length ? uploadFiles(pend, r.listRow, v1, it.attachYear || DEF_YEAR) : Promise.resolve({ done: 0, fails: [] })).then(function (u) {
@@ -24357,16 +24457,10 @@
         var spNoRowAfter = function () {
             var g = spNoRowGo; spNoRowGo = null; if (!g) return;
             var idx = -1; last.items.forEach(function (x, i) { if (idx < 0 && x.listRow === g.listRow) idx = i; });
-            if (idx < 0) return Swal.fire({ icon: 'info', title: 'บันทึกแล้ว', text: 'ค้นหาแล้วยังไม่พบแถวใหม่ในผลค้นหา — ลองค้นหาอีกครั้ง แล้วกด "เลือกหน้าของรายนี้"', returnFocus: false });
-            var it = last.items[idx];
-            spNowGet(true).then(function () {
-                spNowPaint(); spFab();
-                var x = spCur();
-                if (x && spLeft(x) !== 0) return spOpenSrc(x.src, it, true);
-                // ไม่มีไฟล์ต้นฉบับที่ยังไม่ครบ → เลื่อนไปที่ปุ่ม "แนบไฟล์รวมหลายราย" (เปิดหน้าต่างเลือกไฟล์ต้องกดเอง)
-                var el = document.querySelector('#page-contract-customer .cc-files-group[data-i="' + idx + '"] .cc-fx-srcsec');
-                if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); el.classList.add('is-flash'); setTimeout(function () { el.classList.remove('is-flash'); }, 2400); }
-            }, function () { });
+            if (idx < 0) return Swal.fire({ icon: 'info', title: 'บันทึกแล้ว', text: 'ค้นหาแล้วยังไม่พบแถวใหม่ในผลค้นหา — ลองค้นหาอีกครั้ง แล้วกด "แนบสัญญาจากไฟล์ต้นฉบับ"', returnFocus: false });
+            // บันทึกแล้ว → เข้าขั้นที่ 1 เลือกไฟล์ต้นฉบับ (2026-12-04)
+            var grp = document.querySelector('#page-contract-customer .cc-files-group[data-i="' + idx + '"]');
+            spStep1(last.items[idx], grp ? grp.querySelector('.cc-file-multi input[type=file]') : null);
         };
         // ===== สถานะไฟล์ต้นฉบับล่าสุดในกล่องไฟล์แนบ (ผู้ใช้ขอ 2026-12-03) =====
         // แสดงว่าไฟล์ต้นฉบับแนบให้ลูกค้ารายใดแล้ว + เหลือกี่หน้า · แบ่งครบแล้ว → ยืนยันก่อนเริ่มไฟล์ต้นฉบับใหม่
@@ -24397,13 +24491,18 @@
         // การ์ด "สัญญาจากไฟล์รวม" แบบใหม่ (2026-12-03): วงหน้าที่เหลือ + แถบหน้า 1..N ระบายสีตามลูกค้า + คำอธิบายสี + ปุ่มหลักปุ่มเดียว
         var SP_PAL = ['#ea580c', '#2563eb', '#16a34a', '#9333ea', '#db2777', '#0891b2', '#ca8a04', '#4f46e5', '#059669', '#dc2626'];
         var spNowHtml = function (it) {
-            var items = spNow.items || [], x = spCur();
-            var others = items.filter(function (y) { return y !== x && spLeft(y) !== 0; }).length;
-            // ยังไม่มีไฟล์ต้นฉบับ หรือไฟล์ล่าสุดแบ่งครบแล้ว (ผู้ใช้ขอ 2026-12-03 ไม่ต้องแสดงไฟล์ที่ครบแล้ว) → ไทล์แนบไฟล์รวมใหม่ (เปิดเลือกไฟล์ทันที)
-            if (!x || spLeft(x) === 0) return '<div class="cc-fx-empty"><button type="button" class="cc-fx-tile" onclick="thpCcMultiPick(this)"><span class="cc-fx-ti"><i class="fas fa-layer-group"></i></span><span><b>แนบไฟล์รวมหลายราย</b><small>' + (x ? 'ไฟล์ต้นฉบับล่าสุดแบ่งครบแล้ว · ' : '') + 'PDF 1 ไฟล์มีสัญญาหลายลูกค้า → ระบบช่วยแบ่งหน้าเป็นไฟล์ละราย</small></span></button>' +
-                (others ? '<button type="button" class="cc-fx-link" onclick="thpCcSplitPick(this)"><i class="fas fa-right-left"></i> เปลี่ยนไปไฟล์ต้นฉบับอื่นที่ยังไม่ครบ (' + others + ')</button>' : '') + '</div>';
-            var left = spLeft(x), done = left === 0, list = x.list || [];
-            var meIn = list.some(function (c) { return spIsMe(c, it); });
+            var items = spNow.items || [];
+            // ขั้นตอนแนบสัญญาจากไฟล์ต้นฉบับ (ผู้ใช้กำหนด 2026-12-04): ① เลือกไฟล์ต้นฉบับ → ② เลือกหน้าของสัญญา → ③ บันทึกไฟล์
+            // ลูกค้ารายนี้ยังไม่มีหน้าในไฟล์ต้นฉบับใด → ปุ่มเดียว เปิดขั้นที่ 1 · มีแล้ว → การ์ดสถานะไฟล์นั้น + แก้หน้า
+            var x = items.filter(function (y) { return (y.list || []).some(function (c) { return spIsMe(c, it); }); })[0];
+            if (!x) {
+                var open = items.filter(function (y) { return spLeft(y) !== 0; }), cur = spCur(), curOk = cur && spLeft(cur) !== 0;
+                return '<div class="cc-fx-empty"><button type="button" class="cc-fx-tile cc-s1-tile" onclick="thpCcSrcStep1(this)"><span class="cc-fx-ti"><i class="fas fa-layer-group"></i></span><span><b>แนบสัญญาจากไฟล์ต้นฉบับ</b>' +
+                    '<small class="cc-s1-flow"><em>1</em> เลือกไฟล์ต้นฉบับ <i class="fas fa-arrow-right"></i> <em>2</em> เลือกหน้าของสัญญา <i class="fas fa-arrow-right"></i> <em>3</em> บันทึกไฟล์</small>' +
+                    '<small>' + (open.length ? 'มีไฟล์ต้นฉบับที่ยังแบ่งไม่ครบ ' + open.length + ' ไฟล์' + (curOk ? ' · เครื่องนี้ทำล่าสุด: ' + esc(String(cur.name || '').replace(/^ต้นฉบับ(?:รวม)?_[^_]*_/, '')) + (spLeft(cur) > 0 ? ' (เหลือ ' + spLeft(cur) + ' หน้า)' : '') : '') : 'ยังไม่มีไฟล์ต้นฉบับที่แบ่งไม่ครบ — อัปโหลดไฟล์ PDF ใหม่ได้ในขั้นที่ 1') + '</small></span>' +
+                    '<span class="cc-s1-go">เริ่ม <i class="fas fa-chevron-right"></i></span></button></div>';
+            }
+            var left = spLeft(x), done = left === 0, list = x.list || [], meIn = true;
             var nm = String(x.name || '').replace(/^ต้นฉบับ(?:รวม)?_[^_]*_/, '');
             var owner = [], maxP = 0;
             list.forEach(function (c, k) { String(c.p || '').replace(/[–—]/g, '-').split(',').forEach(function (t) { var m = /^\s*(\d+)\s*(?:-\s*(\d+))?\s*$/.exec(t); if (!m) return; for (var i = +m[1]; i <= (m[2] ? +m[2] : +m[1]) && i - m[1] < 2000; i++) { owner[i] = k; if (i > maxP) maxP = i; } }); });
@@ -24423,11 +24522,9 @@
                 '<ul class="cc-fx-leg">' + list.map(function (c, k) { var me = spIsMe(c, it); return '<li' + (me ? ' class="me"' : '') + '><i style="background:' + SP_PAL[k % SP_PAL.length] + '"></i>' + esc(c.name || '-') + (c.zip ? ' · ' + esc(c.zip) : '') + ' · หน้า ' + esc(String(c.p || '').replace(/-/g, '–').replace(/,/g, ', ')) + (me ? ' (รายนี้)' : '') + '</li>'; }).join('') +
                 (left > 0 ? '<li class="un"><i></i>ยังไม่แบ่ง ' + left + ' หน้า</li>' : '') + '</ul>' +
                 '<div class="cc-fx-act">' +
-                (done ? '<button type="button" class="cc-fx-pri grn" onclick="thpCcSplitStartNew(this)"><i class="fas fa-file-circle-plus"></i> เริ่มไฟล์ต้นฉบับใหม่</button><span class="cc-fx-sm">แบ่งครบทุกหน้าแล้ว — มีไฟล์สแกนชุดใหม่ให้เริ่มไฟล์ต้นฉบับใหม่</span>'
-                    : '<button type="button" class="cc-fx-pri" data-src="' + esc(x.src) + '" onclick="thpCcSplitPickSrc(this)"><i class="fas ' + (meIn ? 'fa-pen' : 'fa-object-ungroup') + '"></i> ' + (meIn ? 'แก้หน้าของรายนี้' : 'เลือกหน้าของรายนี้') + '</button>' +
-                    '<a class="cc-fx-sec2" href="https://drive.google.com/file/d/' + encodeURIComponent(x.src) + '/view" target="_blank" rel="noopener"><i class="fas fa-eye"></i> ดูต้นฉบับ</a>') +
-                (others ? '<button type="button" class="cc-fx-link" onclick="thpCcSplitPick(this)"><i class="fas fa-right-left"></i> เปลี่ยนไฟล์ต้นฉบับ (' + others + ')</button>' : '') +
-                (done ? '' : '<button type="button" class="cc-fx-link" onclick="thpCcMultiOpen(this)">แนบไฟล์รวมใหม่</button>') +
+                '<button type="button" class="cc-fx-pri" data-src="' + esc(x.src) + '" onclick="thpCcSplitPickSrc(this)"><i class="fas fa-pen"></i> แก้หน้าของรายนี้</button>' +
+                '<a class="cc-fx-sec2" href="https://drive.google.com/file/d/' + encodeURIComponent(x.src) + '/view" target="_blank" rel="noopener"><i class="fas fa-eye"></i> ดูต้นฉบับ</a>' +
+                '<button type="button" class="cc-fx-link" onclick="thpCcSrcStep1(this)"><i class="fas fa-layer-group"></i> แนบจากไฟล์ต้นฉบับอื่น</button>' +
                 '</div></div></div>';
         };
         var spNowPaint = function () {
@@ -24533,13 +24630,13 @@
             var opts = isNew ? {
                 title: 'เริ่มข้อมูลใหม่', icon: 'question', returnFocus: false, width: 560,
                 html: (srcNm ? srcNm + ' <b style="color:#16a34a">แบ่งครบทุกหน้าแล้ว</b>' : '') + saveBox +
-                    '<div style="margin-top:8px;font-size:12px;color:#64748b">ล้างหน้าจอแล้วค้นหาลูกค้ารายใหม่ได้ทันที · ไฟล์สแกนชุดใหม่ให้กด "แนบไฟล์รวมหลายราย" ในกล่องไฟล์แนบของลูกค้ารายแรก</div>',
+                    '<div style="margin-top:8px;font-size:12px;color:#64748b">ล้างหน้าจอแล้วค้นหาลูกค้ารายใหม่ได้ทันที · ไฟล์สแกนชุดใหม่ให้กด "แนบสัญญาจากไฟล์ต้นฉบับ" แล้วเลือกอัปโหลดไฟล์ PDF ใหม่</div>',
                 showCancelButton: true, confirmButtonText: '<i class="fas fa-rotate-right"></i> ' + (saves.length ? 'บันทึกแล้วเริ่มใหม่' : 'เริ่มใหม่'), cancelButtonText: 'ยกเลิก', confirmButtonColor: '#16a34a', reverseButtons: true,
                 preConfirm: function () { var c = document.getElementById('ccNextSave'); return { v: '', save: !!(c && c.checked) }; }
             } : { title: 'ลูกค้ารายถัดไป', returnFocus: false, width: 560, input: 'text', inputPlaceholder: 'x-xxxx-xxxxx-xx-x (หรือ Post Family 8 หลัก)',
                 inputAttributes: { inputmode: 'numeric', autocomplete: 'off', maxlength: '20', 'data-cid': '1', 'aria-label': 'เลขบัตรประชาชนลูกค้ารายถัดไป' },
                 html: srcNm + (x && left > 0 ? ' เหลืออีก <b>' + left + ' หน้า</b>' : '') + saveBox +
-                    '<div style="margin-top:8px;font-size:12px;color:#64748b">ดึงข้อมูลแล้วกด "เลือกหน้าของรายนี้จากไฟล์นี้" ในกล่องไฟล์แนบได้ต่อเลย</div>',
+                    '<div style="margin-top:8px;font-size:12px;color:#64748b">ดึงข้อมูลแล้วกด "แนบสัญญาจากไฟล์ต้นฉบับ" ในกล่องไฟล์แนบได้ต่อเลย</div>',
                 showCancelButton: true, confirmButtonText: '<i class="fas fa-search"></i> ' + (saves.length ? 'บันทึกแล้วดึงข้อมูล' : 'ดึงข้อมูล'), cancelButtonText: 'ยกเลิก', confirmButtonColor: '#ea580c', reverseButtons: true,
                 inputValidator: function (v) { v = String(v || '').replace(/\D/g, ''); return v.length === 13 || v.length === 8 ? null : 'กรอกเลขบัตรประชาชน 13 หลัก หรือหมายเลข Post Family 8 หลัก'; },
                 preConfirm: function (v) { var c = document.getElementById('ccNextSave'); return { v: v, save: !!(c && c.checked) }; }
