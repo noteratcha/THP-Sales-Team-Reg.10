@@ -1968,7 +1968,37 @@
                     return window.thpBuildContractPdf(r[1], p);
                 }).then(function (bytes) {
                     pdfB64 = bytesToB64(bytes);
-                    google.script.run.withSuccessHandler(function (res) {
+                    // กันการตอบกลับขาดหาย (ผู้ใช้แจ้ง 2026-12-04 "Failed to fetch" แต่ไฟล์สร้างแล้ว): ส่ง reqId เดิมซ้ำอัตโนมัติ — หลังบ้านคืนผลเดิม ไม่สร้างไฟล์ซ้ำ
+                    var reqId = 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+                    var netErr = function (e) { return /Failed to fetch|NetworkError|Load failed|HTTP Error 5|network/i.test(String((e && e.message) || e || '')); };
+                    var sendOnce = function () {
+                        return new Promise(function (resolve, reject) {
+                            google.script.run.withSuccessHandler(resolve).withFailureHandler(reject)
+                                .generateTransportContract(Object.assign({}, p, { pdf: pdfB64, renewal: renew.picked || null, reqId: reqId }), currentUserInfo);
+                        });
+                    };
+                    var askStatus = function () {
+                        return new Promise(function (resolve) {
+                            google.script.run.withSuccessHandler(resolve).withFailureHandler(function () { resolve(null); }).getContractReqStatus({ reqId: reqId }, currentUserInfo);
+                        });
+                    };
+                    var waits = [2000, 5000, 9000], tries = 0;
+                    var sendRetry = function () {
+                        return sendOnce().catch(function (err) {
+                            if (!netErr(err) || tries >= waits.length) throw err;
+                            if (typeof showGlobalLoader === 'function') showGlobalLoader('การเชื่อมต่อขัดข้อง กำลังตรวจผลการสร้างสัญญา (ครั้งที่ ' + (tries + 1) + ')...');
+                            return new Promise(function (r) { setTimeout(r, waits[tries++]); }).then(sendRetry);
+                        });
+                    };
+                    sendRetry().catch(function (err) {
+                        // ส่งซ้ำแล้วยังขาด → ถามสถานะ (ข้อมูลเล็ก) ถ้าสร้างแล้ว = ถือว่าสำเร็จ ดาวน์โหลด PDF จากเครื่องนี้
+                        if (!netErr(err)) throw err;
+                        return askStatus().then(function (st) {
+                            if (st && st.status === 'done') return { status: 'success', fileName: st.fileName, recovered: true };
+                            if (st && st.status === 'running') throw new Error('ระบบกำลังสร้างสัญญาอยู่ — รอ 1–2 นาทีแล้วตรวจที่เมนู "ไฟล์สัญญา" (ไม่ต้องกดสร้างซ้ำ)');
+                            throw err;
+                        });
+                    }).then(function (res) {
                     if (typeof hideGlobalLoader === 'function') hideGlobalLoader();
                     if (!(res && res.status === 'success')) { Swal.fire('สร้างสัญญาไม่สำเร็จ', (res && res.message) || 'ไม่ทราบสาเหตุ', 'error'); return; }
                     download(pdfB64, res.fileName + '.pdf', 'application/pdf');
@@ -1983,6 +2013,7 @@
                     } else if (wb && wb.error) wbNote = '<br><span style="font-size:13px;color:#b45309">เติมข้อมูลกลับลงชีตไม่สำเร็จ (สัญญาสร้างแล้ว)</span>';
                     // ทะเบียนสัญญาปี 2570 (ทุกสัญญา — ผู้ใช้กำหนด 2026-11-19)
                     var rg = res.register;
+                    if (res.recovered) wbNote += '<br><span style="font-size:13px;color:#b45309">การเชื่อมต่อขัดข้องระหว่างสร้าง — ระบบตรวจแล้วว่าสร้างสัญญาสำเร็จ (ไม่ได้สร้างไฟล์ซ้ำ)</span>';
                     if (rg && !rg.error) wbNote += '<br><span style="font-size:13px;color:#15803d">' + (rg.updated ? 'อัปเดตข้อมูลลูกค้าในทะเบียนสัญญาปี 2570 แล้ว' : 'บันทึกลงทะเบียนสัญญาปี 2570 แล้ว') + '</span>';
                     else if (rg && rg.error) wbNote += '<br><span style="font-size:13px;color:#b45309">บันทึกทะเบียนสัญญาปี 2570 ไม่สำเร็จ (สัญญาสร้างแล้ว)</span>';
                     Swal.fire({
@@ -1990,7 +2021,7 @@
                         html: 'ดาวน์โหลดไฟล์ PDF แล้ว<br><span style="font-size:13px;color:#6b7280">' + esc(res.fileName) + '</span>' + wbNote,
                         confirmButtonText: 'ปิด' // ดาวน์โหลดเฉพาะ PDF (ผู้ใช้กำหนด 2026-11-18 — เลิกปุ่มดาวน์โหลด Word)
                     });
-                    }).withFailureHandler(fail).generateTransportContract(Object.assign({}, p, { pdf: pdfB64, renewal: renew.picked || null }), currentUserInfo);
+                    }).catch(fail);
                 }).catch(fail);
             };
             // สร้างซ้ำ: ลูกค้าชื่อนี้มีไฟล์สัญญาในที่ทำการเดียวกันแล้ว → ถามยืนยันก่อน (ผู้ใช้ขอ 2026-12-01)

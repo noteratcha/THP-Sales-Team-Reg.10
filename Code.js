@@ -6706,7 +6706,33 @@ function saveCustomerToSheets_(payload, actor) {
 }
 
 // payload = ข้อมูลฟอร์ม + pdf (base64 ที่หน้าเว็บสร้าง) → ตรวจข้อมูล, สร้าง Word, เก็บ PDF + Word ใน Drive, คืน Word (base64)
+// กันการตอบกลับขาดหาย (ผู้ใช้แจ้ง 2026-12-04: ขึ้น "Failed to fetch" แต่ไฟล์สัญญาถูกสร้างใน Drive แล้ว ทำให้กดซ้ำได้ไฟล์ซ้ำ)
+// หน้าเว็บส่ง reqId ทุกครั้ง → เก็บผลไว้ 15 นาที · หน้าเว็บส่งซ้ำด้วย reqId เดิมเมื่อการเชื่อมต่อขาด = คืนผลเดิม ไม่สร้างไฟล์ใหม่
 function generateTransportContract_(payload, actor) {
+  var rid = String((payload && payload.reqId) || '').replace(/[^\w-]/g, '').substring(0, 60);
+  var cache = rid ? CacheService.getScriptCache() : null, ck = rid ? 'gtc_' + rid : '';
+  if (cache) {
+    var c = cache.get(ck);
+    for (var w = 0; c === 'running' && w < 25; w++) { Utilities.sleep(2000); c = cache.get(ck); } // ครั้งแรกยังทำงานอยู่ → รอผล
+    if (c === 'running') return { status: 'error', message: 'ระบบกำลังสร้างสัญญานี้อยู่ — รอสักครู่แล้วตรวจที่เมนู "ไฟล์สัญญา" (ไม่ต้องกดสร้างซ้ำ)' };
+    if (c) { try { var prev = JSON.parse(c); prev.recovered = true; return prev; } catch (eC) { } }
+    cache.put(ck, 'running', 900);
+  }
+  var out = generateTransportContractRun_(payload, actor);
+  if (cache) { try { var keep = {}; Object.keys(out || {}).forEach(function (k) { if (k !== 'docx') keep[k] = out[k]; }); cache.put(ck, JSON.stringify(keep), 900); } catch (eP) { cache.remove(ck); } }
+  return out;
+}
+// สถานะของคำขอสร้างสัญญา (reqId) — หน้าเว็บใช้ตรวจหลังการเชื่อมต่อขาดซ้ำหลายครั้ง (คืนข้อมูลเล็ก)
+function getContractReqStatus_(payload, actor) {
+  if (!actor || !actor.user) return { status: 'error', message: 'กรุณาเข้าสู่ระบบใหม่' };
+  var rid = String((payload && payload.reqId) || '').replace(/[^\w-]/g, '').substring(0, 60);
+  if (!rid) return { status: 'none' };
+  var c = CacheService.getScriptCache().get('gtc_' + rid);
+  if (!c) return { status: 'none' };
+  if (c === 'running') return { status: 'running' };
+  try { var r = JSON.parse(c); return { status: r.status === 'success' ? 'done' : 'failed', fileName: r.fileName || '', message: r.message || '' }; } catch (e) { return { status: 'none' }; }
+}
+function generateTransportContractRun_(payload, actor) {
   try {
     if (!actor || !actor.user) return { status: 'error', message: 'กรุณาเข้าสู่ระบบใหม่' };
     payload = payload || {};
@@ -8007,7 +8033,7 @@ var API_ALLOWED_FUNCTIONS = [
   'updateBigLotProduct', 'updateBigLotProductStatus', 'updateFuzeAgentData', 'updateVisitData',
   'getAnnouncements', 'saveAnnouncements',
   'getTargetPlanIntlData', 'saveTargetPlanIntlData', 'saveNextYearTargets', 'saveVisitTargetsCopyYear',
-  'generateTransportContract', 'getContractTemplatePdf', 'getContractTemplateFile',
+  'generateTransportContract', 'getContractReqStatus', 'getContractTemplatePdf', 'getContractTemplateFile',
   'getRenewalCustomers', 'getRenewalCustomer', 'setRenewalEnabled', 'createRenewalArchive',
   'findCustomerForSheet', 'saveCustomerToSheets', 'getRenewalBulk', 'generateContractBulk',
   'listContractFiles', 'getContractFileData', 'getSignedFileData', 'moveSignedAttachment', 'setContractNoRenew', 'getContractPromoSummary', 'checkContractExisting', 'deleteContractFile', 'checkContractDuplicate', 'getPackageDashboard', 'uploadCustomerAttachment', 'deleteCustomerAttachment', 'moveCustomerAttachmentYear',
@@ -8038,6 +8064,7 @@ var AUTH_SESSION_USER_ARG = {
   saveNextYearTargets: 1,        // (payload, actor) — admin เท่านั้น
   saveVisitTargetsCopyYear: 1,   // (payload, actor) — admin เท่านั้น
   generateTransportContract: 1,  // (payload, actor) — ผู้ใช้ที่ล็อกอินทุกคน
+  getContractReqStatus: 1,       // (payload, actor) — ตรวจผลคำขอสร้างสัญญาหลังการเชื่อมต่อขาด
   getContractTemplatePdf: 0,     // (actor) — ผู้ใช้ที่ล็อกอินทุกคน
   getContractTemplateFile: 1,    // (payload, actor) — ผู้ใช้ที่ล็อกอินทุกคน
   getRenewalCustomers: 0,        // (actor) — admin ทั้งหมด / ที่ทำการ เฉพาะของตน
