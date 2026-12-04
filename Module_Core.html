@@ -432,7 +432,7 @@
     // ตัวอย่างเช่น วันที่ 5 มิ.ย. 2026 เวลา 14:30 น. -> Ver. 2026.06.05.1430
     // เวลาอัพเดตโค้ดครั้งใหญ่ ควรเปลี่ยนเลขเวอร์ชันนี้ด้วย เพื่อล้างแคชเก่าออก
     // ---------------------------------------------------------
-    var APP_VERSION = 'Ver. 2026.1204.1517';
+    var APP_VERSION = 'Ver. 2026.1204.1532';
 
     // ฟังก์ชันซ่อน/แสดงข้อมูลส่วนตัวและ Footer ใน Sidebar
     function toggleSidebarInfo() {
@@ -1227,6 +1227,7 @@
                 <h1 class="text-lg md:text-xl lg:text-2xl font-bold text-theme-black flex items-center mr-2 sm:mr-4 min-w-0 overflow-hidden">
                     <span class="w-1.5 sm:w-2 h-6 sm:h-8 bg-theme-orange rounded hidden sm:block mr-2 sm:mr-3 shrink-0"></span>
                     <span id="pageTitle" class="truncate min-w-0">หน้าหลัก</span>
+                    <span id="headerCustomerNameBadge" class="hidden ml-2.5 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-orange-50 border border-orange-300 text-orange-900 text-xs sm:text-sm font-bold whitespace-nowrap truncate max-w-[240px] sm:max-w-[420px] shrink" title=""></span>
                 </h1>
             </div>
 
@@ -3427,7 +3428,7 @@
                 if (target.action) target.action();
             }
 
-            const headerBtns = ['headerCustomerSheetBtn', 'headerContractDlWrap', 'headerContractResetBtn', 'headerAiReportBtn', 'headerRevenueReportBtn', 'headerTopCustomersBtn', 'headerAnnualMonthlyReportBtn', 'headerNewCustomerBtn', 'headerInactiveBtn', 'headerVolumeAlertBtn', 'headerKhorLorReportBtn', 'headerPostNewsResetBtn', 'headerMergeImageBtn', 'headerPostNewsDownloadBtn', 'headerDbVisitBtn', 'headerDbRevenueBtn', 'headerExtractA1A14Container', 'headerYearSelectorContainer', 'headerPKChartBtn', 'headerVisitSummaryBtn', 'headerFuzeAgentReloadBtn', 'headerFuzeAgentDownloadBtn'];
+            const headerBtns = ['headerCustomerNameBadge', 'headerCustomerSheetBtn', 'headerContractDlWrap', 'headerContractResetBtn', 'headerAiReportBtn', 'headerRevenueReportBtn', 'headerTopCustomersBtn', 'headerAnnualMonthlyReportBtn', 'headerNewCustomerBtn', 'headerInactiveBtn', 'headerVolumeAlertBtn', 'headerKhorLorReportBtn', 'headerPostNewsResetBtn', 'headerMergeImageBtn', 'headerPostNewsDownloadBtn', 'headerDbVisitBtn', 'headerDbRevenueBtn', 'headerExtractA1A14Container', 'headerYearSelectorContainer', 'headerPKChartBtn', 'headerVisitSummaryBtn', 'headerFuzeAgentReloadBtn', 'headerFuzeAgentDownloadBtn'];
             headerBtns.forEach(id => { const el = document.getElementById(id); if (el) el.classList.add('hidden'); });
             // หน้า สร้างสัญญา: เวลาอัปเดตไปอยู่ท้ายต่อจากปุ่ม ล้างฟอร์ม (ผู้ใช้ขอ 2026-11-18)
             (function () { const si = document.getElementById('headerSyncInfo'); if (si) si.style.order = (pageId === 'contract' || pageId === 'contract-customer') ? '99' : ''; })();
@@ -3458,6 +3459,7 @@
                 if (el) { el.classList.remove('hidden'); }
             } else if (pageId === 'contract-customer') {
                 const cs = document.getElementById('headerCustomerSheetBtn'); if (cs) { cs.classList.remove('hidden'); cs.classList.add('flex'); }
+                if (typeof window.thpCcSyncHeaderBadge === 'function') window.thpCcSyncHeaderBadge();
             } else if (pageId === 'contract') {
                 ['headerContractDlWrap', 'headerContractResetBtn'].forEach(function (id) { const b = document.getElementById(id); if (b) { b.classList.remove('hidden'); b.classList.add('flex'); } });
             } else if (pageId === 'fuze-agent') {

@@ -884,7 +884,9 @@
                 wt.addEventListener('input', function () { if (ck.getAttribute('aria-checked') === 'true' && digits(wt.value) !== digits(tl.value)) setCk(false); });
                 wHdr.appendChild(ck);
             }
-            if (nm) nm.addEventListener('input', mirror);
+            if (nm) nm.addEventListener('input', function () { mirror(); if (typeof window.thpCcSyncHeaderBadge === 'function') window.thpCcSyncHeaderBadge(); });
+            if (zip) zip.addEventListener('input', function () { if (typeof window.thpCcSyncHeaderBadge === 'function') window.thpCcSyncHeaderBadge(); });
+            var pkgEl = q('รหัสบริการปัจจุบัน'); if (pkgEl) pkgEl.addEventListener('input', function () { if (typeof window.thpCcSyncHeaderBadge === 'function') window.thpCcSyncHeaderBadge(); });
             if (wn) { if (wn.value) wn.dataset.manual = '1'; wn.addEventListener('input', function () { wn.dataset.manual = wn.value ? '1' : ''; }); } // ชื่อเดิมจากทะเบียนไม่ถูกแทน
         };
         window.thpCcLabelPick = function (sel) {
@@ -2352,7 +2354,37 @@
             if (!f) { f = document.createElement('button'); f.type = 'button'; f.id = id; f.onclick = onclick; wrap.appendChild(f); }
             f.className = 'cc-fab ' + cls; return f;
         };
+        // แสดงป้ายชื่อ-นามสกุลลูกค้าข้างหัวข้อ "เพิ่มข้อมูลลูกค้า" บนแถบหัวด้านบน (ผู้ใช้ขอ 2026-12-04)
+        window.thpCcSyncHeaderBadge = function () {
+            var badge = document.getElementById('headerCustomerNameBadge');
+            var pg = document.getElementById('page-contract-customer');
+            if (!badge) return;
+            if (!pg || pg.classList.contains('hidden')) { badge.classList.add('hidden'); badge.innerHTML = ''; return; }
+            var foundCards = document.querySelectorAll('#ccResult .cc-found');
+            var card = foundCards.length ? foundCards[0] : document.querySelector('#ccResult .cc-card');
+            if (!card) { badge.classList.add('hidden'); badge.innerHTML = ''; return; }
+            var nmEl = card.querySelector('.cc-fill[data-k="ชื่อลูกค้า"]');
+            var hdB = card.querySelector('.cc-head b');
+            var name = nmEl ? String(nmEl.value || '').trim() : (hdB ? String(hdB.textContent || '').trim() : '');
+            if (!name) { badge.classList.add('hidden'); badge.innerHTML = ''; return; }
+            var sub = '';
+            if (foundCards.length > 1) {
+                sub = foundCards.length + ' ที่ทำการ';
+            } else {
+                var zEl = card.querySelector('.cc-fill[data-k="รหัสที่ทำการ"]');
+                var pEl = card.querySelector('.cc-fill[data-k="รหัสบริการปัจจุบัน"]');
+                var parts = [];
+                if (zEl && String(zEl.value || '').trim()) parts.push(String(zEl.value).trim());
+                if (pEl && String(pEl.value || '').trim()) parts.push(String(pEl.value).trim().replace(/\s*\(.*?\)\s*/g, '').trim());
+                sub = parts.join(' · ');
+            }
+            badge.title = name + (sub ? ' (' + sub + ')' : '');
+            badge.innerHTML = '<i class="fas fa-user text-orange-600 text-xs shrink-0"></i><span class="truncate">' + esc(name) + '</span>' +
+                (sub ? '<small class="text-[11px] font-semibold text-orange-700 bg-orange-100 px-2 py-0.5 rounded-full shrink-0">' + esc(sub) + '</small>' : '');
+            badge.classList.remove('hidden');
+        };
         var spFab = function () {
+            if (typeof window.thpCcSyncHeaderBadge === 'function') window.thpCcSyncHeaderBadge();
             var pg = document.getElementById('page-contract-customer'); if (!pg) return;
             // ปรับปุ่มทุกครั้งที่ผลค้นหาเปลี่ยน (เช่น บันทึกเสร็จแล้วการ์ดหายไป)
             var rb = box(); if (rb && !rb._fabObs && window.MutationObserver) { rb._fabObs = new MutationObserver(function () { clearTimeout(rb._fabT); rb._fabT = setTimeout(spFab, 50); }); rb._fabObs.observe(rb, { childList: true }); }

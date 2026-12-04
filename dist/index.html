@@ -1122,7 +1122,7 @@
     // ตัวอย่างเช่น วันที่ 5 มิ.ย. 2026 เวลา 14:30 น. -> Ver. 2026.06.05.1430
     // เวลาอัพเดตโค้ดครั้งใหญ่ ควรเปลี่ยนเลขเวอร์ชันนี้ด้วย เพื่อล้างแคชเก่าออก
     // ---------------------------------------------------------
-    var APP_VERSION = 'Ver. 2026.1204.1517';
+    var APP_VERSION = 'Ver. 2026.1204.1532';
 
     // ฟังก์ชันซ่อน/แสดงข้อมูลส่วนตัวและ Footer ใน Sidebar
     function toggleSidebarInfo() {
@@ -1917,6 +1917,7 @@
                 <h1 class="text-lg md:text-xl lg:text-2xl font-bold text-theme-black flex items-center mr-2 sm:mr-4 min-w-0 overflow-hidden">
                     <span class="w-1.5 sm:w-2 h-6 sm:h-8 bg-theme-orange rounded hidden sm:block mr-2 sm:mr-3 shrink-0"></span>
                     <span id="pageTitle" class="truncate min-w-0">หน้าหลัก</span>
+                    <span id="headerCustomerNameBadge" class="hidden ml-2.5 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-orange-50 border border-orange-300 text-orange-900 text-xs sm:text-sm font-bold whitespace-nowrap truncate max-w-[240px] sm:max-w-[420px] shrink" title=""></span>
                 </h1>
             </div>
 
@@ -23259,7 +23260,9 @@
                 wt.addEventListener('input', function () { if (ck.getAttribute('aria-checked') === 'true' && digits(wt.value) !== digits(tl.value)) setCk(false); });
                 wHdr.appendChild(ck);
             }
-            if (nm) nm.addEventListener('input', mirror);
+            if (nm) nm.addEventListener('input', function () { mirror(); if (typeof window.thpCcSyncHeaderBadge === 'function') window.thpCcSyncHeaderBadge(); });
+            if (zip) zip.addEventListener('input', function () { if (typeof window.thpCcSyncHeaderBadge === 'function') window.thpCcSyncHeaderBadge(); });
+            var pkgEl = q('รหัสบริการปัจจุบัน'); if (pkgEl) pkgEl.addEventListener('input', function () { if (typeof window.thpCcSyncHeaderBadge === 'function') window.thpCcSyncHeaderBadge(); });
             if (wn) { if (wn.value) wn.dataset.manual = '1'; wn.addEventListener('input', function () { wn.dataset.manual = wn.value ? '1' : ''; }); } // ชื่อเดิมจากทะเบียนไม่ถูกแทน
         };
         window.thpCcLabelPick = function (sel) {
@@ -24727,7 +24730,37 @@
             if (!f) { f = document.createElement('button'); f.type = 'button'; f.id = id; f.onclick = onclick; wrap.appendChild(f); }
             f.className = 'cc-fab ' + cls; return f;
         };
+        // แสดงป้ายชื่อ-นามสกุลลูกค้าข้างหัวข้อ "เพิ่มข้อมูลลูกค้า" บนแถบหัวด้านบน (ผู้ใช้ขอ 2026-12-04)
+        window.thpCcSyncHeaderBadge = function () {
+            var badge = document.getElementById('headerCustomerNameBadge');
+            var pg = document.getElementById('page-contract-customer');
+            if (!badge) return;
+            if (!pg || pg.classList.contains('hidden')) { badge.classList.add('hidden'); badge.innerHTML = ''; return; }
+            var foundCards = document.querySelectorAll('#ccResult .cc-found');
+            var card = foundCards.length ? foundCards[0] : document.querySelector('#ccResult .cc-card');
+            if (!card) { badge.classList.add('hidden'); badge.innerHTML = ''; return; }
+            var nmEl = card.querySelector('.cc-fill[data-k="ชื่อลูกค้า"]');
+            var hdB = card.querySelector('.cc-head b');
+            var name = nmEl ? String(nmEl.value || '').trim() : (hdB ? String(hdB.textContent || '').trim() : '');
+            if (!name) { badge.classList.add('hidden'); badge.innerHTML = ''; return; }
+            var sub = '';
+            if (foundCards.length > 1) {
+                sub = foundCards.length + ' ที่ทำการ';
+            } else {
+                var zEl = card.querySelector('.cc-fill[data-k="รหัสที่ทำการ"]');
+                var pEl = card.querySelector('.cc-fill[data-k="รหัสบริการปัจจุบัน"]');
+                var parts = [];
+                if (zEl && String(zEl.value || '').trim()) parts.push(String(zEl.value).trim());
+                if (pEl && String(pEl.value || '').trim()) parts.push(String(pEl.value).trim().replace(/\s*\(.*?\)\s*/g, '').trim());
+                sub = parts.join(' · ');
+            }
+            badge.title = name + (sub ? ' (' + sub + ')' : '');
+            badge.innerHTML = '<i class="fas fa-user text-orange-600 text-xs shrink-0"></i><span class="truncate">' + esc(name) + '</span>' +
+                (sub ? '<small class="text-[11px] font-semibold text-orange-700 bg-orange-100 px-2 py-0.5 rounded-full shrink-0">' + esc(sub) + '</small>' : '');
+            badge.classList.remove('hidden');
+        };
         var spFab = function () {
+            if (typeof window.thpCcSyncHeaderBadge === 'function') window.thpCcSyncHeaderBadge();
             var pg = document.getElementById('page-contract-customer'); if (!pg) return;
             // ปรับปุ่มทุกครั้งที่ผลค้นหาเปลี่ยน (เช่น บันทึกเสร็จแล้วการ์ดหายไป)
             var rb = box(); if (rb && !rb._fabObs && window.MutationObserver) { rb._fabObs = new MutationObserver(function () { clearTimeout(rb._fabT); rb._fabT = setTimeout(spFab, 50); }); rb._fabObs.observe(rb, { childList: true }); }
@@ -35458,7 +35491,7 @@
                 if (target.action) target.action();
             }
 
-            const headerBtns = ['headerCustomerSheetBtn', 'headerContractDlWrap', 'headerContractResetBtn', 'headerAiReportBtn', 'headerRevenueReportBtn', 'headerTopCustomersBtn', 'headerAnnualMonthlyReportBtn', 'headerNewCustomerBtn', 'headerInactiveBtn', 'headerVolumeAlertBtn', 'headerKhorLorReportBtn', 'headerPostNewsResetBtn', 'headerMergeImageBtn', 'headerPostNewsDownloadBtn', 'headerDbVisitBtn', 'headerDbRevenueBtn', 'headerExtractA1A14Container', 'headerYearSelectorContainer', 'headerPKChartBtn', 'headerVisitSummaryBtn', 'headerFuzeAgentReloadBtn', 'headerFuzeAgentDownloadBtn'];
+            const headerBtns = ['headerCustomerNameBadge', 'headerCustomerSheetBtn', 'headerContractDlWrap', 'headerContractResetBtn', 'headerAiReportBtn', 'headerRevenueReportBtn', 'headerTopCustomersBtn', 'headerAnnualMonthlyReportBtn', 'headerNewCustomerBtn', 'headerInactiveBtn', 'headerVolumeAlertBtn', 'headerKhorLorReportBtn', 'headerPostNewsResetBtn', 'headerMergeImageBtn', 'headerPostNewsDownloadBtn', 'headerDbVisitBtn', 'headerDbRevenueBtn', 'headerExtractA1A14Container', 'headerYearSelectorContainer', 'headerPKChartBtn', 'headerVisitSummaryBtn', 'headerFuzeAgentReloadBtn', 'headerFuzeAgentDownloadBtn'];
             headerBtns.forEach(id => { const el = document.getElementById(id); if (el) el.classList.add('hidden'); });
             // หน้า สร้างสัญญา: เวลาอัปเดตไปอยู่ท้ายต่อจากปุ่ม ล้างฟอร์ม (ผู้ใช้ขอ 2026-11-18)
             (function () { const si = document.getElementById('headerSyncInfo'); if (si) si.style.order = (pageId === 'contract' || pageId === 'contract-customer') ? '99' : ''; })();
@@ -35489,6 +35522,7 @@
                 if (el) { el.classList.remove('hidden'); }
             } else if (pageId === 'contract-customer') {
                 const cs = document.getElementById('headerCustomerSheetBtn'); if (cs) { cs.classList.remove('hidden'); cs.classList.add('flex'); }
+                if (typeof window.thpCcSyncHeaderBadge === 'function') window.thpCcSyncHeaderBadge();
             } else if (pageId === 'contract') {
                 ['headerContractDlWrap', 'headerContractResetBtn'].forEach(function (id) { const b = document.getElementById(id); if (b) { b.classList.remove('hidden'); b.classList.add('flex'); } });
             } else if (pageId === 'fuze-agent') {
