@@ -342,11 +342,15 @@
     #page-contract-customer .cc-fab > i { width: 40px; height: 40px; border-radius: 50%; background: rgba(255, 255, 255, .2); display: grid; place-items: center; font-size: 16px; }
     #page-contract-customer .cc-fab b { display: block; font-size: 14.5px; line-height: 1.25; }
     #page-contract-customer .cc-fab small { display: block; font-size: 11.5px; opacity: .9; line-height: 1.3; }
-    /* ช่องติ๊ก "ใช้เบอร์โทรเดียวกัน" ที่เบอร์ Wallet@post (2026-12-04) */
-    #page-contract-customer .cc-wsame { display: inline-flex; align-items: center; gap: 4px; margin-left: 8px; padding: 1px 8px; border: 1px solid #d1d5db; border-radius: 999px; font-size: 11.5px; font-weight: 500; color: #374151; background: #fff; cursor: pointer; user-select: none; }
+    /* ช่องติ๊ก "ใช้เบอร์โทรเดียวกันกับลูกค้า" บนแถบหัวกล่อง Wallet@post (2026-12-04) */
+    #page-contract-customer .cc-mgroup > h4.cc-whd { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding-bottom: 8px; margin-bottom: 12px; border-bottom: 1px solid #f1f5f9; }
+    #page-contract-customer .cc-wsame { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; padding: 4px 12px; border: 1.5px solid #cbd5e1; border-radius: 999px; font-size: 12px; font-weight: 600; color: #374151; background: #fff; cursor: pointer; user-select: none; transition: all .15s; }
+    #page-contract-customer .cc-wsame i { font-size: 13.5px; color: #94a3b8; }
     #page-contract-customer .cc-wsame:hover { border-color: #ea580c; color: #c2410c; }
     #page-contract-customer .cc-wsame:focus-visible { outline: 2px solid #ea580c; outline-offset: 1px; }
-    #page-contract-customer .cc-wsame.on { border-color: #ea580c; background: #fff7ed; color: #c2410c; }
+    #page-contract-customer .cc-wsame.on { border-color: #ea580c; background: #fff7ed; color: #c2410c; box-shadow: 0 2px 6px rgba(234, 88, 12, .14); }
+    #page-contract-customer .cc-wsame.on i { color: #ea580c; }
+    #page-contract-customer .cc-fx-pin { display: inline-block; margin-left: 6px; font-size: 11px; font-weight: 600; background: #ffedd5; color: #9a3412; padding: 2px 8px; border-radius: 999px; vertical-align: middle; }
     /* ขั้นตอนแนบสัญญาจากไฟล์ต้นฉบับ: ① เลือกไฟล์ต้นฉบับ → ② เลือกหน้า → ③ บันทึก (2026-12-04) */
     #page-contract-customer .cc-s1-tile { align-items: center; }
     #page-contract-customer .cc-s1-tile > span:nth-child(2) { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
@@ -848,28 +852,37 @@
                 if (wn.dataset.manual !== '1') wn.value = nm ? nm.value.trim() : (found ? String(card.querySelector('.cc-head b').textContent || '').trim() : '');
             };
             if (wt) wt.addEventListener('input', function () { wt.value = fmtTel(wt.value); mirror(); });
-            // 9) ช่องติ๊ก "ใช้เบอร์โทรเดียวกัน" (ผู้ใช้ขอ 2026-12-04): คัดลอกเบอร์โทรลูกค้ามาเป็นเบอร์ Wallet + ตามเบอร์โทรเมื่อแก้ จนกว่าจะเอาติ๊กออก/แก้เบอร์ Wallet เอง
-            // ใช้ span role=checkbox (อยู่ใน <label> ของช่องเบอร์ Wallet — input checkbox จริงจะกลายเป็นตัวที่ label ผูก)
-            var tl = q('เบอร์โทร'), wsp = wt && wt.parentNode && wt.parentNode.querySelector('span');
-            if (wt && tl && wsp && !wsp.querySelector('.cc-wsame')) {
+            // 9) ปุ่มติ๊ก "ใช้เบอร์โทรเดียวกันกับลูกค้า" บนแถบหัวกล่อง Wallet@post (2026-12-04):
+            // ติ๊กเปิด = เติมเบอร์ + ชื่อเจ้าของอัตโนมัติ (ตามเบอร์โทรเมื่อแก้) · ติ๊กออก = ล้างเบอร์ + ชื่อเจ้าของทันที
+            var tl = q('เบอร์โทร'), wGrp = wt && wt.closest('.cc-mgroup'), wHdr = wGrp && wGrp.querySelector('h4');
+            if (wt && tl && wHdr && !wHdr.querySelector('.cc-wsame')) {
+                wHdr.classList.add('cc-whd');
                 var digits = function (v) { return String(v || '').replace(/\D/g, ''); };
-                var ck = document.createElement('span');
-                ck.className = 'cc-wsame'; ck.setAttribute('role', 'checkbox'); ck.tabIndex = 0;
-                ck.innerHTML = '<i class="far fa-square"></i> ใช้เบอร์โทรเดียวกัน';
+                var ck = document.createElement('button');
+                ck.type = 'button'; ck.className = 'cc-wsame'; ck.setAttribute('role', 'checkbox');
+                ck.innerHTML = '<i class="far fa-square"></i> ใช้เบอร์โทรเดียวกันกับลูกค้า';
                 var setCk = function (on) { ck.setAttribute('aria-checked', on ? 'true' : 'false'); ck.classList.toggle('on', on); ck.querySelector('i').className = on ? 'fas fa-square-check' : 'far fa-square'; };
                 var copyTel = function () { var v = fmtTel(tl.value); if (wt.value === v) return; wt.value = v; wt.dispatchEvent(new Event('input', { bubbles: true })); };
+                var clearWallet = function () {
+                    var custNm = nm ? nm.value.trim() : (found && card.querySelector('.cc-head b') ? String(card.querySelector('.cc-head b').textContent || '').trim() : '');
+                    if (wn && (!wn.value || wn.value.trim() === custNm)) wn.dataset.manual = '';
+                    wt.value = '';
+                    wt.dispatchEvent(new Event('input', { bubbles: true }));
+                    if (typeof fxDirty === 'function') fxDirty(card);
+                };
                 var toggle = function (e) {
                     e.preventDefault(); e.stopPropagation();
                     var on = ck.getAttribute('aria-checked') !== 'true';
                     if (on && !digits(tl.value)) { setCk(false); tl.focus(); if (typeof Swal !== 'undefined') Swal.fire({ toast: true, position: 'top-end', icon: 'info', title: 'กรอกเบอร์โทรของลูกค้าก่อน', showConfirmButton: false, timer: 2500 }); return; }
-                    setCk(on); if (on) copyTel();
+                    setCk(on);
+                    if (on) copyTel();
+                    else clearWallet();
                 };
                 ck.addEventListener('click', toggle);
-                ck.addEventListener('keydown', function (e) { if (e.key === ' ' || e.key === 'Enter') toggle(e); });
                 setCk(!!digits(tl.value) && digits(tl.value) === digits(wt.value));
                 tl.addEventListener('input', function () { if (ck.getAttribute('aria-checked') === 'true') copyTel(); });
                 wt.addEventListener('input', function () { if (ck.getAttribute('aria-checked') === 'true' && digits(wt.value) !== digits(tl.value)) setCk(false); });
-                wsp.appendChild(ck);
+                wHdr.appendChild(ck);
             }
             if (nm) nm.addEventListener('input', mirror);
             if (wn) { if (wn.value) wn.dataset.manual = '1'; wn.addEventListener('input', function () { wn.dataset.manual = wn.value ? '1' : ''; }); } // ชื่อเดิมจากทะเบียนไม่ถูกแทน
@@ -2253,17 +2266,21 @@
         var SP_PAL = ['#ea580c', '#2563eb', '#16a34a', '#9333ea', '#db2777', '#0891b2', '#ca8a04', '#4f46e5', '#059669', '#dc2626'];
         var spNowHtml = function (it) {
             var items = spNow.items || [];
-            // ขั้นตอนแนบสัญญาจากไฟล์ต้นฉบับ (ผู้ใช้กำหนดใหม่ 2026-12-04 รวมเป็น 2 ขั้น): ① แนบไฟล์และเลือกหน้าของสัญญา → ② บันทึกไฟล์
-            // ลูกค้ารายนี้ยังไม่มีหน้าในไฟล์ต้นฉบับใด → ปุ่มเดียว เปิดขั้นที่ 1 · มีแล้ว → การ์ดสถานะไฟล์นั้น + แก้หน้า
-            var x = items.filter(function (y) { return (y.list || []).some(function (c) { return spIsMe(c, it); }); })[0];
+            // ขั้นตอนแนบสัญญาจากไฟล์ต้นฉบับ:
+            // 1) ลูกค้ารายนี้มีหน้าในไฟล์ต้นฉบับแล้ว → การ์ดไฟล์นั้น + ปุ่ม "แก้หน้าของรายนี้"
+            // 2) ยังไม่มี แต่เครื่องนี้มีไฟล์ต้นฉบับที่ยังแบ่งไม่ครบ (spCur) → แสดงการ์ดไฟล์ที่ทำค้างอยู่ทันที พร้อมปุ่ม 1 คลิก "เลือกหน้าจากไฟล์นี้"
+            // 3) ไม่มีไฟล์ค้างอยู่แล้ว → ปุ่ม "แนบสัญญาจากไฟล์ต้นฉบับ [เริ่ม >]"
+            var open = items.filter(function (y) { return spLeft(y) !== 0; }), cur = spCur(), curOk = cur && spLeft(cur) !== 0;
+            var x = items.filter(function (y) { return (y.list || []).some(function (c) { return spIsMe(c, it); }); })[0], meIn = !!x;
+            if (!x && curOk) { x = cur; meIn = false; }
             if (!x) {
-                var open = items.filter(function (y) { return spLeft(y) !== 0; }), cur = spCur(), curOk = cur && spLeft(cur) !== 0;
                 return '<div class="cc-fx-empty"><button type="button" class="cc-fx-tile cc-s1-tile" onclick="thpCcSrcStep1(this)"><span class="cc-fx-ti"><i class="fas fa-layer-group"></i></span><span><b>แนบสัญญาจากไฟล์ต้นฉบับ</b>' +
                     '<small class="cc-s1-flow"><em>1</em> แนบไฟล์และเลือกหน้าของสัญญา <i class="fas fa-arrow-right"></i> <em>2</em> บันทึกไฟล์</small>' +
-                    '<small>' + (open.length ? 'มีไฟล์ต้นฉบับที่ยังแบ่งไม่ครบ ' + open.length + ' ไฟล์' + (curOk ? ' · เครื่องนี้ทำล่าสุด: ' + esc(String(cur.name || '').replace(/^ต้นฉบับ(?:รวม)?_[^_]*_/, '')) + (spLeft(cur) > 0 ? ' (เหลือ ' + spLeft(cur) + ' หน้า)' : '') : '') : 'ยังไม่มีไฟล์ต้นฉบับที่แบ่งไม่ครบ — อัปโหลดไฟล์ PDF ใหม่ได้ในขั้นที่ 1') + '</small></span>' +
+                    '<small>' + (open.length ? 'มีไฟล์ต้นฉบับที่ยังแบ่งไม่ครบ ' + open.length + ' ไฟล์' : 'ยังไม่มีไฟล์ต้นฉบับที่แบ่งไม่ครบ — อัปโหลดไฟล์ PDF ใหม่ได้ในขั้นที่ 1') + '</small></span>' +
                     '<span class="cc-s1-go">เริ่ม <i class="fas fa-chevron-right"></i></span></button></div>';
             }
-            var left = spLeft(x), done = left === 0, list = x.list || [], meIn = true;
+            var left = spLeft(x), done = left === 0, list = x.list || [];
+            var otherN = open.filter(function (y) { return y.src !== x.src; }).length;
             var nm = String(x.name || '').replace(/^ต้นฉบับ(?:รวม)?_[^_]*_/, '');
             var owner = [], maxP = 0;
             list.forEach(function (c, k) { String(c.p || '').replace(/[–—]/g, '-').split(',').forEach(function (t) { var m = /^\s*(\d+)\s*(?:-\s*(\d+))?\s*$/.exec(t); if (!m) return; for (var i = +m[1]; i <= (m[2] ? +m[2] : +m[1]) && i - m[1] < 2000; i++) { owner[i] = k; if (i > maxP) maxP = i; } }); });
@@ -2278,14 +2295,14 @@
                 (x.total ? '<circle cx="40" cy="40" r="' + R + '" fill="none" stroke="' + (done ? '#16a34a' : '#ea580c') + '" stroke-width="8" stroke-linecap="round" stroke-dasharray="' + (CC * f).toFixed(1) + ' ' + CC.toFixed(1) + '"/>' : '') +
                 '</svg><b>' + (done ? '<i class="fas fa-check"></i>' : left > 0 ? left : '?') + '<small>' + (done ? 'ครบแล้ว' : left > 0 ? 'หน้าที่เหลือ' : 'ไม่ทราบ') + '</small></b></div>';
             return '<div class="cc-fx-src' + (done ? ' done' : '') + '">' + ring + '<div class="cc-fx-sb">' +
-                '<div class="cc-fx-sn">' + esc(nm || 'ไฟล์รวม') + '</div>' +
+                '<div class="cc-fx-sn">' + esc(nm || 'ไฟล์รวม') + (!meIn ? '<span class="cc-fx-pin">ไฟล์ที่เครื่องนี้ทำค้างอยู่</span>' : '') + '</div>' +
                 '<div class="cc-fx-sm">' + (x.total ? x.total + ' หน้า · ' : '') + 'แนบแล้ว ' + list.length + ' ราย' + (x.blank ? ' · หน้าว่าง ' + x.blank + ' หน้า' : '') + (x.at ? ' · ล่าสุด ' + esc(x.at) : '') + (!x.total ? ' · ยังไม่ทราบจำนวนหน้ารวม (ทราบหลังแนบรายถัดไป)' : '') + '</div>' + bar +
                 '<ul class="cc-fx-leg">' + list.map(function (c, k) { var me = spIsMe(c, it); return '<li' + (me ? ' class="me"' : '') + '><i style="background:' + SP_PAL[k % SP_PAL.length] + '"></i>' + esc(c.name || '-') + (c.zip ? ' · ' + esc(c.zip) : '') + ' · หน้า ' + esc(String(c.p || '').replace(/-/g, '–').replace(/,/g, ', ')) + (me ? ' (รายนี้)' : '') + '</li>'; }).join('') +
                 (left > 0 ? '<li class="un"><i></i>ยังไม่แบ่ง ' + left + ' หน้า</li>' : '') + '</ul>' +
                 '<div class="cc-fx-act">' +
-                '<button type="button" class="cc-fx-pri" data-src="' + esc(x.src) + '" onclick="thpCcSplitPickSrc(this)"><i class="fas fa-pen"></i> แก้หน้าของรายนี้</button>' +
+                '<button type="button" class="cc-fx-pri" data-src="' + esc(x.src) + '" onclick="thpCcSplitPickSrc(this)"><i class="fas ' + (meIn ? 'fa-pen' : 'fa-object-group') + '"></i> ' + (meIn ? 'แก้หน้าของรายนี้' : 'เลือกหน้าจากไฟล์นี้') + '</button>' +
                 '<a class="cc-fx-sec2" href="https://drive.google.com/file/d/' + encodeURIComponent(x.src) + '/view" target="_blank" rel="noopener"><i class="fas fa-eye"></i> ดูต้นฉบับ</a>' +
-                '<button type="button" class="cc-fx-link" onclick="thpCcSrcStep1(this)"><i class="fas fa-layer-group"></i> แนบจากไฟล์ต้นฉบับอื่น</button>' +
+                '<button type="button" class="cc-fx-link" onclick="thpCcSrcStep1(this)"><i class="fas fa-layer-group"></i> ' + (meIn ? 'แนบจากไฟล์ต้นฉบับอื่น' : 'เปลี่ยนไฟล์ / อัปโหลดไฟล์ใหม่' + (otherN ? ' (มีอีก ' + otherN + ' ไฟล์)' : '')) + '</button>' +
                 '</div></div></div>';
         };
         var spNowPaint = function () {
