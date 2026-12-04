@@ -6143,10 +6143,30 @@ function customerListFind_(listSh, q) {
   return out;
 }
 // แถวลูกค้าในชีตรายชื่อ (THP หรือ ชื่อ+รหัสที่ทำการ) / ในแบบฟอร์ม (Post family หรือ ชื่อ)
-function customerListRow_(listSh, v) {
+function customerListRow_(listSh, v) { return customerListMatch_(listSh, v).row; }
+// หาแถวลูกค้าในชีตรายชื่อแบบไล่ลำดับ (ผู้ใช้ขอ 2026-12-04 — ไฟล์แนบ "หาย" เพราะหมายเลข Post Family ในชีตไม่ตรง/ว่าง):
+// 1) วิธีเดิม (Post Family 8 หลัก หรือ ชื่อตรง+รหัสที่ทำการ) → by 'main'
+// 2) เลขบัตรประชาชน 13 หลัก + รหัสที่ทำการตรง → by 'idcard'
+// 3) ชื่อ (ตัดคำนำหน้า/เว้นวรรค) + รหัสที่ทำการตรง → by 'name'
+// เจอหลายแถว → เลือกแถวที่ยังไม่ยกเลิกบริการ · คืน { row, by }
+function customerListMatch_(listSh, v) {
   var data = listSh.getDataRange().getDisplayValues(), c = renewalCols_(data[0]);
   var idx = renewalFindRow_(data, c, String(v['หมายเลขสมาชิก THP-'] || '').replace(/\D/g, ''), v['ชื่อลูกค้า'], v['รหัสที่ทำการ']);
-  return idx > 0 ? idx + 1 : -1;
+  if (idx > 0) return { row: idx + 1, by: 'main' };
+  var z0 = String(v['รหัสที่ทำการ'] || '').trim(); if (!z0 || c.zip < 0) return { row: -1, by: '' };
+  var pick = function (test) {
+    var hit = -1, best = -1;
+    for (var i = 1; i < data.length; i++) {
+      var r = data[i]; if (String(r[c.zip] || '').trim() !== z0 || !test(r)) continue;
+      var sc = isCancelledSvc_(r[c.svc]) ? 0 : 1; if (sc > best) { best = sc; hit = i; }
+    }
+    return hit;
+  };
+  var idc = String(v['เลขบัตรประชาชน'] || '').replace(/\D/g, '');
+  if (idc.length === 13 && c.idcard >= 0) { var j = pick(function (r) { return String(r[c.idcard] || '').replace(/\D/g, '') === idc; }); if (j > 0) return { row: j + 1, by: 'idcard' }; }
+  var norm = function (s) { return String(s || '').trim().replace(/^(นางสาว|น\.ส\.|นาย|นาง|คุณ)\s*/, '').replace(/\s+/g, ''); }, n0 = norm(v['ชื่อลูกค้า']);
+  if (n0.length >= 3 && c.name >= 0) { var k = pick(function (r) { return norm(r[c.name]) === n0; }); if (k > 0) return { row: k + 1, by: 'name' }; }
+  return { row: -1, by: '' };
 }
 function customerFormRow_(formSh, v) {
   var last = formSh.getLastRow(); if (last < 2) return -1;
@@ -6554,7 +6574,7 @@ function getSplitSource_(payload, actor) {
         if (r[2] !== src || r[11] !== 'ใช้งาน') return;
         var v = { 'ชื่อลูกค้า': r[5], 'รหัสที่ทำการ': r[6], 'หมายเลขสมาชิก THP-': r[7] };
         var idx = data ? renewalFindRow_(data, c, String(r[7] || '').replace(/\D/g, ''), r[5], r[6]) : -1;
-        var lr = idx > 0 ? idx + 1 : -1;
+        var lr = idx > 0 ? idx + 1 : (listSh ? customerListMatch_(listSh, v).row : -1); // สำรอง: ชื่อ+ที่ทำการ (2026-12-04)
         if (lr > 0) { // ข้อมูลเต็มของแถว (ใช้ตั้งชื่อไฟล์/แสดงผล)
           v['รหัสบริการปัจจุบัน'] = data[lr - 1][colIndex_('H') - 1] || '';
           v['วันที่เริ่มต้น'] = data[lr - 1][colIndex_('M') - 1] || '';
@@ -6577,10 +6597,10 @@ function findCustomerForSheet_(payload, actor) {
     if (r.error) return { status: 'error', message: r.error };
     var ss = SpreadsheetApp.openById(RENEWAL_SS_ID), listSh = renewalSheet_(), formSh = ss.getSheetByName(CUSTOMER_FORM_SHEET);
     var items = r.list.map(function (it) {
-      var lr = listSh ? customerListRow_(listSh, it.v) : -1, files = [];
+      var mt = listSh ? customerListMatch_(listSh, it.v) : { row: -1, by: '' }, lr = mt.row, files = [];
       var filesErr = '';
       try { files = customerListAttachments_(listSh, lr); filesErr = files.err || ''; } catch (eF) { filesErr = String(eF && eF.message || eF).slice(0, 200); }
-      return { rowNo: it.rowNo, v: it.v, listRow: lr, formRow: formSh ? customerFormRow_(formSh, it.v) : -1, files: files.slice ? files.slice() : [], filesErr: filesErr,
+      return { rowNo: it.rowNo, v: it.v, listRow: lr, listBy: mt.by, formRow: formSh ? customerFormRow_(formSh, it.v) : -1, files: files.slice ? files.slice() : [], filesErr: filesErr,
         contract: customerDriveFileMeta_(it.v['ไฟล์สัญญา PDF']) };
     });
     // ชีตรายชื่อ: แถวของลูกค้าที่ทะเบียนยังไม่ครอบคลุม (ลูกค้าที่เพิ่มเอง หรือมีหลายที่ทำการ) → การ์ดแยกทุกที่ทำการ (ผู้ใช้ขอ 2026-11-23, 2026-11-29)

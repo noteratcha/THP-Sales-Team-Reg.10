@@ -793,7 +793,9 @@
             el.innerHTML = warn + last.items.map(function (it, i) {
                 var v = it.v;
                 var zz = String(v['รหัสที่ทำการ'] || '').trim(), offChip = zz ? '<span class="cc-office-chip' + (nZip > 1 ? ' is-multi' : '') + '"><i class="fas fa-building"></i> ' + offTag(zz, v['ที่ทำการรับฝาก']) + '</span>' : '';
-                var st = it.listRow > 0 ? '<span class="cc-chip ok"><i class="fas fa-check"></i> มีในชีตรายชื่อแล้ว (แถว ' + it.listRow + ')</span>'
+                var st = it.listRow > 0 ? '<span class="cc-chip ok"><i class="fas fa-check"></i> มีในชีตรายชื่อแล้ว (แถว ' + it.listRow + ')</span>' +
+                    // พบแถวจากวิธีสำรอง (2026-12-04) — เตือนให้ตรวจก่อนบันทึก
+                    (it.listBy === 'idcard' || it.listBy === 'name' ? '<span class="cc-chip" style="background:#fef3c7;color:#92400e;border-color:#fcd34d" title="หมายเลข Post Family ในชีตรายชื่อว่างหรือไม่ตรงกับทะเบียน — ตรวจว่าเป็นลูกค้ารายเดียวกันก่อนบันทึก"><i class="fas fa-triangle-exclamation"></i> พบแถวจาก' + (it.listBy === 'idcard' ? 'เลขบัตรประชาชน' : 'ชื่อ + รหัสที่ทำการ') + ' (Post Family ในชีตไม่ตรง) — ตรวจก่อนบันทึก</span>' : '')
                     : '<span class="cc-chip new"><i class="fas fa-plus"></i> ยังไม่มีในชีตรายชื่อ — จะเพิ่มแถวในแบบฟอร์ม' + (it.formRow > 0 ? ' (มีในแบบฟอร์มแล้ว แถว ' + it.formRow + ')' : '') + '</span>';
                 var blanks = GROUPS.reduce(function (n, g) { return n + g[2].filter(function (d) { return d[0] !== 'ไฟล์สัญญา PDF' && !String(v[d[0]] || '').trim(); }).length; }, 0);
                 return '<div class="cc-card cc-found" data-i="' + i + '"><div class="cc-head">' + offChip + '<b><i class="fas fa-user-check"></i> ' + esc(v['ชื่อลูกค้า'] || '-') + '</b>' +
