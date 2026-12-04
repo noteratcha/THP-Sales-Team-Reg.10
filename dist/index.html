@@ -1122,7 +1122,7 @@
     // ตัวอย่างเช่น วันที่ 5 มิ.ย. 2026 เวลา 14:30 น. -> Ver. 2026.06.05.1430
     // เวลาอัพเดตโค้ดครั้งใหญ่ ควรเปลี่ยนเลขเวอร์ชันนี้ด้วย เพื่อล้างแคชเก่าออก
     // ---------------------------------------------------------
-    var APP_VERSION = 'Ver. 2026.1204.1323';
+    var APP_VERSION = 'Ver. 2026.1204.1400';
 
     // ฟังก์ชันซ่อน/แสดงข้อมูลส่วนตัวและ Footer ใน Sidebar
     function toggleSidebarInfo() {
@@ -20441,7 +20441,7 @@
                 <p id="ctPkgNeedHint" class="hidden text-xs text-red-700"><i class="fas fa-exclamation-circle mr-1"></i>กรุณาเลือก Package ก่อน แล้วราคาจะเติมให้</p>
             </div>
             <div class="ct-grid">
-                <label class="ct-field"><span>ปริมาณงานขั้นต่ำ (ชิ้น/เดือน) <b class="text-red-600">*</b></span><input name="min_qty" class="ct-input" inputmode="numeric"></label>
+                <label class="ct-field"><span>ปริมาณงานขั้นต่ำ (ชิ้น/เดือน) <b class="text-red-600">*</b></span><input name="min_qty" class="ct-input" inputmode="numeric" oninput="var d=this.value.replace(/\D/g,'').replace(/^0+(?=\d)/,'');this.value=d?Number(d).toLocaleString('en-US'):''"></label>
             </div>
             <!-- 3 ตาราง: 1–10 / 11–20 / 21–30 กก. (ผู้ใช้กำหนด 2026-11-18) จอเล็กเรียงลงมา -->
             <p id="ctCustomHint" class="hidden text-sm rounded-lg border border-amber-200 bg-amber-50 text-amber-900 px-3 py-2"><i class="fas fa-pen mr-1.5"></i>อัตราค่าบริการพิเศษเฉพาะราย: กรอกปริมาณงานขั้นต่ำและอัตราทุกช่วงน้ำหนักเองให้ครบ 30 ช่อง</p>
@@ -21936,8 +21936,26 @@
             }
             // Package เดิม (ถ้ามีสิทธิ์เลือก) → เติมราคา
             var sel = document.getElementById('ctPackage'), pkgNote = '';
+            // ข้อมูลสัญญาเดิมจากทะเบียนปี 2570 + คอลัมน์ที่ระบบเขียนกลับ (ผู้ใช้ขอ 2026-12-04: เลือกลูกค้าแล้วดึงข้อมูลมาทั้งหมด)
+            var rg = d.reg || {}, pick1 = function (a, b) { return a || b || ''; };
+            var bld0 = pick1(rg.building, d.building); if (bld0 && !(field(t + 'building') || {}).value) setVal(t + 'building', bld0);
+            var road0 = pick1(rg.road, d.road); if (road0) setVal(t + 'road', road0);
+            var em0 = pick1(rg.email, d.email); if (em0) setVal('contact_email', em0);
+            var gd0 = pick1(rg.goods, d.goods); if (gd0) setVal('goods_type', gd0);
+            var wt0 = pick1(rg.walletTel, d.walletTel); if (wt0) setVal('wallet_tel', telFormat(wt0));
+            var wn0 = pick1(rg.walletName, d.walletName); if (wn0) { setVal('wallet_name', wn0); var wn = field('wallet_name'); if (wn) wn.dataset.manual = '1'; }
+            if (corp) { if (rg.corpRegNo) setVal('corp_reg_no', rg.corpRegNo); if (rg.corpSigner) setVal('corp_signer', rg.corpSigner); }
+            var rgPx = (rg.prices || []).some(function (x) { return x; });
+            var hasCustom = sel && sel.querySelector('option[value="__custom"]');
             if (d.pkg && sel && sel.querySelector('option[value="' + d.pkg + '"]')) { sel.value = d.pkg; window.applyContractPackage(); }
-            else pkgNote = ' — บริการเดิม "' + d.svc + '" เลือก Package เองในส่วนที่ 3';
+            else if (rgPx && hasCustom) {
+                // อัตราพิเศษเฉพาะราย: เติมอัตรา 30 ช่วง + ปริมาณขั้นต่ำจากสัญญาที่เคยสร้าง
+                sel.value = '__custom'; window.applyContractPackage();
+                rg.prices.forEach(function (v, i) { if (i < PRICE_COUNT) setPrice(i, v); });
+            }
+            else pkgNote = ' — บริการเดิม "' + d.svc + '" เลือก Package เองในส่วนที่ 3' + (hasCustom && !d.pkg ? ' (ยังไม่มีอัตราพิเศษที่บันทึกไว้ในระบบ ต้องกรอกอัตราเอง)' : '');
+            var mq = field('min_qty');
+            if (rg.minQty && mq && !mq.readOnly && (!mq.value || !d.pkg)) mq.value = Number(rg.minQty).toLocaleString('en-US');
             if (window.thpContractMirror) window.thpContractMirror();
             if (window.thpContractProgress) window.thpContractProgress();
             renewPrev(d.prev); // ข้อมูลเดิมปี 2569 (ผู้ใช้ขอ 2026-11-19)
@@ -22306,6 +22324,7 @@
                     // ทะเบียนสัญญาปี 2570 (ทุกสัญญา — ผู้ใช้กำหนด 2026-11-19)
                     var rg = res.register;
                     if (res.recovered) wbNote += '<br><span style="font-size:13px;color:#b45309">การเชื่อมต่อขัดข้องระหว่างสร้าง — ระบบตรวจแล้วว่าสร้างสัญญาสำเร็จ (ไม่ได้สร้างไฟล์ซ้ำ)</span>';
+                    if (res.replaced && res.replaced.length) wbNote += '<br><span style="font-size:13px;color:#15803d">ลบไฟล์สัญญาเดิมของลูกค้ารายนี้แล้ว ' + res.replaced.length + ' ไฟล์ (เหลือเฉพาะฉบับล่าสุด)</span>';
                     if (rg && !rg.error) wbNote += '<br><span style="font-size:13px;color:#15803d">' + (rg.updated ? 'อัปเดตข้อมูลลูกค้าในทะเบียนสัญญาปี 2570 แล้ว' : 'บันทึกลงทะเบียนสัญญาปี 2570 แล้ว') + '</span>';
                     else if (rg && rg.error) wbNote += '<br><span style="font-size:13px;color:#b45309">บันทึกทะเบียนสัญญาปี 2570 ไม่สำเร็จ (สัญญาสร้างแล้ว)</span>';
                     Swal.fire({
@@ -22326,14 +22345,16 @@
                     var L = (res && res.status === 'success' && res.existing) || [];
                     if (!L.length) { next(); return; }
                     var thd = function (s) { var m = /^(\d{4})-(\d{2})-(\d{2}) (\d{2}:\d{2})/.exec(s || ''); return m ? Number(m[3]) + '/' + Number(m[2]) + '/' + (Number(m[1]) + 543) + ' ' + m[4] + ' น.' : esc(s); };
+                    // สร้างซ้ำ = แทนที่ (ผู้ใช้ขอ 2026-12-04): ไฟล์ที่สร้างจากเมนูนี้ถูกลบอัตโนมัติ เหลือฉบับล่าสุด; ไฟล์ต้นฉบับ/สแกนคงไว้
+                    var nDel = L.filter(function (x) { return x.self; }).length;
                     var items = L.slice(0, 5).map(function (x) {
-                        return '<li style="margin:4px 0"><b>' + esc(String(x.name).replace(/^(\d{5}_)?สัญญาขนส่ง_/, '').replace(/\.pdf$/i, '')) + '</b><br><small style="color:#6b7280">สร้าง/อัปเดต ' + thd(x.at) + (x.mine ? ' · คุณสร้างเอง' : '') + '</small></li>';
+                        return '<li style="margin:4px 0"><b>' + esc(String(x.name).replace(/^(\d{5}_)?สัญญาขนส่ง_/, '').replace(/\.pdf$/i, '')) + '</b>' + (x.self ? ' <span style="color:#dc2626;font-size:12px">จะถูกลบ</span>' : ' <span style="color:#15803d;font-size:12px">ไฟล์ต้นฉบับ คงไว้</span>') + '<br><small style="color:#6b7280">สร้าง/อัปเดต ' + thd(x.at) + (x.mine ? ' · คุณสร้างเอง' : '') + '</small></li>';
                     }).join('') + (L.length > 5 ? '<li style="color:#6b7280">และอีก ' + (L.length - 5) + ' ไฟล์</li>' : '');
                     Swal.fire({
                         icon: 'warning', title: 'ลูกค้ารายนี้มีสัญญาแล้ว ' + L.length + ' ไฟล์',
                         html: '<div style="text-align:left;font-size:14px">พบไฟล์สัญญาของลูกค้าชื่อเดียวกันในที่ทำการ ' + esc(res.zip || '') + ':<ul style="margin:8px 0 10px;padding-left:20px">' + items + '</ul>' +
-                            'ถ้าสร้างใหม่ ไฟล์เดิมจะเป็น <b>"ฉบับเก่า (ไม่นับ)"</b> — ไฟล์ที่สร้างเองและไม่ใช้แล้ว ลบได้ที่เมนู <b>ไฟล์สัญญา</b></div>',
-                        showCancelButton: true, confirmButtonText: 'ยืนยัน สร้างซ้ำ', cancelButtonText: 'ยกเลิก', confirmButtonColor: '#ea580c', reverseButtons: true, focusCancel: true
+                            (nDel ? 'ถ้าสร้างใหม่ ระบบจะ<b>ลบไฟล์ที่สร้างจากเมนูนี้ ' + nDel + ' ไฟล์</b> และเก็บไว้เฉพาะฉบับล่าสุด (ไฟล์ที่ลบอยู่ในถังขยะ Drive กู้คืนได้ 30 วัน)' : 'ถ้าสร้างใหม่ ไฟล์ต้นฉบับเดิมจะเป็น <b>"ฉบับเก่า (ไม่นับ)"</b>') + '</div>',
+                        showCancelButton: true, confirmButtonText: nDel ? 'ยืนยัน สร้างใหม่แทนไฟล์เดิม' : 'ยืนยัน สร้างซ้ำ', cancelButtonText: 'ยกเลิก', confirmButtonColor: '#ea580c', reverseButtons: true, focusCancel: true
                     }).then(function (a) { if (a.isConfirmed) next(); });
                 }).withFailureHandler(function () {
                     if (typeof hideGlobalLoader === 'function') hideGlobalLoader();

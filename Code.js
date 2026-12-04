@@ -5891,7 +5891,32 @@ var CONTRACT_REGISTER_HEADER = ['ปน./ปข.', 'รหัสที่ทำ�
   'CUSTOMER_ADDRESS', 'CUSTOMER_SUBDISTRICT', 'CUSTOMER_DISTRICT', 'CUSTOMER_PROVINCE', 'CUSTOMER_POSTCODE', 'customer_contact',
   'ประเภทสิ่งของที่ฝากส่ง', 'Email', 'เบอร์ Wallet@post', 'ชื่อเจ้าของ Wallet@post', 'อาคาร', 'ถนน',
   'ประเภทผู้ใช้บริการ', 'ทะเบียนนิติบุคคลเลขที่', 'ผู้มีอำนาจลงนาม', 'ประเภทสัญญา', 'เลขที่หนังสือ', 'วันที่ทำสัญญา', 'ปริมาณงานขั้นต่ำ (ชิ้น/เดือน)',
-  'ไฟล์สัญญา PDF', 'สร้างโดย', 'บันทึกเมื่อ'];
+  'ไฟล์สัญญา PDF', 'สร้างโดย', 'บันทึกเมื่อ', 'อัตราค่าบริการ 30 ช่วงน้ำหนัก'];
+// อัตรา 30 ช่วงน้ำหนัก (คั่นด้วย " | ") — ผู้ใช้ขอ 2026-12-04: เลือกลูกค้าแล้วดึงข้อมูลสัญญาเดิมมาทั้งหมด รวมอัตราพิเศษเฉพาะราย
+var CONTRACT_REG_PRICES_COL = 'อัตราค่าบริการ 30 ช่วงน้ำหนัก';
+// ข้อมูลสัญญาล่าสุดของลูกค้าจากทะเบียนปี 2570 (จับแบบเดียวกับ contractRegister_) → ใช้เติมฟอร์มตอนเลือกลูกค้า; ไม่พบ = null
+function contractRegisterPrev_(thpDigits, name, zip) {
+  var sh = SpreadsheetApp.openById(CONTRACT_REGISTER_SS_ID).getSheetByName(CONTRACT_REGISTER_SHEET);
+  if (!sh || sh.getLastRow() < 2) return null;
+  var lastCol = sh.getLastColumn();
+  var all = sh.getRange(1, 1, sh.getLastRow(), lastCol).getDisplayValues(), header = all[0].map(function (h) { return String(h).trim(); });
+  var ci = header.indexOf('หมายเลขสมาชิก THP-'), ni = header.indexOf('ชื่อลูกค้า'), zi = header.indexOf('รหัสที่ทำการ');
+  var hit = null;
+  for (var i = 1; i < all.length; i++) {
+    var r = all[i], zipOk = zi < 0 || String(r[zi] || '').trim() === zip;
+    var same = thpDigits && thpDigits.length === 8 && ci >= 0 ? (String(r[ci] || '').replace(/\D/g, '') === thpDigits && zipOk) : (ni >= 0 && String(r[ni] || '').trim() === name && zipOk);
+    if (same) hit = r; // แถวล่างสุดชนะ
+  }
+  if (!hit) return null;
+  var g = function (h) { var j = header.indexOf(h); var v = j >= 0 ? String(hit[j] || '').replace(/\s+/g, ' ').trim() : ''; return v === '-' ? '' : v; };
+  var pr = g(CONTRACT_REG_PRICES_COL);
+  return {
+    svc: g('รหัสบริการปัจจุบัน'), minQty: g('ปริมาณงานขั้นต่ำ (ชิ้น/เดือน)').replace(/\D/g, ''),
+    goods: g('ประเภทสิ่งของที่ฝากส่ง'), email: g('Email'), walletTel: g('เบอร์ Wallet@post').replace(/\D/g, ''), walletName: g('ชื่อเจ้าของ Wallet@post'),
+    building: g('อาคาร'), road: g('ถนน'), corpRegNo: g('ทะเบียนนิติบุคคลเลขที่'), corpSigner: g('ผู้มีอำนาจลงนาม'),
+    prices: pr ? pr.split('|').map(function (x) { return x.trim(); }) : []
+  };
+}
 // "1 มกราคม 2570" → "1/1/2027" (รูปแบบวันที่ในชีตเดิม)
 function contractThaiToDmy_(v) {
   var months = ['มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน', 'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'];
@@ -5929,6 +5954,7 @@ function contractRegister_(p, actor, pdfUrl) {
       'วันที่ทำสัญญา': contractThaiToDmy_(s('sign_date')), 'ปริมาณงานขั้นต่ำ (ชิ้น/เดือน)': d(p.min_qty), 'ไฟล์สัญญา PDF': pdfUrl || '',
       'สร้างโดย': actor.user + (actor.name ? ' (' + actor.name + ')' : ''), 'บันทึกเมื่อ': Utilities.formatDate(new Date(), 'Asia/Bangkok', 'dd/MM/yyyy HH:mm')
     };
+    v[CONTRACT_REG_PRICES_COL] = (p.prices || []).some(function (x) { return String(x || '').trim(); }) ? (p.prices || []).map(function (x) { return String(x || '').replace(/,/g, '').trim(); }).join(' | ') : '';
     lock.waitLock(20000);
     var ss = SpreadsheetApp.openById(CONTRACT_REGISTER_SS_ID);
     var sh = ss.getSheetByName(CONTRACT_REGISTER_SHEET);
@@ -6722,6 +6748,22 @@ function generateTransportContract_(payload, actor) {
   if (cache) { try { var keep = {}; Object.keys(out || {}).forEach(function (k) { if (k !== 'docx') keep[k] = out[k]; }); cache.put(ck, JSON.stringify(keep), 900); } catch (eP) { cache.remove(ck); } }
   return out;
 }
+function contractTrashOldDup_(folder, keepFile, customerName, actor) {
+  var want = signKeyName_(contractSafeName_(customerName)), keepId = keepFile.getId(), gone = [];
+  var at = Utilities.formatDate(new Date(), 'Asia/Bangkok', 'yyyy-MM-dd HH:mm'), log = null;
+  var it = folder.getFiles();
+  while (it.hasNext()) {
+    var f = it.next();
+    if (f.getId() === keepId || f.isTrashed() || f.getMimeType() !== MimeType.PDF || !CONTRACT_SELF_FILE_RE.test(f.getName())) continue;
+    var nm = String(f.getName()).replace(/^(\d{5}_)?สัญญาขนส่ง_/, '').replace(/\.pdf$/i, '');
+    if (signKeyName_(nm) !== want) continue;
+    var name = f.getName();
+    f.setTrashed(true);
+    gone.push(name);
+    try { if (!log) log = contractFileLogSheet_(true); log.appendRow(["'" + at, f.getId(), name, 'ลบอัตโนมัติ (สร้างสัญญาใหม่แทน ' + keepFile.getName() + ')', String(actor.user), String(actor.name || '')]); } catch (eLog) { }
+  }
+  return gone;
+}
 // สถานะของคำขอสร้างสัญญา (reqId) — หน้าเว็บใช้ตรวจหลังการเชื่อมต่อขาดซ้ำหลายครั้ง (คืนข้อมูลเล็ก)
 function getContractReqStatus_(payload, actor) {
   if (!actor || !actor.user) return { status: 'error', message: 'กรุณาเข้าสู่ระบบใหม่' };
@@ -6760,6 +6802,9 @@ function generateTransportContractRun_(payload, actor) {
     if (!pdfBytes) return { status: 'error', message: 'ไม่มีไฟล์ PDF ที่สร้างจากหน้าเว็บ' };
     var pdfFile = folder.createFile(Utilities.newBlob(pdfBytes, MimeType.PDF, fileName + '.pdf')).setDescription(desc);
     var out = { status: 'success', fileName: fileName };
+    // สร้างซ้ำ (ผู้ใช้ขอ 2026-12-04): เก็บเฉพาะไฟล์ล่าสุด — ย้ายไฟล์ที่ "สร้างจากเมนู" ของลูกค้าชื่อเดียวกันในโฟลเดอร์ที่ทำการเดียวกันไปถังขยะ (กู้คืนได้ 30 วัน)
+    // ไม่ลบไฟล์สัญญาต้นฉบับ/สแกน (ชื่อไม่ตรง CONTRACT_SELF_FILE_RE) — ล้มเหลวไม่กระทบการสร้างสัญญา
+    try { out.replaced = contractTrashOldDup_(folder, pdfFile, safeName, actor); } catch (eDup) { out.replaced = []; }
     // ทะเบียนสัญญาปี 2570 (ทุกสัญญา) — ล้มเหลวไม่กระทบการสร้างสัญญา
     out.register = contractRegister_(payload, actor, pdfFile.getUrl());
     // ต่อ/เปลี่ยนสัญญาลูกค้าเดิม: เติมข้อมูลที่ขาดกลับลงชีตต้นทาง + สำเนา (ล้มเหลวไม่กระทบการสร้างสัญญา)
@@ -7081,6 +7126,12 @@ function getRenewalCustomer_(payload, actor) {
     if (!renewalActive_(get('svc'), zip)) return { status: 'error', message: 'ลูกค้ารายนี้ไม่ได้ใช้งานอยู่ (ยกเลิกสัญญา)' };
     if (!renewalInScope_(actor, zip)) return { status: 'error', message: 'ไม่มีสิทธิ์ดูข้อมูลลูกค้าของที่ทำการอื่น' };
     var data = renewalRowData_(c, r);
+    // คอลัมน์ที่ระบบเขียนกลับหลังสร้างสัญญา (RENEWAL_EXTRA_COLS) — ดึงมาเติมฟอร์มด้วย (ผู้ใช้ขอ 2026-12-04: ดึงข้อมูลมาทั้งหมด)
+    var hx = function (h) { var j = header.indexOf(h); var v = j >= 0 ? String(r[j] || '').replace(/\s+/g, ' ').trim() : ''; return v === '-' ? '' : v; };
+    data.goods = hx('ประเภทสิ่งของที่ฝากส่ง'); data.email = hx('Email'); data.walletTel = hx('เบอร์ Wallet@post').replace(/\D/g, '');
+    data.walletName = hx('ชื่อเจ้าของ Wallet@post'); data.building = hx('อาคาร'); data.road = hx('ถนน');
+    // สัญญาที่เคยสร้างในระบบ (ทะเบียนปี 2570): ปริมาณขั้นต่ำ + อัตรา 30 ช่วง (อัตราพิเศษ) + ข้อมูลที่ชีตรายชื่อไม่มี — ล้มเหลวไม่กระทบ
+    try { data.reg = contractRegisterPrev_(data.thp.replace(/\D/g, ''), name, zip); } catch (eReg) { data.reg = null; }
     data.prev = renewalArchiveRecord_(data.thp.replace(/\D/g, ''), name, zip); // ข้อมูลเดิมปี 2569 จากสำเนาถาวร (null = ยังไม่มีสำเนา)
     return { status: 'success', data: data };
   } catch (e) {
@@ -7712,9 +7763,9 @@ function setContractNoRenew_(payload, actor) {
 }
 // ไฟล์สัญญาที่เห็นได้เฉพาะ admin (ผู้ใช้ขอ 2026-11-26): Package A1–A10 และอัตราพิเศษเฉพาะราย/บริการพิเศษอื่น
 // = มี Package ในทะเบียนแต่ไม่ใช่ A11–A14 · ไม่มี Package ในทะเบียน = เห็นตามสิทธิ์ปกติ
+// 2026-12-04 ผู้ใช้ขอ "ทุก user เห็นเอกสารทุก Package" → ไม่จำกัดตาม Package แล้ว (ยังเห็นตามขอบเขตที่ทำการ/จังหวัดของผู้ใช้เหมือนเดิม)
 function contractPkgAdminOnly_(pkg) {
-  var p = String(pkg || '').trim().replace(/^Package\s*/i, '');
-  return !!p && !/^A1[1-4](?!\d)/i.test(p);
+  return false;
 }
 function listContractFiles_(actor) {
   try {
