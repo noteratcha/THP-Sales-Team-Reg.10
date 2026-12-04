@@ -531,7 +531,7 @@
                     '<thead class="bg-gray-50 text-gray-600"><tr><th class="text-left">พิกัดน้ำหนัก</th><th class="text-right">อัตรา</th></tr></thead><tbody>';
                 for (var i = g[0]; i <= g[1]; i++) {
                     html += '<tr><td>' + tierLabel(i) + '</td><td class="text-right"><input class="ct-price-input" data-ct-price="' + (i - 1) +
-                        '" inputmode="decimal" aria-label="อัตราค่าบริการ ' + tierLabel(i) + '" oninput="thpPriceEdited(this)"></td></tr>';
+                        '"' + (i > 20 ? ' inputmode="text" placeholder="ตัวเลข หรือ -" title="ไม่มีอัตราสำหรับน้ำหนักนี้ ใส่ขีด -"' : ' inputmode="decimal"') + ' aria-label="อัตราค่าบริการ ' + tierLabel(i) + (i > 20 ? ' (ใส่ - ได้)' : '') + '" oninput="thpPriceEdited(this)"></td></tr>'; // น้ำหนัก 21–30 กก. ใส่ - ได้ (ผู้ใช้ขอ 2026-12-04)
                 }
                 html += '</tbody></table></div>';
             });
@@ -950,7 +950,7 @@
                     var b = pg[1];
                     for (var i = 1; i < b.length; i++) {
                         var v = String((p.prices || [])[tier] || '').replace(/,/g, '').trim();
-                        if (v) place(pg[0], Number(v).toLocaleString('en-US', { maximumFractionDigits: 2 }), CT_PRICE_COL[0], CT_PRICE_COL[1], b[i] - 4.3, 'c', CT_PRICE_PT);
+                        if (v && v !== '-') place(pg[0], Number(v).toLocaleString('en-US', { maximumFractionDigits: 2 }), CT_PRICE_COL[0], CT_PRICE_COL[1], b[i] - 4.3, 'c', CT_PRICE_PT);
                         tier++;
                     }
                 });
@@ -1951,10 +1951,10 @@
                 var ic = field('person_idcard'); if (ic) ic.classList.add('ct-invalid');
                 warnAt('เลขบัตรประชาชนไม่ถูกต้อง', 'กรุณาตรวจเลขบัตรประชาชน 13 หลักอีกครั้ง', ic); return;
             }
-            var badPrice = p.prices.findIndex(function (v) { return v && !/^\d+(\.\d{1,2})?$/.test(v); });
+            var badPrice = p.prices.findIndex(function (v, i) { return v && !(i >= 20 && v === '-') && !/^\d+(\.\d{1,2})?$/.test(v); }); // 21–30 กก. ใส่ - ได้ = ไม่แสดงอัตราของพิกัดนั้นในสัญญา (ผู้ใช้ขอ 2026-12-04)
             if (missing.length) { warnAt('กรอกข้อมูลไม่ครบ', 'กรุณากรอก: ' + missing.join(', '), f.querySelector('.ct-invalid')); return; }
             if (p.no_c && !/^(\d{3,5}|-)$/.test(p.no_c)) { var nc = field('no_c'); if (nc) nc.classList.add('ct-invalid'); warnAt('เลขที่หนังสือไม่ถูกต้อง', 'ช่องที่ 3 ต้องเป็นตัวเลขไม่เกิน 5 หลัก เช่น 001, 101, 12345 หรือขีด - (ยังไม่มีเลข)', nc); return; }
-            if (badPrice !== -1) { var bp = document.querySelector('#ctPriceBody .ct-price-input[data-ct-price="' + badPrice + '"]'); if (bp) bp.classList.add('ct-invalid'); warnAt('อัตราค่าบริการไม่ถูกต้อง', tierLabel(badPrice + 1) + ': กรอกเป็นตัวเลขเท่านั้น', bp); return; }
+            if (badPrice !== -1) { var bp = document.querySelector('#ctPriceBody .ct-price-input[data-ct-price="' + badPrice + '"]'); if (bp) bp.classList.add('ct-invalid'); warnAt('อัตราค่าบริการไม่ถูกต้อง', tierLabel(badPrice + 1) + (badPrice >= 20 ? ': กรอกเป็นตัวเลข หรือขีด -' : ': กรอกเป็นตัวเลขเท่านั้น'), bp); return; }
             var emptyPrices = p.prices.filter(function (v) { return !v; }).length;
             var go = function () {
                 if (typeof showGlobalLoader === 'function') showGlobalLoader('กำลังสร้างสัญญา...');

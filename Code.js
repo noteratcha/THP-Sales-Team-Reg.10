@@ -5759,7 +5759,8 @@ function buildContractValues_(p) {
   for (var i = 0; i < CONTRACT_PRICE_COUNT; i++) {
     var raw = String(prices[i] == null ? '' : prices[i]).replace(/,/g, '').trim();
     if (!raw) return { error: 'กรุณากรอกอัตราค่าบริการให้ครบ 30 ช่อง (ช่องที่ ' + (i + 1) + ' ว่าง)' }; // ผู้ใช้กำหนด 2026-11-18 บังคับ
-    if (raw && !/^\d+(\.\d{1,2})?$/.test(raw)) return { error: 'อัตราค่าบริการช่องที่ ' + (i + 1) + ' ไม่ใช่ตัวเลข' };
+    if (raw === '-' && i >= 20) { values['p' + (i + 1)] = ''; continue; } // น้ำหนัก 21–30 กก. ใส่ขีด - ได้ = ไม่แสดงอัตราในสัญญา (ผู้ใช้ขอ 2026-12-04)
+    if (raw && !/^\d+(\.\d{1,2})?$/.test(raw)) return { error: 'อัตราค่าบริการช่องที่ ' + (i + 1) + ' ไม่ใช่ตัวเลข' + (i >= 20 ? ' หรือขีด -' : '') };
     values['p' + (i + 1)] = raw ? Number(raw).toLocaleString('en-US', { maximumFractionDigits: 2 }) : '';
   }
   return { values: values, customer: customer };
