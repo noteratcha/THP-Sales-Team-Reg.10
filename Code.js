@@ -6319,6 +6319,12 @@ function uploadCustomerAttachment_(payload, actor) {
     var folder = fit.hasNext() ? fit.next() : base.createFolder(yName);
     // ไฟล์ที่ตัดจากไฟล์รวมหลายราย (ผู้ใช้ขอ 2026-12-03): จดต้นฉบับ+หน้าไว้ในคำอธิบายไฟล์ ใช้แสดงป้าย/แก้การแบ่งหน้าภายหลัง
     var sp = splitPayload_(payload.split);
+    // กันหน้าซ้ำ (ผู้ใช้ขอ 2026-12-04 — ใช้ user เดียวกันหลายเครื่องพร้อมกัน): หน้าที่จะแนบต้องยังไม่ถูกรายอื่นใช้ในบันทึกแบ่งไฟล์
+    // ยกเว้นไฟล์ที่กำลังแทน (replaceId) และไฟล์เดิมที่หน้าต่างแก้การแบ่งหน้ารอบนี้รู้จักอยู่แล้ว (payload.split.ex)
+    if (sp) {
+      var dupMsg = splitOverlap_(sp, [String(payload.replaceId || '')].concat((payload.split && payload.split.ex) || []));
+      if (dupMsg) return { status: 'error', code: 'DUP_PAGES', message: dupMsg };
+    }
     var file = folder.createFile(Utilities.newBlob(bytes, mime, fileName))
       .setDescription('แนบจากระบบ THP Sales Team Reg.10 (เพิ่มข้อมูลลูกค้า) โดย ' + actor.user + (actor.name ? ' (' + actor.name + ')' : '') +
         (sp ? '\n[SPLIT]' + JSON.stringify({ src: sp.src, n: sp.n, p: sp.p }) : ''));
@@ -6449,6 +6455,18 @@ function splitRangeSet_(s, set) {
     for (var i = +mm[1]; i <= (mm[2] ? +mm[2] : +mm[1]) && i - mm[1] < 2000; i++) set[i] = 1;
   });
   return set;
+}
+// หน้าซ้ำกับรายอื่นที่ยังใช้งานในไฟล์ต้นฉบับเดียวกัน → ข้อความแจ้ง ('' = ไม่ซ้ำ)
+function splitOverlap_(sp, exIds) {
+  var sh = splitLogSheet_(false); if (!sh || sh.getLastRow() < 2) return '';
+  var ex = {}; (exIds || []).forEach(function (x) { x = String(x || ''); if (x) ex[x] = 1; });
+  var mine = splitRangeSet_(sp.p, {}), vals = sh.getRange(2, 1, sh.getLastRow() - 1, SPLIT_LOG_HEAD.length).getDisplayValues(), hit = [];
+  vals.forEach(function (r) {
+    if (r[2] !== sp.src || r[11] !== 'ใช้งาน' || ex[r[9]]) return;
+    var pg = Object.keys(splitRangeSet_(String(r[8] || '').replace(/^'/, ''), {})).filter(function (k) { return mine[k]; }).map(Number).sort(function (a, b) { return a - b; });
+    if (pg.length) hit.push('หน้า ' + pg.join(', ') + ' เป็นของ ' + (r[5] || 'ลูกค้ารายอื่น') + (r[1] ? ' (แนบโดย ' + r[1] + ' ' + r[0] + ')' : ''));
+  });
+  return hit.length ? 'หน้าที่เลือกถูกแนบให้ลูกค้ารายอื่นไปแล้ว (อาจแนบจากเครื่องอื่น): ' + hit.join(' · ') + ' — ปิดหน้าต่างแล้วเปิดเลือกหน้าใหม่ ระบบจะแสดงหน้าที่ใช้ไปแล้ว' : '';
 }
 function splitLogSheet_(create) {
   var ss = SpreadsheetApp.openById(RENEWAL_SS_ID), sh = ss.getSheetByName(SPLIT_LOG_SHEET);

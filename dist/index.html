@@ -1122,7 +1122,7 @@
     // ตัวอย่างเช่น วันที่ 5 มิ.ย. 2026 เวลา 14:30 น. -> Ver. 2026.06.05.1430
     // เวลาอัพเดตโค้ดครั้งใหญ่ ควรเปลี่ยนเลขเวอร์ชันนี้ด้วย เพื่อล้างแคชเก่าออก
     // ---------------------------------------------------------
-    var APP_VERSION = 'Ver. 2026.1203.1738';
+    var APP_VERSION = 'Ver. 2026.1204.0936';
 
     // ฟังก์ชันซ่อน/แสดงข้อมูลส่วนตัวและ Footer ใน Sidebar
     function toggleSidebarInfo() {
@@ -24134,7 +24134,7 @@
                 if (b.length > 25 * 1048576) throw new Error('ไฟล์ใหญ่เกิน 25 MB (' + fmtSize(b.length) + ') — เลือก "มาตรฐาน (150 dpi)" แล้วลองใหม่');
                 prog.set(si, 'run', 'กำลังส่งขึ้น Google Drive (' + fmtSize(b.length) + ')...');
                 return callGs('uploadCustomerAttachment', { listRow: c.listRow, v: c.v, year: S.year, fileName: spFileName(c), mime: 'application/pdf', data: u8ToB64(b),
-                    split: { src: S.srcId, n: S.srcName, p: rangesOf(j.p, '-').replace(/\s/g, ''), t: S.n, b: spBlankStr(S) }, replaceId: j.kind === 'replace' ? c.oldId : '' }).then(function (r) {
+                    split: { src: S.srcId, n: S.srcName, p: rangesOf(j.p, '-').replace(/\s/g, ''), t: S.n, b: spBlankStr(S), ex: S.custs.map(function (x) { return x.oldId || ''; }).filter(Boolean) }, replaceId: j.kind === 'replace' ? c.oldId : '' }).then(function (r) {
                     if (!(r && r.status === 'success')) throw new Error((r && r.message) || 'ไม่ทราบสาเหตุ');
                     spApplyFiles(c.listRow, r);
                     prog.set(si, 'ok', fmtSize(b.length) + ' · ' + (r.fileName || '') + (r.replaced ? (r.replaced.trashed ? ' · ไฟล์เดิมย้ายไปถังขยะแล้ว' : ' · ' + (r.replaced.err || 'ไฟล์เดิมยังอยู่')) : ''));
@@ -24165,7 +24165,7 @@
                         prog.set(0, 'run', 'กำลังส่งขึ้น Google Drive (' + fmtSize(b.length) + ')...');
                         return callGs('uploadSplitSource', { year: S.year, fileName: S.fileName, pages: S.n, blank: spBlankStr(S), data: u8ToB64(b) }).then(function (r) {
                             if (!(r && r.status === 'success')) throw new Error((r && r.message) || 'ไม่ทราบสาเหตุ');
-                            S.srcId = r.id; S.srcName = S.fileName;
+                            S.srcId = r.id; S.srcName = S.fileName; spPinSet(r.id); // เครื่องนี้ทำไฟล์ต้นฉบับนี้
                             prog.set(0, 'ok', fmtSize(S.bytes.length) + ' → ' + fmtSize(b.length) + ' · ' + r.folder);
                         });
                     });
@@ -24213,6 +24213,7 @@
                 if (!(r && r.status === 'success')) throw new Error((r && r.message) || 'ไม่ทราบสาเหตุ');
                 if (!pick && !(r.rows || []).length) throw new Error('ไม่พบบันทึกการแบ่งหน้าของไฟล์นี้ (ไฟล์ที่ตัดอาจถูกลบหมดแล้ว)');
                 Swal.close();
+                if (pick) spPinSet(src); // เลือกหน้าจากไฟล์นี้ → เครื่องนี้ทำไฟล์นี้ต่อ (ผู้ใช้ขอ 2026-12-04)
                 var custs = (r.rows || []).map(function (x) { return { listRow: x.listRow, v: x.v, oldId: x.fileId, oldPages: parseRanges(x.pages), bad: !(x.listRow > 0), me: !!(it && x.listRow === it.listRow) }; });
                 if (pick && it && !custs.some(function (c) { return c.me; })) custs.push({ listRow: it.listRow, v: it.v, me: true });
                 custs.sort(function (a, b) { return (b.me ? 1 : 0) - (a.me ? 1 : 0); });
@@ -24244,7 +24245,8 @@
         // แสดงว่าไฟล์ต้นฉบับแนบให้ลูกค้ารายใดแล้ว + เหลือกี่หน้า · แบ่งครบแล้ว → ยืนยันก่อนเริ่มไฟล์ต้นฉบับใหม่
         var spNow = { items: null, p: null, t: 0, err: '' };
         var spNowGet = function (force) {
-            if (!force && spNow.items && Date.now() - spNow.t < 120000) return Promise.resolve(spNow.items);
+            // เก็บไว้ 15 วินาที (เดิม 2 นาที) — ใช้หลายเครื่องพร้อมกันจะได้เห็นหน้าที่เครื่องอื่นแบ่งไปเร็วขึ้น (2026-12-04)
+            if (!force && spNow.items && Date.now() - spNow.t < 15000) return Promise.resolve(spNow.items);
             if (spNow.p) return spNow.p;
             spNow.p = callGs('listSplitSources', {}).then(function (r) {
                 if (!(r && r.status === 'success')) throw new Error((r && r.message) || 'ไม่ทราบสาเหตุ');
@@ -24252,16 +24254,27 @@
             }, function (e) { spNow.p = null; spNow.err = e && e.message ? e.message : String(e); throw e; });
             return spNow.p;
         };
+        // ไฟล์ต้นฉบับที่ "เครื่องนี้" ทำอยู่ (ผู้ใช้ขอ 2026-12-04 — user เดียวกันใช้หลายเครื่องพร้อมกัน): จำในเบราว์เซอร์ของเครื่อง
+        // ตั้งเมื่อเครื่องนี้แนบไฟล์รวมใหม่ หรือเลือกหน้าจากไฟล์ใด · ไม่มี/ไม่พบในรายการ → ใช้ไฟล์ล่าสุดของทั้งระบบ
+        var SP_PIN = 'thpCcSplitPin';
+        var spPinGet = function () { try { return localStorage.getItem(SP_PIN) || ''; } catch (e) { return ''; } };
+        var spPinSet = function (src) { try { if (src) localStorage.setItem(SP_PIN, src); } catch (e) { } };
+        var spCur = function () {
+            var items = spNow.items || [], pin = spPinGet();
+            if (pin) for (var i = 0; i < items.length; i++) if (items[i].src === pin) return items[i];
+            return items[0];
+        };
+        document.addEventListener('visibilitychange', function () { if (!document.hidden && spNow.items && document.querySelector('#page-contract-customer .cc-spl-now')) spNowFill(true); });
         var spLeft = function (x) { return x.total ? Math.max(0, x.total - x.used - (x.blank || 0)) : -1; }; // -1 = ไม่ทราบจำนวนหน้ารวม · หน้าว่างไม่นับเป็นหน้าที่เหลือ
         var spIsMe = function (c, it) { var thp = String(it.v['หมายเลขสมาชิก THP-'] || '').replace(/\D/g, ''); return (thp && c.thp === thp) || (!thp && c.row === it.listRow); };
         // การ์ด "สัญญาจากไฟล์รวม" แบบใหม่ (2026-12-03): วงหน้าที่เหลือ + แถบหน้า 1..N ระบายสีตามลูกค้า + คำอธิบายสี + ปุ่มหลักปุ่มเดียว
         var SP_PAL = ['#ea580c', '#2563eb', '#16a34a', '#9333ea', '#db2777', '#0891b2', '#ca8a04', '#4f46e5', '#059669', '#dc2626'];
         var spNowHtml = function (it) {
-            var items = spNow.items || [], x = items[0];
-            var others = items.slice(x ? 1 : 0).filter(function (y) { return spLeft(y) !== 0; }).length;
+            var items = spNow.items || [], x = spCur();
+            var others = items.filter(function (y) { return y !== x && spLeft(y) !== 0; }).length;
             // ยังไม่มีไฟล์ต้นฉบับ หรือไฟล์ล่าสุดแบ่งครบแล้ว (ผู้ใช้ขอ 2026-12-03 ไม่ต้องแสดงไฟล์ที่ครบแล้ว) → ไทล์แนบไฟล์รวมใหม่ (เปิดเลือกไฟล์ทันที)
             if (!x || spLeft(x) === 0) return '<div class="cc-fx-empty"><button type="button" class="cc-fx-tile" onclick="thpCcMultiPick(this)"><span class="cc-fx-ti"><i class="fas fa-layer-group"></i></span><span><b>แนบไฟล์รวมหลายราย</b><small>' + (x ? 'ไฟล์ต้นฉบับล่าสุดแบ่งครบแล้ว · ' : '') + 'PDF 1 ไฟล์มีสัญญาหลายลูกค้า → ระบบช่วยแบ่งหน้าเป็นไฟล์ละราย</small></span></button>' +
-                (others ? '<button type="button" class="cc-fx-link" onclick="thpCcSplitPick(this)">ไฟล์ต้นฉบับอื่นที่ยังไม่ครบ (' + others + ')</button>' : '') + '</div>';
+                (others ? '<button type="button" class="cc-fx-link" onclick="thpCcSplitPick(this)"><i class="fas fa-right-left"></i> เปลี่ยนไปไฟล์ต้นฉบับอื่นที่ยังไม่ครบ (' + others + ')</button>' : '') + '</div>';
             var left = spLeft(x), done = left === 0, list = x.list || [];
             var meIn = list.some(function (c) { return spIsMe(c, it); });
             var nm = String(x.name || '').replace(/^ต้นฉบับ(?:รวม)?_[^_]*_/, '');
@@ -24286,7 +24299,7 @@
                 (done ? '<button type="button" class="cc-fx-pri grn" onclick="thpCcSplitStartNew(this)"><i class="fas fa-file-circle-plus"></i> เริ่มไฟล์ต้นฉบับใหม่</button><span class="cc-fx-sm">แบ่งครบทุกหน้าแล้ว — มีไฟล์สแกนชุดใหม่ให้เริ่มไฟล์ต้นฉบับใหม่</span>'
                     : '<button type="button" class="cc-fx-pri" data-src="' + esc(x.src) + '" onclick="thpCcSplitPickSrc(this)"><i class="fas ' + (meIn ? 'fa-pen' : 'fa-object-ungroup') + '"></i> ' + (meIn ? 'แก้หน้าของรายนี้' : 'เลือกหน้าของรายนี้') + '</button>' +
                     '<a class="cc-fx-sec2" href="https://drive.google.com/file/d/' + encodeURIComponent(x.src) + '/view" target="_blank" rel="noopener"><i class="fas fa-eye"></i> ดูต้นฉบับ</a>') +
-                (others ? '<button type="button" class="cc-fx-link" onclick="thpCcSplitPick(this)">ไฟล์ต้นฉบับอื่นที่ยังไม่ครบ (' + others + ')</button>' : '') +
+                (others ? '<button type="button" class="cc-fx-link" onclick="thpCcSplitPick(this)"><i class="fas fa-right-left"></i> เปลี่ยนไฟล์ต้นฉบับ (' + others + ')</button>' : '') +
                 (done ? '' : '<button type="button" class="cc-fx-link" onclick="thpCcMultiOpen(this)">แนบไฟล์รวมใหม่</button>') +
                 '</div></div></div>';
         };
@@ -24360,7 +24373,7 @@
             } else if (sv) sv.remove();
             // ปุ่มลูกค้ารายถัดไป / เริ่มข้อมูลใหม่
             // หน้าจอไม่มีการ์ดลูกค้าแล้ว (บันทึกเสร็จ/เริ่มใหม่) → ไม่แสดง "เริ่มข้อมูลใหม่" (ผู้ใช้แจ้ง 2026-12-03) · "ลูกค้ารายถัดไป" ยังแสดงถ้าไฟล์ต้นฉบับยังไม่ครบ
-            var x = (spNow.items || [])[0], left = x ? spLeft(x) : 0, hasRow = cards.length > 0 && last.items.some(function (it) { return it.listRow > 0; });
+            var x = spCur(), left = x ? spLeft(x) : 0, hasRow = cards.length > 0 && last.items.some(function (it) { return it.listRow > 0; });
             var nx = document.getElementById('ccNextFab');
             if (!x || (!hasRow && (left === 0 || !spNowSeen))) { if (nx) nx.remove(); }
             else if (left !== 0) {
@@ -24377,7 +24390,7 @@
         // FAB: บันทึกข้อมูลรายที่เปิดอยู่ลงชีตก่อน (ผู้ใช้ขอ 2026-12-03 — ไม่ต้องกด "บันทึกลงชีต" เอง) แล้วดึงลูกค้ารายถัดไป
         // isNew = ไฟล์ต้นฉบับแบ่งครบแล้ว → ปุ่ม "เริ่มข้อมูลใหม่": บันทึกรายที่เปิดอยู่ แล้วล้างหน้าเพื่อค้นลูกค้ารายใหม่ (ผู้ใช้ขอ 2026-12-03)
         window.thpCcSplitNext = function (isNew) {
-            var x = (spNow.items || [])[0], left = x ? spLeft(x) : -1;
+            var x = spCur(), left = x ? spLeft(x) : -1;
             // การ์ดลูกค้าที่มีแถวในชีตรายชื่อแล้ว (ตรวจช่องก่อน — ช่องผิดจะแจ้งเตือนและหยุด)
             var saves = [];
             for (var i = 0; i < last.items.length; i++) {
@@ -24437,7 +24450,7 @@
         window.thpCcSplitPickSrc = function (btn) { var it = spItemOf(btn), src = btn.getAttribute('data-src'); if (it && src) spOpenSrc(src, it, true); };
         // ไฟล์ต้นฉบับล่าสุดแบ่งครบแล้ว → ยืนยันก่อนเริ่มไฟล์ใหม่
         window.thpCcSplitStartNew = function (btn) {
-            var inp = spMultiInput(btn), x = (spNow.items || [])[0]; if (!inp) return;
+            var inp = spMultiInput(btn), x = spCur(); if (!inp) return;
             var nm = x ? String(x.name || '').replace(/^ต้นฉบับ(?:รวม)?_[^_]*_/, '') : '';
             Swal.fire({ icon: 'question', title: 'เริ่มไฟล์ต้นฉบับใหม่?', returnFocus: false, showCancelButton: true, reverseButtons: true, confirmButtonColor: '#16a34a',
                 html: (x ? 'ไฟล์ต้นฉบับ <b>' + esc(nm) + '</b> แบ่งครบ ' + x.total + ' หน้า ให้ลูกค้า ' + (x.list || []).length + ' รายแล้ว<br>' : '') + 'ยืนยันเริ่มทำงานกับไฟล์ต้นฉบับใหม่ แล้วเลือกไฟล์ PDF',
@@ -24451,7 +24464,7 @@
         // ปุ่ม "แนบไฟล์รวมหลายราย": ไฟล์ต้นฉบับล่าสุดยังแบ่งไม่ครบ → ถามก่อน (เลือกหน้าจากไฟล์เดิม / เริ่มไฟล์ใหม่) · แบ่งครบแล้ว → ยืนยันเริ่มไฟล์ใหม่
         window.thpCcSplitGate = function (ev, lab) {
             if (lab.getAttribute('data-ok') === '1') { lab.removeAttribute('data-ok'); return; }
-            var x = (spNow.items || [])[0], it = spItemOf(lab); if (!x || !it) return; // ยังไม่มีข้อมูล/ไม่มีไฟล์ต้นฉบับ → เลือกไฟล์ตามปกติ
+            var x = spCur(), it = spItemOf(lab); if (!x || !it) return; // ยังไม่มีข้อมูล/ไม่มีไฟล์ต้นฉบับ → เลือกไฟล์ตามปกติ
             ev.preventDefault();
             var inp = lab.querySelector('input'), left = spLeft(x), nm = String(x.name || '').replace(/^ต้นฉบับ(?:รวม)?_[^_]*_/, '');
             var go = function () { spPickFile(inp); };
