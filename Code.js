@@ -6581,13 +6581,39 @@ function customerListWriteChips_(listSh, row, text, chipRuns) {
   var ssId = listSh.getParent().getId();
   var req = { requests: [{ updateCells: {
     range: { sheetId: listSh.getSheetId(), startRowIndex: row - 1, endRowIndex: row, startColumnIndex: colIndex_('R') - 1, endColumnIndex: colIndex_('R') },
-    rows: [{ values: [{ userEnteredValue: { stringValue: text }, chipRuns: chipRuns }] }], fields: 'userEnteredValue,chipRuns' } }] };
+    // ล้าง textFormatRuns เดิมด้วย (2026-12-08): รูปแบบลิงก์/ข้อความเดิมของช่องค้างอยู่แล้วขัดกับชิปใหม่ → "chip run start index must be a placeholder character"
+    rows: [{ values: [{ userEnteredValue: { stringValue: text }, chipRuns: chipRuns, textFormatRuns: [] }] }], fields: 'userEnteredValue,chipRuns,textFormatRuns' } }] };
   var err = '';
   try { if (typeof Sheets !== 'undefined') { Sheets.Spreadsheets.batchUpdate(req, ssId); return ''; } } catch (e) { err = String(e && e.message || e).slice(0, 200); }
   var resp = UrlFetchApp.fetch('https://sheets.googleapis.com/v4/spreadsheets/' + ssId + ':batchUpdate', { method: 'post', contentType: 'application/json',
     payload: JSON.stringify(req), headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() }, muteHttpExceptions: true });
   if (resp.getResponseCode() === 200) return '';
   return (err ? err + ' | ' : '') + 'HTTP ' + resp.getResponseCode() + ': ' + resp.getContentText().replace(/\s+/g, ' ').slice(0, 200);
+}
+// เขียนรายการไฟล์ลงคอลัมน์ R แบบทนทาน (2026-12-08 — ผู้ใช้เจอ "Error fetching chip data" + "placeholder character" ไฟล์ขึ้น Drive แต่ไม่ลงชีต)
+// 1) ชิปไฟล์ทุกไฟล์ → 2) ไฟล์ใหม่ดึงข้อมูลชิปไม่ทัน: รอ 3 วินาทีแล้วลองใหม่ → 3) สำรอง: ข้อความชื่อไฟล์ทีละบรรทัดพร้อมลิงก์ (rich text)
+// customerListAttachments_ อ่านลิงก์แบบ rich text ได้อยู่แล้ว ระบบจึงแสดง/ลบ/แทนไฟล์ได้ตามปกติ · คืน '' = สำเร็จ, ไม่งั้นข้อความ error
+function customerListHasTextLinks_(val) {
+  return !!(val && (val.hyperlink || (val.textFormatRuns || []).some(function (r) { return r.format && r.format.link && r.format.link.uri; })));
+}
+function customerListWriteFiles_(listSh, row, uris) {
+  uris = (uris || []).filter(Boolean);
+  if (!uris.length) { listSh.getRange(row, colIndex_('R')).clearContent(); return ''; }
+  var chips = function () { return customerListWriteChips_(listSh, row, uris.map(function () { return '@'; }).join('\n'), uris.map(function (u, i) { return { startIndex: i * 2, chip: { richLinkProperties: { uri: u } } }; })); };
+  var e1 = chips(); if (!e1) return '';
+  if (/fetching chip/i.test(e1)) { Utilities.sleep(3000); var e2 = chips(); if (!e2) return ''; e1 = e2; }
+  try {
+    var names = uris.map(function (u) {
+      var m = /\/d\/([\w-]{10,})|[?&]id=([\w-]{10,})/.exec(u), id = m ? (m[1] || m[2]) : '';
+      try { if (id) return String(DriveApp.getFileById(id).getName() || '').replace(/\s+/g, ' ').trim() || 'ไฟล์แนบ'; } catch (eN) { }
+      return 'ไฟล์แนบ';
+    });
+    var txt = names.join('\n'), b = SpreadsheetApp.newRichTextValue().setText(txt), pos = 0;
+    names.forEach(function (n, i) { b.setLinkUrl(pos, pos + n.length, uris[i]); pos += n.length + 1; });
+    listSh.getRange(row, colIndex_('R')).setRichTextValue(b.build());
+    SpreadsheetApp.flush();
+    return '';
+  } catch (eR) { return e1 + ' | ลิงก์สำรอง: ' + String(eR && eR.message || eR).slice(0, 160); }
 }
 var CUSTOMER_ATTACH_FOLDER_NAME = 'ไฟล์แนบรายชื่อลูกค้า (จากระบบ)'; // เดิม (ไม่ใช้แล้ว)
 var CUSTOMER_ATTACH_BASE_ID = '1XoEJSWWdFP0GT-nWrpuL2ZOPA7PUWMxj'; // โฟลเดอร์ "สัญญาขนส่ง"
@@ -6679,12 +6705,13 @@ function uploadCustomerAttachment_(payload, actor) {
     var text = String((val.userEnteredValue && val.userEnteredValue.stringValue) || '');
     var runs = (val.chipRuns || []).filter(function (r) { return r.chip; }).map(function (r) { return { startIndex: r.startIndex || 0, chip: r.chip }; });
     var t1 = text ? text + '\n@' : '@';
-    var werr = customerListWriteChips_(listSh, row, t1, runs.concat([{ startIndex: t1.length - 1, chip: { richLinkProperties: { uri: uri } } }]));
+    // ช่องมีลิงก์แบบข้อความ (ไม่ใช่ชิป) → ข้ามวิธีที่ 1 (ต่อท้ายแบบนี้จะล้างลิงก์เดิม) ไปวิธีที่ 2 ที่รวมทุกไฟล์
+    var werr = customerListHasTextLinks_(val) ? 'มีลิงก์ข้อความเดิม' : customerListWriteChips_(listSh, row, t1, runs.concat([{ startIndex: t1.length - 1, chip: { richLinkProperties: { uri: uri } } }]));
     if (werr) {
       // วิธีที่ 2: สร้างช่องใหม่จากลิงก์ไฟล์ทั้งหมด (ชิปละบรรทัด)
-      var uris = customerListAttachments_(listSh, row).map(function (f) { return f.url; }).concat([uri]);
-      var t2 = uris.map(function () { return '@'; }).join('\n');
-      var werr2 = customerListWriteChips_(listSh, row, t2, uris.map(function (u, i) { return { startIndex: i * 2, chip: { richLinkProperties: { uri: u } } }; }));
+      // วิธีที่ 2: เขียนใหม่ทั้งช่อง (ชิป → รอแล้วลองใหม่ → สำรองเป็นลิงก์ข้อความ) — customerListWriteFiles_
+      var uris = customerListAttachments_(listSh, row).map(function (f) { return f.url; }).filter(function (u) { return u !== uri; }).concat([uri]);
+      var werr2 = customerListWriteFiles_(listSh, row, uris);
       if (werr2) return { status: 'error', message: 'อัปโหลดไฟล์แล้ว แต่เขียนลงชีตไม่ได้: ' + werr2 + ' (ครั้งแรก: ' + werr + ')', url: uri };
     }
     // แก้การแบ่งหน้า: ไฟล์ใหม่แทนไฟล์เดิม → เอาชิปไฟล์เดิมออก + ย้ายไฟล์เดิมไปถังขยะ (กู้คืนได้ 30 วัน)
@@ -6695,7 +6722,7 @@ function uploadCustomerAttachment_(payload, actor) {
       var cur = customerListAttachments_(listSh, row);
       if (cur.some(function (f) { return f.id === rid; })) {
         var keep = cur.filter(function (f) { return f.id !== rid; }).map(function (f) { return f.url; });
-        var werr3 = customerListWriteChips_(listSh, row, keep.map(function () { return '@'; }).join('\n'), keep.map(function (u, i) { return { startIndex: i * 2, chip: { richLinkProperties: { uri: u } } }; }));
+        var werr3 = customerListWriteFiles_(listSh, row, keep);
         if (werr3) replaced.err = 'เอาไฟล์เดิมออกจากชีตไม่ได้: ' + werr3; else replaced.removed = true;
       } else replaced.removed = true; // ไม่มีในชีตแล้ว
       if (replaced.removed) { try { DriveApp.getFileById(rid).setTrashed(true); replaced.trashed = true; } catch (eT) { replaced.err = 'ย้ายไฟล์เดิมไปถังขยะไม่ได้: ' + String(eT && eT.message || eT).slice(0, 160); } }
@@ -6735,7 +6762,7 @@ function deleteCustomerAttachment_(payload, actor) {
     if (!files.some(function (f) { return f.id === id; })) return { status: 'error', message: 'ไม่พบไฟล์นี้ในคอลัมน์ "ไฟล์แนบ" (อาจถูกลบไปแล้ว) — กรุณาค้นหาใหม่' };
     var keep = files.filter(function (f) { return f.id !== id; }).map(function (f) { return f.url; });
     if (keep.length) {
-      var werr = customerListWriteChips_(listSh, row, keep.map(function () { return '@'; }).join('\n'), keep.map(function (u, i) { return { startIndex: i * 2, chip: { richLinkProperties: { uri: u } } }; }));
+      var werr = customerListWriteFiles_(listSh, row, keep);
       if (werr) return { status: 'error', message: 'เขียนช่องไฟล์แนบไม่ได้: ' + werr };
     } else listSh.getRange(row, colIndex_('R')).clearContent();
     var trashed = false, trashErr = '';
@@ -7944,16 +7971,15 @@ function customerListAppendChip_(listSh, row, uri) {
   var text = String((val.userEnteredValue && val.userEnteredValue.stringValue) || '');
   var runs = (val.chipRuns || []).filter(function (r) { return r.chip; }).map(function (r) { return { startIndex: r.startIndex || 0, chip: r.chip }; });
   var t1 = text ? text + '\n@' : '@';
-  var err = customerListWriteChips_(listSh, row, t1, runs.concat([{ startIndex: t1.length - 1, chip: { richLinkProperties: { uri: uri } } }]));
+  var err = customerListHasTextLinks_(val) ? 'มีลิงก์ข้อความเดิม' : customerListWriteChips_(listSh, row, t1, runs.concat([{ startIndex: t1.length - 1, chip: { richLinkProperties: { uri: uri } } }]));
   if (!err) return '';
-  var uris = customerListAttachments_(listSh, row).map(function (f) { return f.url; }).concat([uri]);
-  return customerListWriteChips_(listSh, row, uris.map(function () { return '@'; }).join('\n'), uris.map(function (u, i) { return { startIndex: i * 2, chip: { richLinkProperties: { uri: u } } }; }));
+  var uris = customerListAttachments_(listSh, row).map(function (f) { return f.url; }).filter(function (u) { return u !== uri; }).concat([uri]);
+  return customerListWriteFiles_(listSh, row, uris);
 }
 // เอาไฟล์ id ออกจากช่อง R ของแถว (ไฟล์อื่นคงไว้ เป็นชิปละบรรทัด)
 function customerListRemoveChip_(listSh, row, id) {
   var keep = customerListAttachments_(listSh, row).filter(function (f) { return f.id !== id; }).map(function (f) { return f.url; });
-  if (!keep.length) { listSh.getRange(row, colIndex_('R')).clearContent(); return ''; }
-  return customerListWriteChips_(listSh, row, keep.map(function () { return '@'; }).join('\n'), keep.map(function (u, i) { return { startIndex: i * 2, chip: { richLinkProperties: { uri: u } } }; }));
+  return customerListWriteFiles_(listSh, row, keep);
 }
 // payload = { id: ไฟล์แนบ, toZip: รหัสที่ทำการปลายทาง, toName: ชื่อลูกค้า (จากไฟล์สัญญาปลายทาง) }
 function moveSignedAttachment_(payload, actor) {
