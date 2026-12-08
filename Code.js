@@ -6153,7 +6153,8 @@ function renewalWriteBack_(p, actor, pdfUrl) {
       'เบอร์ Wallet@post': d(p.wallet_tel), 'ชื่อเจ้าของ Wallet@post': s('wallet_name'),
       'อาคาร': moo ? '' : bld, 'ถนน': s(t + 'road')
     };
-    lock.waitLock(20000);
+    // 2026-12-08: เติมเฉพาะเซลล์ว่างของแถวลูกค้าเดิม (ไม่เพิ่มแถว) → ไม่ได้ล็อกใน 30 วิ ก็ทำต่อได้ ไม่ให้ข้อมูลหาย
+    try { lock.tryLock(30000); } catch (eTL) { }
     var stamp = Utilities.formatDate(new Date(), 'Asia/Bangkok', 'dd/MM/yyyy HH:mm') + ' ' + actor.user;
     var out = {};
     var live = renewalSheet_();
@@ -6244,7 +6245,10 @@ function contractRegister_(p, actor, pdfUrl) {
       'สร้างโดย': actor.user + (actor.name ? ' (' + actor.name + ')' : ''), 'บันทึกเมื่อ': Utilities.formatDate(new Date(), 'Asia/Bangkok', 'dd/MM/yyyy HH:mm')
     };
     v[CONTRACT_REG_PRICES_COL] = (p.prices || []).some(function (x) { return String(x || '').trim(); }) ? (p.prices || []).map(function (x) { return String(x || '').replace(/,/g, '').trim(); }).join(' | ') : '';
-    lock.waitLock(20000);
+    // 2026-12-08: ล็อกถูกงานยาว (บันทึก/แนบไฟล์) ถือไว้ → เดิม waitLock หมดเวลา = แถวทะเบียนหาย ทั้งที่ PDF สร้างแล้ว
+    // รอได้ถึง 30 วิ ไม่ได้ล็อกก็ทำต่อ: แถวใหม่ใช้ appendRow (atomic ไม่ทับแถวคนอื่น), แถวเดิมเขียนทับเฉพาะแถวของลูกค้ารายนี้
+    var gotLock = false;
+    try { gotLock = lock.tryLock(30000); } catch (eTL) { }
     var ss = SpreadsheetApp.openById(CONTRACT_REGISTER_SS_ID);
     var sh = ss.getSheetByName(CONTRACT_REGISTER_SHEET);
     if (!sh) {
@@ -6273,9 +6277,14 @@ function contractRegister_(p, actor, pdfUrl) {
         if (same) { target = i + 2; break; }
       }
     }
+    if (!gotLock && target < 0) {
+      // ' นำหน้า = เก็บเป็นข้อความ (THP/เบอร์/เลขศูนย์นำหน้าไม่หาย) เหมือน setNumberFormat('@')
+      sh.appendRow(rowVals.map(function (x) { x = String(x == null ? '' : x); return x ? "'" + x : ''; }));
+      return { row: sh.getLastRow(), updated: false, noLock: true };
+    }
     var row = target > 0 ? target : lastRow + 1;
     sh.getRange(row, 1, 1, lastCol).setNumberFormat('@').setValues([rowVals]);
-    return { row: row, updated: target > 0 };
+    return { row: row, updated: target > 0, noLock: !gotLock };
   } catch (e) {
     if (typeof sendErrorToLine_ === 'function') sendErrorToLine_(e, 'contractRegister_');
     return { error: e.toString() };
