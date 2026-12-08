@@ -1122,7 +1122,7 @@
     // ตัวอย่างเช่น วันที่ 5 มิ.ย. 2026 เวลา 14:30 น. -> Ver. 2026.06.05.1430
     // เวลาอัพเดตโค้ดครั้งใหญ่ ควรเปลี่ยนเลขเวอร์ชันนี้ด้วย เพื่อล้างแคชเก่าออก
     // ---------------------------------------------------------
-    var APP_VERSION = 'Ver. 2026.1208.1423';
+    var APP_VERSION = 'Ver. 2026.1208.1527';
 
     // ฟังก์ชันซ่อน/แสดงข้อมูลส่วนตัวและ Footer ใน Sidebar
     function toggleSidebarInfo() {
@@ -24543,14 +24543,21 @@
         var spUploadChunks = function (b, meta, onPct) {
             return callGs('uploadSplitSourceStart', Object.assign({ size: b.length }, meta)).then(function (st) {
                 if (!(st && st.status === 'success')) return st;
-                var CH = st.chunk || 8 * 1048576;
+                var CH = st.chunk || 4 * 1048576;
+                var wait = function (ms) { return new Promise(function (ok) { setTimeout(ok, ms); }); };
+                var after = function (r, off, tries) {
+                    if (!(r && r.status === 'success')) { if (tries < 3) return wait(2000 * (tries + 1)).then(function () { return step(off, tries + 1); }); return r; }
+                    if (r.done) { onPct(100); return r; }
+                    onPct(Math.round(r.next * 100 / b.length));
+                    return step(r.next, 0);
+                };
                 var step = function (off, tries) {
-                    return callGs('uploadSplitSourceChunk', { token: st.token, offset: off, data: u8ToB64(b.subarray(off, Math.min(b.length, off + CH))) }).then(function (r) {
-                        if (!(r && r.status === 'success')) { if (tries < 2) return step(off, tries + 1); return r; }
-                        if (r.done) { onPct(100); return r; }
-                        onPct(Math.round(r.next * 100 / b.length));
-                        return step(r.next, 0);
-                    }, function (e) { if (tries < 2) return step(off, tries + 1); throw e; });
+                    return callGs('uploadSplitSourceChunk', { token: st.token, offset: off, data: u8ToB64(b.subarray(off, Math.min(b.length, off + CH))) }).then(function (r) { return after(r, off, tries); }, function (e) {
+                        // การเชื่อมต่อหลุด (Failed to fetch): รอแล้วถาม Drive ว่ารับถึงไหน → ส่งต่อจากจุดนั้น (2026-12-08)
+                        if (tries >= 3) throw e;
+                        return wait(2000 * (tries + 1)).then(function () { return callGs('uploadSplitSourceChunk', { token: st.token, status: true }); })
+                            .then(function (q) { return q && q.status === 'success' ? after(q, off, tries + 1) : step(off, tries + 1); }, function () { return step(off, tries + 1); });
+                    });
                 };
                 return step(0, 0);
             });
@@ -24592,8 +24599,8 @@
                         if (b.length > 100 * 1048576) throw new Error('ไฟล์ต้นฉบับใหญ่เกิน 100 MB แม้ย่อแล้ว (' + fmtSize(b.length) + ')');
                         prog.set(0, 'run', 'กำลังส่งขึ้น Google Drive (' + fmtSize(b.length) + ')...');
                         var meta = { year: S.year, fileName: S.fileName, pages: S.n, blank: spBlankStr(S) };
-                        // เกิน 20 MB → ส่งทีละช่วง 8 MB (ผู้ใช้ขอ 2026-12-08 เก็บไฟล์ต้นฉบับเกิน 25 MB) · ไม่เกิน = ส่งครั้งเดียวแบบเดิม
-                        var send = b.length > 20 * 1048576 ? spUploadChunks(b, meta, function (p) { prog.set(0, 'run', 'กำลังส่งขึ้น Google Drive ' + p + '% (' + fmtSize(b.length) + ')...'); })
+                        // เกิน 4 MB → ส่งทีละช่วง 4 MB (ผู้ใช้ขอ 2026-12-08 เก็บไฟล์ต้นฉบับเกิน 25 MB · คำขอใหญ่ครั้งเดียวขึ้น Failed to fetch) · ไม่เกิน = ส่งครั้งเดียวแบบเดิม
+                        var send = b.length > 4 * 1048576 ? spUploadChunks(b, meta, function (p) { prog.set(0, 'run', 'กำลังส่งขึ้น Google Drive ' + p + '% (' + fmtSize(b.length) + ')...'); })
                             : callGs('uploadSplitSource', Object.assign({ data: u8ToB64(b) }, meta));
                         return send.then(function (r) {
                             if (!(r && r.status === 'success')) throw new Error((r && r.message) || 'ไม่ทราบสาเหตุ');

@@ -6942,7 +6942,16 @@ function uploadSplitSource_(payload, actor) {
 // ===== ไฟล์ต้นฉบับใหญ่เกิน 25 MB (ผู้ใช้ขอ 2026-12-08): อัปโหลดเป็นช่วงผ่าน Drive API แบบ resumable =====
 // หน้าเว็บ: Start { year, fileName, pages, blank, size } → { token, chunk } แล้วส่ง Chunk { token, offset, data } ทีละ SPLIT_CHUNK ไบต์ตามลำดับ
 // ช่วงสุดท้ายคืน { status, id, name, url, folder } เหมือน uploadSplitSource_ · session เก็บใน CacheService 6 ชม. (เฉพาะผู้เริ่ม)
-var SPLIT_CHUNK = 8 * 1024 * 1024;       // ต้องเป็นทวีคูณของ 256 KB (กติกา Drive resumable)
+var SPLIT_CHUNK = 4 * 1024 * 1024;       // ต้องเป็นทวีคูณของ 256 KB (กติกา Drive resumable) — 4 MB: คำขอเล็ก หลุดแล้วส่งซ้ำได้เร็ว (2026-12-08 "Failed to fetch")
+// สถานะ session: Drive รับถึงไบต์ไหนแล้ว → { next } หรือ { done, id } (ใช้ต่อจากจุดที่ค้างเมื่อการเชื่อมต่อหลุด)
+function splitResumableStatus_(s) {
+  var res = UrlFetchApp.fetch(s.loc, { method: 'put', payload: '', muteHttpExceptions: true, followRedirects: false,
+    headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken(), 'Content-Range': 'bytes */' + s.size } });
+  var code = res.getResponseCode();
+  if (code === 200 || code === 201) return { done: true, id: JSON.parse(res.getContentText()).id };
+  if (code === 308) { var rg = res.getHeaders()['Range'] || res.getHeaders()['range'] || ''; var m = /bytes=0-(\d+)/.exec(rg); return { next: m ? Number(m[1]) + 1 : 0 }; }
+  throw new Error('ตรวจสถานะการอัปโหลดไม่ได้ (Drive ' + code + ')');
+}
 var SPLIT_SRC_MAX = 100 * 1024 * 1024;   // เท่ากับขนาดไฟล์ที่หน้าเว็บรับ
 function uploadSplitSourceStart_(payload, actor) {
   try {
@@ -6983,6 +6992,12 @@ function uploadSplitSourceChunk_(payload, actor) {
     if (!raw) return { status: 'error', message: 'หมดเวลาการอัปโหลด กรุณาเริ่มใหม่' };
     var s = JSON.parse(raw);
     if (s.user !== actor.user) return { status: 'error', message: 'ไม่ใช่การอัปโหลดของผู้ใช้นี้' };
+    var finish = function (id) {
+      CacheService.getScriptCache().remove('sss_' + token);
+      return { status: 'success', done: true, id: id, name: s.nm, url: DriveApp.getFileById(id).getUrl(), folder: s.folder };
+    };
+    // ถามสถานะอย่างเดียว (หน้าเว็บส่งช่วงแล้วการเชื่อมต่อหลุด ไม่รู้ว่า Drive รับหรือยัง)
+    if (payload.status) { var q = splitResumableStatus_(s); return q.done ? finish(q.id) : { status: 'success', done: false, next: q.next }; }
     var off = Math.floor(Number(payload.offset) || 0), bytes = Utilities.base64Decode(String(payload.data || ''));
     var end = off + bytes.length - 1, last = end === s.size - 1;
     if (!bytes.length || off < 0 || end >= s.size || (!last && bytes.length % (256 * 1024))) return { status: 'error', message: 'ช่วงข้อมูลไม่ถูกต้อง (offset ' + off + ')' };
@@ -6991,12 +7006,16 @@ function uploadSplitSourceChunk_(payload, actor) {
       headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken(), 'Content-Range': 'bytes ' + off + '-' + end + '/' + s.size }
     });
     var code = res.getResponseCode();
-    if (code === 308) return { status: 'success', done: false, next: end + 1 }; // รับช่วงนี้แล้ว รอช่วงถัดไป
-    if (code !== 200 && code !== 201) return { status: 'error', message: 'อัปโหลดช่วงข้อมูลไม่สำเร็จ (Drive ' + code + '): ' + res.getContentText().slice(0, 200) };
-    var id = JSON.parse(res.getContentText()).id;
-    CacheService.getScriptCache().remove('sss_' + token);
-    var file = DriveApp.getFileById(id);
-    return { status: 'success', done: true, id: id, name: s.nm, url: file.getUrl(), folder: s.folder };
+    if (code === 308) { // รับแล้ว — ใช้ Range ที่ Drive ตอบ (อาจรับไม่ครบช่วง)
+      var rg = res.getHeaders()['Range'] || res.getHeaders()['range'] || '', m = /bytes=0-(\d+)/.exec(rg);
+      return { status: 'success', done: false, next: m ? Number(m[1]) + 1 : end + 1 };
+    }
+    if (code !== 200 && code !== 201) {
+      // ช่วงไม่ตรงกับที่ Drive มี (เช่น ส่งซ้ำช่วงที่รับไปแล้ว) → บอกตำแหน่งที่ถูกต้องให้ส่งต่อ
+      try { var st = splitResumableStatus_(s); if (st.done) return finish(st.id); if (st.next !== off) return { status: 'success', done: false, next: st.next }; } catch (eS) { }
+      return { status: 'error', message: 'อัปโหลดช่วงข้อมูลไม่สำเร็จ (Drive ' + code + '): ' + res.getContentText().slice(0, 200) };
+    }
+    return finish(JSON.parse(res.getContentText()).id);
   } catch (e) {
     if (typeof sendErrorToLine_ === 'function') sendErrorToLine_(e, 'uploadSplitSourceChunk_');
     return { status: 'error', message: e.toString() };
