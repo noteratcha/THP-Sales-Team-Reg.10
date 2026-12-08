@@ -7036,16 +7036,19 @@ function saveCustomerToSheets_(payload, actor) {
         var dm = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(val);
         if (dm) toSet = new Date(Number(dm[3]), Number(dm[2]) - 1, Number(dm[1]));
       }
+      // เซลล์ที่ตั้ง Data Validation แบบปฏิเสธข้อมูลอื่น (เช่น คอลัมน์ Q โปรแกรมจ่าหน้า) และค่าที่กรอกไม่อยู่ในรายการ
+      // → ผ่อนเฉพาะเซลล์นี้เป็น "แสดงคำเตือน" ก่อนเขียน (คง Dropdown ไว้)
+      // ต้องตรวจก่อน setValue: Apps Script แจ้ง error ของ Data Validation ตอน flush ไม่ใช่ตอน setValue จึง try/catch ไม่ได้ (บั๊ก 2026-12-08)
       try {
-        cell.setValue(toSet);
-      } catch (eSet) {
-        // กรณีเซลล์ในชีตตั้ง Data Validation แบบปฏิเสธข้อมูลอื่น (เช่น คอลัมน์ Q โปรแกรมจ่าหน้า) → ผ่อนเฉพาะเซลล์นี้เป็นแสดงคำเตือนแล้วเขียนใหม่ (คง Dropdown ไว้)
         var dv = cell.getDataValidation();
         if (dv && !dv.getAllowInvalid()) {
-          cell.setDataValidation(dv.copy().setAllowInvalid(true).build());
-          cell.setValue(toSet);
-        } else throw eSet;
-      }
+          var ok = false, ct = dv.getCriteriaType(), cv = dv.getCriteriaValues();
+          if (ct === SpreadsheetApp.DataValidationCriteria.VALUE_IN_LIST) ok = (cv[0] || []).map(String).indexOf(String(toSet)) !== -1;
+          else if (ct === SpreadsheetApp.DataValidationCriteria.VALUE_IN_RANGE && cv[0]) ok = [].concat.apply([], cv[0].getDisplayValues()).indexOf(String(toSet)) !== -1;
+          if (!ok) cell.setDataValidation(dv.copy().setAllowInvalid(true).build());
+        }
+      } catch (eDv) { }
+      cell.setValue(toSet);
       written++;
     });
     // ลิงก์ไฟล์สัญญาจากทะเบียน → คอลัมน์ "ไฟล์สัญญาจากระบบ" (ไม่ใช่ R ไฟล์แนบ)
