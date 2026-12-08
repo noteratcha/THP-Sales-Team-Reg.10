@@ -6276,6 +6276,8 @@ function contractRegister_(p, actor, pdfUrl) {
         var same = pf.length === 8 ? (String(data[i][ci] || '').replace(/\D/g, '') === pf && zipOk) : (String(data[i][ni] || '').trim() === name && String(data[i][zi] || '').trim() === zip);
         if (same) { target = i + 2; break; }
       }
+      // แทนแถวเดิม: คอลัมน์ที่สัญญาไม่ได้กำหนด (เช่น Wallet@post เบอร์ที่ 2 จากหน้าเพิ่มข้อมูลลูกค้า) คงค่าเดิม ไม่ล้างเป็นว่าง (2026-12-08)
+      if (target > 0) { var old = data[target - 2]; rowVals = header.map(function (h, j) { return v.hasOwnProperty(h) ? v[h] : String(old[j] == null ? '' : old[j]); }); }
     }
     if (!gotLock && target < 0) {
       // ' นำหน้า = เก็บเป็นข้อความ (THP/เบอร์/เลขศูนย์นำหน้าไม่หาย) เหมือน setNumberFormat('@')
@@ -6304,8 +6306,23 @@ var CUSTOMER_LIST_MAP = [
   ['H', 'รหัสบริการปัจจุบัน'], ['L', 'ค่าธรรมเนียม COD(%)'], ['M', 'วันที่เริ่มต้น'], ['O', 'วันที่สิ้นสุด'], ['Q', 'ชื่อโปรแกรมจ่าหน้าที่ใช้งาน'], // R = ไฟล์แนบ (ลิงก์สัญญาไปคอลัมน์ CONTRACT_LINK_COL แทน — 2026-11-23)
   ['T', 'เบอร์โทร'], ['U', 'เลขบัตรประชาชน'], ['Z', 'CUSTOMER_ADDRESS'], ['AA', 'CUSTOMER_SUBDISTRICT'], ['AB', 'CUSTOMER_DISTRICT'],
   ['AC', 'CUSTOMER_PROVINCE'], ['AD', 'CUSTOMER_POSTCODE'], ['AK', 'ประเภทสิ่งของที่ฝากส่ง'], ['AL', 'Email'], ['AM', 'เบอร์ Wallet@post'],
-  ['AN', 'ชื่อเจ้าของ Wallet@post'], ['AO', 'อาคาร'], ['AP', 'ถนน']
+  ['AN', 'ชื่อเจ้าของ Wallet@post'], ['AO', 'อาคาร'], ['AP', 'ถนน'],
+  // Wallet@post เบอร์ที่ 2 (ผู้ใช้ขอ 2026-12-08) — คอลัมน์ใหม่ท้ายชีต (หัวคอลัมน์สร้างอัตโนมัติตอนบันทึก: customerListEnsureHeaders_)
+  ['AS', 'เบอร์ Wallet@post 2'], ['AT', 'ชื่อเจ้าของ Wallet@post 2']
 ];
+var CUSTOMER_LIST_LAST_COL = 'AT'; // คอลัมน์สุดท้ายของ CUSTOMER_LIST_MAP (ความกว้างที่ต้องอ่าน)
+// หัวคอลัมน์ที่ระบบเพิ่มเอง (AS/AT) ยังว่าง → เขียนชื่อหัวคอลัมน์ (ไม่ทับหัวคอลัมน์ที่มีอยู่แล้ว)
+function customerListEnsureHeaders_(listSh) {
+  var need = CUSTOMER_LIST_MAP.filter(function (m) { return colIndex_(m[0]) >= colIndex_('AS'); });
+  var maxC = colIndex_(CUSTOMER_LIST_LAST_COL);
+  if (listSh.getMaxColumns() < maxC) listSh.insertColumnsAfter(listSh.getMaxColumns(), maxC - listSh.getMaxColumns());
+  need.forEach(function (m) {
+    var c = listSh.getRange(1, colIndex_(m[0]));
+    var cur = String(c.getDisplayValue() || '').trim();
+    if (!cur) c.setValue(m[1]);
+    else if (cur !== m[1]) throw new Error('คอลัมน์ ' + m[0] + ' ของชีตรายชื่อถูกใช้เป็น "' + cur + '" แล้ว — ไม่บันทึก ' + m[1] + ' ทับ');
+  });
+}
 function colIndex_(letters) { var n = 0; for (var i = 0; i < letters.length; i++) n = n * 26 + (letters.charCodeAt(i) - 64); return n; }
 // ค้นทะเบียนปี 2570 → [{ rowNo, v: {หัวคอลัมน์: ค่า} }]
 function customerRegistryFind_(q) {
@@ -6355,6 +6372,13 @@ function customerRegisterUpsert_(v, rowNo, vMatch, listSh, listRow, actor) {
     w['สร้างโดย'] = actor.user + (actor.name ? ' (' + actor.name + ')' : '');
   }
   w['บันทึกเมื่อ'] = Utilities.formatDate(new Date(), 'Asia/Bangkok', 'dd/MM/yyyy HH:mm');
+  // Wallet@post เบอร์ที่ 2 (2026-12-08): ทะเบียนยังไม่มีหัวคอลัมน์ → เพิ่มท้ายชีต
+  var add = ['เบอร์ Wallet@post 2', 'ชื่อเจ้าของ Wallet@post 2'].filter(function (h) { return w[h] && header.indexOf(h) === -1; });
+  if (add.length) {
+    if (sh.getMaxColumns() < lastCol + add.length) sh.insertColumnsAfter(sh.getMaxColumns(), lastCol + add.length - sh.getMaxColumns());
+    sh.getRange(1, lastCol + 1, 1, add.length).setValues([add]).setFontWeight('bold');
+    header = header.concat(add); lastCol = header.length;
+  }
   var n = 0;
   header.forEach(function (h, j) {
     if (!w.hasOwnProperty(h)) return;
@@ -6453,7 +6477,7 @@ function moveContractLinksFromAttachCol() {
 function customerListFind_(listSh, q, data) {
   var key = String(q || '').replace(/\D/g, ''), out = [];
   if (key.length !== 13 && key.length !== 8) return out;
-  if (!data) { var last = listSh.getLastRow(); if (last < 2) return out; data = listSh.getRange(1, 1, last, Math.max(listSh.getLastColumn(), colIndex_('AP'))).getDisplayValues(); }
+  if (!data) { var last = listSh.getLastRow(); if (last < 2) return out; data = listSh.getRange(1, 1, last, Math.max(listSh.getLastColumn(), colIndex_(CUSTOMER_LIST_LAST_COL))).getDisplayValues(); }
   if (data.length < 2) return out;
   var kc = colIndex_(key.length === 13 ? 'U' : 'G') - 1, lc = data[0].map(function (h) { return String(h).trim(); }).indexOf(CONTRACT_LINK_COL);
   var map = [['C', 'รหัสที่ทำการ'], ['D', 'ที่ทำการรับฝาก'], ['F', 'ชื่อลูกค้า'], ['G', 'หมายเลขสมาชิก THP-']].concat(CUSTOMER_LIST_MAP);
@@ -6991,7 +7015,7 @@ function findCustomerForSheet_(payload, actor) {
     var ss = SpreadsheetApp.openById(RENEWAL_SS_ID), listSh = renewalSheet_(), formSh = ss.getSheetByName(CUSTOMER_FORM_SHEET);
     // อ่านชีตรายชื่อครั้งเดียว ใช้ทั้งจับคู่แถว + ค้นแถวเพิ่ม (เดิมอ่านทั้งชีตทุกการ์ด + อีกรอบตอนค้นแถวเพิ่ม)
     var listData = null;
-    if (listSh) { var lastR = listSh.getLastRow(); listData = lastR >= 1 ? listSh.getRange(1, 1, lastR, Math.max(listSh.getLastColumn(), colIndex_('AP'))).getDisplayValues() : [[]]; }
+    if (listSh) { var lastR = listSh.getLastRow(); listData = lastR >= 1 ? listSh.getRange(1, 1, lastR, Math.max(listSh.getLastColumn(), colIndex_(CUSTOMER_LIST_LAST_COL))).getDisplayValues() : [[]]; }
     mark('listRead');
     var items = r.list.map(function (it) {
       var mt = listSh ? customerListMatch_(listSh, it.v, listData) : { row: -1, by: '' }, lr = mt.row, files = [];
@@ -7077,6 +7101,7 @@ function saveCustomerToSheets_(payload, actor) {
     }
     // เขียนคอลัมน์ที่กำหนดในแถวลูกค้า (ค่าว่างข้าม)
     var written = 0;
+    if (v['เบอร์ Wallet@post 2'] || v['ชื่อเจ้าของ Wallet@post 2']) customerListEnsureHeaders_(listSh); // หัวคอลัมน์ AS/AT (ครั้งแรก)
     CUSTOMER_LIST_MAP.forEach(function (m) {
       var val = String(v[m[1]] || '').trim(); if (!val) return;
       var cell = listSh.getRange(listRow, colIndex_(m[0]));
@@ -7097,6 +7122,7 @@ function saveCustomerToSheets_(payload, actor) {
           if (!ok) cell.setDataValidation(dv.copy().setAllowInvalid(true).build());
         }
       } catch (eDv) { }
+      if (m[0] === 'AS') cell.setNumberFormat('@'); // เบอร์ Wallet 2: เก็บเป็นข้อความ (0 นำหน้าไม่หาย)
       cell.setValue(toSet);
       written++;
     });
