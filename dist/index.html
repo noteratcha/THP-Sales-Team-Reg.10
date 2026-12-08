@@ -1122,7 +1122,7 @@
     // ตัวอย่างเช่น วันที่ 5 มิ.ย. 2026 เวลา 14:30 น. -> Ver. 2026.06.05.1430
     // เวลาอัพเดตโค้ดครั้งใหญ่ ควรเปลี่ยนเลขเวอร์ชันนี้ด้วย เพื่อล้างแคชเก่าออก
     // ---------------------------------------------------------
-    var APP_VERSION = 'Ver. 2026.1204.1608';
+    var APP_VERSION = 'Ver. 2026.1208.0915';
 
     // ฟังก์ชันซ่อน/แสดงข้อมูลส่วนตัวและ Footer ใน Sidebar
     function toggleSidebarInfo() {
@@ -22660,6 +22660,16 @@
     #page-contract-customer .cc-fx-sec2:hover { background: #f8fafc; }
     #page-contract-customer .cc-fx-link { border: 0; background: none; color: #c2410c; font: 600 13px Prompt, sans-serif; cursor: pointer; padding: 6px 4px; }
     #page-contract-customer .cc-fx-link:hover { text-decoration: underline; }
+    /* ไฟล์ต้นฉบับที่แบ่งครบแล้ว: ย่อเป็นแถวเดียว กดขยายดูแถบหน้า/รายชื่อ (ผู้ใช้ขอ 2026-12-08) */
+    #page-contract-customer .cc-fx-src.is-mini { grid-template-columns: 40px minmax(0, 1fr) auto; gap: 12px; padding: 10px 14px; }
+    #page-contract-customer .cc-fx-mini-ic { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: #dcfce7; color: #16a34a; font-size: 17px; border: 2px solid #86efac; }
+    #page-contract-customer .cc-fx-okchip { display: inline-block; margin-left: 8px; font-size: 11.5px; font-weight: 700; color: #15803d; background: #dcfce7; border-radius: 999px; padding: 1px 9px; vertical-align: 2px; }
+    #page-contract-customer .cc-fx-mini-act { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: flex-end; }
+    #page-contract-customer .cc-fx-mini-act .cc-fx-pri { min-height: 34px; padding: 0 14px; font-size: 13px; }
+    #page-contract-customer .cc-fx-fold { display: inline-flex; align-items: center; gap: 6px; min-height: 34px; padding: 0 12px; border-radius: 10px; border: 1px solid #bbf7d0; background: #fff; color: #15803d; font: 600 13px Prompt, sans-serif; cursor: pointer; }
+    #page-contract-customer .cc-fx-fold:hover { background: #f0fdf4; border-color: #86efac; }
+    #page-contract-customer .cc-fx-fold:focus-visible, #page-contract-customer .cc-fx-pri:focus-visible { outline: 2px solid #16a34a; outline-offset: 2px; }
+    @media (max-width: 640px) { #page-contract-customer .cc-fx-src.is-mini { grid-template-columns: 40px minmax(0, 1fr); } #page-contract-customer .cc-fx-mini-act { grid-column: 1 / -1; justify-content: flex-start; } }
     #page-contract-customer .cc-fx-empty { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; }
     #page-contract-customer .cc-fx-tile { display: flex; gap: 12px; align-items: flex-start; text-align: left; border: 1.5px dashed #fdba74; background: #fff7ed; border-radius: 14px; padding: 14px 16px; cursor: pointer; font: inherit; color: inherit; }
     #page-contract-customer .cc-fx-tile:hover { border-style: solid; }
@@ -24666,14 +24676,24 @@
             var x = items.filter(function (y) { return (y.list || []).some(function (c) { return spIsMe(c, it); }); })[0], meIn = !!x;
             if (!x && curOk) { x = cur; meIn = false; }
             if (!x) {
-                return '<div class="cc-fx-empty"><button type="button" class="cc-fx-tile cc-s1-tile" onclick="thpCcSrcStep1(this)"><span class="cc-fx-ti"><i class="fas fa-layer-group"></i></span><span><b>แนบสัญญาจากไฟล์ต้นฉบับ</b>' +
+                return '<div class="cc-fx-empty"><button type="button" class="cc-fx-tile cc-s1-tile" onclick="thpCcMultiPick(this)"><span class="cc-fx-ti"><i class="fas fa-cloud-arrow-up"></i></span><span><b>แนบสัญญาจากไฟล์ต้นฉบับ</b>' +
                     '<small class="cc-s1-flow"><em>1</em> แนบไฟล์และเลือกหน้าของสัญญา <i class="fas fa-arrow-right"></i> <em>2</em> บันทึกไฟล์</small>' +
-                    '<small>' + (open.length ? 'มีไฟล์ต้นฉบับที่ยังแบ่งไม่ครบ ' + open.length + ' ไฟล์' : 'ยังไม่มีไฟล์ต้นฉบับที่แบ่งไม่ครบ — อัปโหลดไฟล์ PDF ใหม่ได้ในขั้นที่ 1') + '</small></span>' +
-                    '<span class="cc-s1-go">เริ่ม <i class="fas fa-chevron-right"></i></span></button></div>';
+                    '<small>คลิกเพื่ออัปโหลดไฟล์ PDF สแกนชุดใหม่จากเครื่อง (ไม่เกิน 25 MB)</small></span>' +
+                    '<span class="cc-s1-go">เริ่ม <i class="fas fa-chevron-right"></i></span></button></div>' +
+                    (open.length ? '<div style="margin-top:6px"><button type="button" class="cc-fx-link" onclick="thpCcSrcStep1(this)"><i class="fas fa-layer-group"></i> เลือกจากไฟล์ต้นฉบับใน Drive ที่ยังแบ่งไม่ครบ (' + open.length + ' ไฟล์)</button></div>' : '');
             }
             var left = spLeft(x), done = left === 0, list = x.list || [];
             var otherN = open.filter(function (y) { return y.src !== x.src; }).length;
             var nm = String(x.name || '').replace(/^ต้นฉบับ(?:รวม)?_[^_]*_/, '');
+            // แบ่งครบแล้ว → ย่อเป็นแถวเดียวเป็นค่าเริ่มต้น กด "ดูรายละเอียด" เพื่อขยาย (ผู้ใช้ขอ 2026-12-08)
+            var foldBtn = function (open1) { return '<button type="button" class="cc-fx-fold" data-src="' + esc(x.src) + '" onclick="thpCcSrcFold(this)" aria-expanded="' + open1 + '"><i class="fas fa-chevron-' + (open1 ? 'up' : 'down') + '"></i> ' + (open1 ? 'ย่อ' : 'ดูรายละเอียด') + '</button>'; };
+            if (done && !SPX[x.src]) {
+                var mine = list.filter(function (c) { return spIsMe(c, it); })[0];
+                return '<div class="cc-fx-src done is-mini"><span class="cc-fx-mini-ic" aria-hidden="true"><i class="fas fa-check"></i></span><div class="cc-fx-sb">' +
+                    '<div class="cc-fx-sn">' + esc(nm || 'ไฟล์รวม') + '<span class="cc-fx-okchip">แบ่งหน้าครบแล้ว</span></div>' +
+                    '<div class="cc-fx-sm">' + (x.total ? x.total + ' หน้า · ' : '') + 'แนบแล้ว ' + list.length + ' ราย' + (mine ? ' · <b style="color:#111827">รายนี้ หน้า ' + esc(String(mine.p || '').replace(/-/g, '–').replace(/,/g, ', ')) + '</b>' : '') + (x.at ? ' · ล่าสุด ' + esc(x.at) : '') + '</div></div>' +
+                    '<div class="cc-fx-mini-act">' + (meIn ? '<button type="button" class="cc-fx-pri grn" data-src="' + esc(x.src) + '" onclick="thpCcSplitPickSrc(this)"><i class="fas fa-pen"></i> แก้หน้าของรายนี้</button>' : '') + foldBtn(false) + '</div></div>';
+            }
             var owner = [], maxP = 0;
             list.forEach(function (c, k) { String(c.p || '').replace(/[–—]/g, '-').split(',').forEach(function (t) { var m = /^\s*(\d+)\s*(?:-\s*(\d+))?\s*$/.exec(t); if (!m) return; for (var i = +m[1]; i <= (m[2] ? +m[2] : +m[1]) && i - m[1] < 2000; i++) { owner[i] = k; if (i > maxP) maxP = i; } }); });
             var N = x.total || maxP, segs = [], used = x.used + (x.blank || 0);
@@ -24695,7 +24715,15 @@
                 '<button type="button" class="cc-fx-pri' + (meIn ? ' grn' : '') + '" data-src="' + esc(x.src) + '" onclick="thpCcSplitPickSrc(this)"><i class="fas ' + (meIn ? 'fa-pen' : 'fa-object-group') + '"></i> ' + (meIn ? 'แก้หน้าของรายนี้' : 'เลือกหน้าจากไฟล์นี้') + '</button>' +
                 '<a class="cc-fx-sec2" href="https://drive.google.com/file/d/' + encodeURIComponent(x.src) + '/view" target="_blank" rel="noopener"><i class="fas fa-eye"></i> ดูต้นฉบับ</a>' +
                 '<button type="button" class="cc-fx-link" onclick="thpCcSrcStep1(this)"><i class="fas fa-layer-group"></i> ' + (meIn ? 'แนบจากไฟล์ต้นฉบับอื่น' : 'เปลี่ยนไฟล์ / อัปโหลดไฟล์ใหม่' + (otherN ? ' (มีอีก ' + otherN + ' ไฟล์)' : '')) + '</button>' +
+                (done ? '<span style="margin-left:auto">' + foldBtn(true) + '</span>' : '') +
                 '</div></div></div>';
+        };
+        // สถานะขยายการ์ดไฟล์ต้นฉบับที่แบ่งครบแล้ว (ต่อไฟล์ · ค่าเริ่มต้น = ย่อ)
+        var SPX = {};
+        window.thpCcSrcFold = function (btn) {
+            var src = btn.getAttribute('data-src'), slot = btn.closest('.cc-spl-now'), i = slot && slot.getAttribute('data-i');
+            SPX[src] = !SPX[src]; spNowPaint();
+            var nb = document.querySelector('#page-contract-customer .cc-spl-now[data-i="' + i + '"] .cc-fx-fold'); if (nb) nb.focus(); // คงโฟกัสสำหรับคีย์บอร์ด
         };
         var spNowPaint = function () {
             document.querySelectorAll('#page-contract-customer .cc-spl-now').forEach(function (el) {
@@ -26886,6 +26914,39 @@
                 </div>
             </div>
 
+            <!-- 1.5 จัดการผู้ใช้ (admin เท่านั้น — ผู้ใช้ขอ 2026-12-08) -->
+            <div id="umBox" class="bg-gray-50 p-6 rounded-2xl border border-gray-100 shadow-sm">
+                <div class="um-head">
+                    <div>
+                        <h4 class="font-bold text-base text-gray-800 flex items-center gap-2"><i class="fas fa-user-gear text-orange-500"></i> จัดการผู้ใช้ (Users)</h4>
+                        <p class="text-xs text-gray-500 mt-1">เพิ่ม แก้ไข ลบ ปรับ Status และ Team ของผู้ใช้ในชีต <b>user</b> · ใช้ได้เฉพาะ admin · ผู้ใช้ที่ถูกลบ/ระงับ/แก้ไขจะต้องล็อกอินใหม่</p>
+                    </div>
+                    <div class="um-head-btns">
+                        <button type="button" class="um-btn ghost" onclick="thpUmLoad(true)" title="โหลดรายชื่อใหม่"><i class="fas fa-rotate-right"></i></button>
+                        <button type="button" class="um-btn pri" onclick="thpUmEdit()"><i class="fas fa-user-plus"></i> เพิ่มผู้ใช้</button>
+                    </div>
+                </div>
+                <div class="um-stats" id="umStats"></div>
+                <div class="um-tools">
+                    <label class="um-search"><i class="fas fa-search"></i><input id="umQ" type="search" placeholder="ค้นหา User / Name" oninput="thpUmRender()" aria-label="ค้นหาผู้ใช้"></label>
+                    <select id="umFTeam" onchange="thpUmRender()" aria-label="กรองตาม Team"><option value="">ทุก Team</option></select>
+                    <select id="umFStatus" onchange="thpUmRender()" aria-label="กรองตาม Status"><option value="">ทุก Status</option></select>
+                </div>
+                <div class="um-bulk" id="umBulk" hidden>
+                    <b id="umBulkN"></b>
+                    <span class="um-bulk-g"><select id="umBStatus" aria-label="Status ใหม่"><option value="">— ปรับ Status —</option></select><button type="button" class="um-btn sm" onclick="thpUmBulk('status')">ปรับ Status</button></span>
+                    <span class="um-bulk-g"><input id="umBTeam" list="umTeamList" placeholder="Team ใหม่" aria-label="Team ใหม่"><button type="button" class="um-btn sm" onclick="thpUmBulk('team')">ปรับ Team</button></span>
+                    <button type="button" class="um-btn sm ghost" onclick="thpUmSelAll(false)">ยกเลิกเลือก</button>
+                </div>
+                <div class="um-wrap">
+                    <table class="um-tbl">
+                        <thead><tr><th class="c"><input type="checkbox" id="umAll" onchange="thpUmSelAll(this.checked)" aria-label="เลือกทั้งหมดที่แสดง"></th><th>User</th><th>Name</th><th>Team</th><th>Status</th><th>เข้าระบบล่าสุด</th><th class="r">จัดการ</th></tr></thead>
+                        <tbody id="umBody"><tr><td colspan="7" class="um-empty">กำลังโหลด...</td></tr></tbody>
+                    </table>
+                </div>
+                <datalist id="umTeamList"></datalist>
+            </div>
+
             <!-- 2. ส่วนจัดการรายการบริการ (Service Manager) -->
             <div class="bg-gray-50 p-6 rounded-2xl border border-gray-100 shadow-sm">
                 <div class="mb-5">
@@ -27960,6 +28021,203 @@
             }).checkDailyTriggerA1A14();
         }
     };
+</script>
+
+<!-- ===== จัดการผู้ใช้ (admin เท่านั้น — ผู้ใช้ขอ 2026-12-08) ===== -->
+<style>
+    #umBox .um-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+    #umBox .um-head-btns { display: flex; gap: 8px; }
+    #umBox .um-btn { display: inline-flex; align-items: center; gap: 6px; border-radius: 10px; padding: 8px 14px; font-size: 13px; font-weight: 700; border: 1px solid transparent; cursor: pointer; transition: .15s; }
+    #umBox .um-btn.pri { background: #ea580c; color: #fff; box-shadow: 0 4px 12px rgba(234, 88, 12, .2); }
+    #umBox .um-btn.pri:hover { background: #c2410c; }
+    #umBox .um-btn.ghost { background: #fff; color: #4b5563; border-color: #e5e7eb; }
+    #umBox .um-btn.ghost:hover { border-color: #ea580c; color: #c2410c; }
+    #umBox .um-btn.sm { padding: 5px 10px; font-size: 12px; background: #fff; color: #c2410c; border-color: #fdba74; }
+    #umBox .um-btn.sm:hover { background: #fff7ed; }
+    #umBox .um-btn.sm.ghost { color: #6b7280; border-color: #e5e7eb; }
+    #umBox .um-stats { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+    #umBox .um-stat { font-size: 12px; padding: 3px 10px; border-radius: 999px; background: #fff; border: 1px solid #e5e7eb; color: #374151; }
+    #umBox .um-stat b { font-variant-numeric: tabular-nums; }
+    #umBox .um-tools { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+    #umBox .um-tools select, #umBox .um-bulk select, #umBox .um-bulk input { border: 1px solid #e5e7eb; border-radius: 10px; padding: 7px 10px; font-size: 13px; background: #fff; }
+    #umBox .um-search { flex: 1 1 220px; display: flex; align-items: center; gap: 8px; border: 1px solid #e5e7eb; border-radius: 10px; padding: 0 10px; background: #fff; }
+    #umBox .um-search i { color: #9ca3af; font-size: 12px; }
+    #umBox .um-search input { border: 0; outline: 0; padding: 8px 0; font-size: 13px; width: 100%; background: transparent; }
+    #umBox .um-search:focus-within, #umBox .um-tools select:focus, #umBox .um-bulk input:focus, #umBox .um-bulk select:focus { border-color: #fb923c; outline: 2px solid #ffedd5; }
+    #umBox .um-bulk { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 8px 12px; margin-bottom: 10px; border-radius: 12px; background: #fff7ed; border: 1px solid #fed7aa; font-size: 13px; }
+    #umBox .um-bulk[hidden] { display: none; }
+    #umBox .um-bulk b { color: #9a3412; }
+    #umBox .um-bulk-g { display: inline-flex; gap: 6px; align-items: center; }
+    #umBox .um-wrap { max-height: 520px; overflow: auto; border: 1px solid #e5e7eb; border-radius: 12px; background: #fff; }
+    #umBox .um-tbl { width: 100%; border-collapse: collapse; font-size: 13px; }
+    #umBox .um-tbl th { position: sticky; top: 0; z-index: 1; background: #f9fafb; text-align: left; font-size: 12px; color: #6b7280; font-weight: 700; padding: 9px 10px; border-bottom: 1px solid #e5e7eb; white-space: nowrap; }
+    #umBox .um-tbl td { padding: 8px 10px; border-bottom: 1px solid #f3f4f6; vertical-align: middle; }
+    #umBox .um-tbl tr:hover td { background: #fffbf5; }
+    #umBox .um-tbl tr.sel td { background: #fff7ed; }
+    #umBox .um-tbl .c { width: 34px; text-align: center; }
+    #umBox .um-tbl .r { text-align: right; white-space: nowrap; }
+    #umBox .um-tbl input[type=checkbox] { width: 16px; height: 16px; accent-color: #ea580c; cursor: pointer; }
+    #umBox .um-user { font-weight: 700; font-variant-numeric: tabular-nums; color: #111827; }
+    #umBox .um-me { font-size: 10.5px; color: #c2410c; background: #ffedd5; border-radius: 6px; padding: 1px 6px; margin-left: 4px; font-weight: 700; }
+    #umBox .um-ts { color: #6b7280; font-size: 12px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    #umBox .um-pill { display: inline-block; font-size: 11.5px; font-weight: 700; padding: 2px 9px; border-radius: 999px; border: 1px solid; white-space: nowrap; }
+    #umBox .um-pill.s-staff { color: #1e40af; background: #eff6ff; border-color: #bfdbfe; }
+    #umBox .um-pill.s-admin { color: #9a3412; background: #fff7ed; border-color: #fdba74; }
+    #umBox .um-pill.s-prepost { color: #6b21a8; background: #faf5ff; border-color: #e9d5ff; }
+    #umBox .um-pill.s-viewer { color: #115e59; background: #f0fdfa; border-color: #99f6e4; }
+    #umBox .um-pill.s-inactive { color: #b91c1c; background: #fef2f2; border-color: #fecaca; }
+    #umBox .um-pill.s-other { color: #4b5563; background: #f9fafb; border-color: #e5e7eb; }
+    #umBox .um-act { width: 30px; height: 30px; border-radius: 8px; border: 1px solid #e5e7eb; background: #fff; color: #4b5563; cursor: pointer; margin-left: 4px; }
+    #umBox .um-act:hover { border-color: #ea580c; color: #c2410c; }
+    #umBox .um-act.del:hover { border-color: #dc2626; color: #dc2626; background: #fef2f2; }
+    #umBox .um-act:disabled { opacity: .35; cursor: not-allowed; }
+    #umBox .um-act:focus-visible, #umBox .um-btn:focus-visible { outline: 2px solid #ea580c; outline-offset: 1px; }
+    #umBox .um-empty { text-align: center; color: #9ca3af; padding: 26px; }
+    #umBox tr.um-inactive td:not(:first-child) { color: #9ca3af; }
+    .um-form { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 14px; text-align: left; font-size: 13px; }
+    .um-form label { display: flex; flex-direction: column; gap: 4px; color: #374151; font-weight: 600; }
+    .um-form label.w { grid-column: 1 / -1; }
+    .um-form input, .um-form select { border: 1px solid #d1d5db; border-radius: 10px; padding: 9px 11px; font-size: 14px; font-weight: 400; }
+    .um-form input:focus, .um-form select:focus { border-color: #fb923c; outline: 2px solid #ffedd5; }
+    .um-form input[readonly] { background: #f3f4f6; color: #6b7280; }
+    .um-form small { font-weight: 400; color: #6b7280; font-size: 11.5px; }
+    .um-pw { position: relative; display: flex; }
+    .um-pw input { flex: 1; padding-right: 40px; }
+    .um-pw button { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); border: 0; background: none; color: #6b7280; cursor: pointer; padding: 6px; }
+</style>
+<script>
+    (function () {
+        var UM = { users: [], teams: [], statuses: ['Staff', 'Admin', 'prepost', 'viewer', 'Inactive'], sel: {}, loaded: false, busy: false };
+        var ST_TH = { Staff: 'ผู้ใช้ที่ทำการ', Admin: 'ผู้ดูแลระบบ', prepost: 'PrePost', viewer: 'ดูข้อมูลอย่างเดียว', Inactive: 'ระงับการใช้งาน' };
+        var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+        var me = function () { try { return String((currentUserInfo || {}).user || '').trim().toLowerCase(); } catch (e) { return ''; } };
+        var gs = function (fn, arg) {
+            return new Promise(function (ok, no) {
+                var r = google.script.run.withSuccessHandler(ok).withFailureHandler(no);
+                arg === undefined ? r[fn](null) : r[fn](arg, null);
+            });
+        };
+        var pillCls = function (s) { var k = String(s || '').toLowerCase(); return ['staff', 'admin', 'prepost', 'viewer', 'inactive'].indexOf(k) >= 0 ? 's-' + k : 's-other'; };
+        var take = function (res) {
+            if (!(res && res.status === 'success')) throw new Error((res && res.message) || 'ไม่ทราบสาเหตุ');
+            UM.users = res.users || []; UM.teams = res.teams || []; if (res.statuses) UM.statuses = res.statuses; UM.loaded = true;
+            var keep = {}; UM.users.forEach(function (u) { if (UM.sel[u.user]) keep[u.user] = 1; }); UM.sel = keep;
+            fillFilters(); render();
+            return res;
+        };
+        var fillFilters = function () {
+            var ft = document.getElementById('umFTeam'), fs = document.getElementById('umFStatus'), bs = document.getElementById('umBStatus'), dl = document.getElementById('umTeamList');
+            if (!ft) return;
+            var tv = ft.value, sv = fs.value;
+            ft.innerHTML = '<option value="">ทุก Team</option>' + UM.teams.map(function (t) { return '<option' + (t === tv ? ' selected' : '') + '>' + esc(t) + '</option>'; }).join('') + '<option value="__none"' + (tv === '__none' ? ' selected' : '') + '>(ไม่มี Team)</option>';
+            fs.innerHTML = '<option value="">ทุก Status</option>' + UM.statuses.map(function (s) { return '<option value="' + esc(s) + '"' + (s === sv ? ' selected' : '') + '>' + esc(s) + ' · ' + esc(ST_TH[s] || '') + '</option>'; }).join('');
+            bs.innerHTML = '<option value="">— ปรับ Status —</option>' + UM.statuses.map(function (s) { return '<option value="' + esc(s) + '">' + esc(s) + ' · ' + esc(ST_TH[s] || '') + '</option>'; }).join('');
+            dl.innerHTML = UM.teams.map(function (t) { return '<option value="' + esc(t) + '">'; }).join('');
+        };
+        var shown = function () {
+            var q = String((document.getElementById('umQ') || {}).value || '').trim().toLowerCase();
+            var ft = (document.getElementById('umFTeam') || {}).value || '', fs = (document.getElementById('umFStatus') || {}).value || '';
+            return UM.users.filter(function (u) {
+                if (ft && (ft === '__none' ? u.team : u.team !== ft)) return false;
+                if (fs && u.status !== fs) return false;
+                return !q || u.user.toLowerCase().indexOf(q) >= 0 || u.name.toLowerCase().indexOf(q) >= 0;
+            });
+        };
+        var render = window.thpUmRender = function () {
+            var body = document.getElementById('umBody'); if (!body) return;
+            var cnt = {}; UM.users.forEach(function (u) { cnt[u.status || '-'] = (cnt[u.status || '-'] || 0) + 1; });
+            document.getElementById('umStats').innerHTML = '<span class="um-stat">ทั้งหมด <b>' + UM.users.length + '</b> คน</span>' +
+                Object.keys(cnt).map(function (s) { return '<span class="um-stat"><span class="um-pill ' + pillCls(s) + '">' + esc(s) + '</span> <b>' + cnt[s] + '</b></span>'; }).join('');
+            var list = shown(), mine = me();
+            body.innerHTML = list.length ? list.map(function (u) {
+                var isMe = u.user.toLowerCase() === mine, noDel = isMe || u.user.toLowerCase() === 'admin', on = !!UM.sel[u.user];
+                return '<tr class="' + (on ? 'sel' : '') + (u.status === 'Inactive' ? ' um-inactive' : '') + '"><td class="c"><input type="checkbox" data-u="' + esc(u.user) + '"' + (on ? ' checked' : '') + ' onchange="thpUmSel(this)" aria-label="เลือก ' + esc(u.user) + '"></td>' +
+                    '<td><span class="um-user">' + esc(u.user) + '</span>' + (isMe ? '<span class="um-me">คุณ</span>' : '') + '</td><td>' + esc(u.name) + '</td><td>' + (u.team ? esc(u.team) : '<span class="um-ts">—</span>') + '</td>' +
+                    '<td><span class="um-pill ' + pillCls(u.status) + '" title="' + esc(ST_TH[u.status] || '') + '">' + esc(u.status || '—') + '</span></td><td class="um-ts">' + esc(u.lastLogin || '—') + '</td>' +
+                    '<td class="r"><button type="button" class="um-act" data-u="' + esc(u.user) + '" onclick="thpUmEdit(this.dataset.u)" title="แก้ไข" aria-label="แก้ไข ' + esc(u.user) + '"><i class="fas fa-pen"></i></button>' +
+                    '<button type="button" class="um-act del" data-u="' + esc(u.user) + '" onclick="thpUmDel(this.dataset.u)"' + (noDel ? ' disabled title="ลบบัญชี admin หรือบัญชีของตัวเองไม่ได้"' : ' title="ลบ"') + ' aria-label="ลบ ' + esc(u.user) + '"><i class="fas fa-trash-alt"></i></button></td></tr>';
+            }).join('') : '<tr><td colspan="7" class="um-empty">' + (UM.loaded ? 'ไม่พบผู้ใช้ตามเงื่อนไข' : 'กำลังโหลด...') + '</td></tr>';
+            var n = Object.keys(UM.sel).length, bulk = document.getElementById('umBulk');
+            bulk.hidden = !n; document.getElementById('umBulkN').textContent = 'เลือกแล้ว ' + n + ' คน';
+            var all = document.getElementById('umAll'); all.checked = list.length > 0 && list.every(function (u) { return UM.sel[u.user]; }); all.indeterminate = !all.checked && list.some(function (u) { return UM.sel[u.user]; });
+        };
+        window.thpUmSel = function (cb) { if (cb.checked) UM.sel[cb.dataset.u] = 1; else delete UM.sel[cb.dataset.u]; render(); };
+        window.thpUmSelAll = function (on) { if (on) shown().forEach(function (u) { UM.sel[u.user] = 1; }); else UM.sel = {}; render(); };
+        var fail = function (title) { return function (err) { Swal.fire({ icon: 'error', title: title, text: err && err.message ? err.message : String(err), returnFocus: false }); }; };
+        var toast = function (t) { Swal.fire({ toast: true, position: 'top-end', icon: 'success', title: t, showConfirmButton: false, timer: 3000, timerProgressBar: true }); };
+        window.thpUmLoad = function (force) {
+            if (!document.getElementById('umBox')) return;
+            if (UM.loaded && !force) { render(); return; }
+            if (force) { UM.loaded = false; render(); }
+            gs('listUsers').then(take).catch(function (err) {
+                document.getElementById('umBody').innerHTML = '<tr><td colspan="7" class="um-empty" style="color:#b91c1c">โหลดรายชื่อผู้ใช้ไม่สำเร็จ: ' + esc(err && err.message ? err.message : err) + '</td></tr>';
+            });
+        };
+        // เพิ่ม (ไม่ส่ง user) / แก้ไข (ส่ง user)
+        window.thpUmEdit = function (user) {
+            var u = user ? UM.users.filter(function (x) { return x.user === user; })[0] : null;
+            if (user && !u) return;
+            var add = !u, isMe = u && u.user.toLowerCase() === me();
+            var stOpts = UM.statuses.map(function (s) { return '<option value="' + esc(s) + '"' + ((u ? u.status : 'Staff') === s ? ' selected' : '') + (isMe && s === 'Inactive' ? ' disabled' : '') + '>' + esc(s) + ' · ' + esc(ST_TH[s] || '') + '</option>'; }).join('');
+            if (u && u.status && UM.statuses.indexOf(u.status) < 0) stOpts = '<option selected>' + esc(u.status) + '</option>' + stOpts;
+            Swal.fire({
+                title: add ? 'เพิ่มผู้ใช้' : 'แก้ไขผู้ใช้ ' + u.user, width: 620, returnFocus: false, showCancelButton: true, reverseButtons: true,
+                confirmButtonText: add ? 'เพิ่มผู้ใช้' : 'บันทึก', cancelButtonText: 'ยกเลิก', confirmButtonColor: '#ea580c',
+                html: '<div class="um-form">' +
+                    '<label>User' + (add ? ' <small>รหัสไปรษณีย์ 5 หลัก หรือชื่อบัญชีภาษาอังกฤษ</small>' : ' <small>เปลี่ยน User ไม่ได้ (ผูกกับรหัสที่ทำการ)</small>') + '<input id="umFU" maxlength="30" autocomplete="off" value="' + esc(u ? u.user : '') + '"' + (add ? '' : ' readonly') + '></label>' +
+                    '<label>Name<input id="umFN" maxlength="120" value="' + esc(u ? u.name : '') + '" placeholder="เช่น ชื่อที่ทำการ"></label>' +
+                    '<label>Status<select id="umFS">' + stOpts + '</select>' + (isMe ? '<small>ระงับบัญชีของตัวเองไม่ได้</small>' : '') + '</label>' +
+                    '<label>Team<input id="umFT" list="umTeamList" maxlength="60" value="' + esc(u ? u.team : '') + '" placeholder="เลือกหรือพิมพ์ชื่อทีม"></label>' +
+                    '<label class="w">Password' + (add ? '' : ' <small>เว้นว่าง = ใช้รหัสผ่านเดิม</small>') + '<span class="um-pw"><input id="umFP" type="password" maxlength="50" autocomplete="new-password" placeholder="' + (add ? 'อย่างน้อย 4 ตัว' : 'กรอกเฉพาะเมื่อต้องการเปลี่ยน') + '"><button type="button" id="umFPt" aria-label="แสดงรหัสผ่าน"><i class="fas fa-eye"></i></button></span></label>' +
+                    '</div>' + (!add && !isMe ? '<p style="margin:10px 0 0;font-size:12px;color:#6b7280;text-align:left"><i class="fas fa-circle-info"></i> บันทึกแล้ว ผู้ใช้นี้ต้องล็อกอินใหม่</p>' : ''),
+                didOpen: function (pop) {
+                    var t = pop.querySelector('#umFPt'), pw = pop.querySelector('#umFP');
+                    t.addEventListener('click', function () { var s = pw.type === 'password'; pw.type = s ? 'text' : 'password'; t.innerHTML = '<i class="fas fa-eye' + (s ? '-slash' : '') + '"></i>'; t.setAttribute('aria-label', s ? 'ซ่อนรหัสผ่าน' : 'แสดงรหัสผ่าน'); });
+                    (add ? pop.querySelector('#umFU') : pop.querySelector('#umFN')).focus();
+                },
+                preConfirm: function () {
+                    var g = function (id) { return document.getElementById(id).value; };
+                    var p = { mode: add ? 'add' : 'edit', user: g('umFU').trim(), name: g('umFN').trim(), status: g('umFS'), team: g('umFT').trim(), password: g('umFP') };
+                    if (!/^[A-Za-z0-9._-]{3,30}$/.test(p.user)) { Swal.showValidationMessage('User ต้องเป็นตัวอักษรอังกฤษ/ตัวเลข 3–30 ตัว'); return false; }
+                    if (add && UM.users.some(function (x) { return x.user.toLowerCase() === p.user.toLowerCase(); })) { Swal.showValidationMessage('มี User นี้อยู่แล้ว'); return false; }
+                    if (!p.name) { Swal.showValidationMessage('กรุณากรอก Name'); return false; }
+                    if (add && !p.password) { Swal.showValidationMessage('กรุณากำหนด Password'); return false; }
+                    if (p.password && (p.password.length < 4 || /^\s|\s$/.test(p.password))) { Swal.showValidationMessage('Password อย่างน้อย 4 ตัว และไม่ขึ้นต้น/ลงท้ายด้วยช่องว่าง'); return false; }
+                    Swal.showLoading();
+                    return gs('saveUser', p).then(take).catch(function (err) { Swal.showValidationMessage(err && err.message ? err.message : String(err)); return false; });
+                }
+            }).then(function (a) { if (a.isConfirmed && a.value) toast(add ? 'เพิ่มผู้ใช้ ' + a.value.saved + ' แล้ว' : 'บันทึกผู้ใช้ ' + a.value.saved + ' แล้ว'); });
+        };
+        window.thpUmDel = function (user) {
+            var u = UM.users.filter(function (x) { return x.user === user; })[0]; if (!u) return;
+            Swal.fire({
+                icon: 'warning', title: 'ลบผู้ใช้ ' + u.user + '?', returnFocus: false, showCancelButton: true, reverseButtons: true, focusCancel: true,
+                html: '<b>' + esc(u.name) + '</b>' + (u.team ? ' · ' + esc(u.team) : '') + '<br><small style="color:#6b7280">ลบแถวออกจากชีต user ทันที (กู้คืนจากประวัติเวอร์ชันของชีตได้) และผู้ใช้นี้จะถูกออกจากระบบ<br>ถ้าแค่ไม่ให้ใช้งานชั่วคราว แนะนำปรับ Status เป็น <b>Inactive</b> แทน</small>',
+                confirmButtonText: 'ลบผู้ใช้', cancelButtonText: 'ยกเลิก', confirmButtonColor: '#dc2626',
+                showLoaderOnConfirm: true,
+                preConfirm: function () { return gs('deleteUser', { user: u.user }).then(take).catch(function (err) { Swal.showValidationMessage(err && err.message ? err.message : String(err)); return false; }); }
+            }).then(function (a) { if (a.isConfirmed && a.value) { delete UM.sel[u.user]; render(); toast('ลบผู้ใช้ ' + u.user + ' แล้ว'); } });
+        };
+        window.thpUmBulk = function (kind) {
+            var users = Object.keys(UM.sel), val = kind === 'status' ? document.getElementById('umBStatus').value : document.getElementById('umBTeam').value.trim();
+            if (!users.length) return;
+            if (!val) { Swal.fire({ icon: 'info', title: kind === 'status' ? 'เลือก Status ที่จะปรับก่อน' : 'กรอกหรือเลือก Team ที่จะปรับก่อน', returnFocus: false }); return; }
+            if (kind === 'status' && val === 'Inactive' && users.some(function (x) { return x.toLowerCase() === me(); })) { Swal.fire({ icon: 'error', title: 'ระงับบัญชีของตัวเองไม่ได้', text: 'เอาบัญชีของคุณออกจากรายการที่เลือกก่อน', returnFocus: false }); return; }
+            Swal.fire({
+                icon: 'question', title: 'ปรับ ' + (kind === 'status' ? 'Status' : 'Team') + ' ' + users.length + ' คน?', returnFocus: false, showCancelButton: true, reverseButtons: true,
+                html: 'เปลี่ยนเป็น <b>' + esc(val) + '</b>' + (kind === 'status' && ST_TH[val] ? ' (' + esc(ST_TH[val]) + ')' : '') + '<br><small style="color:#6b7280">' + esc(users.slice(0, 12).join(', ')) + (users.length > 12 ? ' และอีก ' + (users.length - 12) + ' คน' : '') + '<br>ผู้ใช้ที่ถูกปรับต้องล็อกอินใหม่</small>',
+                confirmButtonText: 'ยืนยันปรับ', cancelButtonText: 'ยกเลิก', confirmButtonColor: '#ea580c', showLoaderOnConfirm: true,
+                preConfirm: function () {
+                    var p = { users: users }; p[kind] = val;
+                    return gs('bulkUpdateUsers', p).then(take).catch(function (err) { Swal.showValidationMessage(err && err.message ? err.message : String(err)); return false; });
+                }
+            }).then(function (a) {
+                if (!(a.isConfirmed && a.value)) return;
+                UM.sel = {}; render(); document.getElementById('umBTeam').value = ''; document.getElementById('umBStatus').value = '';
+                toast('ปรับ ' + (kind === 'status' ? 'Status' : 'Team') + ' แล้ว ' + a.value.updated + ' คน' + ((a.value.missing || []).length ? ' (ไม่พบ ' + a.value.missing.length + ' คน)' : ''));
+            });
+        };
+    })();
 </script>
             </div>
 
@@ -35433,6 +35691,7 @@
                     action: () => {
                         if (typeof window.loadPostNewsTemplates === 'function') window.loadPostNewsTemplates();
                         if (typeof window.checkAutoTriggerStatus === 'function') window.checkAutoTriggerStatus();
+                        if (typeof window.thpUmLoad === 'function') window.thpUmLoad(); // จัดการผู้ใช้ (admin — 2026-12-08)
                     }
                 },
                 'fuze-agent': {

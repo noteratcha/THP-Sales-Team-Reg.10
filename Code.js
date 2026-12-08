@@ -136,6 +136,8 @@ function checkLogin_(formObject) {
 
     for (var i = 1; i < data.length; i++) {
       if (data[i][0] == formObject.username && data[i][1] == formObject.password) {
+        // สถานะ "Inactive" = admin ระงับการใช้งาน (หน้าจัดการผู้ใช้ 2026-12-08)
+        if (String(data[i][3] || '').trim().toLowerCase() === 'inactive') return { status: 'error', message: 'บัญชีนี้ถูกระงับการใช้งาน กรุณาติดต่อผู้ดูแลระบบ' };
         // บันทึกเวลาเข้าสู่ระบบล่าสุด (คอลัมน์ E และ F)
         sheet.getRange(i + 1, 5).setValue(new Date());
         sheet.getRange(i + 1, 6).setValue("Logged In");
@@ -217,6 +219,142 @@ function handleApiRequest(params) {
       message: 'เกิดข้อผิดพลาดเซิร์ฟเวอร์: ' + e.message
     })).setMimeType(ContentService.MimeType.JSON);
   }
+}
+
+// ==========================================
+// 👥 จัดการผู้ใช้ (ผู้ใช้ขอ 2026-12-08) — admin เท่านั้น (ผู้ใช้จาก session)
+// ชีต 'user': A User | B Password | C Name | D Status | E TimeStamp | F StatusLogin | G Team
+// ไม่ส่งรหัสผ่านกลับไปหน้าเว็บ · เปลี่ยนรหัสผ่าน = ส่งค่าใหม่เท่านั้น (ว่าง = คงเดิม)
+// ลบ/ระงับ/แก้ไขผู้ใช้อื่น → เพิกถอน session ของผู้ใช้นั้น (ต้องล็อกอินใหม่)
+// ==========================================
+var USER_STATUSES = ['Staff', 'Admin', 'prepost', 'viewer', 'Inactive'];
+function userMgmtSheet_() {
+  var sh = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName('user');
+  if (!sh) throw new Error('ไม่พบชีต user');
+  return sh;
+}
+function userMgmtRows_(sh) {
+  var last = sh.getLastRow();
+  return last < 2 ? [] : sh.getRange(2, 1, last - 1, 7).getValues();
+}
+function userMgmtFind_(rows, user) {
+  var k = String(user || '').trim().toLowerCase();
+  for (var i = 0; i < rows.length; i++) if (String(rows[i][0]).trim().toLowerCase() === k) return i;
+  return -1;
+}
+function userMgmtStatus_(s) {
+  var v = String(s || '').trim();
+  for (var i = 0; i < USER_STATUSES.length; i++) if (USER_STATUSES[i].toLowerCase() === v.toLowerCase()) return USER_STATUSES[i];
+  return '';
+}
+function userMgmtText_(s, max) { return String(s == null ? '' : s).replace(/[\u0000-\u001F]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max); }
+function userMgmtList_(sh) {
+  var tz = 'Asia/Bangkok', teams = {};
+  var list = userMgmtRows_(sh).map(function (r, i) {
+    var t = userMgmtText_(r[6], 60); if (t) teams[t] = 1;
+    var ts = r[4] instanceof Date ? Utilities.formatDate(r[4], tz, 'dd/MM/yyyy HH:mm') : userMgmtText_(r[4], 30);
+    return { row: i + 2, user: String(r[0]).trim(), name: userMgmtText_(r[2], 120), status: userMgmtText_(r[3], 20), lastLogin: ts, loginStatus: userMgmtText_(r[5], 30), team: t, hasPw: String(r[1]) !== '' };
+  }).filter(function (u) { return u.user; });
+  return { status: 'success', users: list, teams: Object.keys(teams).sort(), statuses: USER_STATUSES };
+}
+function listUsers_(actor) {
+  try {
+    if (!renewalIsAdmin_(actor)) return { status: 'error', message: 'เฉพาะผู้ดูแลระบบ (admin)' };
+    return userMgmtList_(userMgmtSheet_());
+  } catch (e) {
+    if (typeof sendErrorToLine_ === 'function') sendErrorToLine_(e, 'listUsers_');
+    return { status: 'error', message: e.toString() };
+  }
+}
+// payload = { mode: 'add'|'edit', user, name, status, team, password }
+function saveUser_(payload, actor) {
+  var lock = LockService.getScriptLock();
+  try {
+    if (!renewalIsAdmin_(actor)) return { status: 'error', message: 'เฉพาะผู้ดูแลระบบ (admin)' };
+    payload = payload || {};
+    var add = payload.mode === 'add';
+    var user = String(payload.user || '').trim();
+    if (!/^[A-Za-z0-9._-]{3,30}$/.test(user)) return { status: 'error', message: 'User ต้องเป็นตัวอักษรอังกฤษ/ตัวเลข 3–30 ตัว (เช่น รหัสไปรษณีย์ 5 หลัก)' };
+    var name = userMgmtText_(payload.name, 120), team = userMgmtText_(payload.team, 60), status = userMgmtStatus_(payload.status);
+    if (!name) return { status: 'error', message: 'กรุณากรอก Name' };
+    if (!status) return { status: 'error', message: 'Status ไม่ถูกต้อง' };
+    var pw = String(payload.password == null ? '' : payload.password);
+    if (pw && (pw.length < 4 || pw.length > 50 || /^\s|\s$/.test(pw))) return { status: 'error', message: 'Password ต้องยาว 4–50 ตัว และไม่ขึ้นต้น/ลงท้ายด้วยช่องว่าง' };
+    if (add && !pw) return { status: 'error', message: 'กรุณากำหนด Password ของผู้ใช้ใหม่' };
+    var self = user.toLowerCase() === String(actor.user).trim().toLowerCase();
+    if (self && status === 'Inactive') return { status: 'error', message: 'ระงับบัญชีของตัวเองไม่ได้' };
+    lock.waitLock(20000);
+    var sh = userMgmtSheet_(), rows = userMgmtRows_(sh), idx = userMgmtFind_(rows, user);
+    if (add) {
+      if (idx >= 0) return { status: 'error', message: 'มี User "' + user + '" อยู่แล้ว' };
+      var r = sh.getLastRow() + 1;
+      sh.getRange(r, 1, 1, 2).setNumberFormat('@').setValues([[user, pw]]);
+      sh.getRange(r, 3, 1, 2).setValues([[name, status]]);
+      sh.getRange(r, 7).setValue(team);
+    } else {
+      if (idx < 0) return { status: 'error', message: 'ไม่พบ User "' + user + '" (อาจถูกลบไปแล้ว) — กรุณาโหลดรายชื่อใหม่' };
+      var row = idx + 2, cur = rows[idx];
+      sh.getRange(row, 3, 1, 2).setValues([[name, status]]);
+      sh.getRange(row, 7).setValue(team);
+      if (pw) sh.getRange(row, 2).setNumberFormat('@').setValue(pw);
+      var changed = pw || String(cur[3]).trim() !== status || String(cur[6]).trim() !== team || String(cur[2]).trim() !== name;
+      if (changed && !self) revokeUserSessions_(user);
+    }
+    SpreadsheetApp.flush();
+    var out = userMgmtList_(sh); out.saved = user; return out;
+  } catch (e) {
+    if (typeof sendErrorToLine_ === 'function') sendErrorToLine_(e, 'saveUser_');
+    return { status: 'error', message: e.toString() };
+  } finally { try { lock.releaseLock(); } catch (eL) { } }
+}
+// payload = { user } — ลบแถว (ลบตัวเองหรือบัญชี admin ไม่ได้)
+function deleteUser_(payload, actor) {
+  var lock = LockService.getScriptLock();
+  try {
+    if (!renewalIsAdmin_(actor)) return { status: 'error', message: 'เฉพาะผู้ดูแลระบบ (admin)' };
+    var user = String((payload || {}).user || '').trim();
+    if (!user) return { status: 'error', message: 'ไม่ทราบผู้ใช้ที่จะลบ' };
+    if (user.toLowerCase() === 'admin' || user.toLowerCase() === String(actor.user).trim().toLowerCase()) return { status: 'error', message: 'ลบบัญชี admin หรือบัญชีของตัวเองไม่ได้' };
+    lock.waitLock(20000);
+    var sh = userMgmtSheet_(), idx = userMgmtFind_(userMgmtRows_(sh), user);
+    if (idx < 0) return { status: 'error', message: 'ไม่พบ User "' + user + '" (อาจถูกลบไปแล้ว)' };
+    sh.deleteRow(idx + 2);
+    revokeUserSessions_(user);
+    SpreadsheetApp.flush();
+    var out = userMgmtList_(sh); out.deleted = user; return out;
+  } catch (e) {
+    if (typeof sendErrorToLine_ === 'function') sendErrorToLine_(e, 'deleteUser_');
+    return { status: 'error', message: e.toString() };
+  } finally { try { lock.releaseLock(); } catch (eL) { } }
+}
+// payload = { users: [...], status?, team? } — ปรับ Status/Team หลายคนพร้อมกัน (ค่าว่าง = ไม่เปลี่ยน)
+function bulkUpdateUsers_(payload, actor) {
+  var lock = LockService.getScriptLock();
+  try {
+    if (!renewalIsAdmin_(actor)) return { status: 'error', message: 'เฉพาะผู้ดูแลระบบ (admin)' };
+    payload = payload || {};
+    var users = (Array.isArray(payload.users) ? payload.users : []).map(function (u) { return String(u || '').trim(); }).filter(Boolean).slice(0, 500);
+    var status = payload.status ? userMgmtStatus_(payload.status) : '', team = payload.team != null && payload.team !== '' ? userMgmtText_(payload.team, 60) : null;
+    if (!users.length) return { status: 'error', message: 'ยังไม่ได้เลือกผู้ใช้' };
+    if (payload.status && !status) return { status: 'error', message: 'Status ไม่ถูกต้อง' };
+    if (!status && team === null) return { status: 'error', message: 'เลือก Status หรือ Team ที่จะปรับ' };
+    var me = String(actor.user).trim().toLowerCase();
+    if (status === 'Inactive' && users.some(function (u) { return u.toLowerCase() === me; })) return { status: 'error', message: 'ระงับบัญชีของตัวเองไม่ได้' };
+    lock.waitLock(20000);
+    var sh = userMgmtSheet_(), rows = userMgmtRows_(sh), n = 0, miss = [];
+    users.forEach(function (u) {
+      var idx = userMgmtFind_(rows, u); if (idx < 0) { miss.push(u); return; }
+      if (status) sh.getRange(idx + 2, 4).setValue(status);
+      if (team !== null) sh.getRange(idx + 2, 7).setValue(team);
+      if (u.toLowerCase() !== me) revokeUserSessions_(u);
+      n++;
+    });
+    SpreadsheetApp.flush();
+    var out = userMgmtList_(sh); out.updated = n; out.missing = miss; return out;
+  } catch (e) {
+    if (typeof sendErrorToLine_ === 'function') sendErrorToLine_(e, 'bulkUpdateUsers_');
+    return { status: 'error', message: e.toString() };
+  } finally { try { lock.releaseLock(); } catch (eL) { } }
 }
 
 // ==========================================
@@ -8124,7 +8262,8 @@ var API_ALLOWED_FUNCTIONS = [
   'getRenewalCustomers', 'getRenewalCustomer', 'setRenewalEnabled', 'createRenewalArchive',
   'findCustomerForSheet', 'saveCustomerToSheets', 'getRenewalBulk', 'generateContractBulk',
   'listContractFiles', 'getContractFileData', 'getSignedFileData', 'moveSignedAttachment', 'setContractNoRenew', 'getContractPromoSummary', 'checkContractExisting', 'deleteContractFile', 'checkContractDuplicate', 'getPackageDashboard', 'uploadCustomerAttachment', 'deleteCustomerAttachment', 'moveCustomerAttachmentYear', 'renameCustomerAttachment',
-  'uploadSplitSource', 'getSplitSource', 'listSplitSources'
+  'uploadSplitSource', 'getSplitSource', 'listSplitSources',
+  'listUsers', 'saveUser', 'deleteUser', 'bulkUpdateUsers'
 ];
 
 
@@ -8178,14 +8317,18 @@ var AUTH_SESSION_USER_ARG = {
   getContractFileData: 1,        // (payload, actor) — ตรวจสิทธิ์จากโฟลเดอร์ของไฟล์
   checkContractExisting: 1,      // (payload, actor) — admin เท่านั้น
   deleteContractFile: 1,         // (payload, actor) — ผู้สร้างไฟล์ (ไฟล์สร้างเอง) หรือ admin
-  checkContractDuplicate: 1      // (payload, actor) — ผู้ใช้ที่ล็อกอินทุกคน (ก่อนสร้างสัญญา)
+  checkContractDuplicate: 1,     // (payload, actor) — ผู้ใช้ที่ล็อกอินทุกคน (ก่อนสร้างสัญญา)
+  listUsers: 0,                  // (actor) — admin เท่านั้น (จัดการผู้ใช้ 2026-12-08)
+  saveUser: 1,                   // (payload, actor) — admin เท่านั้น
+  deleteUser: 1,                 // (payload, actor) — admin เท่านั้น
+  bulkUpdateUsers: 1             // (payload, actor) — admin เท่านั้น
 };
 var SESSION_TTL = 21600; // 6 ชั่วโมง (สูงสุดของ CacheService) ต่ออายุทุกครั้งที่ใช้งาน
 
 function createSession_(info) {
   var token = Utilities.getUuid() + Utilities.getUuid().replace(/-/g, '');
   CacheService.getScriptCache().put('sess_' + token, JSON.stringify({
-    user: info.user, name: info.name, zipcode: info.zipcode, team: info.team
+    user: info.user, name: info.name, zipcode: info.zipcode, team: info.team, at: Date.now()
   }), SESSION_TTL);
   return token;
 }
@@ -8195,8 +8338,17 @@ function getSession_(token) {
   var cache = CacheService.getScriptCache();
   var raw = cache.get('sess_' + token);
   if (!raw) return null;
+  var sess = JSON.parse(raw);
+  // admin ลบ/ระงับ/แก้ผู้ใช้ (2026-12-08) → session ที่สร้างก่อนเวลานั้นใช้ไม่ได้ ต้องล็อกอินใหม่
+  var rev = Number(cache.get('urev_' + String(sess.user || '').trim().toLowerCase()) || 0);
+  if (rev && Number(sess.at || 0) < rev) { cache.remove('sess_' + token); return null; }
   cache.put('sess_' + token, raw, SESSION_TTL);
-  return JSON.parse(raw);
+  return sess;
+}
+// เพิกถอน session ทั้งหมดของผู้ใช้ — เก็บเวลาไว้นานเท่าอายุ session (session ที่ไม่ได้ใช้เกิน SESSION_TTL หมดอายุเองอยู่แล้ว)
+function revokeUserSessions_(user) {
+  var k = String(user || '').trim().toLowerCase(); if (!k) return;
+  CacheService.getScriptCache().put('urev_' + k, String(Date.now()), SESSION_TTL);
 }
 
 function endSession(token) {
