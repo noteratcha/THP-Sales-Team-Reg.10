@@ -85,6 +85,10 @@
     #page-contract-customer .cc-mgroup h4 i { color: #c2410c; width: 16px; text-align: center; }
     #page-contract-customer .cc-mf-wide { grid-column: span 2; }
     #page-contract-customer .cc-mf-nl { grid-column-start: 1; } /* Wallet@post เบอร์ที่ 2 ขึ้นแถวใหม่ใต้เบอร์ที่ 1 (2026-12-08) */
+    #page-contract-customer .cc-mf[hidden] { display: none !important; }
+    #page-contract-customer .cc-w2add { grid-column: 1 / -1; justify-self: start; display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px; border: 1.5px dashed #fdba74; border-radius: 999px; background: #fff7ed; color: #c2410c; font: 600 12.5px Prompt, sans-serif; cursor: pointer; }
+    #page-contract-customer .cc-w2add:hover { background: #ffedd5; border-style: solid; }
+    #page-contract-customer .cc-w2add:focus-visible { outline: 2px solid #ea580c; outline-offset: 2px; }
     #page-contract-customer .cc-office { font-size: 12px; color: #6b7280; }
     #page-contract-customer .cc-files { display: flex; flex-direction: column; gap: 6px; }
     #page-contract-customer .cc-file { display: flex; align-items: center; gap: 8px; padding: 6px 10px; border: 1px solid #f3f4f6; border-radius: 8px; background: #fafafa; }
@@ -685,8 +689,16 @@
         ];
         var PKG_LIST = '<datalist id="ccPkgList">' + ['A1','A2','A3','A4','A5','A6','A7','A8','A9','A10','A11','A12','A13 (EMS ECOM 5013)','A14 (EMS ECOM 5014)','อัตราค่าบริการพิเศษเฉพาะราย'].map(function (x) { return '<option value="' + esc(x) + '">'; }).join('') + '</datalist>';
         // v = ค่าจากทะเบียน (null = กรอกเองทั้งหมด), pre = ค่าเติมล่วงหน้าในช่องกรอก
+        window.thpCcW2Add = function (btn) {
+            var g = btn.parentNode, first = null;
+            g.querySelectorAll('[data-w2]').forEach(function (el) { el.hidden = false; if (!first) first = el.querySelector('input'); });
+            btn.remove(); if (first) first.focus();
+        };
         var formGroups = function (v, pre) {
-            var field = function (d) {
+            // Wallet@post เบอร์ที่ 2: ซ่อนไว้จนกว่าจะกด "+ เพิ่มเบอร์ที่ 2" (ผู้ใช้ขอ 2026-12-08) — มีค่าเดิมอยู่แล้ว = แสดงเลย
+            var W2 = ['เบอร์ Wallet@post 2', 'ชื่อเจ้าของ Wallet@post 2'];
+            var w2Has = W2.some(function (k) { return String((v || {})[k] || (pre || {})[k] || '').trim(); });
+            var field0 = function (d) {
                 var key = d[0], label = d[1], req = d[2] && !v, wide = d[3], val = v ? String(v[key] || '').trim() : '';
                 if (key === 'ไฟล์สัญญา PDF' && !v) return '';
                 var body;
@@ -700,6 +712,12 @@
                 } else body = inputFor(key, (pre || {})[key], true);
                 return '<label class="cc-mf' + (wide ? ' cc-mf-wide' : '') + (key === 'เบอร์ Wallet@post 2' ? ' cc-mf-nl' : '') + (val ? ' is-ro' : '') + '"><span>' + esc(label) + (req ? ' <b class="text-red-600">*</b>' : '') + (v && !val && key !== 'ไฟล์สัญญา PDF' ? ' <i class="cc-add">ว่าง · กรอกเพิ่มได้</i>' : '') + '</span>' + body +
                     (key === 'รหัสที่ทำการ' ? '<small class="cc-office" data-office-name' + (val ? ' data-zip="' + esc(val) + '"' : '') + '>' + (val ? '' : 'พิมพ์รหัส 5 หลักเพื่อดูชื่อที่ทำการ') + '</small>' : '') + '</label>';
+            };
+            var field = function (d) {
+                var h = field0(d);
+                if (W2.indexOf(d[0]) < 0 || w2Has) return h;
+                h = h.replace('<label class="cc-mf', '<label hidden data-w2 class="cc-mf');
+                return (d[0] === W2[0] ? '<button type="button" class="cc-w2add" onclick="thpCcW2Add(this)"><i class="fas fa-plus"></i> เพิ่มเบอร์ Wallet@post ที่ 2</button>' : '') + h;
             };
             return GROUPS.map(function (g) {
                 return '<div class="cc-mgroup"><h4><i class="fas ' + g[0] + '"></i> ' + g[1] + '</h4><div class="cc-mgrid">' + g[2].map(field).join('') + '</div></div>';
