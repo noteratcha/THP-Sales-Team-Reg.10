@@ -1122,7 +1122,7 @@
     // ตัวอย่างเช่น วันที่ 5 มิ.ย. 2026 เวลา 14:30 น. -> Ver. 2026.06.05.1430
     // เวลาอัพเดตโค้ดครั้งใหญ่ ควรเปลี่ยนเลขเวอร์ชันนี้ด้วย เพื่อล้างแคชเก่าออก
     // ---------------------------------------------------------
-    var APP_VERSION = 'Ver. 2026.1208.1254';
+    var APP_VERSION = 'Ver. 2026.1208.1356';
 
     // ฟังก์ชันซ่อน/แสดงข้อมูลส่วนตัวและ Footer ใน Sidebar
     function toggleSidebarInfo() {
@@ -24537,6 +24537,36 @@
                 });
             });
         };
+        // อัปโหลดไฟล์ต้นฉบับใหญ่ทีละช่วง (Drive resumable ผ่านหลังบ้าน) → ผลเหมือน uploadSplitSource · ช่วงที่ล้มลองซ้ำได้ 2 ครั้ง
+        var spUploadChunks = function (b, meta, onPct) {
+            return callGs('uploadSplitSourceStart', Object.assign({ size: b.length }, meta)).then(function (st) {
+                if (!(st && st.status === 'success')) return st;
+                var CH = st.chunk || 8 * 1048576;
+                var step = function (off, tries) {
+                    return callGs('uploadSplitSourceChunk', { token: st.token, offset: off, data: u8ToB64(b.subarray(off, Math.min(b.length, off + CH))) }).then(function (r) {
+                        if (!(r && r.status === 'success')) { if (tries < 2) return step(off, tries + 1); return r; }
+                        if (r.done) { onPct(100); return r; }
+                        onPct(Math.round(r.next * 100 / b.length));
+                        return step(r.next, 0);
+                    }, function (e) { if (tries < 2) return step(off, tries + 1); throw e; });
+                };
+                return step(0, 0);
+            });
+        };
+        // ดึงไฟล์ต้นฉบับใหญ่ทีละช่วง (getSplitSource ส่ง chunked) → Uint8Array
+        var spFetchChunks = function (src, size, onPct) {
+            var out = new Uint8Array(size);
+            var step = function (off, tries) {
+                if (off >= size) return Promise.resolve(out);
+                return callGs('getSplitSourceChunk', { src: src, offset: off }).then(function (r) {
+                    if (!(r && r.status === 'success')) { if (tries < 2) return step(off, tries + 1); throw new Error((r && r.message) || 'อ่านไฟล์ไม่สำเร็จ'); }
+                    var u = b64ToU8(r.data); if (!u.length) throw new Error('อ่านไฟล์ไม่สำเร็จ (ช่วงว่าง)');
+                    out.set(u, off); onPct(Math.round((off + u.length) * 100 / size));
+                    return step(off + u.length, 0);
+                }, function (e) { if (tries < 2) return step(off, tries + 1); throw e; });
+            };
+            return step(0, 0);
+        };
         var spGo = function () {
             var S = SP, jobs = spJobs(); if (!jobs.length || !S.n) return;
             // ไม่ถามเรื่องหน้าที่ยังไม่กำหนดแล้ว (ผู้ใช้ขอ 2026-12-04) — หน้าที่เหลือยังอยู่ในไฟล์ต้นฉบับ แบ่งให้ลูกค้ารายถัดไปต่อได้ · แถบล่างแสดง "เหลือ n หน้า" อยู่แล้ว
@@ -24556,9 +24586,13 @@
                     prog.set(0, 'run', 'กำลังย่อขนาดไฟล์ต้นฉบับ...');
                     var all = []; for (var i = 0; i < S.n; i++) all.push(i);
                     return buildBest(S, all, S.q).then(function (b) {
-                        if (b.length > 25 * 1048576) throw new Error('ไฟล์ต้นฉบับใหญ่เกิน 25 MB แม้ย่อแล้ว (' + fmtSize(b.length) + ')');
+                        if (b.length > 100 * 1048576) throw new Error('ไฟล์ต้นฉบับใหญ่เกิน 100 MB แม้ย่อแล้ว (' + fmtSize(b.length) + ')');
                         prog.set(0, 'run', 'กำลังส่งขึ้น Google Drive (' + fmtSize(b.length) + ')...');
-                        return callGs('uploadSplitSource', { year: S.year, fileName: S.fileName, pages: S.n, blank: spBlankStr(S), data: u8ToB64(b) }).then(function (r) {
+                        var meta = { year: S.year, fileName: S.fileName, pages: S.n, blank: spBlankStr(S) };
+                        // เกิน 20 MB → ส่งทีละช่วง 8 MB (ผู้ใช้ขอ 2026-12-08 เก็บไฟล์ต้นฉบับเกิน 25 MB) · ไม่เกิน = ส่งครั้งเดียวแบบเดิม
+                        var send = b.length > 20 * 1048576 ? spUploadChunks(b, meta, function (p) { prog.set(0, 'run', 'กำลังส่งขึ้น Google Drive ' + p + '% (' + fmtSize(b.length) + ')...'); })
+                            : callGs('uploadSplitSource', Object.assign({ data: u8ToB64(b) }, meta));
+                        return send.then(function (r) {
                             if (!(r && r.status === 'success')) throw new Error((r && r.message) || 'ไม่ทราบสาเหตุ');
                             S.srcId = r.id; S.srcName = S.fileName; spPinSet(r.id); // เครื่องนี้ทำไฟล์ต้นฉบับนี้
                             prog.set(0, 'ok', fmtSize(S.bytes.length) + ' → ' + fmtSize(b.length) + ' · ' + r.folder);
@@ -24607,13 +24641,17 @@
             callGs('getSplitSource', { src: src }).then(function (r) {
                 if (!(r && r.status === 'success')) throw new Error((r && r.message) || 'ไม่ทราบสาเหตุ');
                 if (!pick && !(r.rows || []).length) throw new Error('ไม่พบบันทึกการแบ่งหน้าของไฟล์นี้ (ไฟล์ที่ตัดอาจถูกลบหมดแล้ว)');
+                if (!r.chunked) { r.u8 = b64ToU8(r.data); return r; }
+                // ไฟล์ใหญ่ (> 20 MB) ดึงทีละช่วง (2026-12-08)
+                return spFetchChunks(src, r.size, function (p) { Swal.update({ title: 'กำลังโหลดไฟล์ต้นฉบับ ' + p + '%' }); Swal.showLoading(); }).then(function (u8) { r.u8 = u8; return r; });
+            }).then(function (r) {
                 Swal.close();
                 if (pick) spPinSet(src); // เลือกหน้าจากไฟล์นี้ → เครื่องนี้ทำไฟล์นี้ต่อ (ผู้ใช้ขอ 2026-12-04)
                 var custs = (r.rows || []).map(function (x) { return { listRow: x.listRow, v: x.v, oldId: x.fileId, oldPages: parseRanges(x.pages), bad: !(x.listRow > 0), me: !!(it && x.listRow === it.listRow) }; });
                 if (pick && it && !custs.some(function (c) { return c.me; })) custs.push({ listRow: it.listRow, v: it.v, me: true });
                 custs.sort(function (a, b) { return (b.me ? 1 : 0) - (a.me ? 1 : 0); });
                 var lastRow = (r.rows || [])[(r.rows || []).length - 1] || {}, nm = String(r.name || '').replace(/^ต้นฉบับ(?:รวม)?_[^_]*_/, '');
-                spOpen({ mode: 'edit', pick: !!pick, pickName: it ? String(it.v['ชื่อลูกค้า'] || '') : '', fileName: nm, bytes: b64ToU8(r.data), year: r.year || DEF_YEAR, srcId: src, srcName: nm, srcUrl: r.url, at: lastRow.at, by: lastRow.by, custs: custs });
+                spOpen({ mode: 'edit', pick: !!pick, pickName: it ? String(it.v['ชื่อลูกค้า'] || '') : '', fileName: nm, bytes: r.u8, year: r.year || DEF_YEAR, srcId: src, srcName: nm, srcUrl: r.url, at: lastRow.at, by: lastRow.by, custs: custs });
             }).catch(function (err) { Swal.fire({ icon: 'error', title: 'เปิดไฟล์ต้นฉบับไม่สำเร็จ', text: err && err.message ? err.message : String(err), returnFocus: false }); });
         };
         window.thpCcSplitEdit = function (btn) {

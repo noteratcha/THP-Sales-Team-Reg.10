@@ -6939,6 +6939,93 @@ function uploadSplitSource_(payload, actor) {
     return { status: 'error', message: e.toString() };
   }
 }
+// ===== ไฟล์ต้นฉบับใหญ่เกิน 25 MB (ผู้ใช้ขอ 2026-12-08): อัปโหลดเป็นช่วงผ่าน Drive API แบบ resumable =====
+// หน้าเว็บ: Start { year, fileName, pages, blank, size } → { token, chunk } แล้วส่ง Chunk { token, offset, data } ทีละ SPLIT_CHUNK ไบต์ตามลำดับ
+// ช่วงสุดท้ายคืน { status, id, name, url, folder } เหมือน uploadSplitSource_ · session เก็บใน CacheService 6 ชม. (เฉพาะผู้เริ่ม)
+var SPLIT_CHUNK = 8 * 1024 * 1024;       // ต้องเป็นทวีคูณของ 256 KB (กติกา Drive resumable)
+var SPLIT_SRC_MAX = 100 * 1024 * 1024;   // เท่ากับขนาดไฟล์ที่หน้าเว็บรับ
+function uploadSplitSourceStart_(payload, actor) {
+  try {
+    if (!renewalIsAdmin_(actor)) return { status: 'error', message: 'เฉพาะผู้ดูแลระบบ (admin)' };
+    payload = payload || {};
+    var size = Math.floor(Number(payload.size) || 0);
+    if (!(size > 0) || size > SPLIT_SRC_MAX) return { status: 'error', message: 'ไฟล์ต้นฉบับว่างหรือใหญ่เกิน 100 MB' };
+    var py = Number(payload.year); if (!(py >= 2500 && py <= 2700)) py = new Date().getFullYear() + 543;
+    var base = DriveApp.getFolderById(CUSTOMER_ATTACH_BASE_ID), yName = 'ปี ' + py;
+    var pick = function (parent, name) { var it = parent.getFoldersByName(name); while (it.hasNext()) { var f = it.next(); if (!f.isTrashed()) return f; } return parent.createFolder(name); };
+    var folder = pick(pick(base, yName), SPLIT_SRC_FOLDER);
+    var nm = String(payload.fileName || 'ไฟล์รวม.pdf').replace(/[\\/:*?"<>|\u0000-\u001f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 120);
+    if (!/\.pdf$/i.test(nm)) nm += '.pdf';
+    var now = new Date();
+    nm = 'ต้นฉบับ_' + Utilities.formatDate(now, 'Asia/Bangkok', 'dd-MM-') + (Number(Utilities.formatDate(now, 'Asia/Bangkok', 'yyyy')) + 543) + ' ' + Utilities.formatDate(now, 'Asia/Bangkok', 'HHmm') + '_' + nm;
+    var desc = '[SPLITSRC] ไฟล์ต้นฉบับสำหรับแบ่งไฟล์สัญญาหลายราย — THP Sales Team Reg.10 โดย ' + actor.user + (Number(payload.pages) > 0 ? ' pages=' + Math.floor(Number(payload.pages)) : '') + splitBlankTag_(payload.blank);
+    var res = UrlFetchApp.fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&supportsAllDrives=true', {
+      method: 'post', contentType: 'application/json; charset=UTF-8', muteHttpExceptions: true,
+      headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken(), 'X-Upload-Content-Type': 'application/pdf', 'X-Upload-Content-Length': String(size) },
+      payload: JSON.stringify({ name: nm, mimeType: 'application/pdf', parents: [folder.getId()], description: desc })
+    });
+    var loc = res.getHeaders()['Location'] || res.getHeaders()['location'];
+    if (res.getResponseCode() !== 200 || !loc) return { status: 'error', message: 'เริ่มอัปโหลดไม่ได้ (Drive ' + res.getResponseCode() + '): ' + res.getContentText().slice(0, 200) };
+    var token = Utilities.getUuid();
+    CacheService.getScriptCache().put('sss_' + token, JSON.stringify({ loc: loc, size: size, user: actor.user, nm: nm, folder: yName + ' › ' + SPLIT_SRC_FOLDER }), 21600);
+    return { status: 'success', token: token, chunk: SPLIT_CHUNK };
+  } catch (e) {
+    if (typeof sendErrorToLine_ === 'function') sendErrorToLine_(e, 'uploadSplitSourceStart_');
+    return { status: 'error', message: e.toString() };
+  }
+}
+function uploadSplitSourceChunk_(payload, actor) {
+  try {
+    if (!renewalIsAdmin_(actor)) return { status: 'error', message: 'เฉพาะผู้ดูแลระบบ (admin)' };
+    payload = payload || {};
+    var token = String(payload.token || '').replace(/[^\w-]/g, '');
+    var raw = token ? CacheService.getScriptCache().get('sss_' + token) : null;
+    if (!raw) return { status: 'error', message: 'หมดเวลาการอัปโหลด กรุณาเริ่มใหม่' };
+    var s = JSON.parse(raw);
+    if (s.user !== actor.user) return { status: 'error', message: 'ไม่ใช่การอัปโหลดของผู้ใช้นี้' };
+    var off = Math.floor(Number(payload.offset) || 0), bytes = Utilities.base64Decode(String(payload.data || ''));
+    var end = off + bytes.length - 1, last = end === s.size - 1;
+    if (!bytes.length || off < 0 || end >= s.size || (!last && bytes.length % (256 * 1024))) return { status: 'error', message: 'ช่วงข้อมูลไม่ถูกต้อง (offset ' + off + ')' };
+    var res = UrlFetchApp.fetch(s.loc, {
+      method: 'put', contentType: 'application/pdf', payload: bytes, muteHttpExceptions: true, followRedirects: false,
+      headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken(), 'Content-Range': 'bytes ' + off + '-' + end + '/' + s.size }
+    });
+    var code = res.getResponseCode();
+    if (code === 308) return { status: 'success', done: false, next: end + 1 }; // รับช่วงนี้แล้ว รอช่วงถัดไป
+    if (code !== 200 && code !== 201) return { status: 'error', message: 'อัปโหลดช่วงข้อมูลไม่สำเร็จ (Drive ' + code + '): ' + res.getContentText().slice(0, 200) };
+    var id = JSON.parse(res.getContentText()).id;
+    CacheService.getScriptCache().remove('sss_' + token);
+    var file = DriveApp.getFileById(id);
+    return { status: 'success', done: true, id: id, name: s.nm, url: file.getUrl(), folder: s.folder };
+  } catch (e) {
+    if (typeof sendErrorToLine_ === 'function') sendErrorToLine_(e, 'uploadSplitSourceChunk_');
+    return { status: 'error', message: e.toString() };
+  }
+}
+// อ่านไฟล์ต้นฉบับใหญ่ทีละช่วง (getSplitSource_ ไม่ส่ง data เมื่อไฟล์ใหญ่กว่า SPLIT_INLINE_MAX) — admin เท่านั้น · payload = { src, offset }
+var SPLIT_INLINE_MAX = 20 * 1024 * 1024;
+function getSplitSourceChunk_(payload, actor) {
+  try {
+    if (!renewalIsAdmin_(actor)) return { status: 'error', message: 'เฉพาะผู้ดูแลระบบ (admin)' };
+    var src = String((payload && payload.src) || '').trim(), off = Math.floor(Number(payload && payload.offset) || 0);
+    if (!/^[\w-]{10,}$/.test(src) || off < 0) return { status: 'error', message: 'ไม่ทราบไฟล์ต้นฉบับ' };
+    var f = DriveApp.getFileById(src);
+    if (String(f.getDescription() || '').indexOf('[SPLITSRC]') !== 0) return { status: 'error', message: 'ไฟล์นี้ไม่ใช่ไฟล์ต้นฉบับของระบบ' };
+    var size = f.getSize(), end = Math.min(size, off + SPLIT_CHUNK) - 1;
+    if (off >= size) return { status: 'error', message: 'ช่วงข้อมูลเกินขนาดไฟล์' };
+    var res = UrlFetchApp.fetch('https://www.googleapis.com/drive/v3/files/' + src + '?alt=media&supportsAllDrives=true', {
+      muteHttpExceptions: true, headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken(), Range: 'bytes=' + off + '-' + end }
+    });
+    var code = res.getResponseCode();
+    if (code !== 206 && code !== 200) return { status: 'error', message: 'อ่านไฟล์ไม่สำเร็จ (Drive ' + code + ')' };
+    var b = res.getContent();
+    if (code === 200 && b.length > end - off + 1) b = b.slice(off, end + 1); // เซิร์ฟเวอร์ไม่รองรับ Range → ตัดเอง
+    return { status: 'success', size: size, offset: off, data: Utilities.base64Encode(b) };
+  } catch (e) {
+    if (typeof sendErrorToLine_ === 'function') sendErrorToLine_(e, 'getSplitSourceChunk_');
+    return { status: 'error', message: e.toString() };
+  }
+}
 // รายการไฟล์ต้นฉบับล่าสุด + จำนวนหน้าที่แบ่งแล้ว (ปุ่ม "เลือกหน้าจากไฟล์รวม" ของลูกค้าแต่ละราย — ผู้ใช้ขอ 2026-12-03) — admin เท่านั้น
 function listSplitSources_(payload, actor) {
   try {
@@ -6996,6 +7083,9 @@ function getSplitSource_(payload, actor) {
         rows.push({ listRow: lr, v: v, pages: String(r[8] || ''), fileId: r[9], fileName: r[10], at: r[0], by: r[1] });
       });
     }
+    // ไฟล์ใหญ่ (> 20 MB) ไม่ส่งในครั้งเดียว → หน้าเว็บดึงทีละช่วงด้วย getSplitSourceChunk (2026-12-08)
+    var fsz = f.getSize();
+    if (fsz > SPLIT_INLINE_MAX) return { status: 'success', name: f.getName(), size: fsz, year: year, url: f.getUrl(), data: '', chunked: true, rows: rows };
     var bytes = f.getBlob().getBytes();
     return { status: 'success', name: f.getName(), size: bytes.length, year: year, url: f.getUrl(), data: Utilities.base64Encode(bytes), rows: rows };
   } catch (e) {
@@ -8506,7 +8596,7 @@ var API_ALLOWED_FUNCTIONS = [
   'getRenewalCustomers', 'getRenewalCustomer', 'setRenewalEnabled', 'createRenewalArchive',
   'findCustomerForSheet', 'saveCustomerToSheets', 'getRenewalBulk', 'generateContractBulk',
   'listContractFiles', 'getContractFileData', 'getSignedFileData', 'moveSignedAttachment', 'setContractNoRenew', 'getContractPromoSummary', 'checkContractExisting', 'deleteContractFile', 'checkContractDuplicate', 'getPackageDashboard', 'uploadCustomerAttachment', 'deleteCustomerAttachment', 'moveCustomerAttachmentYear', 'renameCustomerAttachment',
-  'uploadSplitSource', 'getSplitSource', 'listSplitSources',
+  'uploadSplitSource', 'getSplitSource', 'listSplitSources', 'uploadSplitSourceStart', 'uploadSplitSourceChunk', 'getSplitSourceChunk',
   'listUsers', 'saveUser', 'deleteUser', 'bulkUpdateUsers', 'getAdminDashboard'
 ];
 
@@ -8548,6 +8638,7 @@ var AUTH_SESSION_USER_ARG = {
   moveCustomerAttachmentYear: 1, // (payload, actor) — admin เท่านั้น
   renameCustomerAttachment: 1, // (payload, actor) — admin เท่านั้น (2026-12-04)
   uploadSplitSource: 1,          // (payload, actor) — admin เท่านั้น (ไฟล์ต้นฉบับหลายราย)
+  uploadSplitSourceStart: 1, uploadSplitSourceChunk: 1, getSplitSourceChunk: 1, // ไฟล์ต้นฉบับ > 25 MB ทีละช่วง (2026-12-08)
   getSplitSource: 1,             // (payload, actor) — admin เท่านั้น (แก้การแบ่งหน้า)
   listSplitSources: 1,           // (payload, actor) — admin เท่านั้น (เลือกหน้าจากไฟล์รวม)
   getRenewalBulk: 1,             // (payload, actor) — admin เท่านั้น (สร้างสัญญาทั้งที่ทำการ)
