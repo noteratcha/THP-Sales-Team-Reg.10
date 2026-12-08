@@ -8094,8 +8094,10 @@ function setContractNoRenew_(payload, actor) {
     if (!/^\d{5}$/.test(zip)) return { status: 'error', message: 'ไม่พบที่ทำการของไฟล์นี้' };
     if (!contractFolderAllowed_(scope, contractProvinceOfZip_(zip), zip)) return { status: 'error', message: 'ไม่มีสิทธิ์แก้ไขไฟล์นี้' };
     var key = contractNoRenewKey_(zip, f.getName());
-    lock.waitLock(15000);
-    var at = Utilities.formatDate(new Date(), 'Asia/Bangkok', 'yyyy-MM-dd HH:mm:ss');
+    // ไม่รอ Script Lock รวม (บั๊ก 2026-12-08: "หมดเวลาการล็อก" เพราะงานบันทึกลงชีต/สร้างสัญญาถือล็อกนาน)
+    // appendRow เป็นการเขียนแบบ atomic อยู่แล้ว — ลองล็อกสั้น ๆ เพื่อกันสร้างแท็บซ้ำครั้งแรกเท่านั้น ได้หรือไม่ได้ก็บันทึกต่อ
+    try { lock.tryLock(3000); } catch (eTL) { }
+    var at =Utilities.formatDate(new Date(), 'Asia/Bangkok', 'yyyy-MM-dd HH:mm:ss');
     contractNoRenewSheet_(true).appendRow(["'" + at, key, id, f.getName(), on ? 'ไม่ต่อสัญญา' : 'ยกเลิก', CONTRACT_SIGN_YEAR, String(actor.user), String(actor.name || '')]);
     return { status: 'success', key: key, on: on, at: at, by: String(actor.user) };
   } catch (e) {
