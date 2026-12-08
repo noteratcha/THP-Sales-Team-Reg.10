@@ -358,6 +358,157 @@ function bulkUpdateUsers_(payload, actor) {
 }
 
 // ==========================================
+// 📊 Dashboard หน้าตั้งค่าระบบ (ผู้ใช้ขอ 2026-12-08) — admin เท่านั้น
+// รวมตัวเลขการใช้งาน/สุขภาพระบบ ไม่มีรหัสผ่าน ไม่มีข้อมูลลูกค้า (เฉพาะรหัส/ชื่อที่ทำการ + ตัวเลขรวม)
+// แคช 5 นาที (payload.force = โหลดใหม่)
+// ==========================================
+var ADM_DASH_CACHE_KEY = 'adm_dash_v1';
+var ADM_CONTRACT_DEADLINE = '2026-12-20T23:59:59+07:00'; // กำหนดส่งสัญญาปี 2570 ตามประกาศ (20 ธ.ค. 2569)
+function getAdminDashboard_(payload, actor) {
+  try {
+    if (!renewalIsAdmin_(actor)) return { status: 'error', message: 'เฉพาะผู้ดูแลระบบ (admin)' };
+    payload = payload || {};
+    var cache = CacheService.getScriptCache();
+    if (!payload.force) { var c = cache.get(ADM_DASH_CACHE_KEY); if (c) { try { var o0 = JSON.parse(c); o0.cached = true; return o0; } catch (eC) { } } }
+    var out = admDashBuild_();
+    try { cache.put(ADM_DASH_CACHE_KEY, JSON.stringify(out), 300); } catch (eP) { }
+    return out;
+  } catch (e) {
+    if (typeof sendErrorToLine_ === 'function') sendErrorToLine_(e, 'getAdminDashboard_');
+    return { status: 'error', message: e.toString() };
+  }
+}
+function admDashBuild_() {
+  var tz = 'Asia/Bangkok', now = new Date(), nowMs = now.getTime(), DAY = 86400000;
+  var todayKey = Utilities.formatDate(now, tz, 'yyyyMMdd');
+  var fmt = function (d) { return Utilities.formatDate(d, tz, 'dd/MM/yyyy HH:mm'); };
+  var out = { status: 'success', at: nowMs, atText: fmt(now), kpi: {}, teams: [], stale: [], staleTotal: 0, recent: [], health: [], errors: [] };
+  var ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+
+  // --- ผู้ใช้ (ชีต user: A User | C Name | D Status | E TimeStamp | G Team — ไม่อ่าน/ไม่ส่งรหัสผ่าน) ---
+  var sh = ss.getSheetByName('user'), last = sh ? sh.getLastRow() : 0, users = [];
+  if (last >= 2) {
+    var A = sh.getRange(2, 1, last - 1, 1).getValues(), CE = sh.getRange(2, 3, last - 1, 3).getValues(), G = sh.getRange(2, 7, last - 1, 1).getValues();
+    for (var i = 0; i < A.length; i++) {
+      var u = String(A[i][0] || '').trim(); if (!u) continue;
+      var st = String(CE[i][1] || '').trim(), ts = CE[i][2];
+      if (!(ts instanceof Date) && ts) { var p = new Date(ts); ts = isNaN(p.getTime()) ? null : p; }
+      if (!(ts instanceof Date)) ts = null;
+      users.push({ user: u, name: userMgmtText_(CE[i][0], 80), status: st, team: userMgmtText_(G[i][0], 60) || '(ไม่ระบุทีม)', ts: ts });
+    }
+  }
+  var act = users.filter(function (u) { return u.status.toLowerCase() !== 'inactive'; });
+  var zipTeam = {}, teams = {};
+  var teamOf = function (t) { return teams[t] || (teams[t] = { team: t, users: 0, act7: 0, visits: 0, cN: 0, cD: 0 }); };
+  var today = 0, d7 = 0;
+  act.forEach(function (u) {
+    if (/^\d{5}$/.test(u.user)) zipTeam[u.user] = u.team;
+    var t = teamOf(u.team); t.users++;
+    if (u.ts) {
+      var age = nowMs - u.ts.getTime();
+      if (Utilities.formatDate(u.ts, tz, 'yyyyMMdd') === todayKey) today++;
+      if (age < 7 * DAY) { d7++; t.act7++; }
+    }
+  });
+  out.kpi.users = act.length; out.kpi.inactive = users.length - act.length;
+  out.kpi.loginToday = today; out.kpi.login7 = d7;
+  // ที่ต้องติดตาม: ไม่เข้าระบบเกิน 14 วัน หรือไม่เคยเข้า (ไม่นับ admin)
+  var stale = act.filter(function (u) { return u.user.toLowerCase() !== 'admin' && (!u.ts || nowMs - u.ts.getTime() >= 14 * DAY); })
+    .map(function (u) { return { user: u.user, name: u.name, team: u.team, days: u.ts ? Math.floor((nowMs - u.ts.getTime()) / DAY) : null }; })
+    .sort(function (a, b) { return (b.days == null ? 1e9 : b.days) - (a.days == null ? 1e9 : a.days); });
+  out.staleTotal = stale.length; out.stale = stale.slice(0, 40);
+  out.recent = act.filter(function (u) { return u.ts; }).sort(function (a, b) { return b.ts - a.ts; }).slice(0, 10)
+    .map(function (u) { return { user: u.user, name: u.name, team: u.team, at: fmt(u.ts), min: Math.max(0, Math.round((nowMs - u.ts.getTime()) / 60000)) }; });
+
+  // --- การเข้าพบ: เดือนนี้ เทียบช่วงวันเดียวกันของเดือนก่อน (อ่านแค่คอลัมน์ A วันที่ + F รหัสที่ทำการ) ---
+  try {
+    var vs = ss.getSheetByName('ข้อมูลการเข้าพบ'), vl = vs ? vs.getLastRow() : 0, mNow = 0, mPrev = 0;
+    var y = Number(Utilities.formatDate(now, tz, 'yyyy')), m = Number(Utilities.formatDate(now, tz, 'MM')), dd = Number(Utilities.formatDate(now, tz, 'dd'));
+    var mStart = new Date(Utilities.formatString('%04d-%02d-01T00:00:00+07:00', y, m)).getTime();
+    var py = m === 1 ? y - 1 : y, pm = m === 1 ? 12 : m - 1;
+    var pStart = new Date(Utilities.formatString('%04d-%02d-01T00:00:00+07:00', py, pm)).getTime();
+    var pEnd = pStart + (nowMs - mStart); // ช่วงวันเดียวกันของเดือนก่อน
+    if (vl >= 2) {
+      var VA = vs.getRange(2, 1, vl - 1, 1).getValues(), VF = vs.getRange(2, 6, vl - 1, 1).getValues();
+      for (var j = 0; j < VA.length; j++) {
+        var d = VA[j][0]; if (!(d instanceof Date)) continue;
+        var t0 = d.getTime();
+        if (t0 >= mStart && t0 <= nowMs) {
+          mNow++;
+          var z = String(VF[j][0] || '').replace(/^'/, '').trim();
+          var tm = zipTeam[z]; if (tm) teamOf(tm).visits++;
+        } else if (t0 >= pStart && t0 < pEnd) mPrev++;
+      }
+    }
+    out.kpi.visits = mNow; out.kpi.visitsPrev = mPrev; out.kpi.visitDay = dd;
+  } catch (eV) { out.errors.push('การเข้าพบ: ' + eV.message); }
+
+  // --- สัญญาปี 2570 (ตัวเลขรวม + รายที่ทำการ จากค่าสรุปที่บันทึกไว้; เก่าเกิน 60 นาที/ไม่มีรายที่ทำการ → คำนวณใหม่) ---
+  try {
+    var props = PropertiesService.getScriptProperties(), sum = null;
+    try { sum = JSON.parse(props.getProperty(CONTRACT_PROMO_SUM_KEY) || 'null'); } catch (eS) { }
+    if (!sum || !sum.z || !(nowMs - sum.at < 60 * 60 * 1000)) {
+      var r = listContractFiles_({ user: 'admin', name: 'admin dashboard' });
+      if (r && r.status === 'success') { try { sum = JSON.parse(props.getProperty(CONTRACT_PROMO_SUM_KEY) || 'null'); } catch (eS2) { } }
+    }
+    if (sum) {
+      out.kpi.contract = { n: sum.n, d: sum.d, s: sum.s, nr: sum.nr, at: fmt(new Date(sum.at)) };
+      Object.keys(sum.z || {}).forEach(function (zp) { var tm = zipTeam[zp]; if (!tm) return; var t = teamOf(tm); t.cN += sum.z[zp][0]; t.cD += sum.z[zp][1]; });
+    }
+    out.kpi.deadline = ADM_CONTRACT_DEADLINE;
+    out.kpi.daysLeft = Math.ceil((new Date(ADM_CONTRACT_DEADLINE).getTime() - nowMs) / DAY);
+  } catch (eK) { out.errors.push('สัญญา: ' + eK.message); }
+
+  out.teams = Object.keys(teams).map(function (k) { return teams[k]; })
+    .sort(function (a, b) { return a.team.localeCompare(b.team, 'th', { numeric: true }); });
+
+  // --- สุขภาพระบบ/ความสดของข้อมูล — แต่ละข้อแยก try ---
+  var H = function (key, label, state, value, note) { out.health.push({ key: key, label: label, state: state, value: value, note: note || '' }); };
+  var ago = function (ms) { var dy = Math.floor((nowMs - ms) / DAY); return dy <= 0 ? 'วันนี้' : dy + ' วันที่แล้ว'; };
+  try {
+    var pr = PropertiesService.getScriptProperties();
+    var imp = [['revenue', 'นำเข้ารายได้ (Tableau)'], ['logistics', 'นำเข้าข้อมูลขนส่ง']];
+    imp.forEach(function (k) {
+      var v = Number(pr.getProperty('ADM_LAST_IMPORT_' + k[0]) || 0);
+      if (!v) H('imp_' + k[0], k[1], 'unknown', 'ยังไม่มีบันทึก', 'เริ่มบันทึกตั้งแต่การนำเข้าครั้งถัดไป');
+      else { var age2 = (nowMs - v) / DAY; H('imp_' + k[0], k[1], age2 > 35 ? 'crit' : age2 > 10 ? 'warn' : 'ok', fmt(new Date(v)), ago(v)); }
+    });
+    var dp = {}; try { dp = JSON.parse(pr.getProperty(DPOST_DONE_KEY) || '{}') || {}; } catch (eD) { }
+    var lastDp = '', dpErr = 0;
+    Object.keys(dp).forEach(function (k) { var s = String(dp[k] || ''); if (/^error/i.test(s)) dpErr++; else if (s > lastDp) lastDp = s; });
+    if (lastDp) {
+      var dpMs = new Date(lastDp.replace(' ', 'T') + ':00+07:00').getTime();
+      var ag = isNaN(dpMs) ? 0 : (nowMs - dpMs) / DAY;
+      H('dpost', 'นำเข้า D-POST', dpErr ? 'warn' : ag > 10 ? 'warn' : 'ok', isNaN(dpMs) ? lastDp : fmt(new Date(dpMs)),(dpErr ? 'ผิดพลาด ' + dpErr + ' ไฟล์ · ' : '') + (isNaN(dpMs) ? '' : ago(dpMs)));
+    } else H('dpost', 'นำเข้า D-POST', 'unknown', 'ยังไม่มีบันทึก');
+  } catch (eI) { out.errors.push('นำเข้า: ' + eI.message); }
+  try {
+    var a1 = getLastUpdateDateA1A14_();
+    if (a1 && a1.status === 'success') { var am = new Date(a1.data).getTime(), ag1 = (nowMs - am) / DAY; H('a1a14', 'อัปเดตลูกค้า A1–A14', ag1 > 3 ? 'crit' : ag1 > 1.5 ? 'warn' : 'ok', fmt(new Date(am)), ago(am)); }
+    else H('a1a14', 'อัปเดตลูกค้า A1–A14', 'warn', 'ไม่พบวันที่');
+  } catch (eA) { out.errors.push('A1-A14: ' + eA.message); }
+  try {
+    var tg = checkDailyTriggerA1A14_();
+    H('trigger', 'งานอัตโนมัติรายวัน A1–A14', tg.status === 'active' ? 'ok' : 'crit', tg.status === 'active' ? 'ทำงานอยู่' : 'ปิดอยู่', tg.status === 'active' ? 'ทุกวัน 01:00 น.' : 'เปิดได้ที่ งานอัตโนมัติ');
+  } catch (eT) { out.errors.push('Trigger: ' + eT.message); }
+  try {
+    var lq = checkLineQuotaStatus_();
+    if (lq && lq.status === 'success') {
+      var used = lq.totalUsed || 0, lim = lq.totalLimit || 0, pct = lim ? used / lim : 0;
+      H('line', 'โควตา LINE เดือนนี้', lq.allFull ? 'crit' : pct >= 0.8 ? 'warn' : 'ok', used.toLocaleString() + ' / ' + lim.toLocaleString(), 'เหลือ ' + (lq.totalRemaining || 0).toLocaleString() + ' ข้อความ');
+      out.health[out.health.length - 1].meter = { used: used, limit: lim };
+    } else H('line', 'โควตา LINE เดือนนี้', 'warn', 'ตรวจไม่ได้');
+  } catch (eL) { out.errors.push('LINE: ' + eL.message); }
+  try {
+    var ai = getAiUsageStats_(), cm = ai && ai.currentMonth;
+    if (cm) H('ai', 'การใช้ AI เดือนนี้', 'ok', (cm.total || 0).toLocaleString() + ' ครั้ง', 'API ' + (cm.apiCalls || 0).toLocaleString() + ' · แคช ' + (cm.cacheHits || 0).toLocaleString());
+  } catch (eAi) { out.errors.push('AI: ' + eAi.message); }
+  out.kpi.healthOk = out.health.filter(function (h) { return h.state === 'ok'; }).length;
+  out.kpi.healthTotal = out.health.length;
+  return out;
+}
+
+// ==========================================
 // 📦 SECTION: Code_Visit.js
 // ==========================================
 
@@ -6880,10 +7031,21 @@ function saveCustomerToSheets_(payload, actor) {
     CUSTOMER_LIST_MAP.forEach(function (m) {
       var val = String(v[m[1]] || '').trim(); if (!val) return;
       var cell = listSh.getRange(listRow, colIndex_(m[0]));
+      var toSet = val;
       if (m[0] === 'M' || m[0] === 'O') { // วันที่เริ่มต้น/สิ้นสุด เก็บเป็นวันที่จริง (สูตรเช็คเดือน/ปีใช้)
         var dm = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(val);
-        cell.setValue(dm ? new Date(Number(dm[3]), Number(dm[2]) - 1, Number(dm[1])) : val);
-      } else cell.setValue(val);
+        if (dm) toSet = new Date(Number(dm[3]), Number(dm[2]) - 1, Number(dm[1]));
+      }
+      try {
+        cell.setValue(toSet);
+      } catch (eSet) {
+        // กรณีเซลล์ในชีตตั้ง Data Validation แบบปฏิเสธข้อมูลอื่น (เช่น คอลัมน์ Q โปรแกรมจ่าหน้า) → ผ่อนเฉพาะเซลล์นี้เป็นแสดงคำเตือนแล้วเขียนใหม่ (คง Dropdown ไว้)
+        var dv = cell.getDataValidation();
+        if (dv && !dv.getAllowInvalid()) {
+          cell.setDataValidation(dv.copy().setAllowInvalid(true).build());
+          cell.setValue(toSet);
+        } else throw eSet;
+      }
       written++;
     });
     // ลิงก์ไฟล์สัญญาจากทะเบียน → คอลัมน์ "ไฟล์สัญญาจากระบบ" (ไม่ใช่ R ไฟล์แนบ)
@@ -7863,8 +8025,11 @@ function contractSignedMap_() {
 // เก็บแค่ตัวเลขรวม (ไม่มีชื่อลูกค้า) ใน Script Properties — อัปเดตทุกครั้งที่ admin โหลดรายการไฟล์สัญญา หรือเมื่อค่าเก่าเกิน 20 นาที
 var CONTRACT_PROMO_SUM_KEY = 'PROMO_SUM_2570';
 function contractPromoSumFrom_(data) {
-  var o = { n: 0, s: 0, nr: 0, d: 0, at: Date.now() };
-  (data || []).forEach(function (f) { if (f.cancelled || f.superseded) return; o.n++; if (f.signed) o.s++; else if (f.noRenew) o.nr++; });
+  var o = { n: 0, s: 0, nr: 0, d: 0, at: Date.now(), z: {} }; // z = รายที่ทำการ { zip: [ทั้งหมด, ดำเนินการแล้ว] } → Dashboard รายทีม (2026-12-08)
+  (data || []).forEach(function (f) {
+    if (f.cancelled || f.superseded) return; o.n++; if (f.signed) o.s++; else if (f.noRenew) o.nr++;
+    var z = String(f.zip || ''); if (/^\d{5}$/.test(z)) { var a = o.z[z] || (o.z[z] = [0, 0]); a[0]++; if (f.signed || f.noRenew) a[1]++; }
+  });
   o.d = o.s + o.nr; return o;
 }
 function getContractPromoSummary_(payload, actor) {
@@ -8263,7 +8428,7 @@ var API_ALLOWED_FUNCTIONS = [
   'findCustomerForSheet', 'saveCustomerToSheets', 'getRenewalBulk', 'generateContractBulk',
   'listContractFiles', 'getContractFileData', 'getSignedFileData', 'moveSignedAttachment', 'setContractNoRenew', 'getContractPromoSummary', 'checkContractExisting', 'deleteContractFile', 'checkContractDuplicate', 'getPackageDashboard', 'uploadCustomerAttachment', 'deleteCustomerAttachment', 'moveCustomerAttachmentYear', 'renameCustomerAttachment',
   'uploadSplitSource', 'getSplitSource', 'listSplitSources',
-  'listUsers', 'saveUser', 'deleteUser', 'bulkUpdateUsers'
+  'listUsers', 'saveUser', 'deleteUser', 'bulkUpdateUsers', 'getAdminDashboard'
 ];
 
 
@@ -8321,7 +8486,8 @@ var AUTH_SESSION_USER_ARG = {
   listUsers: 0,                  // (actor) — admin เท่านั้น (จัดการผู้ใช้ 2026-12-08)
   saveUser: 1,                   // (payload, actor) — admin เท่านั้น
   deleteUser: 1,                 // (payload, actor) — admin เท่านั้น
-  bulkUpdateUsers: 1             // (payload, actor) — admin เท่านั้น
+  bulkUpdateUsers: 1,            // (payload, actor) — admin เท่านั้น
+  getAdminDashboard: 1           // (payload, actor) — admin เท่านั้น (Dashboard หน้าตั้งค่า 2026-12-08)
 };
 var SESSION_TTL = 21600; // 6 ชั่วโมง (สูงสุดของ CacheService) ต่ออายุทุกครั้งที่ใช้งาน
 
@@ -8421,9 +8587,12 @@ function importTableauCsvBatch_(json) {
     return { status: 'error', message: 'ระบบกำลังทำงานอื่นอยู่ กรุณาลองใหม่' };
   }
   try {
-    if (json.kind === 'logistics') return processLogisticsBatch_(json.csvChunk, String(json.year));
-    if (json.kind === 'addLogistics') return processAddLogisticsBatch_(json.csvChunk);
-    return processRevenueBatch_(json.csvChunk, String(json.year));
+    var res = json.kind === 'logistics' ? processLogisticsBatch_(json.csvChunk, String(json.year))
+      : json.kind === 'addLogistics' ? processAddLogisticsBatch_(json.csvChunk)
+      : processRevenueBatch_(json.csvChunk, String(json.year));
+    // เวลานำเข้าล่าสุด → Dashboard หน้าตั้งค่า (2026-12-08)
+    try { if (res && res.status !== 'error') PropertiesService.getScriptProperties().setProperty('ADM_LAST_IMPORT_' + (json.kind || 'revenue'), String(Date.now())); } catch (eT) { }
+    return res;
   } finally {
     lock.releaseLock();
   }

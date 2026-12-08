@@ -605,10 +605,13 @@
             }
             if (key === 'เบอร์ Wallet@post' && val) { var wd = String(val).replace(/\D/g, ''); val = wd.length === 10 ? wd.slice(0, 3) + '-' + wd.slice(3, 6) + '-' + wd.slice(6) : val; }
             if (key === 'ชื่อโปรแกรมจ่าหน้าที่ใช้งาน') {
-                var lv = String(val || ''), known = lv === 'PrePost' || lv === 'PostOne', other = !!lv && !known;
-                var op = function (v, t) { return '<option value="' + v + '"' + ((known && v === lv) || (other && v === '__other') ? ' selected' : '') + '>' + t + '</option>'; };
+                var LABELS = ['PrePost', 'Thaipostone', 'Proship', 'Proship & Onechat', 'Vrich', 'iship(API Thaipost One)', 'My Order', 'ปิดนอก Tiktok', 'Page 365'];
+                var lv = String(val || '').trim();
+                if (lv === 'PostOne') lv = 'Thaipostone';
+                var known = LABELS.indexOf(lv) !== -1, other = !!lv && !known;
+                var op = function (v, t) { return '<option value="' + esc(v) + '"' + ((known && v === lv) || (other && v === '__other') ? ' selected' : '') + '>' + esc(t) + '</option>'; };
                 return '<div class="cc-label-pick"><select class="cc-fill cc-select" data-label-pick aria-label="ระบบจ่าหน้าที่ใช้" onchange="thpCcLabelPick(this)">' +
-                    op('', '— ไม่มี / ไม่ระบุ —') + op('PrePost', 'PrePost') + op('PostOne', 'PostOne') + op('__other', 'อื่นๆ (ระบุเอง)') + '</select>' +
+                    op('', '— ไม่มี / ไม่ระบุ —') + LABELS.map(function (x) { return op(x, x); }).join('') + op('__other', 'อื่นๆ (ระบุเอง)') + '</select>' +
                     '<input class="cc-fill' + (other ? '' : ' hidden') + '" data-k="' + esc(key) + '" maxlength="100" placeholder="ระบุระบบจ่าหน้า" aria-label="ระบบจ่าหน้าอื่นๆ" value="' + esc(lv) + '"></div>';
             }
             var h = HINT[key] || ['text', '', 200];
@@ -2489,7 +2492,7 @@
                 inputAttributes: { inputmode: 'numeric', autocomplete: 'off', maxlength: '20', 'data-cid': '1', 'aria-label': 'เลขบัตรประชาชนลูกค้ารายถัดไป' },
                 html: srcNm + (x && left > 0 ? ' เหลืออีก <b>' + left + ' หน้า</b>' : '') + saveBox +
                     '<div style="margin-top:8px;font-size:12px;color:#64748b">ดึงข้อมูลแล้วกด "แนบสัญญาจากไฟล์ต้นฉบับ" ในกล่องไฟล์แนบได้ต่อเลย</div>',
-                showCancelButton: true, confirmButtonText: '<i class="fas fa-search"></i> ' + (saves.length ? 'บันทึกแล้วดึงข้อมูล' : 'ดึงข้อมูล'), cancelButtonText: 'ยกเลิก', confirmButtonColor: '#ea580c', reverseButtons: true,
+                showCancelButton: true, confirmButtonText: '<i class="fas fa-search"></i> ' + (saves.length ? 'บันทึกและดึงข้อมูล' : 'ดึงข้อมูล'), cancelButtonText: 'ยกเลิก', confirmButtonColor: '#ea580c', reverseButtons: true,
                 inputValidator: function (v) { v = String(v || '').replace(/\D/g, ''); return v.length === 13 || v.length === 8 ? null : 'กรอกเลขบัตรประชาชน 13 หลัก หรือหมายเลข Post Family 8 หลัก'; },
                 preConfirm: function (v) { var c = document.getElementById('ccNextSave'); return { v: v, save: !!(c && c.checked) }; }
             };
@@ -2508,19 +2511,31 @@
                     var top = document.getElementById('page-contract-customer'); if (top) top.scrollIntoView({ behavior: 'smooth', block: 'start' });
                 };
                 if (!a.value.save || !saves.length) return go();
-                Swal.fire({ title: 'กำลังบันทึกข้อมูลลงชีต...', html: saves.map(function (s) { return esc(s.name); }).join(', '), allowOutsideClick: false, returnFocus: false, didOpen: function () { Swal.showLoading(); } });
-                saves.reduce(function (ch, s) {
-                    return ch.then(function () {
-                        return callGs('saveCustomerToSheets', savePayload(s.it, s.ex0)).then(function (r) {
-                            if (!(r && r.status === 'success')) throw new Error(s.name + ': ' + ((r && r.message) || 'ไม่ทราบสาเหตุ'));
-                        });
+                // บันทึกพร้อมกับดึงข้อมูลรายถัดไป (ผู้ใช้ขอ 2026-12-08 — ไม่ต้องรอบันทึกเสร็จก่อน)
+                // เก็บข้อมูลที่จะบันทึกไว้ก่อนล้างการ์ด → บันทึกเบื้องหลัง · ไม่สำเร็จ = แจ้งพร้อมปุ่มลองใหม่ด้วยข้อมูลชุดเดิม
+                var jobs = saves.map(function (s) { return { name: s.name, row: s.it.listRow, p: savePayload(s.it, s.ex0) }; });
+                go();
+                spBgSave(jobs);
+            });
+        };
+        var spBgSave = function (jobs) {
+            var done = [], t0 = Date.now();
+            jobs.reduce(function (ch, j) {
+                return ch.then(function () {
+                    return callGs('saveCustomerToSheets', j.p).then(function (r) {
+                        if (!(r && r.status === 'success')) throw new Error(j.name + ': ' + ((r && r.message) || 'ไม่ทราบสาเหตุ'));
+                        done.push(j);
                     });
-                }, Promise.resolve()).then(function () {
-                    Swal.fire({ icon: 'success', title: 'บันทึกลงชีตแล้ว', text: isNew ? 'เริ่มข้อมูลใหม่ — ค้นหาลูกค้ารายใหม่ได้เลย' : 'กำลังดึงข้อมูลลูกค้ารายถัดไป...', timer: 1200, showConfirmButton: false, returnFocus: false });
-                    go();
-                }).catch(function (err) {
-                    Swal.fire({ icon: 'error', title: 'บันทึกลงชีตไม่สำเร็จ', text: (err && err.message ? err.message : String(err)) + '' + (isNew ? ' — ยังไม่ได้ล้างหน้าจอ ตรวจข้อมูลแล้วกด "บันทึกลงชีต" หรือ "เริ่มข้อมูลใหม่" อีกครั้ง' : ' — ยังไม่ได้ดึงลูกค้ารายถัดไป ตรวจข้อมูลแล้วกด "บันทึกลงชีต" หรือกดปุ่มลูกค้ารายถัดไปอีกครั้ง'), returnFocus: false });
                 });
+            }, Promise.resolve()).then(function () {
+                ccToast({ title: 'บันทึกลงชีตแล้ว', name: jobs.map(function (j) { return j.name; }).join(', '), rows: jobs.map(function (j) { return ['', 'ชีตรายชื่อ', 'แถว ' + j.row]; }), took: Math.max(1, Math.round((Date.now() - t0) / 1000)) + ' วินาที' });
+            }).catch(function (err) {
+                var rest = jobs.filter(function (j) { return done.indexOf(j) < 0; });
+                Swal.fire({ icon: 'error', title: 'บันทึกข้อมูลรายก่อนหน้าไม่สำเร็จ', returnFocus: false, width: 560,
+                    html: esc(err && err.message ? err.message : String(err)) + '<div style="margin-top:8px;font-size:12px;color:#64748b">ข้อมูลที่กรอกไว้ของ <b>' + rest.map(function (j) { return esc(j.name); }).join(', ') + '</b> ยังเก็บไว้ในหน้านี้ — กด "ลองบันทึกอีกครั้ง" เพื่อส่งข้อมูลชุดเดิม (ถ้าปิดหน้าต่างนี้ ข้อมูลที่แก้ไขจะไม่ถูกบันทึก)</div>',
+                    showCancelButton: true, reverseButtons: true, confirmButtonColor: '#ea580c', allowOutsideClick: false,
+                    confirmButtonText: '<i class="fas fa-rotate-right"></i> ลองบันทึกอีกครั้ง', cancelButtonText: 'ไม่บันทึก'
+                }).then(function (b) { if (b.isConfirmed) spBgSave(rest); });
             });
         };
         window.thpCcSplitPickSrc = function (btn) { var it = spItemOf(btn), src = btn.getAttribute('data-src'); if (it && src) spOpenSrc(src, it, true); };

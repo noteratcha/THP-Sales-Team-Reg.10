@@ -1122,7 +1122,7 @@
     // ตัวอย่างเช่น วันที่ 5 มิ.ย. 2026 เวลา 14:30 น. -> Ver. 2026.06.05.1430
     // เวลาอัพเดตโค้ดครั้งใหญ่ ควรเปลี่ยนเลขเวอร์ชันนี้ด้วย เพื่อล้างแคชเก่าออก
     // ---------------------------------------------------------
-    var APP_VERSION = 'Ver. 2026.1208.0915';
+    var APP_VERSION = 'Ver. 2026.1208.0941';
 
     // ฟังก์ชันซ่อน/แสดงข้อมูลส่วนตัวและ Footer ใน Sidebar
     function toggleSidebarInfo() {
@@ -22981,10 +22981,13 @@
             }
             if (key === 'เบอร์ Wallet@post' && val) { var wd = String(val).replace(/\D/g, ''); val = wd.length === 10 ? wd.slice(0, 3) + '-' + wd.slice(3, 6) + '-' + wd.slice(6) : val; }
             if (key === 'ชื่อโปรแกรมจ่าหน้าที่ใช้งาน') {
-                var lv = String(val || ''), known = lv === 'PrePost' || lv === 'PostOne', other = !!lv && !known;
-                var op = function (v, t) { return '<option value="' + v + '"' + ((known && v === lv) || (other && v === '__other') ? ' selected' : '') + '>' + t + '</option>'; };
+                var LABELS = ['PrePost', 'Thaipostone', 'Proship', 'Proship & Onechat', 'Vrich', 'iship(API Thaipost One)', 'My Order', 'ปิดนอก Tiktok', 'Page 365'];
+                var lv = String(val || '').trim();
+                if (lv === 'PostOne') lv = 'Thaipostone';
+                var known = LABELS.indexOf(lv) !== -1, other = !!lv && !known;
+                var op = function (v, t) { return '<option value="' + esc(v) + '"' + ((known && v === lv) || (other && v === '__other') ? ' selected' : '') + '>' + esc(t) + '</option>'; };
                 return '<div class="cc-label-pick"><select class="cc-fill cc-select" data-label-pick aria-label="ระบบจ่าหน้าที่ใช้" onchange="thpCcLabelPick(this)">' +
-                    op('', '— ไม่มี / ไม่ระบุ —') + op('PrePost', 'PrePost') + op('PostOne', 'PostOne') + op('__other', 'อื่นๆ (ระบุเอง)') + '</select>' +
+                    op('', '— ไม่มี / ไม่ระบุ —') + LABELS.map(function (x) { return op(x, x); }).join('') + op('__other', 'อื่นๆ (ระบุเอง)') + '</select>' +
                     '<input class="cc-fill' + (other ? '' : ' hidden') + '" data-k="' + esc(key) + '" maxlength="100" placeholder="ระบุระบบจ่าหน้า" aria-label="ระบบจ่าหน้าอื่นๆ" value="' + esc(lv) + '"></div>';
             }
             var h = HINT[key] || ['text', '', 200];
@@ -24865,7 +24868,7 @@
                 inputAttributes: { inputmode: 'numeric', autocomplete: 'off', maxlength: '20', 'data-cid': '1', 'aria-label': 'เลขบัตรประชาชนลูกค้ารายถัดไป' },
                 html: srcNm + (x && left > 0 ? ' เหลืออีก <b>' + left + ' หน้า</b>' : '') + saveBox +
                     '<div style="margin-top:8px;font-size:12px;color:#64748b">ดึงข้อมูลแล้วกด "แนบสัญญาจากไฟล์ต้นฉบับ" ในกล่องไฟล์แนบได้ต่อเลย</div>',
-                showCancelButton: true, confirmButtonText: '<i class="fas fa-search"></i> ' + (saves.length ? 'บันทึกแล้วดึงข้อมูล' : 'ดึงข้อมูล'), cancelButtonText: 'ยกเลิก', confirmButtonColor: '#ea580c', reverseButtons: true,
+                showCancelButton: true, confirmButtonText: '<i class="fas fa-search"></i> ' + (saves.length ? 'บันทึกและดึงข้อมูล' : 'ดึงข้อมูล'), cancelButtonText: 'ยกเลิก', confirmButtonColor: '#ea580c', reverseButtons: true,
                 inputValidator: function (v) { v = String(v || '').replace(/\D/g, ''); return v.length === 13 || v.length === 8 ? null : 'กรอกเลขบัตรประชาชน 13 หลัก หรือหมายเลข Post Family 8 หลัก'; },
                 preConfirm: function (v) { var c = document.getElementById('ccNextSave'); return { v: v, save: !!(c && c.checked) }; }
             };
@@ -24884,19 +24887,31 @@
                     var top = document.getElementById('page-contract-customer'); if (top) top.scrollIntoView({ behavior: 'smooth', block: 'start' });
                 };
                 if (!a.value.save || !saves.length) return go();
-                Swal.fire({ title: 'กำลังบันทึกข้อมูลลงชีต...', html: saves.map(function (s) { return esc(s.name); }).join(', '), allowOutsideClick: false, returnFocus: false, didOpen: function () { Swal.showLoading(); } });
-                saves.reduce(function (ch, s) {
-                    return ch.then(function () {
-                        return callGs('saveCustomerToSheets', savePayload(s.it, s.ex0)).then(function (r) {
-                            if (!(r && r.status === 'success')) throw new Error(s.name + ': ' + ((r && r.message) || 'ไม่ทราบสาเหตุ'));
-                        });
+                // บันทึกพร้อมกับดึงข้อมูลรายถัดไป (ผู้ใช้ขอ 2026-12-08 — ไม่ต้องรอบันทึกเสร็จก่อน)
+                // เก็บข้อมูลที่จะบันทึกไว้ก่อนล้างการ์ด → บันทึกเบื้องหลัง · ไม่สำเร็จ = แจ้งพร้อมปุ่มลองใหม่ด้วยข้อมูลชุดเดิม
+                var jobs = saves.map(function (s) { return { name: s.name, row: s.it.listRow, p: savePayload(s.it, s.ex0) }; });
+                go();
+                spBgSave(jobs);
+            });
+        };
+        var spBgSave = function (jobs) {
+            var done = [], t0 = Date.now();
+            jobs.reduce(function (ch, j) {
+                return ch.then(function () {
+                    return callGs('saveCustomerToSheets', j.p).then(function (r) {
+                        if (!(r && r.status === 'success')) throw new Error(j.name + ': ' + ((r && r.message) || 'ไม่ทราบสาเหตุ'));
+                        done.push(j);
                     });
-                }, Promise.resolve()).then(function () {
-                    Swal.fire({ icon: 'success', title: 'บันทึกลงชีตแล้ว', text: isNew ? 'เริ่มข้อมูลใหม่ — ค้นหาลูกค้ารายใหม่ได้เลย' : 'กำลังดึงข้อมูลลูกค้ารายถัดไป...', timer: 1200, showConfirmButton: false, returnFocus: false });
-                    go();
-                }).catch(function (err) {
-                    Swal.fire({ icon: 'error', title: 'บันทึกลงชีตไม่สำเร็จ', text: (err && err.message ? err.message : String(err)) + '' + (isNew ? ' — ยังไม่ได้ล้างหน้าจอ ตรวจข้อมูลแล้วกด "บันทึกลงชีต" หรือ "เริ่มข้อมูลใหม่" อีกครั้ง' : ' — ยังไม่ได้ดึงลูกค้ารายถัดไป ตรวจข้อมูลแล้วกด "บันทึกลงชีต" หรือกดปุ่มลูกค้ารายถัดไปอีกครั้ง'), returnFocus: false });
                 });
+            }, Promise.resolve()).then(function () {
+                ccToast({ title: 'บันทึกลงชีตแล้ว', name: jobs.map(function (j) { return j.name; }).join(', '), rows: jobs.map(function (j) { return ['', 'ชีตรายชื่อ', 'แถว ' + j.row]; }), took: Math.max(1, Math.round((Date.now() - t0) / 1000)) + ' วินาที' });
+            }).catch(function (err) {
+                var rest = jobs.filter(function (j) { return done.indexOf(j) < 0; });
+                Swal.fire({ icon: 'error', title: 'บันทึกข้อมูลรายก่อนหน้าไม่สำเร็จ', returnFocus: false, width: 560,
+                    html: esc(err && err.message ? err.message : String(err)) + '<div style="margin-top:8px;font-size:12px;color:#64748b">ข้อมูลที่กรอกไว้ของ <b>' + rest.map(function (j) { return esc(j.name); }).join(', ') + '</b> ยังเก็บไว้ในหน้านี้ — กด "ลองบันทึกอีกครั้ง" เพื่อส่งข้อมูลชุดเดิม (ถ้าปิดหน้าต่างนี้ ข้อมูลที่แก้ไขจะไม่ถูกบันทึก)</div>',
+                    showCancelButton: true, reverseButtons: true, confirmButtonColor: '#ea580c', allowOutsideClick: false,
+                    confirmButtonText: '<i class="fas fa-rotate-right"></i> ลองบันทึกอีกครั้ง', cancelButtonText: 'ไม่บันทึก'
+                }).then(function (b) { if (b.isConfirmed) spBgSave(rest); });
             });
         };
         window.thpCcSplitPickSrc = function (btn) { var it = spItemOf(btn), src = btn.getAttribute('data-src'); if (it && src) spOpenSrc(src, it, true); };
@@ -26827,14 +26842,74 @@
     }
 </style>
 
-<div class="bg-white custom-radius shadow-xl overflow-hidden max-w-5xl mx-auto mb-6">
-    <div class="p-6 sm:p-8">
-        <!-- ชื่อหน้า "การตั้งค่าระบบ" แสดงที่แถบบนแล้ว จึงไม่ซ้ำในการ์ด -->
+<!-- ===== Dashboard ผู้ดูแลระบบ (หน้าหลักของการตั้งค่า — ผู้ใช้ขอ 2026-12-08) ===== -->
+<div id="admDash" class="adm-dash" aria-live="polite">
+    <div class="adm-hd">
+        <div>
+            <h2>ภาพรวมการใช้งานระบบ</h2>
+            <small>สำหรับผู้ดูแลระบบ · ปข.10 · เมนูตั้งค่าทั้งหมดอยู่ที่ปุ่ม <i class="fas fa-sliders"></i> มุมขวาล่าง</small>
+        </div>
+        <div class="adm-hd-r">
+            <span id="admAt">กำลังโหลด...</span>
+            <button type="button" class="adm-btn" onclick="thpAdmLoad(true)"><i class="fas fa-rotate-right"></i> รีเฟรช</button>
+        </div>
+    </div>
+    <div class="adm-kpis" id="admKpis"></div>
+    <div class="adm-g2">
+        <section class="adm-card">
+            <h3><i class="fas fa-people-group"></i> การใช้งานรายทีม</h3>
+            <p class="d">สัดส่วนผู้ใช้ที่เข้าระบบใน 7 วัน · จำนวนเข้าพบเดือนนี้ · สัญญาปี 2570 ที่ดำเนินการแล้ว (ลงนาม + แจ้งไม่ต่อ)</p>
+            <div class="adm-scroll"><table class="adm-tbl">
+                <thead><tr><th>ทีม</th><th class="n">ผู้ใช้</th><th style="width:36%">ใช้งานใน 7 วัน</th><th class="n">เข้าพบ</th><th class="n">สัญญา</th></tr></thead>
+                <tbody id="admTeams"><tr><td colspan="5" class="adm-empty">กำลังโหลด...</td></tr></tbody>
+            </table></div>
+        </section>
+        <section class="adm-card">
+            <h3><i class="fas fa-heart-pulse"></i> สุขภาพระบบและความสดของข้อมูล</h3>
+            <p class="d">สิ่งที่ต้องทำงานอัตโนมัติ — ถ้าค้างควรตรวจ</p>
+            <ul class="adm-hl" id="admHealth"><li class="adm-empty">กำลังโหลด...</li></ul>
+        </section>
+    </div>
+    <div class="adm-g3">
+        <section class="adm-card">
+            <h3><i class="fas fa-user-clock"></i> ที่ทำการที่ต้องติดตาม</h3>
+            <p class="d">ไม่ได้เข้าระบบเกิน 14 วัน หรือยังไม่เคยเข้า (ไม่นับบัญชีที่ระงับ)</p>
+            <div class="adm-scroll"><table class="adm-tbl"><tbody id="admStale"><tr><td class="adm-empty">กำลังโหลด...</td></tr></tbody></table></div>
+        </section>
+        <section class="adm-card">
+            <h3><i class="fas fa-clock-rotate-left"></i> เข้าระบบล่าสุด</h3>
+            <p class="d">10 รายการล่าสุดจากชีต user</p>
+            <div class="adm-scroll"><table class="adm-tbl"><tbody id="admRecent"><tr><td class="adm-empty">กำลังโหลด...</td></tr></tbody></table></div>
+        </section>
+    </div>
+</div>
 
+<!-- ===== FAB เมนูตั้งค่า (ย้ายไป body ตอนเริ่ม เพื่อให้ position:fixed ไม่ติด transform ของหน้า) ===== -->
+<div id="admFab" class="adm-fab" hidden>
+    <div class="adm-fab-list" id="admFabList" role="menu" aria-label="เมนูการตั้งค่า">
+        <div class="adm-fi"><span>จัดการผู้ใช้</span><button type="button" role="menuitem" onclick="thpAdmOpen('users')" aria-label="จัดการผู้ใช้"><i class="fas fa-user-gear"></i></button></div>
+        <div class="adm-fi"><span>ฐานข้อมูลระบบ</span><button type="button" role="menuitem" onclick="thpAdmOpen('db')" aria-label="ฐานข้อมูลระบบ"><i class="fas fa-database"></i></button></div>
+        <div class="adm-fi"><span>บริการที่แนะนำ</span><button type="button" role="menuitem" onclick="thpAdmOpen('services')" aria-label="บริการที่แนะนำ"><i class="fas fa-list"></i></button></div>
+        <div class="adm-fi"><span>เพลงพื้นหลัง</span><button type="button" role="menuitem" onclick="thpAdmOpen('music')" aria-label="เพลงพื้นหลัง"><i class="fas fa-music"></i></button></div>
+        <div class="adm-fi"><span>แม่แบบข่าว</span><button type="button" role="menuitem" onclick="thpAdmOpen('templates')" aria-label="แม่แบบข่าว"><i class="fas fa-image"></i></button></div>
+        <div class="adm-fi"><span>งานอัตโนมัติ</span><button type="button" role="menuitem" onclick="thpAdmOpen('auto')" aria-label="งานอัตโนมัติ"><i class="fas fa-robot"></i></button></div>
+        <div class="adm-fi"><span>คู่มือ API / LINE Webhook</span><button type="button" role="menuitem" onclick="thpAdmOpen('api')" aria-label="คู่มือ API / LINE Webhook"><i class="fas fa-code"></i></button></div>
+    </div>
+    <button type="button" class="adm-fmain" id="admFabMain" onclick="thpAdmFab()" aria-expanded="false" aria-controls="admFabList" aria-label="เปิดเมนูการตั้งค่า" title="เมนูการตั้งค่า"><i class="fas fa-sliders"></i></button>
+</div>
+<div id="admScrim" class="adm-scrim" hidden onclick="thpAdmClose()"></div>
+
+<!-- ===== แผงเลื่อนด้านขวา: เนื้อหาการตั้งค่าเดิม แสดงทีละหัวข้อ (data-adm) ===== -->
+<div id="admDrawer" class="adm-drawer" hidden role="dialog" aria-modal="true" aria-labelledby="admDrawerTitle" tabindex="-1">
+    <div class="adm-dr-hd">
+        <h3 id="admDrawerTitle">การตั้งค่า</h3>
+        <button type="button" class="adm-btn" onclick="thpAdmClose()" aria-label="ปิดแผง"><i class="fas fa-xmark"></i></button>
+    </div>
+    <div class="adm-dr-body">
         <div class="space-y-10">
 
             <!-- 1. ส่วนจัดการฐานข้อมูล (Database Links) -->
-            <div class="bg-gray-50 p-6 rounded-2xl border border-gray-100 shadow-sm">
+            <div data-adm="db" data-adm-title="ฐานข้อมูลระบบ" class="bg-gray-50 p-6 rounded-2xl border border-gray-100 shadow-sm">
                 <div class="mb-5">
                     <h4 class="font-bold text-base text-gray-800 flex items-center gap-2">
                         <i class="fas fa-database text-blue-500"></i>
@@ -26915,7 +26990,7 @@
             </div>
 
             <!-- 1.5 จัดการผู้ใช้ (admin เท่านั้น — ผู้ใช้ขอ 2026-12-08) -->
-            <div id="umBox" class="bg-gray-50 p-6 rounded-2xl border border-gray-100 shadow-sm">
+            <div id="umBox" data-adm="users" data-adm-title="จัดการผู้ใช้" class="bg-gray-50 p-6 rounded-2xl border border-gray-100 shadow-sm">
                 <div class="um-head">
                     <div>
                         <h4 class="font-bold text-base text-gray-800 flex items-center gap-2"><i class="fas fa-user-gear text-orange-500"></i> จัดการผู้ใช้ (Users)</h4>
@@ -26948,7 +27023,7 @@
             </div>
 
             <!-- 2. ส่วนจัดการรายการบริการ (Service Manager) -->
-            <div class="bg-gray-50 p-6 rounded-2xl border border-gray-100 shadow-sm">
+            <div data-adm="services" data-adm-title="บริการที่แนะนำ" class="bg-gray-50 p-6 rounded-2xl border border-gray-100 shadow-sm">
                 <div class="mb-5">
                     <h4 class="font-bold text-base text-gray-800 flex items-center gap-2">
                         <i class="fas fa-list text-green-500"></i>
@@ -26970,7 +27045,7 @@
             </div>
 
             <!-- 2.5 ส่วนจัดการเพลงพื้นหลัง (Background Music) -->
-            <div class="bg-gray-50 p-6 rounded-2xl border border-gray-100 shadow-sm">
+            <div data-adm="music" data-adm-title="เพลงพื้นหลัง" class="bg-gray-50 p-6 rounded-2xl border border-gray-100 shadow-sm">
                 <div class="mb-5">
                     <h4 class="font-bold text-base text-gray-800 flex items-center gap-2">
                         <i class="fas fa-music text-orange-500"></i>
@@ -26990,7 +27065,7 @@
             </div>
 
             <!-- 3. ส่วนจัดการภาพแม่แบบข่าว (Template Manager) -->
-            <div class="bg-gray-50 p-6 rounded-2xl border border-gray-100 shadow-sm">
+            <div data-adm="templates" data-adm-title="แม่แบบข่าว" class="bg-gray-50 p-6 rounded-2xl border border-gray-100 shadow-sm">
                 <div class="mb-5">
                     <h4 class="font-bold text-base text-gray-800 flex items-center gap-2">
                         <i class="fas fa-image text-theme-orange"></i>
@@ -27020,7 +27095,7 @@
             </div>
 
             <!-- 4. ส่วนการทำงานอัตโนมัติ (Automations) -->
-            <div class="bg-gray-50 p-6 rounded-2xl border border-gray-100 shadow-sm">
+            <div data-adm="auto" data-adm-title="งานอัตโนมัติ" class="bg-gray-50 p-6 rounded-2xl border border-gray-100 shadow-sm">
                 <div class="mb-5">
                     <h4 class="font-bold text-base text-gray-800 flex items-center gap-2">
                         <i class="fas fa-robot text-blue-500"></i>
@@ -27046,7 +27121,7 @@
             </div>
 
             <!-- 5. ส่วนคู่มือ API (API Docs) -->
-            <div class="bg-gray-50 p-6 rounded-2xl border border-gray-100 shadow-sm">
+            <div data-adm="api" data-adm-title="คู่มือ API / LINE Webhook" class="bg-gray-50 p-6 rounded-2xl border border-gray-100 shadow-sm">
                 <div class="mb-5">
                     <h4 class="font-bold text-base text-gray-800 flex items-center gap-2">
                         <i class="fas fa-code text-orange-500"></i>
@@ -27121,7 +27196,7 @@
             </div>
 
             <!-- 6. ส่วนคู่มือการอัปเดตระบบ & LINE OA Webhook (System Deployment & Webhook Guide) -->
-            <div class="bg-gray-50 p-6 rounded-2xl border border-gray-100 shadow-sm">
+            <div data-adm="api" class="bg-gray-50 p-6 rounded-2xl border border-gray-100 shadow-sm">
                 <div class="mb-5">
                     <h4 class="font-bold text-base text-gray-800 flex items-center gap-2">
                         <i class="fab fa-line text-green-500 text-lg"></i>
@@ -28217,6 +28292,238 @@
                 toast('ปรับ ' + (kind === 'status' ? 'Status' : 'Team') + ' แล้ว ' + a.value.updated + ' คน' + ((a.value.missing || []).length ? ' (ไม่พบ ' + a.value.missing.length + ' คน)' : ''));
             });
         };
+    })();
+</script>
+
+<!-- ===== Dashboard ผู้ดูแลระบบ + FAB + แผงด้านขวา (ผู้ใช้ขอ 2026-12-08) ===== -->
+<style>
+    .adm-dash { max-width: 1180px; margin: 0 auto; padding: 0 4px 110px; color: #111827; }
+    .adm-hd { display: flex; align-items: flex-end; gap: 12px; margin-bottom: 14px; flex-wrap: wrap; }
+    .adm-hd h2 { margin: 0; font-size: 18px; font-weight: 700; }
+    .adm-hd small { color: #6b7280; font-size: 12.5px; }
+    .adm-hd-r { margin-left: auto; font-size: 12px; color: #6b7280; display: flex; gap: 8px; align-items: center; }
+    .adm-btn { border: 1px solid #e5e7eb; background: #fff; border-radius: 9px; padding: 6px 10px; font-weight: 600; font-size: 12px; color: #374151; cursor: pointer; }
+    .adm-btn:hover { border-color: #fdba74; color: #c2410c; }
+    .adm-btn:focus-visible, .adm-fi button:focus-visible, .adm-fmain:focus-visible { outline: 3px solid #fdba74; outline-offset: 2px; }
+    .adm-kpis { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; margin-bottom: 14px; }
+    .adm-k { background: #fff; border: 1px solid #e5e7eb; border-radius: 16px; padding: 14px 16px; min-width: 0; }
+    .adm-k .l { font-size: 12.5px; color: #6b7280; display: flex; gap: 6px; align-items: center; }
+    .adm-k .l i { color: #9ca3af; }
+    .adm-k .v { font-size: 30px; font-weight: 700; line-height: 1.15; margin-top: 6px; font-variant-numeric: tabular-nums; }
+    .adm-k .v small { font-size: 14px; color: #6b7280; font-weight: 500; }
+    .adm-k .s { font-size: 12px; color: #6b7280; margin-top: 2px; }
+    .adm-k.alert { border-color: #fde68a; background: #fffbeb; }
+    .adm-k.alert .l i { color: #b45309; }
+    .adm-up { color: #15803d; font-weight: 600; } .adm-dn { color: #b45309; font-weight: 600; }
+    .adm-meter { height: 8px; background: #f3f4f6; border-radius: 99px; margin-top: 8px; overflow: hidden; }
+    .adm-meter i { display: block; height: 100%; background: #ea580c; border-radius: 99px; }
+    .adm-g2 { display: grid; grid-template-columns: 1.55fr 1fr; gap: 14px; margin-bottom: 14px; }
+    .adm-g3 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .adm-card { background: #fff; border: 1px solid #e5e7eb; border-radius: 16px; padding: 16px 18px; min-width: 0; }
+    .adm-card h3 { margin: 0 0 2px; font-size: 15px; font-weight: 700; display: flex; gap: 8px; align-items: center; }
+    .adm-card h3 i { color: #ea580c; }
+    .adm-card p.d { margin: 0 0 12px; font-size: 12px; color: #6b7280; }
+    .adm-scroll { max-height: 420px; overflow: auto; }
+    .adm-tbl { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .adm-tbl th { font-size: 11.5px; color: #6b7280; text-align: left; font-weight: 600; padding: 6px; border-bottom: 1px solid #e5e7eb; position: sticky; top: 0; background: #fff; }
+    .adm-tbl td { padding: 7px 6px; border-bottom: 1px solid #f3f4f6; font-variant-numeric: tabular-nums; vertical-align: middle; }
+    .adm-tbl .n { text-align: right; white-space: nowrap; }
+    .adm-tbl tr.more td { color: #6b7280; }
+    .adm-empty { color: #9ca3af; text-align: center; padding: 18px 6px !important; list-style: none; }
+    .adm-bar { display: flex; align-items: center; gap: 8px; }
+    .adm-bar span { flex: 1; height: 10px; background: #f3f4f6; border-radius: 4px; overflow: hidden; }
+    .adm-bar span i { display: block; height: 100%; background: #ea580c; border-radius: 0 4px 4px 0; }
+    .adm-bar b { width: 40px; text-align: right; font-weight: 600; }
+    .adm-hl { list-style: none; margin: 0; padding: 0; }
+    .adm-hl li { display: flex; gap: 10px; align-items: flex-start; padding: 9px 0; border-bottom: 1px solid #f3f4f6; font-size: 13px; }
+    .adm-hl li:last-child { border: 0; }
+    .adm-hl b { display: block; font-weight: 600; } .adm-hl small { color: #6b7280; font-size: 12px; }
+    .adm-st { flex: none; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; }
+    .adm-tag { margin-left: auto; font-size: 11.5px; font-weight: 700; border-radius: 99px; padding: 2px 9px; white-space: nowrap; }
+    .adm-ok .adm-st, .adm-ok .adm-tag { background: #dcfce7; color: #15803d; }
+    .adm-warn .adm-st, .adm-warn .adm-tag { background: #fef3c7; color: #92400e; }
+    .adm-crit .adm-st, .adm-crit .adm-tag { background: #fee2e2; color: #b91c1c; }
+    .adm-unknown .adm-st, .adm-unknown .adm-tag { background: #f3f4f6; color: #4b5563; }
+    .adm-chip { display: inline-block; font-size: 11.5px; background: #f3f4f6; border-radius: 6px; padding: 1px 7px; color: #374151; white-space: nowrap; }
+    .adm-err { margin-top: 10px; font-size: 12px; color: #b91c1c; }
+    /* FAB */
+    .adm-fab { position: fixed; right: 26px; bottom: 26px; z-index: 120; display: flex; flex-direction: column; align-items: flex-end; gap: 10px; }
+    .adm-fab-list { display: flex; flex-direction: column; align-items: flex-end; gap: 10px; }
+    .adm-fab:not(.open) .adm-fab-list { display: none; }
+    .adm-fab.open .adm-fi { animation: admIn .16s ease-out both; }
+    @keyframes admIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+    .adm-fi { display: flex; align-items: center; gap: 10px; }
+    .adm-fi span { background: #111827; color: #fff; font-size: 12.5px; font-weight: 600; padding: 5px 11px; border-radius: 9px; box-shadow: 0 4px 12px rgba(0,0,0,.15); cursor: pointer; }
+    .adm-fi button { width: 46px; height: 46px; border-radius: 50%; background: #fff; color: #ea580c; font-size: 17px; box-shadow: 0 6px 16px rgba(0,0,0,.15); border: 1px solid #fed7aa; cursor: pointer; }
+    .adm-fi button:hover { background: #fff7ed; }
+    .adm-fmain { width: 58px; height: 58px; border-radius: 50%; border: 0; background: #ea580c; color: #fff; font-size: 21px; box-shadow: 0 10px 24px rgba(234,88,12,.45); cursor: pointer; transition: transform .15s; }
+    .adm-fmain:hover { background: #c2410c; }
+    .adm-fab.open .adm-fmain { transform: rotate(90deg); }
+    .adm-scrim { position: fixed; inset: 0; background: rgba(17,24,39,.28); z-index: 125; }
+    .adm-fab.open ~ .adm-scrim, .adm-scrim.menu { background: rgba(17,24,39,.12); }
+    /* แผงด้านขวา */
+    .adm-drawer { position: fixed; top: 0; right: 0; bottom: 0; width: min(820px, 100vw); background: #f9fafb; z-index: 130; box-shadow: -12px 0 32px rgba(0,0,0,.18); display: flex; flex-direction: column; outline: none; }
+    .adm-drawer.open { animation: admSlide .2s ease-out; }
+    @keyframes admSlide { from { transform: translateX(40px); opacity: 0; } to { transform: none; opacity: 1; } }
+    .adm-dr-hd { display: flex; align-items: center; gap: 10px; padding: 14px 18px; background: #fff; border-bottom: 1px solid #e5e7eb; }
+    .adm-dr-hd h3 { margin: 0; font-size: 16px; font-weight: 700; border-left: 4px solid #ea580c; padding-left: 10px; }
+    .adm-dr-hd .adm-btn { margin-left: auto; font-size: 15px; padding: 6px 11px; }
+    .adm-dr-body { flex: 1; overflow: auto; padding: 18px; }
+    .adm-dr-body [data-adm].adm-off { display: none !important; }
+    .adm-dr-body .space-y-10 > * { margin-top: 0 !important; margin-bottom: 18px; }
+    .adm-drawer[hidden], .adm-fab[hidden], .adm-scrim[hidden] { display: none !important; }
+    @media (max-width: 1100px) { .adm-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+    @media (max-width: 860px) { .adm-g2, .adm-g3 { grid-template-columns: 1fr; } .adm-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 520px) { .adm-fab { right: 16px; bottom: 16px; } .adm-k .v { font-size: 24px; } }
+</style>
+<script>
+    (function () {
+        var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+        var nf = function (n) { return Number(n || 0).toLocaleString('en-US'); };
+        var pct = function (a, b) { return b ? Math.round(a / b * 100) : 0; };
+        var $ = function (id) { return document.getElementById(id); };
+        var ADM = { loading: false, lastKey: '', opener: null };
+
+        function kpiHtml(d) {
+            var k = d.kpi || {}, u = k.users || 0, p7 = pct(k.login7, u), h = [];
+            h.push('<div class="adm-k"><div class="l"><i class="fas fa-user-check"></i> เข้าระบบวันนี้</div><div class="v">' + nf(k.loginToday) + ' <small>/ ' + nf(u) + ' คน</small></div><div class="s">นับจากเวลาเข้าระบบล่าสุดในชีต user</div></div>');
+            h.push('<div class="adm-k"><div class="l"><i class="fas fa-users"></i> ใช้งานใน 7 วัน</div><div class="v">' + nf(k.login7) + ' <small>คน (' + p7 + '%)</small></div><div class="adm-meter" role="img" aria-label="ใช้งานใน 7 วัน ' + p7 + '%"><i style="width:' + p7 + '%"></i></div></div>');
+            h.push('<div class="adm-k' + (d.staleTotal ? ' alert' : '') + '"><div class="l"><i class="fas fa-triangle-exclamation"></i> ไม่ได้เข้าเกิน 14 วัน</div><div class="v">' + nf(d.staleTotal) + ' <small>บัญชี</small></div><div class="s">' + (d.staleTotal ? 'ดูรายชื่อด้านล่าง' : 'ทุกบัญชีเข้าใช้งานสม่ำเสมอ') + (k.inactive ? ' · ระงับ ' + nf(k.inactive) : '') + '</div></div>');
+            if (k.visits != null) {
+                var prev = k.visitsPrev || 0, diff = prev ? Math.round((k.visits - prev) / prev * 100) : null;
+                var cmp = diff == null ? 'เดือนก่อนช่วงเดียวกันไม่มีข้อมูล' : '<span class="' + (diff >= 0 ? 'adm-up' : 'adm-dn') + '">' + (diff >= 0 ? '▲ ' : '▼ ') + Math.abs(diff) + '%</span> เทียบวันที่ 1–' + k.visitDay + ' เดือนก่อน (' + nf(prev) + ')';
+                h.push('<div class="adm-k"><div class="l"><i class="fas fa-handshake"></i> เข้าพบลูกค้าเดือนนี้</div><div class="v">' + nf(k.visits) + ' <small>ครั้ง</small></div><div class="s">' + cmp + '</div></div>');
+            } else h.push('<div class="adm-k"><div class="l"><i class="fas fa-handshake"></i> เข้าพบลูกค้าเดือนนี้</div><div class="v">–</div><div class="s">โหลดไม่สำเร็จ</div></div>');
+            var c = k.contract;
+            if (c) {
+                var pc = pct(c.d, c.n), dl = k.daysLeft;
+                var dlTxt = dl == null ? '' : dl > 0 ? ' · เหลือ <b>' + dl + ' วัน</b> ถึง 20 ธ.ค.' : dl === 0 ? ' · <b>ครบกำหนดวันนี้</b>' : ' · เลยกำหนดแล้ว';
+                h.push('<div class="adm-k' + (dl != null && dl <= 7 && pc < 100 ? ' alert' : '') + '"><div class="l"><i class="fas fa-file-signature"></i> สัญญาปี 2570 ดำเนินการแล้ว</div><div class="v">' + nf(c.d) + ' <small>/ ' + nf(c.n) + '</small></div><div class="adm-meter" role="img" aria-label="สัญญาดำเนินการแล้ว ' + pc + '%"><i style="width:' + pc + '%"></i></div><div class="s" title="ลงนาม ' + nf(c.s) + ' · แจ้งไม่ต่อ ' + nf(c.nr) + ' · ข้อมูล ณ ' + esc(c.at) + '">' + pc + '%' + dlTxt + '</div></div>');
+            } else h.push('<div class="adm-k"><div class="l"><i class="fas fa-file-signature"></i> สัญญาปี 2570</div><div class="v">–</div><div class="s">ยังไม่มีข้อมูลสรุป</div></div>');
+            return h.join('');
+        }
+        function teamsHtml(d) {
+            var t = d.teams || [];
+            if (!t.length) return '<tr><td colspan="5" class="adm-empty">ไม่มีข้อมูลทีม</td></tr>';
+            return t.map(function (r) {
+                var p = pct(r.act7, r.users), cp = r.cN ? pct(r.cD, r.cN) + '%' : '–';
+                return '<tr><td>' + esc(r.team) + '</td><td class="n">' + nf(r.users) + '</td><td><div class="adm-bar" title="' + esc(r.team) + ': เข้าระบบใน 7 วัน ' + r.act7 + ' จาก ' + r.users + ' คน"><span><i style="width:' + p + '%"></i></span><b>' + p + '%</b></div></td><td class="n">' + nf(r.visits) + '</td><td class="n" title="' + (r.cN ? 'ดำเนินการแล้ว ' + r.cD + ' จาก ' + r.cN + ' ไฟล์' : 'ยังไม่มีไฟล์สัญญา') + '">' + cp + '</td></tr>';
+            }).join('');
+        }
+        var HS = { ok: ['fa-check', 'ปกติ'], warn: ['fa-exclamation', 'ควรตรวจ'], crit: ['fa-xmark', 'ผิดปกติ'], unknown: ['fa-question', 'ไม่มีข้อมูล'] };
+        function healthHtml(d) {
+            var h = d.health || [];
+            if (!h.length) return '<li class="adm-empty">ไม่มีข้อมูล</li>';
+            return h.map(function (x) {
+                var s = HS[x.state] || HS.unknown;
+                return '<li class="adm-' + (HS[x.state] ? x.state : 'unknown') + '"><span class="adm-st" aria-hidden="true"><i class="fas ' + s[0] + '"></i></span><div><b>' + esc(x.label) + '</b><small>' + esc(x.value) + (x.note ? ' · ' + esc(x.note) : '') + '</small></div><span class="adm-tag">' + s[1] + '</span></li>';
+            }).join('');
+        }
+        function staleHtml(d) {
+            var s = d.stale || [];
+            if (!s.length) return '<tr><td class="adm-empty">ไม่มี — ทุกบัญชีเข้าใช้งานภายใน 14 วัน</td></tr>';
+            var rows = s.map(function (r) {
+                return '<tr><td><b>' + esc(r.user) + '</b> ' + esc(r.name) + '</td><td><span class="adm-chip">' + esc(r.team) + '</span></td><td class="n" style="color:' + (r.days == null ? '#b91c1c' : '#b45309') + '">' + (r.days == null ? 'ยังไม่เคยเข้า' : r.days + ' วัน') + '</td></tr>';
+            });
+            if (d.staleTotal > s.length) rows.push('<tr class="more"><td colspan="3">… อีก ' + (d.staleTotal - s.length) + ' บัญชี (ดูทั้งหมดที่ จัดการผู้ใช้)</td></tr>');
+            return rows.join('');
+        }
+        function recentHtml(d) {
+            var r = d.recent || [];
+            if (!r.length) return '<tr><td class="adm-empty">ยังไม่มีข้อมูล</td></tr>';
+            return r.map(function (x) {
+                var t = x.min < 1 ? 'เมื่อสักครู่' : x.min < 60 ? x.min + ' นาทีที่แล้ว' : x.at;
+                return '<tr><td><b>' + esc(x.user) + '</b> ' + esc(x.name) + '</td><td><span class="adm-chip">' + esc(x.team) + '</span></td><td class="n" title="' + esc(x.at) + '">' + esc(t) + '</td></tr>';
+            }).join('');
+        }
+        function render(d) {
+            $('admKpis').innerHTML = kpiHtml(d);
+            $('admTeams').innerHTML = teamsHtml(d);
+            $('admHealth').innerHTML = healthHtml(d) + ((d.errors || []).length ? '<li class="adm-err"><i class="fas fa-circle-exclamation"></i> โหลดบางส่วนไม่สำเร็จ: ' + esc(d.errors.join(' · ')) + '</li>' : '');
+            $('admStale').innerHTML = staleHtml(d);
+            $('admRecent').innerHTML = recentHtml(d);
+            $('admAt').textContent = 'อัปเดต ' + (d.atText || '') + (d.cached ? ' (แคช)' : '');
+        }
+        window.thpAdmLoad = function (force) {
+            if (!$('admDash') || ADM.loading) return;
+            ADM.loading = true;
+            $('admAt').textContent = 'กำลังโหลด...';
+            new Promise(function (ok, no) {
+                google.script.run.withSuccessHandler(ok).withFailureHandler(no).getAdminDashboard({ force: !!force }, null);
+            }).then(function (d) {
+                ADM.loading = false;
+                if (!d || d.status !== 'success') throw new Error((d && d.message) || 'โหลดไม่สำเร็จ');
+                render(d);
+            }).catch(function (e) {
+                ADM.loading = false;
+                $('admAt').textContent = 'โหลดไม่สำเร็จ';
+                $('admKpis').innerHTML = '<div class="adm-k alert" style="grid-column:1/-1"><div class="l"><i class="fas fa-circle-exclamation"></i> โหลด Dashboard ไม่สำเร็จ</div><div class="s">' + esc(e && e.message ? e.message : e) + '</div></div>';
+            });
+        };
+
+        // ===== FAB + แผงด้านขวา =====
+        function setFab(open) {
+            var f = $('admFab'); if (!f) return;
+            f.classList.toggle('open', open);
+            $('admFabMain').setAttribute('aria-expanded', open ? 'true' : 'false');
+            $('admFabMain').setAttribute('aria-label', open ? 'ปิดเมนูการตั้งค่า' : 'เปิดเมนูการตั้งค่า');
+            $('admFabMain').innerHTML = open ? '<i class="fas fa-xmark"></i>' : '<i class="fas fa-sliders"></i>';
+            var dr = $('admDrawer'), sc = $('admScrim');
+            if (dr.hidden) { sc.hidden = !open; sc.classList.toggle('menu', open); }
+            if (open) { var b = f.querySelector('.adm-fi button'); if (b) b.focus(); }
+        }
+        window.thpAdmFab = function () { setFab(!$('admFab').classList.contains('open')); };
+        window.thpAdmOpen = function (key) {
+            var dr = $('admDrawer'), title = '';
+            setFab(false);
+            dr.querySelectorAll('[data-adm]').forEach(function (el) {
+                var on = el.getAttribute('data-adm') === key;
+                el.classList.toggle('adm-off', !on);
+                if (on && !title) title = el.getAttribute('data-adm-title') || '';
+            });
+            $('admDrawerTitle').textContent = title || 'การตั้งค่า';
+            ADM.lastKey = key; ADM.opener = $('admFabMain');
+            $('admScrim').hidden = false; $('admScrim').classList.remove('menu');
+            dr.hidden = false; dr.classList.remove('open'); void dr.offsetWidth; dr.classList.add('open');
+            dr.querySelector('.adm-dr-body').scrollTop = 0;
+            dr.focus();
+            if (key === 'users' && typeof window.thpUmLoad === 'function') window.thpUmLoad();
+            if (key === 'auto' && typeof window.checkAutoTriggerStatus === 'function') window.checkAutoTriggerStatus();
+        };
+        window.thpAdmClose = function () {
+            var dr = $('admDrawer'); if (!dr) return;
+            var wasOpen = !dr.hidden;
+            dr.hidden = true; dr.classList.remove('open');
+            $('admScrim').hidden = true;
+            setFab(false);
+            if (wasOpen && ADM.opener && $('admFab') && !$('admFab').hidden) try { ADM.opener.focus(); } catch (e) { }
+        };
+        document.addEventListener('keydown', function (e) {
+            if (e.key !== 'Escape') return;
+            // มี SweetAlert หรือหน้าต่างจัดการบริการ/เพลงเปิดอยู่ → ให้หน้าต่างนั้นจัดการเอง
+            if (document.querySelector('.swal2-container')) return;
+            var m1 = $('serviceManagerModal'), m2 = $('musicManagerModal');
+            if ((m1 && !m1.classList.contains('hidden')) || (m2 && !m2.classList.contains('hidden'))) return;
+            var dr = $('admDrawer');
+            if (dr && !dr.hidden) { thpAdmClose(); e.preventDefault(); }
+            else if ($('admFab') && $('admFab').classList.contains('open')) { setFab(false); $('admFabMain').focus(); e.preventDefault(); }
+        });
+
+        // ย้าย FAB/แผงไป body (position:fixed ไม่ติด transform ของ #page-settings) และแสดงเฉพาะตอนอยู่หน้าตั้งค่า
+        function admInit() {
+            var page = $('page-settings'), fab = $('admFab');
+            if (!fab) return;
+            ['admFab', 'admScrim', 'admDrawer'].forEach(function (id) { var el = $(id); if (el && el.parentNode !== document.body) document.body.appendChild(el); });
+            fab.querySelectorAll('.adm-fi span').forEach(function (sp) { sp.addEventListener('click', function () { sp.nextElementSibling.click(); }); });
+            var sync = function () {
+                var show = !page || !page.classList.contains('hidden');
+                fab.hidden = !show;
+                if (!show) thpAdmClose();
+            };
+            sync();
+            if (page && window.MutationObserver) new MutationObserver(sync).observe(page, { attributes: true, attributeFilter: ['class'] });
+        }
+        if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', admInit); else admInit();
     })();
 </script>
             </div>
@@ -35692,6 +35999,7 @@
                         if (typeof window.loadPostNewsTemplates === 'function') window.loadPostNewsTemplates();
                         if (typeof window.checkAutoTriggerStatus === 'function') window.checkAutoTriggerStatus();
                         if (typeof window.thpUmLoad === 'function') window.thpUmLoad(); // จัดการผู้ใช้ (admin — 2026-12-08)
+                        if (typeof window.thpAdmLoad === 'function') window.thpAdmLoad(); // Dashboard ผู้ดูแลระบบ (2026-12-08)
                     }
                 },
                 'fuze-agent': {
