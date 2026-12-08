@@ -1122,7 +1122,7 @@
     // ตัวอย่างเช่น วันที่ 5 มิ.ย. 2026 เวลา 14:30 น. -> Ver. 2026.06.05.1430
     // เวลาอัพเดตโค้ดครั้งใหญ่ ควรเปลี่ยนเลขเวอร์ชันนี้ด้วย เพื่อล้างแคชเก่าออก
     // ---------------------------------------------------------
-    var APP_VERSION = 'Ver. 2026.1208.1410';
+    var APP_VERSION = 'Ver. 2026.1208.1423';
 
     // ฟังก์ชันซ่อน/แสดงข้อมูลส่วนตัวและ Footer ใน Sidebar
     function toggleSidebarInfo() {
@@ -24353,7 +24353,7 @@
                 '<div class="ccs-card"><div class="ccs-ch"><h4>หน้าในไฟล์</h4><span class="ccs-tot" id="ccsLeft"></span><span class="ccs-sp"><button type="button" class="ccs-tb gy" data-act="clear">ล้างทั้งหมด</button></span></div><div class="ccs-det" id="ccsDet"></div><div class="ccs-actbar" id="ccsAct"></div><div id="ccsGrid"></div>' +
                 '<div class="ccs-leg">หน้าเส้นประ = ไม่นำไปใช้ (หน้าว่าง หรือยังไม่กำหนดลูกค้า) · <i class="fas fa-magnifying-glass-plus"></i> = ดูหน้าขนาดใหญ่ · เลือกลูกค้าของทั้งฉบับได้จากช่องเลือกที่หัวกลุ่ม</div></div></div>' +
                 '<div class="ccs-card"><div class="ccs-ch"><h4>ตรวจชื่อไฟล์และขนาด</h4><span class="ccs-sp ccs-opt"><span>ย่อขนาดไฟล์</span><span class="ccs-seg" id="ccsQual">' +
-                ['std', 'hi', 'no'].map(function (q) { return '<button type="button" data-q="' + q + '" aria-pressed="' + (q === 'std') + '">' + QUAL[q].t + '</button>'; }).join('') + '</span></span></div>' +
+                ['std', 'hi', 'no'].map(function (q) { return '<button type="button" data-q="' + q + '" aria-pressed="' + (q === SP.q) + '">' + QUAL[q].t + '</button>'; }).join('') + '</span></span></div>' +
                 '<p class="ccs-hint">ตรวจภาพย่อของแต่ละไฟล์ก่อนอัปโหลด: หน้าแรกต้องเป็นสัญญาของลูกค้ารายนั้น และไม่มีหน้าของรายอื่นปน · ชื่อไฟล์จริงตั้งจากข้อมูลในชีตรายชื่อ · ถ้าย่อแล้วใหญ่กว่าเดิม ระบบใช้ไฟล์เดิม</p>' +
                 '<div class="ccs-scroll"><table class="ccs-tbl"><thead><tr><th>ลูกค้า</th><th>หน้าในไฟล์ (ภาพย่อ)</th><th>ชื่อไฟล์ที่จะบันทึกใน Drive</th><th class="r">ขนาด</th><th id="ccsStH">สถานะ</th></tr></thead><tbody id="ccsSum"></tbody></table></div></div></div>' +
                 '<div class="ccs-foot"><span class="ccs-tot" id="ccsTot"></span><span class="ccs-fr"><span class="ccs-warn" id="ccsWarn"></span><button type="button" class="ccs-go" id="ccsGo" data-act="go">อัปโหลด</button></span></div></div>' +
@@ -24526,7 +24526,7 @@
                 });
             }
             prog.set(si, 'run', 'กำลังสร้างไฟล์ PDF (' + j.p.length + ' หน้า)...');
-            return buildBest(S, j.p, S.q).then(function (b) {
+            return buildBest(S, j.p, S.packed ? 'no' : S.q).then(function (b) {
                 if (b.length > 25 * 1048576) throw new Error('ไฟล์ใหญ่เกิน 25 MB (' + fmtSize(b.length) + ') — เลือก "มาตรฐาน (150 dpi)" แล้วลองใหม่');
                 prog.set(si, 'run', 'กำลังส่งขึ้น Google Drive (' + fmtSize(b.length) + ')...');
                 return callGs('uploadCustomerAttachment', { listRow: c.listRow, v: c.v, year: S.year, fileName: spFileName(c), dates: spDates(c), mime: 'application/pdf', data: u8ToB64(b),
@@ -24587,7 +24587,8 @@
                 var srcStep = E ? Promise.resolve() : (function () {
                     prog.set(0, 'run', 'กำลังย่อขนาดไฟล์ต้นฉบับ...');
                     var all = []; for (var i = 0; i < S.n; i++) all.push(i);
-                    return buildBest(S, all, S.q).then(function (b) {
+                    // ทุกหน้า = ไฟล์เดิมทั้งไฟล์ → ไม่ต้องโหลดไฟล์เดิมเข้า pdf-lib เพื่อคัดลอก (ลดหน่วยความจำ 2026-12-08): เทียบไฟล์เดิมกับฉบับย่อ เลือกที่เล็กกว่า
+                    return (S.q === 'no' ? Promise.resolve(S.bytes) : buildPdf(S, all, S.q).then(function (y) { return y.length < S.bytes.length ? y : S.bytes; })).then(function (b) {
                         if (b.length > 100 * 1048576) throw new Error('ไฟล์ต้นฉบับใหญ่เกิน 100 MB แม้ย่อแล้ว (' + fmtSize(b.length) + ')');
                         prog.set(0, 'run', 'กำลังส่งขึ้น Google Drive (' + fmtSize(b.length) + ')...');
                         var meta = { year: S.year, fileName: S.fileName, pages: S.n, blank: spBlankStr(S) };
@@ -24599,6 +24600,8 @@
                             S.srcId = r.id; S.srcName = S.fileName; spPinSet(r.id); // เครื่องนี้ทำไฟล์ต้นฉบับนี้
                             spSrcMem = { id: r.id, u8: b }; // จำไฟล์ที่อัปโหลด (ตรงกับไฟล์ใน Drive) → เลือกหน้ารายถัดไปไม่ต้องดาวน์โหลดซ้ำ
                             prog.set(0, 'ok', fmtSize(S.bytes.length) + ' → ' + fmtSize(b.length) + ' · ' + r.folder);
+                            // ไฟล์ของลูกค้าแต่ละรายตัดจากต้นฉบับที่ย่อแล้ว (คัดลอกหน้า) แทนการแปลงภาพซ้ำ → คืนหน่วยความจำของไฟล์เดิม/ภาพทุกหน้า (2026-12-08)
+                            S.bytes = b; S.lib = null; S.jpg = {}; S.packed = true;
                         });
                     });
                 })();
@@ -24661,7 +24664,8 @@
                 if (pick && it && !custs.some(function (c) { return c.me; })) custs.push({ listRow: it.listRow, v: it.v, me: true });
                 custs.sort(function (a, b) { return (b.me ? 1 : 0) - (a.me ? 1 : 0); });
                 var lastRow = (r.rows || [])[(r.rows || []).length - 1] || {}, nm = String(r.name || '').replace(/^ต้นฉบับ(?:รวม)?_[^_]*_/, '');
-                spOpen({ mode: 'edit', pick: !!pick, pickName: it ? String(it.v['ชื่อลูกค้า'] || '') : '', fileName: nm, bytes: r.u8, year: r.year || DEF_YEAR, srcId: src, srcName: nm, srcUrl: r.url, at: lastRow.at, by: lastRow.by, custs: custs });
+                // ไฟล์ต้นฉบับใน Drive ย่อแล้ว → ค่าเริ่มต้น "ไม่ย่อ" = คัดลอกหน้าเลย ไม่แปลงทุกหน้าเป็นภาพซ้ำ (Chrome ปิดแท็บเพราะหน่วยความจำเต็ม — 2026-12-08)
+                spOpen({ mode: 'edit', q: 'no', pick: !!pick, pickName: it ? String(it.v['ชื่อลูกค้า'] || '') : '', fileName: nm, bytes: r.u8, year: r.year || DEF_YEAR, srcId: src, srcName: nm, srcUrl: r.url, at: lastRow.at, by: lastRow.by, custs: custs });
             }).catch(function (err) { Swal.fire({ icon: 'error', title: 'เปิดไฟล์ต้นฉบับไม่สำเร็จ', text: err && err.message ? err.message : String(err), returnFocus: false }); });
         };
         window.thpCcSplitEdit = function (btn) {
