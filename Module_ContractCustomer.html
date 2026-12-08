@@ -415,6 +415,36 @@
     @keyframes ccToastIn { from { opacity: 0; transform: translateX(24px); } to { opacity: 1; transform: none; } }
     @keyframes ccToastBar { from { transform: scaleX(1); } to { transform: scaleX(0); } }
     @media (prefers-reduced-motion: reduce) { .cc-toast { animation: none; } .cc-toast-bar { animation-duration: 3s; } }
+    /* แถบงานบันทึกเบื้องหลัง มุมขวาบน (ผู้ใช้ขอ 2026-12-08) — อยู่ใน .cc-toasts เดียวกัน จึงเรียงต่อกับแจ้งเตือนอื่น */
+    .cc-bg { pointer-events: auto; background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; box-shadow: 0 12px 32px rgba(15, 23, 42, .16); overflow: hidden; font-family: Prompt, sans-serif; animation: ccToastIn .25s ease-out; }
+    .cc-bg-h { display: flex; align-items: center; gap: 10px; padding: 10px 12px; background: #fff7ed; border-bottom: 1px solid #fed7aa; }
+    .cc-bg-sp { flex: none; width: 26px; height: 26px; border-radius: 50%; background: #ea580c; color: #fff; display: grid; place-items: center; font-size: 12px; }
+    .cc-bg-h b { font-size: 14px; color: #9a3412; flex: 1; min-width: 0; }
+    .cc-bg-cnt { font-size: 12px; color: #c2410c; background: #ffedd5; border-radius: 999px; padding: 2px 9px; font-weight: 600; white-space: nowrap; }
+    .cc-bg-h button { border: 0; background: transparent; color: #9a3412; width: 28px; height: 28px; border-radius: 7px; cursor: pointer; flex: none; }
+    .cc-bg-h button:hover { background: rgba(0, 0, 0, .06); }
+    .cc-bg-l { list-style: none; margin: 0; padding: 6px 0; max-height: 280px; overflow: auto; }
+    .cc-bg-i { display: flex; gap: 10px; align-items: flex-start; padding: 8px 12px; }
+    .cc-bg-i + .cc-bg-i { border-top: 1px dashed #f1f5f9; }
+    .cc-bg-st { flex: none; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-size: 11px; margin-top: 1px; }
+    .cc-bg-st.wait { background: #f1f5f9; color: #94a3b8; } .cc-bg-st.run { background: #ffedd5; color: #ea580c; }
+    .cc-bg-st.ok { background: #dcfce7; color: #16a34a; } .cc-bg-st.err { background: #fee2e2; color: #dc2626; }
+    .cc-bg-b { flex: 1; min-width: 0; }
+    .cc-bg-nm { font-size: 13.5px; font-weight: 600; color: #1e293b; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .cc-bg-b small { display: block; font-size: 12px; color: #64748b; }
+    .cc-bg-b small.cc-bg-e { color: #b91c1c; word-break: break-word; }
+    .cc-bg-a { display: flex; gap: 6px; margin-top: 6px; }
+    .cc-bg-a button { font-family: inherit; font-size: 12px; border-radius: 8px; padding: 4px 10px; cursor: pointer; border: 1px solid #fdba74; background: #fff7ed; color: #c2410c; font-weight: 600; }
+    .cc-bg-a button.g { border-color: #e2e8f0; background: #fff; color: #64748b; font-weight: 400; }
+    .cc-bg.is-err .cc-bg-h { background: #fef2f2; border-color: #fecaca; } .cc-bg.is-err .cc-bg-sp { background: #dc2626; }
+    .cc-bg.is-err .cc-bg-h b { color: #991b1b; } .cc-bg.is-err .cc-bg-cnt { background: #fee2e2; color: #b91c1c; }
+    .cc-bg.is-done .cc-bg-h { background: #f0fdf4; border-color: #bbf7d0; } .cc-bg.is-done .cc-bg-sp { background: #16a34a; } .cc-bg.is-done .cc-bg-h b { color: #14532d; }
+    .cc-bg.is-done .cc-bg-cnt { background: #dcfce7; color: #15803d; }
+    .cc-bg.is-mini { align-self: flex-end; border-radius: 999px; border-color: #fed7aa; cursor: pointer; }
+    .cc-bg.is-mini .cc-bg-h { padding: 6px 12px 6px 6px; border: 0; background: #fff; }
+    .cc-bg.is-mini .cc-bg-h b { font-size: 13px; } .cc-bg.is-mini .cc-bg-l, .cc-bg.is-mini .cc-bg-cnt, .cc-bg.is-mini .cc-bg-min { display: none; }
+    .cc-bg.is-mini.is-err { border-color: #fecaca; }
+    @media (prefers-reduced-motion: reduce) { .cc-bg { animation: none; } .cc-bg .fa-spin { animation: none; } }
     @keyframes ccFabIn { from { opacity: 0; transform: translateY(12px) scale(.96); } to { opacity: 1; transform: none; } }
     @media (max-width: 600px) { #page-contract-customer .cc-fabs { right: 16px; bottom: 16px; gap: 10px; } #page-contract-customer .cc-fabs .cc-fab { min-width: 0; } #page-contract-customer .cc-fab { right: 16px; bottom: 16px; padding: 10px 16px 10px 10px; } #page-contract-customer .cc-fab small { display: none; } }
     #page-contract-customer .cc-files-group.is-flash { animation: ccFlash 2.4s ease-out; }
@@ -962,9 +992,13 @@
         // ===== หน้าแสดงสถานะเต็มจอ: กำลังบันทึก / กำลังอัปโหลดไฟล์แนบ (ผู้ใช้ขอ 2026-12-01) =====
         // steps = [{ t: ข้อความ, sub: รายละเอียด, w: น้ำหนักในแถบรวม }] → { set(i, 'run'|'ok'|'err', note), close() }
         // แจ้งสำเร็จที่มุมขวาบนของจอ ค้างไว้ 3 วินาที (ผู้ใช้ขอ 2026-12-04) — ไม่บังหน้าจอ ทำงานต่อได้ทันที
-        var ccToast = function (o) {
+        var ccToastBox = function () {
             var box = document.getElementById('ccToasts');
             if (!box) { box = document.createElement('div'); box.id = 'ccToasts'; box.className = 'cc-toasts'; box.setAttribute('role', 'status'); box.setAttribute('aria-live', 'polite'); document.body.appendChild(box); }
+            return box;
+        };
+        var ccToast = function (o) {
+            var box = ccToastBox();
             var t = document.createElement('div'); t.className = 'cc-toast';
             t.innerHTML = '<span class="cc-toast-ic"><i class="fas fa-check"></i></span><div class="cc-toast-b"><b>' + esc(o.title || 'สำเร็จ') + '</b>' +
                 (o.name ? '<span class="cc-toast-who"><i class="fas fa-user"></i> ' + esc(o.name) + '</span>' : '') +
@@ -2520,26 +2554,71 @@
                 spBgSave(jobs);
             });
         };
-        var spBgSave = function (jobs) {
-            var done = [], t0 = Date.now();
-            jobs.reduce(function (ch, j) {
-                return ch.then(function () {
-                    return callGs('saveCustomerToSheets', j.p).then(function (r) {
-                        if (!(r && r.status === 'success')) throw new Error(j.name + ': ' + ((r && r.message) || 'ไม่ทราบสาเหตุ'));
-                        done.push(j);
-                    });
+        // ===== คิวบันทึกเบื้องหลัง + แถบสถานะมุมขวาบน (ผู้ใช้ขอ 2026-12-08: แสดงว่ารายการไหนยังไม่เรียบร้อย) =====
+        // job = { id, name, row, p, st: 'wait'|'run'|'ok'|'err', err, t0, t1 } · บันทึกทีละรายการตามลำดับ (ไม่แย่ง Script Lock กันเอง)
+        // ไม่สำเร็จ = ค้างในแถบพร้อมปุ่ม "ลองบันทึกอีกครั้ง" (ส่งข้อมูลชุดเดิม) / "ไม่บันทึก" · ครบทุกรายการ = แสดง "บันทึกครบแล้ว" 3 วิแล้วหายไป
+        var bgQ = { jobs: [], busy: false, mini: false, seq: 0, tick: null, hide: null };
+        var bgSecs = function (a, b) { return Math.max(1, Math.round(((b || Date.now()) - a) / 1000)) + ' วินาที'; };
+        var bgRender = function () {
+            var el = document.getElementById('ccBgPanel'), J = bgQ.jobs;
+            if (!J.length) { if (el) el.remove(); return; }
+            if (!el) {
+                el = document.createElement('div'); el.id = 'ccBgPanel'; el.className = 'cc-bg';
+                var box = ccToastBox(); box.insertBefore(el, box.firstChild);
+                el.addEventListener('click', function (e) {
+                    var b = e.target.closest('button'), id = b && Number(b.getAttribute('data-id'));
+                    if (b && b.getAttribute('data-act') === 'min') { e.stopPropagation(); bgQ.mini = true; return bgRender(); }
+                    if (b && b.getAttribute('data-act') === 'retry') { J.forEach(function (j) { if (j.id === id) { j.st = 'wait'; j.err = ''; } }); bgRender(); return bgPump(); }
+                    if (b && b.getAttribute('data-act') === 'drop') { bgQ.jobs = J = J.filter(function (j) { return j.id !== id; }); bgAfter(); return; }
+                    if (bgQ.mini) { bgQ.mini = false; bgRender(); }
                 });
-            }, Promise.resolve()).then(function () {
-                ccToast({ title: 'บันทึกลงชีตแล้ว', name: jobs.map(function (j) { return j.name; }).join(', '), rows: jobs.map(function (j) { return ['', 'ชีตรายชื่อ', 'แถว ' + j.row]; }), took: Math.max(1, Math.round((Date.now() - t0) / 1000)) + ' วินาที' });
-            }).catch(function (err) {
-                var rest = jobs.filter(function (j) { return done.indexOf(j) < 0; });
-                Swal.fire({ icon: 'error', title: 'บันทึกข้อมูลรายก่อนหน้าไม่สำเร็จ', returnFocus: false, width: 560,
-                    html: esc(err && err.message ? err.message : String(err)) + '<div style="margin-top:8px;font-size:12px;color:#64748b">ข้อมูลที่กรอกไว้ของ <b>' + rest.map(function (j) { return esc(j.name); }).join(', ') + '</b> ยังเก็บไว้ในหน้านี้ — กด "ลองบันทึกอีกครั้ง" เพื่อส่งข้อมูลชุดเดิม (ถ้าปิดหน้าต่างนี้ ข้อมูลที่แก้ไขจะไม่ถูกบันทึก)</div>',
-                    showCancelButton: true, reverseButtons: true, confirmButtonColor: '#ea580c', allowOutsideClick: false,
-                    confirmButtonText: '<i class="fas fa-rotate-right"></i> ลองบันทึกอีกครั้ง', cancelButtonText: 'ไม่บันทึก'
-                }).then(function (b) { if (b.isConfirmed) spBgSave(rest); });
-            });
+            }
+            var n = J.length, ok = J.filter(function (j) { return j.st === 'ok'; }).length, err = J.filter(function (j) { return j.st === 'err'; }).length, left = n - ok - err;
+            var ic = err ? 'fa-exclamation' : left ? 'fa-spinner fa-spin' : 'fa-check';
+            var title = err ? 'บันทึกไม่สำเร็จ ' + err + ' รายการ' : left ? 'กำลังบันทึกเบื้องหลัง' : 'บันทึกครบแล้ว';
+            var cnt = err ? 'สำเร็จ ' + ok + ' จาก ' + n : left ? 'เหลือ ' + left + ' จาก ' + n : ok + ' รายการ';
+            el.className = 'cc-bg' + (err ? ' is-err' : left ? '' : ' is-done') + (bgQ.mini ? ' is-mini' : '');
+            el.setAttribute('aria-label', title);
+            var order = { err: 0, run: 1, wait: 2, ok: 3 };
+            var rows = J.slice().sort(function (a, b) { return order[a.st] - order[b.st] || a.id - b.id; }).map(function (j) {
+                var st = { wait: ['far fa-clock', 'รอคิว'], run: ['fas fa-spinner fa-spin', 'กำลังบันทึก… ' + bgSecs(j.t0)], ok: ['fas fa-check', 'บันทึกแล้ว ' + bgSecs(j.t0, j.t1)], err: ['fas fa-xmark', 'ไม่สำเร็จ'] }[j.st];
+                return '<li class="cc-bg-i"><span class="cc-bg-st ' + j.st + '"><i class="' + st[0] + '"></i></span><div class="cc-bg-b"><div class="cc-bg-nm" title="' + esc(j.name) + '">' + esc(j.name || '(ไม่มีชื่อ)') + '</div>' +
+                    '<small>ชีตรายชื่อ แถว ' + esc(j.row) + ' · ' + st[1] + '</small>' +
+                    (j.st === 'err' ? '<small class="cc-bg-e">' + esc(j.err) + '</small><div class="cc-bg-a"><button type="button" data-act="retry" data-id="' + j.id + '"><i class="fas fa-rotate-right"></i> ลองบันทึกอีกครั้ง</button><button type="button" class="g" data-act="drop" data-id="' + j.id + '">ไม่บันทึก</button></div>' : '') +
+                    '</div></li>';
+            }).join('');
+            el.innerHTML = '<div class="cc-bg-h"><span class="cc-bg-sp"><i class="fas ' + ic + '"></i></span><b>' + (bgQ.mini ? (err ? 'บันทึกไม่สำเร็จ ' + err : left ? 'บันทึกเบื้องหลัง · เหลือ ' + left : 'บันทึกครบแล้ว') : title) + '</b>' +
+                '<span class="cc-bg-cnt">' + cnt + '</span><button type="button" class="cc-bg-min" data-act="min" aria-label="ย่อแถบ" title="ย่อ"><i class="fas fa-minus"></i></button></div><ul class="cc-bg-l">' + rows + '</ul>';
         };
+        // หลังสถานะเปลี่ยน: นาฬิกานับวินาที, ครบแล้วซ่อนใน 3 วิ
+        var bgAfter = function () {
+            var J = bgQ.jobs, running = J.some(function (j) { return j.st === 'run'; }), pending = J.some(function (j) { return j.st !== 'ok'; });
+            if (running && !bgQ.tick) bgQ.tick = setInterval(bgRender, 1000);
+            if (!running && bgQ.tick) { clearInterval(bgQ.tick); bgQ.tick = null; }
+            clearTimeout(bgQ.hide);
+            if (J.length && !pending) bgQ.hide = setTimeout(function () { bgQ.jobs = []; bgQ.mini = false; bgRender(); }, 3000);
+            bgRender();
+        };
+        var bgPump = function () {
+            if (bgQ.busy) return;
+            var j = bgQ.jobs.filter(function (x) { return x.st === 'wait'; })[0];
+            if (!j) return bgAfter();
+            bgQ.busy = true; j.st = 'run'; j.t0 = Date.now(); bgAfter();
+            var fin = function (ok, msg) { j.st = ok ? 'ok' : 'err'; j.t1 = Date.now(); j.err = msg || ''; bgQ.busy = false; bgAfter(); bgPump(); };
+            callGs('saveCustomerToSheets', j.p).then(function (r) {
+                if (r && r.status === 'success') fin(true); else fin(false, (r && r.message) || 'ไม่ทราบสาเหตุ');
+            }).catch(function (e) { fin(false, e && e.message ? e.message : String(e)); });
+        };
+        var spBgSave = function (jobs) {
+            clearTimeout(bgQ.hide);
+            bgQ.jobs = bgQ.jobs.filter(function (j) { return j.st !== 'ok'; }); // ชุดใหม่: ล้างรายการที่สำเร็จแล้วของรอบก่อน
+            jobs.forEach(function (j) { bgQ.jobs.push({ id: ++bgQ.seq, name: j.name, row: j.row, p: j.p, st: 'wait', err: '' }); });
+            bgRender(); bgPump();
+        };
+        // ยังบันทึกไม่ครบ (รอ/กำลังบันทึก/ไม่สำเร็จ) → เบราว์เซอร์เตือนก่อนปิดหรือรีเฟรชหน้า
+        window.addEventListener('beforeunload', function (e) {
+            if (bgQ.jobs.some(function (j) { return j.st !== 'ok'; })) { e.preventDefault(); e.returnValue = ''; return ''; }
+        });
         window.thpCcSplitPickSrc = function (btn) { var it = spItemOf(btn), src = btn.getAttribute('data-src'); if (it && src) spOpenSrc(src, it, true); };
         // ไฟล์ต้นฉบับล่าสุดแบ่งครบแล้ว → ยืนยันก่อนเริ่มไฟล์ใหม่
         window.thpCcSplitStartNew = function (btn) {
