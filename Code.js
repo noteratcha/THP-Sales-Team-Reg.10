@@ -7085,6 +7085,8 @@ function getSplitSource_(payload, actor) {
     }
     // ไฟล์ใหญ่ (> 20 MB) ไม่ส่งในครั้งเดียว → หน้าเว็บดึงทีละช่วงด้วย getSplitSourceChunk (2026-12-08)
     var fsz = f.getSize();
+    // หน้าเว็บมีไฟล์นี้ในหน่วยความจำอยู่แล้ว (noData) → ส่งเฉพาะข้อมูลการแบ่งหน้า ไม่ส่งตัวไฟล์ (ผู้ใช้ขอ 2026-12-08)
+    if (payload && payload.noData) return { status: 'success', name: f.getName(), size: fsz, year: year, url: f.getUrl(), data: '', noData: true, rows: rows };
     if (fsz > SPLIT_INLINE_MAX) return { status: 'success', name: f.getName(), size: fsz, year: year, url: f.getUrl(), data: '', chunked: true, rows: rows };
     var bytes = f.getBlob().getBytes();
     return { status: 'success', name: f.getName(), size: bytes.length, year: year, url: f.getUrl(), data: Utilities.base64Encode(bytes), rows: rows };

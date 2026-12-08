@@ -2161,6 +2161,8 @@
                 });
             });
         };
+        // ไฟล์ต้นฉบับล่าสุดในหน่วยความจำของหน้านี้ { id, u8 } — เก็บ 1 ไฟล์ (รีเฟรชหน้า = หาย ต้องโหลดใหม่)
+        var spSrcMem = {};
         // อัปโหลดไฟล์ต้นฉบับใหญ่ทีละช่วง (Drive resumable ผ่านหลังบ้าน) → ผลเหมือน uploadSplitSource · ช่วงที่ล้มลองซ้ำได้ 2 ครั้ง
         var spUploadChunks = function (b, meta, onPct) {
             return callGs('uploadSplitSourceStart', Object.assign({ size: b.length }, meta)).then(function (st) {
@@ -2219,6 +2221,7 @@
                         return send.then(function (r) {
                             if (!(r && r.status === 'success')) throw new Error((r && r.message) || 'ไม่ทราบสาเหตุ');
                             S.srcId = r.id; S.srcName = S.fileName; spPinSet(r.id); // เครื่องนี้ทำไฟล์ต้นฉบับนี้
+                            spSrcMem = { id: r.id, u8: b }; // จำไฟล์ที่อัปโหลด (ตรงกับไฟล์ใน Drive) → เลือกหน้ารายถัดไปไม่ต้องดาวน์โหลดซ้ำ
                             prog.set(0, 'ok', fmtSize(S.bytes.length) + ' → ' + fmtSize(b.length) + ' · ' + r.folder);
                         });
                     });
@@ -2261,13 +2264,20 @@
         // ปุ่ม "แก้การแบ่งหน้า" บนไฟล์ที่ตัดจากไฟล์รวม
         // เปิดไฟล์ต้นฉบับที่เก็บไว้ในโหมดแก้ไข · pick = ปุ่ม "เลือกหน้าจากไฟล์รวม" (ใส่ลูกค้าที่เปิดอยู่เป็นรายที่กำลังเลือกหน้า)
         var spOpenSrc = function (src, it, pick) {
-            Swal.fire({ title: 'กำลังโหลดไฟล์ต้นฉบับ...', allowOutsideClick: false, returnFocus: false, didOpen: function () { Swal.showLoading(); } });
-            callGs('getSplitSource', { src: src }).then(function (r) {
+            // ไฟล์ต้นฉบับที่เครื่องนี้เพิ่งอัปโหลด/โหลดไว้ → ใช้จากหน่วยความจำ ไม่ดาวน์โหลดซ้ำ (ผู้ใช้ขอ 2026-12-08) — ขอเฉพาะข้อมูลการแบ่งหน้า
+            var mem = spSrcMem.id === src && spSrcMem.u8 ? spSrcMem.u8 : null;
+            Swal.fire({ title: mem ? 'กำลังเปิดไฟล์ต้นฉบับ...' : 'กำลังโหลดไฟล์ต้นฉบับ...', allowOutsideClick: false, returnFocus: false, didOpen: function () { Swal.showLoading(); } });
+            callGs('getSplitSource', { src: src, noData: !!mem }).then(function (r) {
                 if (!(r && r.status === 'success')) throw new Error((r && r.message) || 'ไม่ทราบสาเหตุ');
                 if (!pick && !(r.rows || []).length) throw new Error('ไม่พบบันทึกการแบ่งหน้าของไฟล์นี้ (ไฟล์ที่ตัดอาจถูกลบหมดแล้ว)');
-                if (!r.chunked) { r.u8 = b64ToU8(r.data); return r; }
+                if (r.noData && mem && mem.length === r.size) { r.u8 = mem; return r; }
+                if (r.noData) { spSrcMem = {}; return callGs('getSplitSource', { src: src }).then(function (r2) { if (!(r2 && r2.status === 'success')) throw new Error((r2 && r2.message) || 'ไม่ทราบสาเหตุ'); return r2; }); } // ขนาดไม่ตรง (ไฟล์ถูกแทน) → โหลดใหม่
+                return r;
+            }).then(function (r) {
+                if (r.u8) return r;
+                if (!r.chunked) { r.u8 = b64ToU8(r.data); spSrcMem = { id: src, u8: r.u8 }; return r; }
                 // ไฟล์ใหญ่ (> 20 MB) ดึงทีละช่วง (2026-12-08)
-                return spFetchChunks(src, r.size, function (p) { Swal.update({ title: 'กำลังโหลดไฟล์ต้นฉบับ ' + p + '%' }); Swal.showLoading(); }).then(function (u8) { r.u8 = u8; return r; });
+                return spFetchChunks(src, r.size, function (p) { Swal.update({ title: 'กำลังโหลดไฟล์ต้นฉบับ ' + p + '%' }); Swal.showLoading(); }).then(function (u8) { r.u8 = u8; spSrcMem = { id: src, u8: u8 }; return r; });
             }).then(function (r) {
                 Swal.close();
                 if (pick) spPinSet(src); // เลือกหน้าจากไฟล์นี้ → เครื่องนี้ทำไฟล์นี้ต่อ (ผู้ใช้ขอ 2026-12-04)
