@@ -6441,11 +6441,11 @@ function moveContractLinksFromAttachCol() {
     ' · มีอยู่แล้ว ' + st.linkSame + ' · ไม่พบในชีตรายชื่อ ' + st.noListRow + ' · เขียน R ไม่ได้ ' + st.rewriteErr + ' · ใช้เวลารอบนี้ ' + sec() + ' วิ');
 }
 // ค้นในชีตรายชื่อด้วยเลขบัตร (U) / THP (G) → [{ listRow, v }] (คีย์เดียวกับทะเบียน)
-function customerListFind_(listSh, q) {
+function customerListFind_(listSh, q, data) {
   var key = String(q || '').replace(/\D/g, ''), out = [];
   if (key.length !== 13 && key.length !== 8) return out;
-  var last = listSh.getLastRow(); if (last < 2) return out;
-  var data = listSh.getRange(1, 1, last, Math.max(listSh.getLastColumn(), colIndex_('AP'))).getDisplayValues();
+  if (!data) { var last = listSh.getLastRow(); if (last < 2) return out; data = listSh.getRange(1, 1, last, Math.max(listSh.getLastColumn(), colIndex_('AP'))).getDisplayValues(); }
+  if (data.length < 2) return out;
   var kc = colIndex_(key.length === 13 ? 'U' : 'G') - 1, lc = data[0].map(function (h) { return String(h).trim(); }).indexOf(CONTRACT_LINK_COL);
   var map = [['C', 'รหัสที่ทำการ'], ['D', 'ที่ทำการรับฝาก'], ['F', 'ชื่อลูกค้า'], ['G', 'หมายเลขสมาชิก THP-']].concat(CUSTOMER_LIST_MAP);
   for (var i = 1; i < data.length; i++) {
@@ -6465,8 +6465,9 @@ function customerListRow_(listSh, v) { return customerListMatch_(listSh, v).row;
 // 2) เลขบัตรประชาชน 13 หลัก + รหัสที่ทำการตรง → by 'idcard'
 // 3) ชื่อ (ตัดคำนำหน้า/เว้นวรรค) + รหัสที่ทำการตรง → by 'name'
 // เจอหลายแถว → เลือกแถวที่ยังไม่ยกเลิกบริการ · คืน { row, by }
-function customerListMatch_(listSh, v) {
-  var data = listSh.getDataRange().getDisplayValues(), c = renewalCols_(data[0]);
+function customerListMatch_(listSh, v, data) {
+  data = data || listSh.getDataRange().getDisplayValues(); // ส่ง data มาได้ → ไม่ต้องอ่านทั้งชีตซ้ำ (ค้นหาช้า 2026-12-08)
+  var c = renewalCols_(data[0]);
   var idx = renewalFindRow_(data, c, String(v['หมายเลขสมาชิก THP-'] || '').replace(/\D/g, ''), v['ชื่อลูกค้า'], v['รหัสที่ทำการ']);
   if (idx > 0) return { row: idx + 1, by: 'main' };
   var z0 = String(v['รหัสที่ทำการ'] || '').trim(); if (!z0 || c.zip < 0) return { row: -1, by: '' };
@@ -6945,25 +6946,37 @@ function getSplitSource_(payload, actor) {
 function findCustomerForSheet_(payload, actor) {
   try {
     if (!renewalIsAdmin_(actor)) return { status: 'error', message: 'เฉพาะผู้ดูแลระบบ (admin)' };
+    // จับเวลาแต่ละขั้น (ผู้ใช้แจ้งค้นหาช้า >2 นาที 2026-12-08) → ส่งกลับใน timing + log เมื่อเกิน 20 วินาที
+    var t0 = Date.now(), tm = {};
+    var tPrev = t0, mark = function (k) { var n = Date.now(); tm[k] = (tm[k] || 0) + (n - tPrev); tPrev = n; };
     var r = customerRegistryFind_(payload && payload.q);
+    mark('registry');
     if (r.error) return { status: 'error', message: r.error };
     var ss = SpreadsheetApp.openById(RENEWAL_SS_ID), listSh = renewalSheet_(), formSh = ss.getSheetByName(CUSTOMER_FORM_SHEET);
+    // อ่านชีตรายชื่อครั้งเดียว ใช้ทั้งจับคู่แถว + ค้นแถวเพิ่ม (เดิมอ่านทั้งชีตทุกการ์ด + อีกรอบตอนค้นแถวเพิ่ม)
+    var listData = null;
+    if (listSh) { var lastR = listSh.getLastRow(); listData = lastR >= 1 ? listSh.getRange(1, 1, lastR, Math.max(listSh.getLastColumn(), colIndex_('AP'))).getDisplayValues() : [[]]; }
+    mark('listRead');
     var items = r.list.map(function (it) {
-      var mt = listSh ? customerListMatch_(listSh, it.v) : { row: -1, by: '' }, lr = mt.row, files = [];
+      var mt = listSh ? customerListMatch_(listSh, it.v, listData) : { row: -1, by: '' }, lr = mt.row, files = [];
       var filesErr = '';
       try { files = customerListAttachments_(listSh, lr); filesErr = files.err || ''; } catch (eF) { filesErr = String(eF && eF.message || eF).slice(0, 200); }
       return { rowNo: it.rowNo, v: it.v, listRow: lr, listBy: mt.by, formRow: formSh ? customerFormRow_(formSh, it.v) : -1, files: files.slice ? files.slice() : [], filesErr: filesErr,
         contract: customerDriveFileMeta_(it.v['ไฟล์สัญญา PDF']) };
     });
+    mark('cards');
     // ชีตรายชื่อ: แถวของลูกค้าที่ทะเบียนยังไม่ครอบคลุม (ลูกค้าที่เพิ่มเอง หรือมีหลายที่ทำการ) → การ์ดแยกทุกที่ทำการ (ผู้ใช้ขอ 2026-11-23, 2026-11-29)
     var covered = {}; items.forEach(function (it) { if (it.listRow > 0) covered[it.listRow] = 1; });
-    if (listSh) items = items.concat(customerListFind_(listSh, payload && payload.q).filter(function (x) { return !covered[x.listRow]; }).map(function (x) {
+    if (listSh) items = items.concat(customerListFind_(listSh, payload && payload.q, listData).filter(function (x) { return !covered[x.listRow]; }).map(function (x) {
       var files = [], filesErr = '';
       try { files = customerListAttachments_(listSh, x.listRow); filesErr = files.err || ''; } catch (eF) { filesErr = String(eF && eF.message || eF).slice(0, 200); }
       return { rowNo: 0, src: 'list', v: x.v, listRow: x.listRow, formRow: formSh ? customerFormRow_(formSh, x.v) : -1, files: files.slice ? files.slice() : [], filesErr: filesErr,
         contract: customerDriveFileMeta_(x.v['ไฟล์สัญญา PDF']) };
     }));
-    return { status: 'success', items: items, formSheet: !!formSh };
+    mark('extra');
+    tm.total = Date.now() - t0; tm.cards = items.length;
+    if (tm.total > 20000) console.warn('findCustomerForSheet_ ช้า: ' + JSON.stringify(tm)); // ดูได้ใน Executions ของ Apps Script (ไม่มีข้อมูลลูกค้า)
+    return { status: 'success', items: items, formSheet: !!formSh, timing: tm };
   } catch (e) {
     if (typeof sendErrorToLine_ === 'function') sendErrorToLine_(e, 'findCustomerForSheet_');
     return { status: 'error', message: e.toString() };

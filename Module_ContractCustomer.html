@@ -1282,6 +1282,8 @@
             var done = function () { if (my !== searchSeq) return false; clearInterval(searchTimer); return true; };
             google.script.run.withSuccessHandler(function (res) {
                 if (!done()) return;
+                // เวลาแต่ละขั้นของการค้นหา (ms) — ดูสาเหตุเมื่อช้า (2026-12-08) · round = เวลารวมรวมการรับส่ง
+                try { if (res && res.timing) console.info('[ค้นหาลูกค้า] เวลา', JSON.stringify(Object.assign({ round: Date.now() - t0 }, res.timing))); } catch (eT) { }
                 if (!(res && res.status === 'success')) { box().innerHTML = ''; Swal.fire('ค้นหาไม่สำเร็จ', (res && res.message) || 'ไม่ทราบสาเหตุ', 'error'); return; }
                 last = { q: q, items: res.items || [] }; render(); spFab(); if (spNoRowGo) setTimeout(spNoRowAfter, 150);
                 // ค้นจากช่อง "ลูกค้ารายถัดไป" ในกล่องไฟล์ต้นฉบับ → เลื่อนไปที่กล่องไฟล์แนบของรายใหม่ (ผู้ใช้ขอ 2026-12-03)
