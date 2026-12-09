@@ -6673,7 +6673,7 @@ var CUSTOMER_ATTACH_MIME = ['application/pdf', 'image/jpeg', 'image/png', 'image
 // เพิ่มไฟล์แนบ (ผู้ใช้ขอ 2026-11-21): อัปโหลดไป Drive แล้วต่อท้ายชิปไฟล์ในคอลัมน์ R ของแถวลูกค้า — admin เท่านั้น
 // payload = { listRow, v (ข้อมูลลูกค้าที่ค้นได้ ใช้ยืนยันแถว), fileName, mime, data (base64) }
 function uploadCustomerAttachment_(payload, actor) {
-  var lock = LockService.getScriptLock();
+  var lock = { releaseLock: function () { } }; // custLock_ (2026-12-09)
   try {
     if (!renewalIsAdmin_(actor)) return { status: 'error', message: 'เฉพาะผู้ดูแลระบบ (admin)' };
     payload = payload || {};
@@ -6713,7 +6713,10 @@ function uploadCustomerAttachment_(payload, actor) {
     } catch (eN) { /* ตั้งชื่อไม่ได้ → ใช้ชื่อไฟล์เดิม */ }
     // รอล็อกก่อนสร้างไฟล์ (แก้ 2026-12-01): เดิมสร้างไฟล์ใน Drive ก่อนแล้วรอล็อก 20 วินาที — งานนำเข้ารายได้ของส่วนขยายถือล็อกนาน
     // → "หมดเวลาการล็อก" ไฟล์ค้างใน Drive แต่ไม่มีในชีต · ตอนนี้รอได้ถึง 90 วินาที และไม่สร้างไฟล์ถ้าได้ล็อกไม่ทัน
-    if (!lock.tryLock(90000)) return { status: 'error', code: 'LOCK', message: 'ระบบกำลังบันทึกงานอื่นอยู่ (รอนานเกิน 90 วินาที) — ยังไม่ได้อัปโหลดไฟล์ กรุณากด "แนบอีกครั้ง"' };
+    // 2026-12-09: ใช้ล็อกเฉพาะชีตรายชื่อ (custLock_) แทน ScriptLock ของทั้งโปรเจกต์
+    var lk = custLock_(90000);
+    if (!lk) return { status: 'error', code: 'LOCK', message: 'ระบบกำลังบันทึกงานอื่นอยู่ (รอนานเกิน 90 วินาที) — ยังไม่ได้อัปโหลดไฟล์ กรุณากด "แนบอีกครั้ง"' };
+    lock = { releaseLock: lk.release };
     // โฟลเดอร์เก็บไฟล์: โฟลเดอร์ "สัญญาขนส่ง" › "ปี <พ.ศ.>" ตามปีของลูกค้า (วันที่เริ่มต้นสัญญา) — ผู้ใช้ขอ 2026-11-23
     var base = DriveApp.getFolderById(CUSTOMER_ATTACH_BASE_ID);
     var py = Number(payload.year); // ปีที่ผู้ใช้เลือก (ค่าเริ่มต้นปีปัจจุบัน) — ผู้ใช้ขอ 2026-11-23
@@ -6773,6 +6776,7 @@ function uploadCustomerAttachment_(payload, actor) {
       }
     }
     SpreadsheetApp.flush();
+    lock.releaseLock(); // เขียนชีตเสร็จแล้ว — ปล่อยล็อกก่อนอ่านรายการไฟล์ (เรียก Drive ทีละไฟล์ ช้า) ให้งานถัดไปเริ่มได้
     var files = customerListAttachments_(listSh, row);
     return { status: 'success', fileName: fileName, url: uri, id: file.getId(), folder: yName, replaced: replaced, files: files.slice(), filesErr: files.err || '' };
   } catch (e) {
@@ -6782,7 +6786,7 @@ function uploadCustomerAttachment_(payload, actor) {
 }
 // ลบไฟล์แนบ 1 ไฟล์: เอาชิปออกจากคอลัมน์ R แล้วย้ายไฟล์ไปถังขยะ Drive (กู้คืนได้ 30 วัน) — admin เท่านั้น (ผู้ใช้ขอ 2026-11-23)
 function deleteCustomerAttachment_(payload, actor) {
-  var lock = LockService.getScriptLock();
+  var lock = { releaseLock: function () { } }; // custLock_ (2026-12-09)
   try {
     if (!renewalIsAdmin_(actor)) return { status: 'error', message: 'เฉพาะผู้ดูแลระบบ (admin)' };
     payload = payload || {};
@@ -6790,7 +6794,7 @@ function deleteCustomerAttachment_(payload, actor) {
     var row = Number(payload.listRow), id = String(payload.id || '').trim();
     if (!/^[\w-]{10,}$/.test(id)) return { status: 'error', message: 'ไม่ทราบไฟล์ที่จะลบ' };
     if (!(row > 1) || customerListRow_(listSh, payload.v || {}) !== row) return { status: 'error', message: 'แถวลูกค้าในชีตไม่ตรงกับข้อมูลที่ค้นได้ — กรุณาค้นหาใหม่' };
-    lock.waitLock(60000);
+    var lk = custLock_(60000); if (!lk) return { status: 'error', code: 'LOCK', message: CUST_LOCK_MSG }; lock = { releaseLock: lk.release };
     var files = customerListAttachments_(listSh, row);
     if (!files.some(function (f) { return f.id === id; })) return { status: 'error', message: 'ไม่พบไฟล์นี้ในคอลัมน์ "ไฟล์แนบ" (อาจถูกลบไปแล้ว) — กรุณาค้นหาใหม่' };
     var keep = files.filter(function (f) { return f.id !== id; }).map(function (f) { return f.url; });
@@ -6814,7 +6818,7 @@ function deleteCustomerAttachment_(payload, actor) {
 }
 // ย้ายไฟล์แนบไปโฟลเดอร์ สัญญาขนส่ง › ปี xxxx (ผู้ใช้ขอ 2026-11-30 — แนบผิดปี) — ลิงก์/ชิปในชีตไม่เปลี่ยน (รหัสไฟล์เดิม)
 function moveCustomerAttachmentYear_(payload, actor) {
-  var lock = LockService.getScriptLock();
+  var lock = { releaseLock: function () { } }; // custLock_ (2026-12-09)
   try {
     if (!renewalIsAdmin_(actor)) return { status: 'error', message: 'เฉพาะผู้ดูแลระบบ (admin)' };
     payload = payload || {};
@@ -6823,7 +6827,7 @@ function moveCustomerAttachmentYear_(payload, actor) {
     if (!/^[\w-]{10,}$/.test(id)) return { status: 'error', message: 'ไม่ทราบไฟล์ที่จะย้าย' };
     if (!(py >= 2500 && py <= 2700)) return { status: 'error', message: 'ปีไม่ถูกต้อง' };
     if (!(row > 1) || customerListRow_(listSh, payload.v || {}) !== row) return { status: 'error', message: 'แถวลูกค้าในชีตไม่ตรงกับข้อมูลที่ค้นได้ — กรุณาค้นหาใหม่' };
-    lock.waitLock(60000);
+    var lk = custLock_(60000); if (!lk) return { status: 'error', code: 'LOCK', message: CUST_LOCK_MSG }; lock = { releaseLock: lk.release };
     if (!customerListAttachments_(listSh, row).some(function (f) { return f.id === id; })) return { status: 'error', message: 'ไม่พบไฟล์นี้ในคอลัมน์ "ไฟล์แนบ" — กรุณาค้นหาใหม่' };
     var base = DriveApp.getFolderById(CUSTOMER_ATTACH_BASE_ID), yName = 'ปี ' + py;
     var fit = base.getFoldersByName(yName), folder = null;
@@ -6841,7 +6845,7 @@ function moveCustomerAttachmentYear_(payload, actor) {
 }
 // เปลี่ยนชื่อไฟล์แนบ (ผู้ใช้ขอ 2026-12-04) — admin เท่านั้น เหมือนย้าย/ลบ · ชิปในชีตอ้างรหัสไฟล์ ไม่ต้องแก้ · คงนามสกุลเดิม
 function renameCustomerAttachment_(payload, actor) {
-  var lock = LockService.getScriptLock();
+  var lock = { releaseLock: function () { } }; // custLock_ (2026-12-09)
   try {
     if (!renewalIsAdmin_(actor)) return { status: 'error', message: 'เฉพาะผู้ดูแลระบบ (admin)' };
     payload = payload || {};
@@ -6852,7 +6856,7 @@ function renameCustomerAttachment_(payload, actor) {
     if (!nm) return { status: 'error', message: 'กรุณากรอกชื่อไฟล์' };
     if (nm.length > 180) return { status: 'error', message: 'ชื่อไฟล์ยาวเกินไป (ไม่เกิน 180 ตัวอักษร)' };
     if (!(row > 1) || customerListRow_(listSh, payload.v || {}) !== row) return { status: 'error', message: 'แถวลูกค้าในชีตไม่ตรงกับข้อมูลที่ค้นได้ — กรุณาค้นหาใหม่' };
-    lock.waitLock(60000);
+    var lk = custLock_(60000); if (!lk) return { status: 'error', code: 'LOCK', message: CUST_LOCK_MSG }; lock = { releaseLock: lk.release };
     if (!customerListAttachments_(listSh, row).some(function (f) { return f.id === id; })) return { status: 'error', message: 'ไม่พบไฟล์นี้ในคอลัมน์ "ไฟล์แนบ" — กรุณาค้นหาใหม่' };
     var file = DriveApp.getFileById(id), old = file.getName();
     var ext = (/(\.[A-Za-z0-9]{1,5})$/.exec(old) || [])[1] || '';
@@ -7153,8 +7157,25 @@ function findCustomerForSheet_(payload, actor) {
     return { status: 'error', message: e.toString() };
   }
 }
+// ===== ล็อกเฉพาะงานชีตรายชื่อลูกค้า (แก้ 2026-12-09) =====
+// เดิมใช้ ScriptLock ซึ่งใช้ร่วมกันทั้งโปรเจกต์ → งานนำเข้า Tableau / งานอื่นที่ถือล็อกนาน ทำให้ "บันทึกข้อมูลลูกค้า" หมดเวลาการล็อก
+// ล็อกนี้กันเฉพาะงานที่เขียนชีตรายชื่อ/ไฟล์แนบด้วยกันเอง (บันทึกข้อมูล, แนบ/ลบ/ย้าย/เปลี่ยนชื่อไฟล์, ย้ายไฟล์ฉบับใหม่)
+// ใช้ CacheService: put แล้วอ่านกลับยืนยันว่าเป็นของเรา (ชนกันพร้อมกัน = คนเขียนทีหลังได้ อีกคนรอต่อ) · ค้างได้ไม่เกิน 5 นาทีถ้างานล้มกลางทาง
+function custLock_(waitMs) {
+  var c = CacheService.getScriptCache(), key = 'lk_custList', me = Utilities.getUuid(), end = Date.now() + (waitMs || 60000);
+  while (true) {
+    if (!c.get(key)) {
+      c.put(key, me, 300);
+      Utilities.sleep(150);
+      if (c.get(key) === me) return { release: function () { try { if (c.get(key) === me) c.remove(key); } catch (e) { } } };
+    }
+    if (Date.now() > end) return null;
+    Utilities.sleep(400);
+  }
+}
+var CUST_LOCK_MSG = 'ระบบกำลังบันทึกงานของลูกค้ารายอื่นอยู่ (เช่น อัปโหลดไฟล์แนบเบื้องหลัง) — รอสักครู่แล้วกดอีกครั้ง';
 function saveCustomerToSheets_(payload, actor) {
-  var lock = LockService.getScriptLock();
+  var lock = { releaseLock: function () { } };
   try {
     if (!renewalIsAdmin_(actor)) return { status: 'error', message: 'เฉพาะผู้ดูแลระบบ (admin)' };
     payload = payload || {};
@@ -7185,7 +7206,9 @@ function saveCustomerToSheets_(payload, actor) {
       Object.keys(extra).forEach(function (k) { v[k] = extra[k]; });
     }
     if (!v['ชื่อลูกค้า']) return { status: 'error', message: 'ข้อมูลในทะเบียนไม่มีชื่อลูกค้า' };
-    lock.waitLock(30000);
+    var lk = custLock_(90000); // แก้ 2026-12-09: เดิม ScriptLock 30 วิ หมดเวลาเพราะงานอื่นทั้งโปรเจกต์ถือล็อก
+    if (!lk) return { status: 'error', code: 'LOCK', message: CUST_LOCK_MSG };
+    lock = { releaseLock: lk.release };
     var ss = SpreadsheetApp.openById(RENEWAL_SS_ID), listSh = renewalSheet_(), formSh = ss.getSheetByName(CUSTOMER_FORM_SHEET);
     if (!listSh) return { status: 'error', message: 'ไม่พบชีต "' + RENEWAL_SHEET_NAME + '"' };
     if (!formSh) return { status: 'error', message: 'ไม่พบชีต "' + CUSTOMER_FORM_SHEET + '"' };
@@ -8129,14 +8152,14 @@ function customerListRemoveChip_(listSh, row, id) {
 }
 // payload = { id: ไฟล์แนบ, toZip: รหัสที่ทำการปลายทาง, toName: ชื่อลูกค้า (จากไฟล์สัญญาปลายทาง) }
 function moveSignedAttachment_(payload, actor) {
-  var lock = LockService.getScriptLock();
+  var lock = { releaseLock: function () { } }; // custLock_ (2026-12-09)
   try {
     if (!renewalIsAdmin_(actor)) return { status: 'error', message: 'เฉพาะผู้ดูแลระบบ (admin)' };
     payload = payload || {};
     var id = String(payload.id || ''), toZip = String(payload.toZip || '').trim(), toKey = signKeyName_(payload.toName);
     if (!/^[\w-]{10,}$/.test(id)) return { status: 'error', message: 'ไม่พบไฟล์' };
     if (!/^\d{5}$/.test(toZip) || !toKey) return { status: 'error', message: 'กรุณาระบุรหัสที่ทำการ 5 หลักและชื่อลูกค้า' };
-    lock.waitLock(20000);
+    var lk = custLock_(60000); if (!lk) return { status: 'error', code: 'LOCK', message: CUST_LOCK_MSG }; lock = { releaseLock: lk.release };
     var map = contractSignedMap_(), from = (map.rowsById || {})[id] || [];
     if (!from.length) return { status: 'error', message: 'ไม่พบไฟล์นี้ในคอลัมน์ไฟล์แนบของชีตรายชื่อ' };
     var listSh = renewalSheet_(), data = listSh.getRange(1, 1, listSh.getLastRow(), 8).getDisplayValues();
