@@ -1122,7 +1122,7 @@
     // ตัวอย่างเช่น วันที่ 5 มิ.ย. 2026 เวลา 14:30 น. -> Ver. 2026.06.05.1430
     // เวลาอัพเดตโค้ดครั้งใหญ่ ควรเปลี่ยนเลขเวอร์ชันนี้ด้วย เพื่อล้างแคชเก่าออก
     // ---------------------------------------------------------
-    var APP_VERSION = 'Ver. 2026.1209.1605';
+    var APP_VERSION = 'Ver. 2026.1209.2230';
 
     // ฟังก์ชันซ่อน/แสดงข้อมูลส่วนตัวและ Footer ใน Sidebar
     function toggleSidebarInfo() {
@@ -25901,7 +25901,7 @@
                 L = L.slice().sort(function (a, b) { return String(b.at || '').localeCompare(String(a.at || '')); });
                 var one = function (x) {
                     return '<div class="cf-att-i"><i class="fas fa-paperclip cf-att-ic" aria-hidden="true"></i><span class="cf-att-n" title="' + esc(x.name) + '">' + esc(x.name) + '</span><small>แนบ ' + esc(thDate(x.at)) + '</small>' +
-                        '<span class="cf-att-b">' + attBtn(x, false) + attBtn(x, true) + (isAdm() ? '<button type="button" class="cf-att-mv" data-id="' + esc(x.id) + '" data-name="' + esc(x.name) + '" data-from="' + esc(f.id) + '" onclick="thpCfMoveAtt(this)" title="แนบผิดที่ทำการ? ย้ายไปแถวลูกค้าของที่ทำการอื่น"><i class="fas fa-right-left"></i>ย้ายที่ทำการ</button>' : '') + '</span></div>';
+                        '<span class="cf-att-b">' + attBtn(x, false) + attBtn(x, true) + (isAdm() ? '<button type="button" class="cf-att-mv" data-id="' + esc(x.id) + '" data-name="' + esc(x.name) + '" data-from="' + esc(f.id) + '" onclick="thpCfMoveAtt(this)" title="แนบผิดลูกค้าหรือผิดที่ทำการ? ย้ายไปลูกค้ารายที่ถูกต้อง"><i class="fas fa-right-left"></i>ย้ายไฟล์</button>' : '') + '</span></div>';
                 };
                 return '<div class="cf-att">' + one(L[0]) +
                     (L.length > 1 ? '<details class="cf-att-more"><summary>ไฟล์ก่อนหน้า ' + fmt(L.length - 1) + ' ไฟล์ — กดเพื่อดูทั้งหมด</summary>' + L.slice(1).map(one).join('') + '</details>' : '') + '</div>';
@@ -25992,33 +25992,47 @@
         // admin: ย้ายไฟล์ฉบับใหม่ที่แนบผิดที่ทำการ (ผู้ใช้ขอ 2026-11-29) — ตัวเลือก = ไฟล์สัญญาของลูกค้าชื่อเดียวกันในที่ทำการอื่น หรือระบุรหัสเอง
         var isAdm = function () { return who().trim().toLowerCase() === 'admin'; };
         var nameKey = function (n) { return String(n || '').replace(/_\d{8}_\d{4,6}$/, '').replace(/^\s*(นางสาว|นาง|นาย|น\.ส\.|ด\.ช\.|ด\.ญ\.)\s*/, '').replace(/\s+/g, ' ').trim(); };
+        // ย้ายไฟล์แนบไปลูกค้ารายไหนก็ได้ ทั้งที่ทำการเดียวกันและต่างที่ทำการ (ผู้ใช้ขอ 2026-12-09: ไฟล์ของ กฤษฎาพร ไปอยู่ที่ บุญชัย ใน 34010)
+        // แนะนำ: ลูกค้าที่ชื่ออยู่ในชื่อไฟล์แนบ + ลูกค้าชื่อเดียวกันที่ทำการอื่น · ค้นหา: ชื่อ/ที่ทำการ/รหัส
         window.thpCfMoveAtt = function (btn) {
             var id = btn.getAttribute('data-id'), nm = btn.getAttribute('data-name') || '', fromId = btn.getAttribute('data-from');
+            var all = (st.list || []).filter(function (x) { return !x.cancelled; });
             var src = (st.list || []).filter(function (x) { return x.id === fromId; })[0]; if (!src) return;
-            var key = nameKey(show(src.name));
-            var cands = (st.list || []).filter(function (x) { return x.id !== src.id && x.zip !== src.zip && nameKey(show(x.name)) === key; });
-            var opts = cands.map(function (x, i) { return '<label class="cf-mv-opt"><input type="radio" name="cfMv" value="' + i + '"' + (i ? '' : ' checked') + '><span><b>' + esc(x.office) + '</b><small>' + esc(show(x.name)) + '</small></span></label>'; }).join('');
+            var srcKey = nameKey(show(src.name)), fileNorm = String(nm).replace(/[_\-]+/g, ' ').replace(/\s+/g, ' ');
+            var byFile = all.filter(function (x) { var k = nameKey(show(x.name)); return x.id !== src.id && k.length >= 4 && fileNorm.indexOf(k) !== -1; });
+            var sameCust = all.filter(function (x) { return x.id !== src.id && x.zip !== src.zip && nameKey(show(x.name)) === srcKey && byFile.indexOf(x) === -1; });
+            var sugg = byFile.map(function (x) { return [x, 'ชื่อตรงกับชื่อไฟล์แนบ']; }).concat(sameCust.map(function (x) { return [x, 'ลูกค้าชื่อเดียวกัน ที่ทำการอื่น']; }));
+            var opt = function (x, why, checked) { return '<label class="cf-mv-opt"><input type="radio" name="cfMv" value="' + esc(x.id) + '"' + (checked ? ' checked' : '') + '><span><b>' + esc(show(x.name)) + '</b><small>' + esc(x.office) + (why ? ' · ' + esc(why) : '') + '</small></span></label>'; };
             Swal.fire({
-                title: 'ย้ายไฟล์ไปที่ทำการอื่น', width: 560, returnFocus: false,
-                html: '<div style="text-align:left;font-size:14px;line-height:1.6"><div style="margin-bottom:8px">ไฟล์ <b>' + esc(nm) + '</b><br><span style="color:#6b7280">ตอนนี้อยู่ที่ ' + esc(src.office) + ' · ' + esc(show(src.name)) + '</span></div>' +
-                    (cands.length ? '<div style="font-weight:700;margin:6px 0">ย้ายไปที่</div><div class="cf-mv-list">' + opts + '<label class="cf-mv-opt"><input type="radio" name="cfMv" value="x"><span><b>ระบุรหัสที่ทำการเอง</b></span></label></div>' : '<div style="color:#6b7280;margin:6px 0">ไม่พบไฟล์สัญญาของลูกค้าชื่อเดียวกันในที่ทำการอื่น — ระบุรหัสที่ทำการปลายทาง</div>') +
-                    '<input id="cfMvZip" class="swal2-input" inputmode="numeric" maxlength="5" placeholder="รหัสที่ทำการ 5 หลัก" style="margin:8px 0 0;width:100%;' + (cands.length ? 'display:none' : '') + '"></div>',
-                didOpen: function () { document.querySelectorAll('input[name=cfMv]').forEach(function (r) { r.addEventListener('change', function () { document.getElementById('cfMvZip').style.display = r.value === 'x' ? '' : 'none'; }); }); },
+                title: 'ย้ายไฟล์ไปลูกค้ารายอื่น', width: 600, returnFocus: false,
+                html: '<div style="text-align:left;font-size:14px;line-height:1.6"><div style="margin-bottom:8px">ไฟล์ <b>' + esc(nm) + '</b><br><span style="color:#6b7280">ตอนนี้แนบอยู่ที่ ' + esc(show(src.name)) + ' · ' + esc(src.office) + '</span></div>' +
+                    (sugg.length ? '<div style="font-weight:700;margin:6px 0">แนะนำ</div><div class="cf-mv-list">' + sugg.map(function (p, i) { return opt(p[0], p[1], !i); }).join('') + '</div>' : '') +
+                    '<div style="font-weight:700;margin:10px 0 6px">' + (sugg.length ? 'หรือค้นหาลูกค้ารายอื่น' : 'ค้นหาลูกค้าปลายทาง') + '</div>' +
+                    '<input id="cfMvQ" class="swal2-input" placeholder="พิมพ์ชื่อลูกค้า ชื่อที่ทำการ หรือรหัสไปรษณีย์" autocomplete="off" style="margin:0;width:100%">' +
+                    '<div id="cfMvRes" class="cf-mv-list" style="margin-top:6px;max-height:220px;overflow:auto"></div></div>',
+                didOpen: function () {
+                    var q = document.getElementById('cfMvQ'), out = document.getElementById('cfMvRes');
+                    var run = function () {
+                        var t = String(q.value || '').trim().toLowerCase(); if (t.length < 2) { out.innerHTML = ''; return; }
+                        var hit = all.filter(function (x) { return x.id !== src.id && (show(x.name) + ' ' + x.office + ' ' + x.zip).toLowerCase().indexOf(t) !== -1; }).slice(0, 30);
+                        out.innerHTML = hit.length ? hit.map(function (x) { return opt(x, '', false); }).join('') : '<div style="color:#9ca3af;font-size:13px;padding:6px 2px">ไม่พบลูกค้าที่ตรงกับคำค้น</div>';
+                    };
+                    q.addEventListener('input', run); if (!sugg.length) q.focus();
+                },
                 showCancelButton: true, confirmButtonText: 'ย้ายไฟล์', cancelButtonText: 'ยกเลิก', confirmButtonColor: '#7c3aed',
                 preConfirm: function () {
                     var r = document.querySelector('input[name=cfMv]:checked');
-                    if (r && r.value !== 'x') { var t = cands[Number(r.value)]; return { toZip: t.zip, toName: show(t.name), label: t.office }; }
-                    var z = String(document.getElementById('cfMvZip').value || '').replace(/\D/g, '');
-                    if (!/^\d{5}$/.test(z)) { Swal.showValidationMessage('กรุณาระบุรหัสที่ทำการ 5 หลัก'); return false; }
-                    if (z === src.zip) { Swal.showValidationMessage('เป็นที่ทำการเดิม'); return false; }
-                    return { toZip: z, toName: show(src.name), label: z };
+                    if (!r) { Swal.showValidationMessage('กรุณาเลือกลูกค้าปลายทาง'); return false; }
+                    var t = all.filter(function (x) { return x.id === r.value; })[0];
+                    if (!t) { Swal.showValidationMessage('ไม่พบลูกค้าที่เลือก'); return false; }
+                    return { toZip: t.zip, toName: show(t.name), label: show(t.name) + ' (' + t.office + ')' };
                 }
             }).then(function (a) {
                 if (!a.isConfirmed) return;
                 Swal.fire({ title: 'กำลังย้ายไฟล์...', allowOutsideClick: false, didOpen: function () { Swal.showLoading(); } });
                 google.script.run.withSuccessHandler(function (res) {
                     if (!(res && res.status === 'success')) { Swal.fire('ย้ายไฟล์ไม่สำเร็จ', (res && res.message) || 'ไม่ทราบสาเหตุ', 'error'); return; }
-                    Swal.fire({ icon: 'success', title: 'ย้ายไฟล์แล้ว', text: 'ย้ายไปแถวลูกค้าของ ' + a.value.label + ' ในชีตรายชื่อแล้ว', timer: 2200, showConfirmButton: false });
+                    Swal.fire({ icon: 'success', title: 'ย้ายไฟล์แล้ว', text: 'ย้ายไปที่ ' + a.value.label + ' ในชีตรายชื่อแล้ว', timer: 2400, showConfirmButton: false });
                     window.thpCfLoad(true);
                 }).withFailureHandler(function (err) { Swal.fire('ย้ายไฟล์ไม่สำเร็จ', err && err.message ? err.message : String(err), 'error'); })
                     .moveSignedAttachment({ id: id, toZip: a.value.toZip, toName: a.value.toName }, currentUserInfo);
