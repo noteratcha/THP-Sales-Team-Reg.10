@@ -50,8 +50,7 @@
     #page-contract-files .cf-act button.cf-nr-btn.is-on { color: #374151; border-color: #d1d5db; background: #f9fafb; }
     /* แถวแบบใหม่ (2026-12-01, artifact H791Epp8sBNCU1LNuJGZSQ) */
     #page-contract-files .cf-no { width: 26px; flex-shrink: 0; text-align: right; font-size: 13px; font-weight: 600; color: #9ca3af; font-variant-numeric: tabular-nums; }
-    #page-contract-files .cf-row.is-old .cf-no { color: #d1d5db; }
-    #page-contract-files .cf-row.is-old .cf-title b { color: #9ca3af; }
+    /* ฉบับเก่า: ไม่ทำสีจางแล้ว (ผู้ใช้แจ้ง 2026-12-09 ดูยาก) — แยกด้วยไอคอนประวัติ + ป้าย "ฉบับเก่า" สีเหลืองแทน */
     #page-contract-files .cf-row.is-nrrow { background: #fffafa; }
     #page-contract-files .cf-stp { display: inline-flex; align-items: center; margin-left: 6px; padding: 1px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; border: 1px solid; vertical-align: 1px; white-space: nowrap; }
     #page-contract-files .cf-stp.p-sg { color: #6d28d9; background: #f5f3ff; border-color: #ddd6fe; }
@@ -59,7 +58,7 @@
     #page-contract-files .cf-stp.p-v { color: #2563eb; background: #eff6ff; border-color: #bfdbfe; }
     #page-contract-files .cf-stp.p-none { color: #64748b; background: #f8fafc; border-color: #e2e8f0; }
     #page-contract-files .cf-stp.p-nr { color: #991b1b; background: #fee2e2; border-color: #fecaca; }
-    #page-contract-files .cf-stp.p-old { color: #6b7280; background: #f3f4f6; border-color: #e5e7eb; }
+    #page-contract-files .cf-stp.p-old { color: #92400e; background: #fffbeb; border-color: #fde68a; }
     #page-contract-files .cf-row .cf-act { display: grid; grid-template-columns: 82px 96px 118px; grid-auto-flow: column; grid-auto-columns: auto; gap: 6px; }
     @media (max-width: 640px) { #page-contract-files .cf-row .cf-act { width: 100%; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-flow: row; } #page-contract-files .cf-slot { display: none; } #page-contract-files .cf-no { width: 20px; } }
     #page-contract-files .cf-act > button { justify-content: center; white-space: nowrap; }
@@ -123,7 +122,7 @@
     #page-contract-files .k-none .cf-bar span { background: #9ca3af; }
     #page-contract-files .cf-chip-x { margin-left: 6px; font-size: 12px; font-weight: 700; color: #c2410c; background: #fff7ed; border: 1px solid #fdba74; border-radius: 999px; padding: 2px 8px; cursor: pointer; }
     #page-contract-files .cf-cancel { display: inline-block; margin-left: 6px; padding: 1px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; color: #6b7280; background: #f3f4f6; border: 1px solid #e5e7eb; vertical-align: 1px; white-space: nowrap; }
-    #page-contract-files .cf-row.is-cancel .cf-title b { color: #9ca3af; text-decoration: line-through; text-decoration-color: #d1d5db; }
+    #page-contract-files .cf-row.is-cancel .cf-title b, #page-contract-files .cf-row.is-cancel .cf-cname { text-decoration: line-through; text-decoration-color: #94a3b8; }
     #page-contract-files .cf-row.is-cancel .cf-ic { color: #d1d5db; }
     #page-contract-files .cf-att { margin-top: 8px; padding: 8px 10px; border-radius: 10px; background: #faf5ff; border: 1px solid #e9d5ff; display: flex; flex-direction: column; gap: 6px; }
     #page-contract-files .cf-att-h { font-size: 11px; font-weight: 700; color: #6b21a8; display: flex; align-items: center; gap: 6px; }
@@ -274,7 +273,8 @@
     #page-contract-files .cf-sic.s-dl { background: #e0e7ff; color: #1d4ed8; }
     #page-contract-files .cf-sic.s-sg { background: #ede9fe; color: #6d28d9; }
     #page-contract-files .cf-sic.s-nr { background: #fee2e2; color: #dc2626; }
-    #page-contract-files .cf-sic.s-old { background: #f3f4f6; color: #d1d5db; }
+    #page-contract-files .cf-sic.s-old { background: #fef3c7; color: #b45309; }
+    #page-contract-files .cf-row.is-cancel .cf-sic.s-old { background: #f1f5f9; color: #64748b; }
     #page-contract-files .cf-more { position: relative; }
     #page-contract-files .cf-more > summary { list-style: none; display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 30px; border-radius: 8px; border: 1px solid #e5e7eb; background: #fff; color: #374151; cursor: pointer; }
     #page-contract-files .cf-more > summary::-webkit-details-marker { display: none; }
@@ -300,7 +300,6 @@
     /* ข้อมูลลูกค้า (ผู้ใช้อนุมัติแบบ 2026-12-09) — คลิกชื่อลูกค้า → popup; ไม่ใช่ admin = ดูอย่างเดียว */
     #page-contract-files .cf-cname { background: none; border: 0; padding: 0; font: inherit; font-weight: 700; color: #7c2d12; cursor: pointer; text-align: left; text-decoration: underline dotted #fdba74; text-underline-offset: 3px; }
     #page-contract-files .cf-cname:hover, #page-contract-files .cf-cname:focus-visible { color: #c2410c; text-decoration-color: #ea580c; }
-    #page-contract-files .cf-row.is-old .cf-cname, #page-contract-files .cf-row.is-cancel .cf-cname { color: #9ca3af; }
     .swal2-popup.cfi-pop { padding: 0; border-radius: 18px; overflow: hidden; }
     .cfi-pop .swal2-html-container { margin: 0; padding: 0; text-align: left; }
     .cfi-hd { display: flex; gap: 12px; align-items: flex-start; padding: 16px 18px; background: linear-gradient(135deg, #fff7ed, #fff); border-bottom: 1px solid #fed7aa; }
@@ -709,7 +708,7 @@
             // ส่งฉบับใหม่ปี 2570 แล้ว → ปุ่มด้านขวาเหลือ "ฉบับร่าง" + ไอคอนเปิดดู/ดาวน์โหลดแบบไม่มีกรอบ (ฉบับที่เซ็นแล้วเปิดจากแถบสีม่วง)
             var row = function (f, i) {
                 var sg = f.superseded || f.cancelled ? 'old' : stageOf(f);
-                var SI = { none: ['fa-file-pdf', 'ยังไม่มีใครเปิด'], v: ['fa-eye', 'เปิดดูแล้ว'], dl: ['fa-download', 'ดาวน์โหลดแล้ว รอส่งกลับ'], sg: ['fa-check', 'ส่งฉบับใหม่ปี ' + sy + ' แล้ว'], nr: ['fa-ban', 'ไม่ต่อสัญญาปี ' + sy], old: ['fa-file', f.cancelled ? 'ยกเลิกสัญญา' : 'ฉบับเก่า (ไม่นับ)'] }[sg];
+                var SI = { none: ['fa-file-pdf', 'ยังไม่มีใครเปิด'], v: ['fa-eye', 'เปิดดูแล้ว'], dl: ['fa-download', 'ดาวน์โหลดแล้ว รอส่งกลับ'], sg: ['fa-check', 'ส่งฉบับใหม่ปี ' + sy + ' แล้ว'], nr: ['fa-ban', 'ไม่ต่อสัญญาปี ' + sy], old: [f.cancelled ? 'fa-user-slash' : 'fa-clock-rotate-left', f.cancelled ? 'ยกเลิกสัญญา' : 'ฉบับเก่า (ไม่นับ)'] }[sg];
                 var tip = sg === 'sg' ? 'มีไฟล์แนบในโฟลเดอร์ ปี ' + sy + ' ' + fmt(f.signed.n) + ' ไฟล์ · ล่าสุด ' + thDate(f.signed.at)
                     : sg === 'nr' ? 'แจ้งเมื่อ ' + thDate(String(f.noRenew.at || '').slice(0, 16)) + (f.noRenew.by ? ' โดย ' + f.noRenew.by : '') + ' — ไม่นับในเป้าต่อสัญญา'
                     : f.superseded ? 'ลูกค้ารายนี้มีไฟล์สัญญาหลายฉบับในที่ทำการเดียวกัน — นับเฉพาะฉบับล่าสุด/ฉบับที่ส่งแล้ว' : f.cancelled ? 'ลูกค้ายกเลิกสัญญา (ชีตรายชื่อ) — ไม่นับในสรุป' : SI[1];
