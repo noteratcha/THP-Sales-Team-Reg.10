@@ -1122,7 +1122,7 @@
     // ตัวอย่างเช่น วันที่ 5 มิ.ย. 2026 เวลา 14:30 น. -> Ver. 2026.06.05.1430
     // เวลาอัพเดตโค้ดครั้งใหญ่ ควรเปลี่ยนเลขเวอร์ชันนี้ด้วย เพื่อล้างแคชเก่าออก
     // ---------------------------------------------------------
-    var APP_VERSION = 'Ver. 2026.1208.1527';
+    var APP_VERSION = 'Ver. 2026.1208.1620';
 
     // ฟังก์ชันซ่อน/แสดงข้อมูลส่วนตัวและ Footer ใน Sidebar
     function toggleSidebarInfo() {
@@ -24340,9 +24340,12 @@
             var v = spQ('ccsView');
             if (v && !v.hidden && SP) { if (e.key === 'ArrowLeft') { e.preventDefault(); spView(SP.view - 1); } else if (e.key === 'ArrowRight') { e.preventDefault(); spView(SP.view + 1); } else if (e.key === 'Escape') { e.preventDefault(); spViewClose(); } return; }
             if (e.key === 'Escape' && SP && !SP.busy && !document.querySelector('.swal2-container') && !document.getElementById('ccProg')) spClose(); };
+        var SP_SHRINK_AT = 30 * 1048576; // ไฟล์ต้นฉบับเกิน 30 MB → ย่อเป็นค่าเริ่มต้น
         var spOpen = function (o) {
             spClose();
-            SP = Object.assign({ own: [], saved: null, blank: [], thumbs: [], start: [], sig: [], flat: false, fold: true, open: {}, thumbsDone: false, detected: false, view: null, q: 'std', act: 0, n: 0, jpg: {}, lib: null, pre: 0, busy: false }, o);
+            // ค่าเริ่มต้น "ไม่ย่อ" (ผู้ใช้ขอ 2026-12-08 — ไฟล์สแกนย่อได้น้อยแต่แปลงภาพทุกหน้านาน/กินหน่วยความจำ) · ไฟล์ใหญ่กว่า SP_SHRINK_AT → "มาตรฐาน"
+            var q0 = o.bytes && o.bytes.length > SP_SHRINK_AT ? 'std' : 'no';
+            SP = Object.assign({ own: [], saved: null, blank: [], thumbs: [], start: [], sig: [], flat: false, fold: true, open: {}, thumbsDone: false, detected: false, view: null, q: q0, act: 0, n: 0, jpg: {}, lib: null, pre: 0, busy: false }, o);
             var el = document.createElement('div'); el.id = 'ccSplit'; el.className = 'ccs'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-labelledby', 'ccsT');
             el.innerHTML = '<div class="ccs-pop"><div class="ccs-ph"><div><h3 id="ccsT"></h3><p id="ccsP"></p></div><button type="button" class="ccs-x" data-act="close" aria-label="ปิด">✕</button></div>' +
                 '<div class="ccs-steps" id="ccsSteps"></div><div class="ccs-area"><div class="ccs-card" id="ccsSrc"></div><div class="ccs-main">' +
@@ -24526,8 +24529,14 @@
                 });
             }
             prog.set(si, 'run', 'กำลังสร้างไฟล์ PDF (' + j.p.length + ' หน้า)...');
+            var LIM = 25 * 1048576;
             return buildBest(S, j.p, S.packed ? 'no' : S.q).then(function (b) {
-                if (b.length > 25 * 1048576) throw new Error('ไฟล์ใหญ่เกิน 25 MB (' + fmtSize(b.length) + ') — เลือก "มาตรฐาน (150 dpi)" แล้วลองใหม่');
+                // ไม่ย่อแล้วเกิน 25 MB → ย่อเฉพาะไฟล์ของลูกค้ารายนี้อัตโนมัติ (2026-12-08)
+                if (b.length <= LIM) return b;
+                prog.set(si, 'run', 'ไฟล์ ' + fmtSize(b.length) + ' เกิน 25 MB — กำลังย่อขนาด (' + j.p.length + ' หน้า)...');
+                return buildPdf(S, j.p, 'std').then(function (y) { S.jpg = {}; return y.length < b.length ? y : b; });
+            }).then(function (b) {
+                if (b.length > LIM) throw new Error('ไฟล์ใหญ่เกิน 25 MB (' + fmtSize(b.length) + ') — เลือก "มาตรฐาน (150 dpi)" แล้วลองใหม่');
                 prog.set(si, 'run', 'กำลังส่งขึ้น Google Drive (' + fmtSize(b.length) + ')...');
                 return callGs('uploadCustomerAttachment', { listRow: c.listRow, v: c.v, year: S.year, fileName: spFileName(c), dates: spDates(c), mime: 'application/pdf', data: u8ToB64(b),
                     split: { src: S.srcId, n: S.srcName, p: rangesOf(j.p, '-').replace(/\s/g, ''), t: S.n, b: spBlankStr(S), ex: S.custs.map(function (x) { return x.oldId || ''; }).filter(Boolean) }, replaceId: j.kind === 'replace' ? c.oldId : '' }).then(function (r) {
@@ -24551,11 +24560,14 @@
                     onPct(Math.round(r.next * 100 / b.length));
                     return step(r.next, 0);
                 };
+                // คำขอที่ไม่ตอบภายใน ms → ถือว่าหลุด (fetch ไม่มีเวลาหมดเอง — ผู้ใช้เจอค้างที่ 60% 2026-12-08)
+                var timed = function (p, ms) { return Promise.race([p, wait(ms).then(function () { throw new Error('ไม่ตอบภายใน ' + Math.round(ms / 1000) + ' วินาที'); })]); };
                 var step = function (off, tries) {
-                    return callGs('uploadSplitSourceChunk', { token: st.token, offset: off, data: u8ToB64(b.subarray(off, Math.min(b.length, off + CH))) }).then(function (r) { return after(r, off, tries); }, function (e) {
-                        // การเชื่อมต่อหลุด (Failed to fetch): รอแล้วถาม Drive ว่ารับถึงไหน → ส่งต่อจากจุดนั้น (2026-12-08)
+                    return timed(callGs('uploadSplitSourceChunk', { token: st.token, offset: off, data: u8ToB64(b.subarray(off, Math.min(b.length, off + CH))) }), 90000).then(function (r) { return after(r, off, tries); }, function (e) {
+                        // การเชื่อมต่อหลุด/ไม่ตอบ: รอแล้วถาม Drive ว่ารับถึงไหน → ส่งต่อจากจุดนั้น (2026-12-08)
                         if (tries >= 3) throw e;
-                        return wait(2000 * (tries + 1)).then(function () { return callGs('uploadSplitSourceChunk', { token: st.token, status: true }); })
+                        onPct(Math.round(off * 100 / b.length) + '% · การเชื่อมต่อช้า กำลังลองใหม่ (ครั้งที่ ' + (tries + 1) + ')');
+                        return wait(2000 * (tries + 1)).then(function () { return timed(callGs('uploadSplitSourceChunk', { token: st.token, status: true }), 30000); })
                             .then(function (q) { return q && q.status === 'success' ? after(q, off, tries + 1) : step(off, tries + 1); }, function () { return step(off, tries + 1); });
                     });
                 };
@@ -24600,7 +24612,7 @@
                         prog.set(0, 'run', 'กำลังส่งขึ้น Google Drive (' + fmtSize(b.length) + ')...');
                         var meta = { year: S.year, fileName: S.fileName, pages: S.n, blank: spBlankStr(S) };
                         // เกิน 4 MB → ส่งทีละช่วง 4 MB (ผู้ใช้ขอ 2026-12-08 เก็บไฟล์ต้นฉบับเกิน 25 MB · คำขอใหญ่ครั้งเดียวขึ้น Failed to fetch) · ไม่เกิน = ส่งครั้งเดียวแบบเดิม
-                        var send = b.length > 4 * 1048576 ? spUploadChunks(b, meta, function (p) { prog.set(0, 'run', 'กำลังส่งขึ้น Google Drive ' + p + '% (' + fmtSize(b.length) + ')...'); })
+                        var send = b.length > 4 * 1048576 ? spUploadChunks(b, meta, function (p) { prog.set(0, 'run', 'กำลังส่งขึ้น Google Drive ' + (typeof p === 'number' ? p + '%' : p) + ' (' + fmtSize(b.length) + ')...'); })
                             : callGs('uploadSplitSource', Object.assign({ data: u8ToB64(b) }, meta));
                         return send.then(function (r) {
                             if (!(r && r.status === 'success')) throw new Error((r && r.message) || 'ไม่ทราบสาเหตุ');
