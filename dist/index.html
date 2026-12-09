@@ -1122,7 +1122,7 @@
     // ตัวอย่างเช่น วันที่ 5 มิ.ย. 2026 เวลา 14:30 น. -> Ver. 2026.06.05.1430
     // เวลาอัพเดตโค้ดครั้งใหญ่ ควรเปลี่ยนเลขเวอร์ชันนี้ด้วย เพื่อล้างแคชเก่าออก
     // ---------------------------------------------------------
-    var APP_VERSION = 'Ver. 2026.1208.1620';
+    var APP_VERSION = 'Ver. 2026.1209.1416';
 
     // ฟังก์ชันซ่อน/แสดงข้อมูลส่วนตัวและ Footer ใน Sidebar
     function toggleSidebarInfo() {
@@ -25422,6 +25422,47 @@
         #page-contract-files .cf-group-h small { white-space: normal; }
         #page-contract-files .cf-osum { margin-left: 0; }
     }
+    /* ข้อมูลลูกค้า (ผู้ใช้อนุมัติแบบ 2026-12-09) — คลิกชื่อลูกค้า → popup; ไม่ใช่ admin = ดูอย่างเดียว */
+    #page-contract-files .cf-cname { background: none; border: 0; padding: 0; font: inherit; font-weight: 700; color: #7c2d12; cursor: pointer; text-align: left; text-decoration: underline dotted #fdba74; text-underline-offset: 3px; }
+    #page-contract-files .cf-cname:hover, #page-contract-files .cf-cname:focus-visible { color: #c2410c; text-decoration-color: #ea580c; }
+    #page-contract-files .cf-row.is-old .cf-cname, #page-contract-files .cf-row.is-cancel .cf-cname { color: #9ca3af; }
+    .swal2-popup.cfi-pop { padding: 0; border-radius: 18px; overflow: hidden; }
+    .cfi-pop .swal2-html-container { margin: 0; padding: 0; text-align: left; }
+    .cfi-hd { display: flex; gap: 12px; align-items: flex-start; padding: 16px 18px; background: linear-gradient(135deg, #fff7ed, #fff); border-bottom: 1px solid #fed7aa; }
+    .cfi-av { width: 44px; height: 44px; border-radius: 50%; background: #ea580c; color: #fff; display: grid; place-items: center; font-size: 18px; font-weight: 700; flex: none; }
+    .cfi-hd h3 { margin: 0; font-size: 18px; color: #7c2d12; line-height: 1.35; }
+    .cfi-hd p { margin: 2px 0 0; font-size: 12.5px; color: #9a3412; }
+    .cfi-tags { display: flex; gap: 6px; margin-top: 6px; flex-wrap: wrap; }
+    .cfi-tag { font-size: 11.5px; font-weight: 600; border-radius: 999px; padding: 2px 9px; background: #dbeafe; color: #1d4ed8; }
+    .cfi-tag.g { background: #dcfce7; color: #15803d; } .cfi-tag.r { background: #fee2e2; color: #b91c1c; } .cfi-tag.n { background: #f1f5f9; color: #475569; }
+    .cfi-x { margin-left: auto; border: 0; background: transparent; font-size: 18px; color: #64748b; cursor: pointer; padding: 2px 6px; border-radius: 8px; }
+    .cfi-x:hover { background: #fee2e2; color: #b91c1c; }
+    .cfi-bd { padding: 6px 18px 14px; max-height: min(60vh, 560px); overflow: auto; }
+    .cfi-sec { margin-top: 12px; }
+    .cfi-sec h4 { margin: 0 0 6px; font-size: 13px; color: #374151; display: flex; gap: 6px; align-items: center; }
+    .cfi-sec h4 i { color: #c2410c; }
+    .cfi-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 16px; background: #f8fafc; border: 1px solid #eef2f7; border-radius: 12px; padding: 10px 12px; }
+    .cfi-f small { display: block; font-size: 11px; color: #64748b; }
+    .cfi-f b { font-size: 13.5px; font-weight: 500; color: #0f172a; overflow-wrap: anywhere; }
+    .cfi-f.w { grid-column: 1 / -1; }
+    .cfi-f b.mute { color: #94a3b8; }
+    .cfi-file { display: flex; align-items: center; gap: 10px; border: 1px solid #e5e7eb; border-radius: 10px; padding: 8px 10px; margin-top: 6px; background: #fff; }
+    .cfi-file .ic { width: 30px; height: 30px; border-radius: 8px; background: #fee2e2; color: #dc2626; display: grid; place-items: center; flex: none; }
+    .cfi-file > div { flex: 1; min-width: 0; }
+    .cfi-file > div b { display: block; font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .cfi-file > div small { font-size: 11.5px; color: #64748b; }
+    .cfi-btn { font-family: inherit; font-size: 12px; border-radius: 8px; padding: 5px 10px; border: 1px solid #e2e8f0; background: #fff; color: #334155; cursor: pointer; white-space: nowrap; }
+    .cfi-btn:hover { border-color: #fdba74; color: #c2410c; }
+    .cfi-btn:disabled { opacity: .6; cursor: wait; }
+    .cfi-empty { font-size: 13px; color: #94a3b8; background: #f8fafc; border: 1px dashed #e2e8f0; border-radius: 10px; padding: 10px 12px; }
+    .cfi-warn { margin-top: 12px; font-size: 13px; color: #92400e; background: #fef3c7; border-radius: 10px; padding: 10px 12px; }
+    .cfi-ft { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding: 12px 18px; border-top: 1px solid #f1f5f9; background: #fafafa; }
+    .cfi-ro { font-size: 12px; color: #64748b; display: flex; gap: 6px; align-items: center; }
+    .cfi-pri { margin-left: auto; font-family: inherit; font-size: 13px; font-weight: 600; border: 0; border-radius: 10px; padding: 8px 14px; background: #ea580c; color: #fff; cursor: pointer; }
+    .cfi-pri:hover { background: #c2410c; }
+    .cfi-sec2 { font-family: inherit; font-size: 13px; font-weight: 600; border: 1.5px solid #fdba74; border-radius: 10px; padding: 7px 12px; background: #fff7ed; color: #c2410c; cursor: pointer; }
+    .cfi-sec2:hover { background: #ffedd5; }
+    @media (max-width: 560px) { .cfi-grid { grid-template-columns: 1fr; } .cfi-pri { margin-left: 0; } }
 </style>
 
 <script>
@@ -25810,7 +25851,7 @@
                 if (f.canDel) act += '<button type="button" class="cf-del-btn" data-id="' + esc(f.id) + '" onclick="thpCfDelete(this)" title="ลบไฟล์สัญญาที่คุณสร้างเอง (ไม่ใช้แล้ว)" aria-label="ลบไฟล์"><i class="fas fa-trash-can"></i>ลบ</button>';
                 return '<div class="cf-row' + (f.cancelled ? ' is-cancel' : '') + (sg === 'old' ? ' is-old' : sg === 'nr' ? ' is-nrrow' : '') + '">' +
                     '<span class="cf-no">' + (i + 1) + '</span>' +
-                    '<span class="cf-sic s-' + sg + '" title="' + esc(SI[1]) + '" aria-label="' + esc(SI[1]) + '"><i class="fas ' + SI[0] + '"></i></span><div class="cf-name"><div class="cf-title"><b>' + esc(show(f.name)) + '</b>' + pkgBadge(f.pkg) +
+                    '<span class="cf-sic s-' + sg + '" title="' + esc(SI[1]) + '" aria-label="' + esc(SI[1]) + '"><i class="fas ' + SI[0] + '"></i></span><div class="cf-name"><div class="cf-title"><b><button type="button" class="cf-cname" data-id="' + esc(f.id) + '" onclick="thpCfInfo(this)" title="กดเพื่อดูข้อมูลลูกค้า">' + esc(show(f.name)) + '</button></b>' + pkgBadge(f.pkg) +
                     ' <span class="cf-stp p-' + sg + '" title="' + esc(tip) + '">' + esc(SI[1]) + '</span>' +
                     (f.self && !f.existing ? ' <span class="cf-cancel" style="color:#9a3412;background:#fff7ed;border-color:#fed7aa" title="สร้างเองจากเมนูสร้างสัญญาขนส่ง · ไม่มีในรายชื่อลูกค้าเดิม">ลูกค้ารายใหม่</span>' : '') + '</div>' +
                     '<div class="cf-meta">' + (f.signed ? '<span class="cf-hist cf-hist-ok"><i class="fas fa-check"></i>ต่อสัญญาเมื่อ ' + esc(thDate(f.signed.at)) + (f.signed.n > 1 ? ' · ' + fmt(f.signed.n) + ' ไฟล์' : '') + '</span>' : '') +
@@ -25953,6 +25994,104 @@
                     Swal.fire('ลบไฟล์ไม่สำเร็จ', err && err.message ? err.message : String(err), 'error');
                 }).deleteContractFile({ id: id }, currentUserInfo);
             });
+        };
+        // ===== ข้อมูลลูกค้า (ผู้ใช้ขอ 2026-12-09) — คลิกชื่อลูกค้า → ดูข้อมูล + ไฟล์ของลูกค้า; ไม่ใช่ admin = ดูอย่างเดียว (หลังบ้านปิดเลขบัตร/เบอร์บางส่วน) =====
+        var cfi = { seq: 0, file: null, info: null };
+        var kb = function (n) { n = Number(n); return !(n >= 0) ? '' : n >= 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB'; };
+        var cfiField = function (label, val, wide) { val = String(val == null ? '' : val).trim(); return '<div class="cfi-f' + (wide ? ' w' : '') + '"><small>' + esc(label) + '</small>' + (val ? '<b>' + esc(val) + '</b>' : '<b class="mute">— ไม่มี</b>') + '</div>'; };
+        var cfiHead = function (f, r) {
+            var v = (r && r.v) || {}, nm = v['ชื่อลูกค้า'] || (r && r.name) || show(f.name), sg = f.superseded || f.cancelled ? 'old' : stageOf(f), sy = (st.meta && st.meta.signYear) || 2570;
+            var stTag = { sg: ['g', 'ส่งฉบับใหม่ปี ' + sy + ' แล้ว'], nr: ['r', 'ไม่ต่อสัญญาปี ' + sy], dl: ['', 'ดาวน์โหลดแล้ว รอส่งกลับ'], v: ['n', 'เปิดดูแล้ว'], none: ['n', 'ยังไม่มีใครเปิด'], old: ['n', f.cancelled ? 'ยกเลิกสัญญา' : 'ฉบับเก่า'] }[sg];
+            var sub = [(v['ที่ทำการรับฝาก'] || f.office || '') + (r && r.zip && !/\(\d{5}\)/.test(v['ที่ทำการรับฝาก'] || f.office || '') ? ' (' + r.zip + ')' : ''),
+                v['หมายเลขสมาชิก THP-'] ? 'Post Family ' + v['หมายเลขสมาชิก THP-'] : '', r && r.row ? 'ชีตรายชื่อ แถว ' + r.row : ''].filter(Boolean).join(' · ');
+            return '<div class="cfi-hd"><div class="cfi-av" aria-hidden="true">' + esc(String(nm).replace(/^\s*(นางสาว|นาง|นาย|น\.ส\.|คุณ)\s*/, '').charAt(0) || '?') + '</div><div style="min-width:0">' +
+                '<h3 id="cfiTitle">' + esc(nm) + '</h3><p>' + esc(sub) + '</p><div class="cfi-tags">' +
+                (f.pkg ? '<span class="cfi-tag">' + esc(/พิเศษ/.test(f.pkg) ? 'อัตราพิเศษเฉพาะราย' : 'Package ' + f.pkg) + '</span>' : '') + '<span class="cfi-tag ' + stTag[0] + '">' + esc(stTag[1]) + '</span></div></div>' +
+                '<button type="button" class="cfi-x" onclick="Swal.close()" aria-label="ปิด"><i class="fas fa-xmark"></i></button></div>';
+        };
+        var cfiBody = function (f, r) {
+            if (!r) return '<div class="cfi-bd" style="text-align:center;padding:36px 18px;color:#64748b"><i class="fas fa-circle-notch fa-spin" style="font-size:22px;color:#ea580c"></i><div style="margin-top:10px;font-size:13px">กำลังโหลดข้อมูลลูกค้า...</div></div>';
+            if (!r.found) return '<div class="cfi-bd"><div class="cfi-warn"><i class="fas fa-triangle-exclamation"></i> ไม่พบลูกค้ารายนี้ในชีตรายชื่อ (ชื่อ "' + esc(r.name) + '" รหัส ' + esc(r.zip) + ') — อาจเป็นลูกค้ารายใหม่ที่ยังไม่บันทึก หรือชื่อในชีตต่างจากชื่อไฟล์</div></div>';
+            var v = r.v || {};
+            var w1 = [v['เบอร์ Wallet@post'], v['ชื่อเจ้าของ Wallet@post'] ? '(' + v['ชื่อเจ้าของ Wallet@post'] + ')' : ''].filter(Boolean).join(' ');
+            var w2 = [v['เบอร์ Wallet@post 2'], v['ชื่อเจ้าของ Wallet@post 2'] ? '(' + v['ชื่อเจ้าของ Wallet@post 2'] + ')' : ''].filter(Boolean).join(' ');
+            var addr = [v['อาคาร'], v['CUSTOMER_ADDRESS'], v['ถนน'] ? 'ถ.' + String(v['ถนน']).replace(/^ถ(นน|\.)\s*/, '') : '', v['CUSTOMER_SUBDISTRICT'] ? 'ต.' + v['CUSTOMER_SUBDISTRICT'] : '', v['CUSTOMER_DISTRICT'] ? 'อ.' + v['CUSTOMER_DISTRICT'] : '', v['CUSTOMER_PROVINCE'] ? 'จ.' + v['CUSTOMER_PROVINCE'] : '', v['CUSTOMER_POSTCODE']].filter(function (x) { return String(x || '').trim(); }).join(' ');
+            var cod = String(v['ค่าธรรมเนียม COD(%)'] || '').trim();
+            var files = (r.files || []).map(function (x) {
+                var ic = /\.pdf$/i.test(x.name) ? 'fa-file-pdf' : /\.(jpe?g|png|gif|webp|heic)$/i.test(x.name) ? 'fa-file-image' : 'fa-file';
+                var meta = [x.folder, kb(x.size), x.created ? 'แนบ ' + x.created : ''].filter(Boolean).join(' · ');
+                return '<div class="cfi-file"><span class="ic" aria-hidden="true"><i class="fas ' + ic + '"></i></span><div><b title="' + esc(x.name) + '">' + esc(x.name) + '</b><small>' + esc(meta) + (r.admin && x.owner ? ' · เจ้าของ ' + esc(x.owner) : '') + '</small></div>' +
+                    '<button type="button" class="cfi-btn" data-att="' + esc(x.id) + '" onclick="thpCfInfoFile(this)" aria-label="เปิดดู ' + esc(x.name) + '"><i class="fas fa-eye"></i> เปิดดู</button></div>';
+            }).join('');
+            return '<div class="cfi-bd">' +
+                '<div class="cfi-sec"><h4><i class="fas fa-file-contract"></i>บริการและสัญญา</h4><div class="cfi-grid">' +
+                cfiField('รหัสบริการ', v['รหัสบริการปัจจุบัน']) + cfiField('ค่าธรรมเนียม COD', cod ? (/%/.test(cod) ? cod : cod + '%') : '') +
+                cfiField('วันที่เริ่มสัญญา', v['วันที่เริ่มต้น']) + cfiField('วันที่สิ้นสุด', v['วันที่สิ้นสุด']) +
+                cfiField('โปรแกรมจ่าหน้า', v['ชื่อโปรแกรมจ่าหน้าที่ใช้งาน']) + cfiField('ประเภทสิ่งของ', v['ประเภทสิ่งของที่ฝากส่ง']) + '</div></div>' +
+                '<div class="cfi-sec"><h4><i class="fas fa-address-card"></i>ข้อมูลติดต่อ</h4><div class="cfi-grid">' +
+                cfiField('เบอร์โทร', v['เบอร์โทร']) + cfiField('Email', v['Email']) + cfiField('เลขบัตรประชาชน', v['เลขบัตรประชาชน']) +
+                cfiField('Wallet@post', w1) + (w2 ? cfiField('Wallet@post 2', w2) : '') + cfiField('ที่อยู่', addr, true) + '</div></div>' +
+                '<div class="cfi-sec"><h4><i class="fas fa-paperclip"></i>ไฟล์ของลูกค้า (' + fmt((r.files || []).length) + ')</h4>' + (files || '<div class="cfi-empty">ยังไม่มีไฟล์แนบในชีตรายชื่อ</div>') + '</div></div>';
+        };
+        var cfiFoot = function (r) {
+            if (r && r.admin) return '<div class="cfi-ft"><button type="button" class="cfi-sec2" onclick="thpCfInfoEdit(\'upload\')"><i class="fas fa-upload"></i> อัปโหลดไฟล์</button><button type="button" class="cfi-pri" onclick="thpCfInfoEdit(\'edit\')"><i class="fas fa-pen"></i> แก้ไขข้อมูลลูกค้า</button></div>';
+            if (r) return '<div class="cfi-ft"><span class="cfi-ro"><i class="fas fa-lock"></i> ดูได้อย่างเดียว — แก้ไข/อัปโหลดไฟล์ได้เฉพาะผู้ดูแลระบบ</span></div>';
+            return '';
+        };
+        var cfiPaint = function () { var c = Swal.getHtmlContainer && Swal.getHtmlContainer(); if (c && cfi.file) c.innerHTML = cfiHead(cfi.file, cfi.info) + cfiBody(cfi.file, cfi.info) + cfiFoot(cfi.info); };
+        window.thpCfInfo = function (btn) {
+            var id = btn.getAttribute('data-id'), f = (st.list || []).filter(function (x) { return x.id === id; })[0]; if (!f) return;
+            var my = ++cfi.seq; cfi.file = f; cfi.info = null;
+            Swal.fire({ html: cfiHead(f, null) + cfiBody(f, null), width: 640, showConfirmButton: false, showCloseButton: false, customClass: { popup: 'cfi-pop' }, didOpen: function (p) { p.setAttribute('aria-labelledby', 'cfiTitle'); } });
+            google.script.run.withSuccessHandler(function (res) {
+                if (my !== cfi.seq || !Swal.isVisible()) return;
+                if (!(res && res.status === 'success')) { Swal.fire('ดูข้อมูลลูกค้าไม่ได้', (res && res.message) || 'ไม่ทราบสาเหตุ', 'error'); return; }
+                cfi.info = res; cfiPaint();
+            }).withFailureHandler(function (err) {
+                if (my !== cfi.seq) return;
+                Swal.fire('ดูข้อมูลลูกค้าไม่ได้', err && err.message ? err.message : String(err), 'error');
+            }).getContractCustomerInfo({ id: id }, currentUserInfo);
+        };
+        window.thpCfInfoFile = function (btn) {
+            if (!cfi.file || !cfi.info) return;
+            var att = btn.getAttribute('data-att'), x = (cfi.info.files || []).filter(function (y) { return y.id === att; })[0]; if (!x) return;
+            // admin + ไฟล์ใหญ่เกิน 20 MB → เปิดจาก Google Drive โดยตรง (ระบบส่งไฟล์ใหญ่ไม่ได้)
+            if (cfi.info.admin && x.url && x.size > 20 * 1024 * 1024) { window.open(x.url, '_blank', 'noopener'); return; }
+            var w = window.open('', '_blank');
+            if (w) { try { w.document.open(); w.document.write(loadingPage({ name: x.name, office: 'ไฟล์ของลูกค้า' })); w.document.close(); } catch (e) { } }
+            var h = btn.innerHTML; btn.disabled = true; btn.innerHTML = '<i class="fas fa-circle-notch fa-spin"></i> กำลังเปิด...';
+            google.script.run.withSuccessHandler(function (res) {
+                btn.disabled = false; btn.innerHTML = h;
+                if (!(res && res.status === 'success')) { if (w) w.close(); alertErr((res && res.message) || 'ไม่ทราบสาเหตุ'); return; }
+                var bin = atob(res.data), u8 = new Uint8Array(bin.length);
+                for (var i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+                var url = URL.createObjectURL(new Blob([u8], { type: res.mime || 'application/octet-stream' }));
+                if (!w) { var a = document.createElement('a'); a.href = url; a.download = res.name || x.name; document.body.appendChild(a); a.click(); a.remove(); }
+                else w.location.href = url;
+                setTimeout(function () { URL.revokeObjectURL(url); }, 120000);
+            }).withFailureHandler(function (err) {
+                btn.disabled = false; btn.innerHTML = h; if (w) w.close();
+                alertErr(err && err.message ? err.message : String(err));
+            }).getContractCustomerFile({ id: cfi.file.id, att: att }, currentUserInfo);
+        };
+        // แจ้งข้อผิดพลาดโดยไม่ปิด popup ข้อมูลลูกค้า (แถบแดงบนสุดของ popup)
+        var alertErr = function (msg) {
+            var c = Swal.getHtmlContainer && Swal.getHtmlContainer(), bd = c && c.querySelector('.cfi-bd'); if (!bd) { Swal.fire('เปิดไฟล์ไม่สำเร็จ', msg, 'error'); return; }
+            var e = bd.querySelector('.cfi-err'); if (!e) { e = document.createElement('div'); e.className = 'cfi-warn cfi-err'; e.setAttribute('role', 'alert'); e.style.cssText = 'background:#fee2e2;color:#991b1b'; bd.insertBefore(e, bd.firstChild); }
+            e.innerHTML = '<i class="fas fa-circle-exclamation"></i> เปิดไฟล์ไม่สำเร็จ: ' + esc(msg);
+        };
+        // admin: เปิดหน้า "เพิ่มข้อมูลลูกค้า" พร้อมค้นลูกค้ารายนี้ (ใช้ฟอร์ม/การอัปโหลดเดิม)
+        window.thpCfInfoEdit = function () {
+            var r = cfi.info; if (!r || !r.admin) return;
+            var q = String(r.q || '').replace(/\D/g, '');
+            if (q.length !== 13 && q.length !== 8) { alertErr('ลูกค้ารายนี้ยังไม่มีเลขบัตรประชาชน/หมายเลข Post Family ในชีตรายชื่อ — ค้นด้วยตนเองในหน้า "เพิ่มข้อมูลลูกค้า"'); return; }
+            Swal.close();
+            if (typeof switchPage === 'function') switchPage('contract-customer');
+            setTimeout(function () {
+                var inp = document.getElementById('ccQuery'); if (!inp || typeof window.thpCcSearch !== 'function') return;
+                inp.value = q.length === 13 ? q.charAt(0) + '-' + q.substr(1, 4) + '-' + q.substr(5, 5) + '-' + q.substr(10, 2) + '-' + q.charAt(12) : q;
+                window.thpCcSearch();
+            }, 150);
         };
         window.thpCfOpenAtt = function (btn, dl) {
             var id = btn.getAttribute('data-id'), nm = btn.getAttribute('data-name') || 'ไฟล์แนบ'; if (!id) return;

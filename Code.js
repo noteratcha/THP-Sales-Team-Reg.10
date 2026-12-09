@@ -8422,6 +8422,86 @@ function getContractFileData_(payload, actor) {
   }
 }
 
+// ===== ข้อมูลลูกค้าจากหน้าไฟล์สัญญา (ผู้ใช้ขอ 2026-12-09) — คลิกชื่อลูกค้า → ดูข้อมูล; ไม่ใช่ admin = ดูอย่างเดียว + ปิดเลขบัตร/เบอร์บางส่วน =====
+// ไฟล์สัญญา id → { f, zip, name, listSh, row } หรือ { err } — ตรวจสิทธิ์ตามโฟลเดอร์ base/จังหวัด/ที่ทำการ (เหมือน getContractFileData_)
+function contractCustomerRow_(id, actor) {
+  if (!actor || !actor.user) return { err: 'กรุณาเข้าสู่ระบบใหม่' };
+  var scope = contractFileScope_(actor);
+  if (!scope) return { err: 'บัญชีนี้ไม่มีสิทธิ์ดูไฟล์สัญญา' };
+  id = String(id || '');
+  if (!/^[\w-]{10,}$/.test(id)) return { err: 'ไม่พบไฟล์' };
+  var base = contractOutputBase_(); if (!base) return { err: 'ไม่พบโฟลเดอร์เก็บสัญญา' };
+  var f; try { f = DriveApp.getFileById(id); } catch (e0) { return { err: 'ไม่พบไฟล์' }; }
+  if (f.isTrashed() || f.getMimeType() !== MimeType.PDF) return { err: 'ไม่พบไฟล์' };
+  var baseId = base.getId(), zip = '', parents = f.getParents();
+  while (parents.hasNext() && !zip) {
+    var of = parents.next(), pp = of.getParents();
+    while (pp.hasNext() && !zip) {
+      var pf = pp.next(), bp = pf.getParents();
+      while (bp.hasNext() && !zip) {
+        if (bp.next().getId() !== baseId) continue;
+        var z = contractFolderZip_(of.getName());
+        if (z && contractFolderAllowed_(scope, pf.getName(), z)) zip = z;
+      }
+    }
+  }
+  if (!zip) return { err: 'ไม่มีสิทธิ์ดูข้อมูลลูกค้ารายนี้' };
+  var name = String(f.getName() || '').replace(/^(\d{5}_)?สัญญาขนส่ง_/, '').replace(/\.pdf$/i, '').replace(/_\d{8}_\d{4,6}$/, '').trim();
+  var listSh = renewalSheet_(); if (!listSh) return { err: 'ไม่พบชีตรายชื่อลูกค้า' };
+  var m = customerListMatch_(listSh, { 'ชื่อลูกค้า': name, 'รหัสที่ทำการ': zip });
+  return { f: f, zip: zip, name: name, listSh: listSh, row: m.row, admin: !!scope.all };
+}
+function contractMaskTel_(s) { var d = String(s || '').replace(/\D/g, ''); return d.length < 4 ? (d ? 'xxx' : '') : 'xxx-xxx-' + d.slice(-4); }
+function contractMaskId_(s) { var d = String(s || '').replace(/\D/g, ''); return d.length < 3 ? (d ? 'x-xxxx-xxxxx-xx-x' : '') : 'x-xxxx-xxxxx-' + d.slice(-3, -1) + '-' + d.slice(-1); }
+// payload = { id: ไฟล์สัญญา } → ข้อมูลลูกค้าจากชีตรายชื่อ + ไฟล์แนบ (คอลัมน์ R)
+function getContractCustomerInfo_(payload, actor) {
+  try {
+    var r = contractCustomerRow_(payload && payload.id, actor);
+    if (r.err) return { status: 'error', message: r.err };
+    var out = { status: 'success', admin: r.admin, zip: r.zip, name: r.name, found: r.row > 1, v: {}, files: [] };
+    if (!(r.row > 1)) return out;
+    var lastC = Math.min(r.listSh.getLastColumn(), colIndex_(CUSTOMER_LIST_LAST_COL));
+    var row = r.listSh.getRange(r.row, 1, 1, lastC).getDisplayValues()[0];
+    var cell = function (L) { var i = colIndex_(L) - 1; return i < row.length ? String(row[i] || '').trim() : ''; };
+    var v = { 'รหัสที่ทำการ': cell('C'), 'ที่ทำการรับฝาก': cell('D'), 'ชื่อลูกค้า': cell('F'), 'หมายเลขสมาชิก THP-': cell('G') };
+    CUSTOMER_LIST_MAP.forEach(function (mp) { v[mp[1]] = cell(mp[0]); });
+    var id13 = String(v['เลขบัตรประชาชน'] || '').replace(/\D/g, ''), thp = String(v['หมายเลขสมาชิก THP-'] || '').replace(/\D/g, '');
+    if (!r.admin) { // ไม่ใช่ admin: ปิดเลขบัตร (เหลือ 3 หลักท้าย) และเบอร์ (เหลือ 4 หลักท้าย) — ผู้ใช้เลือก 2026-12-09
+      v['เลขบัตรประชาชน'] = contractMaskId_(v['เลขบัตรประชาชน']);
+      ['เบอร์โทร', 'เบอร์ Wallet@post', 'เบอร์ Wallet@post 2'].forEach(function (k) { v[k] = contractMaskTel_(v[k]); });
+    } else { out.q = id13.length === 13 ? id13 : (thp.length === 8 ? thp : ''); out.row = r.row; } // admin: ค้นในหน้าเพิ่มข้อมูลลูกค้า + แถวในชีต
+    out.v = v;
+    out.files = customerListAttachments_(r.listSh, r.row).filter(function (x) { return x.id; }).map(function (x) {
+      var o = { id: x.id, name: x.name, size: x.size, created: x.created, updated: x.updated, folder: x.folder };
+      if (r.admin) { o.url = x.url; o.owner = x.owner; }
+      return o;
+    });
+    return out;
+  } catch (e) {
+    if (typeof sendErrorToLine_ === 'function') sendErrorToLine_(e, 'getContractCustomerInfo_');
+    return { status: 'error', message: e.toString() };
+  }
+}
+// payload = { id: ไฟล์สัญญา, att: ไฟล์แนบ } → เปิดไฟล์แนบของลูกค้า (ต้องอยู่ในคอลัมน์ R ของแถวลูกค้ารายนั้นเท่านั้น)
+function getContractCustomerFile_(payload, actor) {
+  try {
+    var r = contractCustomerRow_(payload && payload.id, actor);
+    if (r.err) return { status: 'error', message: r.err };
+    var att = String(payload && payload.att || '');
+    if (!(r.row > 1) || !/^[\w-]{10,}$/.test(att)) return { status: 'error', message: 'ไม่พบไฟล์' };
+    var ok = customerListAttachments_(r.listSh, r.row).some(function (x) { return x.id === att; });
+    if (!ok) return { status: 'error', message: 'ไฟล์นี้ไม่ใช่ไฟล์ของลูกค้ารายนี้' };
+    var f = DriveApp.getFileById(att);
+    if (f.isTrashed()) return { status: 'error', message: 'ไฟล์ถูกลบแล้ว' };
+    if (f.getSize() > 20 * 1024 * 1024) return { status: 'error', message: 'ไฟล์ใหญ่เกิน 20 MB เปิดผ่านระบบไม่ได้' + (r.admin ? ' — เปิดจาก Google Drive แทน' : '') };
+    var blob = f.getBlob();
+    return { status: 'success', name: f.getName(), mime: blob.getContentType() || f.getMimeType(), data: Utilities.base64Encode(blob.getBytes()) };
+  } catch (e) {
+    if (typeof sendErrorToLine_ === 'function') sendErrorToLine_(e, 'getContractCustomerFile_');
+    return { status: 'error', message: e.toString() };
+  }
+}
+
 // ===== ลบไฟล์สัญญาที่สร้างเอง + เตือนสร้างซ้ำ (ผู้ใช้ขอ 2026-12-01) =====
 // ไฟล์จากเมนูสร้างสัญญาขนส่ง = ชื่อลงท้าย _ปปปปดดวว_ชชนน · ผู้สร้างอยู่ในคำอธิบายไฟล์ "... โดย <ผู้ใช้> (<ชื่อ>)"
 var CONTRACT_SELF_FILE_RE = /_\d{8}_\d{4,6}\.pdf$/i;
@@ -8616,7 +8696,7 @@ var API_ALLOWED_FUNCTIONS = [
   'generateTransportContract', 'getContractReqStatus', 'getContractTemplatePdf', 'getContractTemplateFile',
   'getRenewalCustomers', 'getRenewalCustomer', 'setRenewalEnabled', 'createRenewalArchive',
   'findCustomerForSheet', 'saveCustomerToSheets', 'getRenewalBulk', 'generateContractBulk',
-  'listContractFiles', 'getContractFileData', 'getSignedFileData', 'moveSignedAttachment', 'setContractNoRenew', 'getContractPromoSummary', 'checkContractExisting', 'deleteContractFile', 'checkContractDuplicate', 'getPackageDashboard', 'uploadCustomerAttachment', 'deleteCustomerAttachment', 'moveCustomerAttachmentYear', 'renameCustomerAttachment',
+  'listContractFiles', 'getContractFileData', 'getSignedFileData', 'getContractCustomerInfo', 'getContractCustomerFile','moveSignedAttachment', 'setContractNoRenew', 'getContractPromoSummary', 'checkContractExisting', 'deleteContractFile', 'checkContractDuplicate', 'getPackageDashboard', 'uploadCustomerAttachment', 'deleteCustomerAttachment', 'moveCustomerAttachmentYear', 'renameCustomerAttachment',
   'uploadSplitSource', 'getSplitSource', 'listSplitSources', 'uploadSplitSourceStart', 'uploadSplitSourceChunk', 'getSplitSourceChunk',
   'listUsers', 'saveUser', 'deleteUser', 'bulkUpdateUsers', 'getAdminDashboard'
 ];
@@ -8670,6 +8750,8 @@ var AUTH_SESSION_USER_ARG = {
   getContractPromoSummary: 1,    // (payload, actor) — ทุกคนที่ล็อกอิน (ตัวเลขรวม ปข.10 ไม่มีชื่อลูกค้า)
   setContractNoRenew: 1,         // (payload, actor) — สิทธิ์ตามโฟลเดอร์ที่ทำการของไฟล์ (เหมือนเปิดไฟล์)
   getSignedFileData: 1,          // (payload, actor) — สิทธิ์ตามที่ทำการของแถวที่แนบไฟล์
+  getContractCustomerInfo: 1,    // (payload, actor) — ข้อมูลลูกค้าจากหน้าไฟล์สัญญา (ไม่ใช่ admin ปิดเลขบัตร/เบอร์บางส่วน)
+  getContractCustomerFile: 1,    // (payload, actor) — ไฟล์แนบของลูกค้า (ตรวจว่าอยู่ในแถวลูกค้ารายนั้น)
   getContractFileData: 1,        // (payload, actor) — ตรวจสิทธิ์จากโฟลเดอร์ของไฟล์
   checkContractExisting: 1,      // (payload, actor) — admin เท่านั้น
   deleteContractFile: 1,         // (payload, actor) — ผู้สร้างไฟล์ (ไฟล์สร้างเอง) หรือ admin
