@@ -7264,6 +7264,8 @@ function saveCustomerToSheets_(payload, actor) {
     var ctUrl = String(v['ไฟล์สัญญา PDF'] || '').trim();
     if (/^https:\/\/drive\.google\.com\//.test(ctUrl)) { listSh.getRange(listRow, contractLinkCol_(listSh)).setValue(ctUrl); written++; }
     res.listRow = listRow; res.written = written;
+    // เขียนชีตรายชื่อเสร็จ → ปล่อยล็อกก่อนเขียนทะเบียน (คนละไฟล์) ให้งานแนบไฟล์ที่รอคิวทำต่อได้ (แก้ 2026-12-09: งานนี้ถือล็อกเกือบ 90 วิ)
+    SpreadsheetApp.flush(); lock.releaseLock();
     // อัปเดตทะเบียนสัญญา "ปี 2570" ด้วย (ผู้ใช้ขอ 2026-11-23) — ไม่ทำให้การบันทึกหลักล้มถ้าผิดพลาด
     try {
       var rg = customerRegisterUpsert_(v, payload.manual ? 0 : Number(payload.rowNo), vMatch, listSh, listRow, actor);

@@ -1122,7 +1122,7 @@
     // ตัวอย่างเช่น วันที่ 5 มิ.ย. 2026 เวลา 14:30 น. -> Ver. 2026.06.05.1430
     // เวลาอัพเดตโค้ดครั้งใหญ่ ควรเปลี่ยนเลขเวอร์ชันนี้ด้วย เพื่อล้างแคชเก่าออก
     // ---------------------------------------------------------
-    var APP_VERSION = 'Ver. 2026.1209.1457';
+    var APP_VERSION = 'Ver. 2026.1209.1507';
 
     // ฟังก์ชันซ่อน/แสดงข้อมูลส่วนตัวและ Footer ใน Sidebar
     function toggleSidebarInfo() {
@@ -23459,13 +23459,15 @@
                         (o.retry ? '<button type="button" class="ccp-btn ccp-retry"><i class="fas fa-rotate-right"></i> ' + esc(o.retryLabel || 'แนบอีกครั้ง') + '</button>' : '') +
                         '<button type="button" class="ccp-btn' + (o.retry ? ' ccp-btn-2' : '') + '">' + esc(o.btn || 'ปิด') + '</button>';
                     return new Promise(function (resolve) {
-                        var b = card.querySelector('.ccp-btn:not(.ccp-retry)'), rb = card.querySelector('.ccp-retry'), cd = null, closed = false;
-                        if (rb) rb.addEventListener('click', function () { close(); setTimeout(o.retry, 260); });
-                        var close = function () { if (closed) return; closed = true; clearInterval(cd); document.removeEventListener('keydown', key); el.classList.add('is-out'); setTimeout(function () { el.remove(); }, 200); resolve(); };
+                        var b = card.querySelector('.ccp-btn:not(.ccp-retry)'), rb = card.querySelector('.ccp-retry'), cd = null, closed = false, how;
+                        // กด "อีกครั้ง" → resolve('retry') ให้ผู้เรียกรู้ว่าไม่ต้องปิดงานที่ค้างอยู่ (เช่น หน้าต่างแบ่งไฟล์)
+                        var retry = function () { how = 'retry'; close(); setTimeout(o.retry, 260); };
+                        if (rb) rb.addEventListener('click', retry);
+                        var close = function () { if (closed) return; closed = true; clearInterval(cd); document.removeEventListener('keydown', key); el.classList.add('is-out'); setTimeout(function () { el.remove(); }, 200); resolve(how); };
                         var key = function (e) {
                             if (e.key !== 'Escape' && e.key !== 'Enter') return;
                             e.preventDefault();
-                            if (e.key === 'Enter' && rb && document.activeElement === rb) { close(); setTimeout(o.retry, 260); } else close();
+                            if (e.key === 'Enter' && rb && document.activeElement === rb) retry(); else close();
                         };
                         b.addEventListener('click', close); document.addEventListener('keydown', key); setTimeout(function () { (rb || b).focus(); }, 50);
                         // o.auto = วินาที: นับถอยหลังบนปุ่มแล้วกดให้เอง (ผู้ใช้ขอ 2026-12-01) — แถบในปุ่มเต็มเมื่อครบ · กดก่อนได้ · ใช้เฉพาะผลสำเร็จทั้งหมด
@@ -24538,8 +24540,19 @@
             }).then(function (b) {
                 if (b.length > LIM) throw new Error('ไฟล์ใหญ่เกิน 25 MB (' + fmtSize(b.length) + ') — เลือก "มาตรฐาน (150 dpi)" แล้วลองใหม่');
                 prog.set(si, 'run', 'กำลังส่งขึ้น Google Drive (' + fmtSize(b.length) + ')...');
-                return callGs('uploadCustomerAttachment', { listRow: c.listRow, v: c.v, year: S.year, fileName: spFileName(c), dates: spDates(c), mime: 'application/pdf', data: u8ToB64(b),
-                    split: { src: S.srcId, n: S.srcName, p: rangesOf(j.p, '-').replace(/\s/g, ''), t: S.n, b: spBlankStr(S), ex: S.custs.map(function (x) { return x.oldId || ''; }).filter(Boolean) }, replaceId: j.kind === 'replace' ? c.oldId : '' }).then(function (r) {
+                var payload = { listRow: c.listRow, v: c.v, year: S.year, fileName: spFileName(c), dates: spDates(c), mime: 'application/pdf', data: u8ToB64(b),
+                    split: { src: S.srcId, n: S.srcName, p: rangesOf(j.p, '-').replace(/\s/g, ''), t: S.n, b: spBlankStr(S), ex: S.custs.map(function (x) { return x.oldId || ''; }).filter(Boolean) }, replaceId: j.kind === 'replace' ? c.oldId : '' };
+                // ติดคิวงานอื่น (code LOCK = ยังไม่ได้สร้างไฟล์) → รอแล้วส่งใหม่เองสูงสุด 3 ครั้ง (ผู้ใช้แจ้ง 2026-12-09)
+                var send = function (n) {
+                    return callGs('uploadCustomerAttachment', payload).then(function (r) {
+                        if (r && r.code === 'LOCK' && n < 3) {
+                            prog.set(si, 'run', 'ระบบกำลังบันทึกงานอื่นอยู่ — รอคิวแล้วส่งใหม่อัตโนมัติ (ครั้งที่ ' + (n + 1) + '/3)...');
+                            return new Promise(function (ok) { setTimeout(ok, 5000); }).then(function () { prog.set(si, 'run', 'กำลังส่งขึ้น Google Drive (' + fmtSize(b.length) + ')...'); return send(n + 1); });
+                        }
+                        return r;
+                    });
+                };
+                return send(0).then(function (r) {
                     if (!(r && r.status === 'success')) throw new Error((r && r.message) || 'ไม่ทราบสาเหตุ');
                     spApplyFiles(c.listRow, r);
                     prog.set(si, 'ok', fmtSize(b.length) + ' · ' + (r.fileName || '') + (r.replaced ? (r.replaced.trashed ? ' · ไฟล์เดิมย้ายไปถังขยะแล้ว' : ' · ' + (r.replaced.err || 'ไฟล์เดิมยังอยู่')) : ''));
@@ -24588,6 +24601,34 @@
             };
             return step(0, 0);
         };
+        // อัปโหลดไฟล์ของลูกค้าทีละราย → res.fails / res.failJobs (ใช้ซ้ำตอนกด "อัปโหลดอีกครั้ง")
+        var spRunJobs = function (S, jobs, prog, base, res) {
+            res.failJobs = res.failJobs || [];
+            return jobs.reduce(function (ch, j, i) {
+                return ch.then(function () {
+                    return spOne(S, j, prog, base + i).then(function () { res.done++; }, function (err) { var m = err && err.message ? err.message : String(err); res.fails.push([spName(j.c), m]); res.failJobs.push(j); prog.set(base + i, 'err', m); });
+                });
+            }, Promise.resolve());
+        };
+        // หน้าสรุปผล · มีรายที่ไม่สำเร็จ → ปุ่ม "อัปโหลดอีกครั้ง" ส่งเฉพาะรายที่ไม่สำเร็จ ด้วยหน้าที่เลือกไว้เดิม (ผู้ใช้ขอ 2026-12-09)
+        var spFinish = function (S, jobs, prog, res, E, srcRow) {
+            spNow.items = null; spNowFill(true); // อัปเดตสถานะไฟล์ต้นฉบับในกล่องไฟล์แนบ
+            var n = jobs.length, kind = res.fails.length ? (res.done ? 'warn' : 'err') : 'ok', again = res.failJobs.slice();
+            var retry = again.length ? function () {
+                var steps = again.map(function (j) {
+                    return { t: spName(j.c), sub: j.kind === 'delete' ? 'ไม่มีหน้าแล้ว — เอาไฟล์เดิมออก (ย้ายไปถังขยะ)' : 'หน้า ' + rangesOf(j.p, '–') + ' (' + j.p.length + ' หน้า)' + (j.kind === 'replace' ? ' · แทนไฟล์เดิม' : ''),
+                        w: Math.max(1, j.p.length / 2), run: (j.kind === 'delete' ? 'กำลังเอาไฟล์เดิมออก: ' : 'กำลังสร้างและอัปโหลดไฟล์: ') + spName(j.c) };
+                });
+                var p2 = ccProg('กำลังอัปโหลดอีกครั้ง (' + again.length + ' รายการ)', S.fileName, steps), r2 = { done: 0, fails: [], failJobs: [] };
+                spRunJobs(S, again, p2, 0, r2).then(function () { spFinish(S, again, p2, r2, E, false); });
+            } : null;
+            prog.finish({ kind: kind, name: S.fileName, btn: 'ปิด', fails: res.fails, auto: kind === 'ok' ? 3 : 0, retry: retry, retryLabel: 'อัปโหลดอีกครั้ง',
+                title: E ? (res.fails.length ? 'บันทึกการแก้ไขได้ ' + res.done + ' จาก ' + n + ' รายการ' : 'บันทึกการแก้ไขการแบ่งหน้าแล้ว') : (res.fails.length ? 'แนบไฟล์ได้ ' + res.done + ' จาก ' + n + ' ราย' : 'แบ่งไฟล์และแนบครบ ' + n + ' ราย'),
+                rows: (srcRow ? [['fa-box-archive', 'ไฟล์ต้นฉบับ', 'สัญญาขนส่ง › ปี ' + S.year + ' › ไฟล์ต้นฉบับ', 'ok']] : []).concat([
+                    ['fa-file-pdf', E ? 'ไฟล์ที่แก้ไข' : 'ไฟล์ของลูกค้า', res.done + ' / ' + n + (E ? ' รายการ' : ' ราย') + ' · คอลัมน์ "ไฟล์แนบ" ของแต่ละแถว', res.fails.length ? (res.done ? 'warn' : 'err') : 'ok'],
+                    ['fa-table-list', 'ชีต "บันทึกแบ่งไฟล์สัญญา"', 'บันทึกหน้าที่แบ่งของแต่ละราย (ใช้ตอน "แก้การแบ่งหน้า")', res.done ? 'ok' : 'warn']])
+            }).then(function (how) { if (how !== 'retry') spClose(); }); // กดอัปโหลดอีกครั้ง = ยังไม่ปิดงานแบ่งไฟล์ (ใช้ไฟล์/หน้าเดิม)
+        };
         var spGo = function () {
             var S = SP, jobs = spJobs(); if (!jobs.length || !S.n) return;
             // ไม่ถามเรื่องหน้าที่ยังไม่กำหนดแล้ว (ผู้ใช้ขอ 2026-12-04) — หน้าที่เหลือยังอยู่ในไฟล์ต้นฉบับ แบ่งให้ลูกค้ารายถัดไปต่อได้ · แถบล่างแสดง "เหลือ n หน้า" อยู่แล้ว
@@ -24625,19 +24666,9 @@
                     });
                 })();
                 srcStep.then(function () {
-                    return jobs.reduce(function (ch, j, i) {
-                        return ch.then(function () {
-                            return spOne(S, j, prog, base + i).then(function () { res.done++; }, function (err) { var m = err && err.message ? err.message : String(err); res.fails.push([spName(j.c), m]); prog.set(base + i, 'err', m); });
-                        });
-                    }, Promise.resolve());
+                    return spRunJobs(S, jobs, prog, base, res);
                 }).then(function () {
-                    spNow.items = null; spNowFill(true); // อัปเดตสถานะไฟล์ต้นฉบับในกล่องไฟล์แนบ
-                    var n = jobs.length, kind = res.fails.length ? (res.done ? 'warn' : 'err') : 'ok';
-                    prog.finish({ kind: kind, name: S.fileName, btn: 'ปิด', fails: res.fails, auto: kind === 'ok' ? 3 : 0,
-                        title: E ? (res.fails.length ? 'บันทึกการแก้ไขได้ ' + res.done + ' จาก ' + n + ' รายการ' : 'บันทึกการแก้ไขการแบ่งหน้าแล้ว') : (res.fails.length ? 'แนบไฟล์ได้ ' + res.done + ' จาก ' + n + ' ราย' : 'แบ่งไฟล์และแนบครบ ' + n + ' ราย'),
-                        rows: (E ? [] : [['fa-box-archive', 'ไฟล์ต้นฉบับ', 'สัญญาขนส่ง › ปี ' + S.year + ' › ไฟล์ต้นฉบับ', 'ok']]).concat([
-                            ['fa-file-pdf', E ? 'ไฟล์ที่แก้ไข' : 'ไฟล์ของลูกค้า', res.done + ' / ' + n + (E ? ' รายการ' : ' ราย') + ' · คอลัมน์ "ไฟล์แนบ" ของแต่ละแถว', res.fails.length ? (res.done ? 'warn' : 'err') : 'ok'],
-                            ['fa-table-list', 'ชีต "บันทึกแบ่งไฟล์สัญญา"', 'บันทึกหน้าที่แบ่งของแต่ละราย (ใช้ตอน "แก้การแบ่งหน้า")', res.done ? 'ok' : 'warn']]) }).then(spClose);
+                    spFinish(S, jobs, prog, res, E, !E);
                 }, function (err) {
                     var m = err && err.message ? err.message : String(err);
                     prog.set(0, 'err', m);
@@ -25076,7 +25107,14 @@
             if (!j) return bgAfter();
             bgQ.busy = true; j.st = 'run'; j.t0 = Date.now(); bgAfter();
             var fin = function (ok, msg) { j.st = ok ? 'ok' : 'err'; j.t1 = Date.now(); j.err = msg || ''; bgQ.busy = false; bgAfter(); bgPump(); };
-            callGs('saveCustomerToSheets', j.p).then(function (r) {
+            // ติดคิวงานอื่น (code LOCK = ยังไม่ได้บันทึก) → รอ 5 วิแล้วส่งใหม่เองสูงสุด 3 ครั้ง (2026-12-09)
+            var send = function (n) {
+                return callGs('saveCustomerToSheets', j.p).then(function (r) {
+                    if (r && r.code === 'LOCK' && n < 3) return new Promise(function (ok) { setTimeout(ok, 5000); }).then(function () { return send(n + 1); });
+                    return r;
+                });
+            };
+            send(0).then(function (r) {
                 if (r && r.status === 'success') fin(true); else fin(false, (r && r.message) || 'ไม่ทราบสาเหตุ');
             }).catch(function (e) { fin(false, e && e.message ? e.message : String(e)); });
         };
