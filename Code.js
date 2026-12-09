@@ -6502,8 +6502,12 @@ function customerListMatch_(listSh, v, data) {
   data = data || listSh.getDataRange().getDisplayValues(); // ส่ง data มาได้ → ไม่ต้องอ่านทั้งชีตซ้ำ (ค้นหาช้า 2026-12-08)
   var c = renewalCols_(data[0]);
   var idx = renewalFindRow_(data, c, String(v['หมายเลขสมาชิก THP-'] || '').replace(/\D/g, ''), v['ชื่อลูกค้า'], v['รหัสที่ทำการ']);
+  var z0 = String(v['รหัสที่ทำการ'] || '').trim(), other = null;
+  // ลูกค้าหลายที่ทำการ (ผู้ใช้ขอ 2026-12-09): Post Family ตรงแต่เป็นแถวของที่ทำการอื่น → ไม่ใช้แถวนั้นแทน (เดิมการ์ด 34000 ชี้แถวของ 34190)
+  // คืน other = แถวของที่ทำการอื่น ให้หน้าเว็บแจ้ง "ยังไม่มีแถวของที่ทำการนี้" · ไม่ระบุรหัสที่ทำการ = ใช้แถวที่พบตามเดิม
+  if (idx > 0 && z0 && c.zip >= 0 && String(data[idx][c.zip] || '').trim() !== z0) { other = { row: idx + 1, zip: String(data[idx][c.zip] || '').trim(), office: c.office >= 0 ? String(data[idx][c.office] || '').trim() : '' }; idx = -1; }
   if (idx > 0) return { row: idx + 1, by: 'main' };
-  var z0 = String(v['รหัสที่ทำการ'] || '').trim(); if (!z0 || c.zip < 0) return { row: -1, by: '' };
+  if (!z0 || c.zip < 0) return { row: -1, by: '', other: other };
   var pick = function (test) {
     var hit = -1, best = -1;
     for (var i = 1; i < data.length; i++) {
@@ -6516,14 +6520,17 @@ function customerListMatch_(listSh, v, data) {
   if (idc.length === 13 && c.idcard >= 0) { var j = pick(function (r) { return String(r[c.idcard] || '').replace(/\D/g, '') === idc; }); if (j > 0) return { row: j + 1, by: 'idcard' }; }
   var norm = function (s) { return String(s || '').trim().replace(/^(นางสาว|น\.ส\.|นาย|นาง|คุณ)\s*/, '').replace(/\s+/g, ''); }, n0 = norm(v['ชื่อลูกค้า']);
   if (n0.length >= 3 && c.name >= 0) { var k = pick(function (r) { return norm(r[c.name]) === n0; }); if (k > 0) return { row: k + 1, by: 'name' }; }
-  return { row: -1, by: '' };
+  return { row: -1, by: '', other: other };
 }
 function customerFormRow_(formSh, v) {
   var last = formSh.getLastRow(); if (last < 2) return -1;
-  var vals = formSh.getRange(2, 4, last - 1, 5).getDisplayValues(); // D..H
-  var thp = String(v['หมายเลขสมาชิก THP-'] || '').replace(/\D/g, ''), name = v['ชื่อลูกค้า'];
+  var vals = formSh.getRange(2, 4, last - 1, 10).getDisplayValues(); // D..M (M = รหัสที่ทำการ)
+  var thp = String(v['หมายเลขสมาชิก THP-'] || '').replace(/\D/g, ''), name = v['ชื่อลูกค้า'], z0 = String(v['รหัสที่ทำการ'] || '').trim();
   for (var i = vals.length - 1; i >= 0; i--) {
     var t = String(vals[i][4] || '').replace(/\D/g, '');
+    // ลูกค้าหลายที่ทำการ (2026-12-09): แถวแบบฟอร์มที่ระบุรหัสที่ทำการอื่น = ไม่ใช่แถวของการ์ดนี้ (แถวไม่มีรหัส = ใช้ได้ตามเดิม)
+    var fz = String(vals[i][9] || '').trim();
+    if (z0 && fz && fz !== z0) continue;
     if ((thp.length === 8 && t === thp) || (String(vals[i][0] || '').trim() === name && name)) return i + 2;
   }
   return -1;
@@ -7096,8 +7103,8 @@ function getSplitSource_(payload, actor) {
       vals.forEach(function (r) {
         if (r[2] !== src || r[11] !== 'ใช้งาน') return;
         var v = { 'ชื่อลูกค้า': r[5], 'รหัสที่ทำการ': r[6], 'หมายเลขสมาชิก THP-': r[7] };
-        var idx = data ? renewalFindRow_(data, c, String(r[7] || '').replace(/\D/g, ''), r[5], r[6]) : -1;
-        var lr = idx > 0 ? idx + 1 : (listSh ? customerListMatch_(listSh, v).row : -1); // สำรอง: ชื่อ+ที่ทำการ (2026-12-04)
+        // จับคู่แบบเดียวกับการ์ดลูกค้า (ต้องตรงรหัสที่ทำการ — 2026-12-09 ลูกค้าหลายที่ทำการ) · ใช้ข้อมูลชีตที่อ่านไว้แล้ว
+        var lr = listSh ? customerListMatch_(listSh, v, data || undefined).row : -1;
         if (lr > 0) { // ข้อมูลเต็มของแถว (ใช้ตั้งชื่อไฟล์/แสดงผล)
           v['รหัสบริการปัจจุบัน'] = data[lr - 1][colIndex_('H') - 1] || '';
           v['วันที่เริ่มต้น'] = data[lr - 1][colIndex_('M') - 1] || '';
@@ -7136,7 +7143,7 @@ function findCustomerForSheet_(payload, actor) {
       var mt = listSh ? customerListMatch_(listSh, it.v, listData) : { row: -1, by: '' }, lr = mt.row, files = [];
       var filesErr = '';
       try { files = customerListAttachments_(listSh, lr); filesErr = files.err || ''; } catch (eF) { filesErr = String(eF && eF.message || eF).slice(0, 200); }
-      return { rowNo: it.rowNo, v: it.v, listRow: lr, listBy: mt.by, formRow: formSh ? customerFormRow_(formSh, it.v) : -1, files: files.slice ? files.slice() : [], filesErr: filesErr,
+      return { rowNo: it.rowNo, v: it.v, listRow: lr, listBy: mt.by, listOther: mt.other || null, formRow: formSh ? customerFormRow_(formSh, it.v) : -1, files: files.slice ? files.slice() : [], filesErr: filesErr,
         contract: customerDriveFileMeta_(it.v['ไฟล์สัญญา PDF']) };
     });
     mark('cards');
