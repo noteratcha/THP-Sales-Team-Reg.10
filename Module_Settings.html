@@ -35,6 +35,7 @@
         <div class="adm-hd-r">
             <span id="admAt">กำลังโหลด...</span>
             <button type="button" class="adm-btn" onclick="thpAdmLoad(true)"><i class="fas fa-rotate-right"></i> รีเฟรช</button>
+            <button type="button" class="adm-btn pri" onclick="thpAdmOpen('users', this)"><i class="fas fa-user-gear"></i> จัดการผู้ใช้</button>
         </div>
     </div>
     <div class="adm-kpis" id="admKpis"></div>
@@ -1497,6 +1498,16 @@
     .adm-k .s { font-size: 12px; color: #6b7280; margin-top: 2px; }
     .adm-k.alert { border-color: #fde68a; background: #fffbeb; }
     .adm-k.alert .l i { color: #b45309; }
+    /* ปุ่มลัดจัดการผู้ใช้ (ผู้ใช้ขอ 2026-12-11) */
+    .adm-btn.pri { background: #ea580c; border-color: #ea580c; color: #fff; }
+    .adm-btn.pri:hover { background: #c2410c; border-color: #c2410c; color: #fff; }
+    .adm-k.go { cursor: pointer; transition: border-color .15s, box-shadow .15s, transform .15s; }
+    .adm-k.go:hover { border-color: #fdba74; box-shadow: 0 6px 16px rgba(234,88,12,.12); transform: translateY(-1px); }
+    .adm-k.go:focus-visible { outline: 3px solid #fdba74; outline-offset: 2px; }
+    .adm-k .go-h { margin-left: auto; font-size: 11.5px; font-weight: 600; color: #ea580c; white-space: nowrap; opacity: .75; }
+    .adm-k.go:hover .go-h, .adm-k.go:focus-visible .go-h { opacity: 1; }
+    .adm-k .l .go-h i { color: inherit; }
+    .adm-tbl tr.more a { color: #ea580c; font-weight: 600; cursor: pointer; text-decoration: underline; }
     .adm-up { color: #15803d; font-weight: 600; } .adm-dn { color: #b45309; font-weight: 600; }
     .adm-meter { height: 8px; background: #f3f4f6; border-radius: 99px; margin-top: 8px; overflow: hidden; }
     .adm-meter i { display: block; height: 100%; background: #ea580c; border-radius: 99px; }
@@ -1569,9 +1580,12 @@
 
         function kpiHtml(d) {
             var k = d.kpi || {}, u = k.users || 0, p7 = pct(k.login7, u), h = [];
-            h.push('<div class="adm-k"><div class="l"><i class="fas fa-user-check"></i> เข้าระบบวันนี้</div><div class="v">' + nf(k.loginToday) + ' <small>/ ' + nf(u) + ' คน</small></div><div class="s">นับจากเวลาเข้าระบบล่าสุดในชีต user</div></div>');
+            // การ์ดที่กดได้ → เปิดแผงจัดการผู้ใช้ (ผู้ใช้ขอ 2026-12-11)
+            var go = ' go" role="button" tabindex="0" onclick="thpAdmOpen(\'users\', this)" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();thpAdmOpen(\'users\', this)}" title="กดเพื่อเปิดจัดการผู้ใช้"';
+            var goH = '<span class="go-h">จัดการผู้ใช้ <i class="fas fa-chevron-right"></i></span>';
+            h.push('<div class="adm-k' + go + ' aria-label="เข้าระบบวันนี้ ' + nf(k.loginToday) + ' จาก ' + nf(u) + ' คน — เปิดจัดการผู้ใช้"><div class="l"><i class="fas fa-user-check"></i> เข้าระบบวันนี้' + goH + '</div><div class="v">' + nf(k.loginToday) + ' <small>/ ' + nf(u) + ' คน</small></div><div class="s">นับจากเวลาเข้าระบบล่าสุดในชีต user</div></div>');
             h.push('<div class="adm-k"><div class="l"><i class="fas fa-users"></i> ใช้งานใน 7 วัน</div><div class="v">' + nf(k.login7) + ' <small>คน (' + p7 + '%)</small></div><div class="adm-meter" role="img" aria-label="ใช้งานใน 7 วัน ' + p7 + '%"><i style="width:' + p7 + '%"></i></div></div>');
-            h.push('<div class="adm-k' + (d.staleTotal ? ' alert' : '') + '"><div class="l"><i class="fas fa-triangle-exclamation"></i> ไม่ได้เข้าเกิน 14 วัน</div><div class="v">' + nf(d.staleTotal) + ' <small>บัญชี</small></div><div class="s">' + (d.staleTotal ? 'ดูรายชื่อด้านล่าง' : 'ทุกบัญชีเข้าใช้งานสม่ำเสมอ') + (k.inactive ? ' · ระงับ ' + nf(k.inactive) : '') + '</div></div>');
+            h.push('<div class="adm-k' + (d.staleTotal ? ' alert' : '') + go + ' aria-label="ไม่ได้เข้าเกิน 14 วัน ' + nf(d.staleTotal) + ' บัญชี — เปิดจัดการผู้ใช้"><div class="l"><i class="fas fa-triangle-exclamation"></i> ไม่ได้เข้าเกิน 14 วัน' + goH + '</div><div class="v">' + nf(d.staleTotal) + ' <small>บัญชี</small></div><div class="s">' + (d.staleTotal ? 'ดูรายชื่อด้านล่าง' : 'ทุกบัญชีเข้าใช้งานสม่ำเสมอ') + (k.inactive ? ' · ระงับ ' + nf(k.inactive) : '') + '</div></div>');
             if (k.visits != null) {
                 var prev = k.visitsPrev || 0, diff = prev ? Math.round((k.visits - prev) / prev * 100) : null;
                 var cmp = diff == null ? 'เดือนก่อนช่วงเดียวกันไม่มีข้อมูล' : '<span class="' + (diff >= 0 ? 'adm-up' : 'adm-dn') + '">' + (diff >= 0 ? '▲ ' : '▼ ') + Math.abs(diff) + '%</span> เทียบวันที่ 1–' + k.visitDay + ' เดือนก่อน (' + nf(prev) + ')';
@@ -1608,7 +1622,7 @@
             var rows = s.map(function (r) {
                 return '<tr><td><b>' + esc(r.user) + '</b> ' + esc(r.name) + '</td><td><span class="adm-chip">' + esc(r.team) + '</span></td><td class="n" style="color:' + (r.days == null ? '#b91c1c' : '#b45309') + '">' + (r.days == null ? 'ยังไม่เคยเข้า' : r.days + ' วัน') + '</td></tr>';
             });
-            if (d.staleTotal > s.length) rows.push('<tr class="more"><td colspan="3">… อีก ' + (d.staleTotal - s.length) + ' บัญชี (ดูทั้งหมดที่ จัดการผู้ใช้)</td></tr>');
+            if (d.staleTotal > s.length) rows.push('<tr class="more"><td colspan="3">… อีก ' + (d.staleTotal - s.length) + ' บัญชี (ดูทั้งหมดที่ <a role="button" tabindex="0" onclick="thpAdmOpen(\'users\', this)" onkeydown="if(event.key===\'Enter\'){thpAdmOpen(\'users\', this)}">จัดการผู้ใช้</a>)</td></tr>');
             return rows.join('');
         }
         function recentHtml(d) {
@@ -1656,7 +1670,7 @@
             if (open) { var b = f.querySelector('.adm-fi button'); if (b) b.focus(); }
         }
         window.thpAdmFab = function () { setFab(!$('admFab').classList.contains('open')); };
-        window.thpAdmOpen = function (key) {
+        window.thpAdmOpen = function (key, from) {
             var dr = $('admDrawer'), title = '';
             setFab(false);
             dr.querySelectorAll('[data-adm]').forEach(function (el) {
@@ -1665,7 +1679,7 @@
                 if (on && !title) title = el.getAttribute('data-adm-title') || '';
             });
             $('admDrawerTitle').textContent = title || 'การตั้งค่า';
-            ADM.lastKey = key; ADM.opener = $('admFabMain');
+            ADM.lastKey = key; ADM.opener = (from && from.focus) ? from : $('admFabMain'); // ปุ่มลัดในหน้า → ปิดแผงแล้วโฟกัสกลับปุ่มที่กด
             $('admScrim').hidden = false; $('admScrim').classList.remove('menu');
             dr.hidden = false; dr.classList.remove('open'); void dr.offsetWidth; dr.classList.add('open');
             dr.querySelector('.adm-dr-body').scrollTop = 0;
