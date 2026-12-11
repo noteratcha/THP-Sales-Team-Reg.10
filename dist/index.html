@@ -1122,7 +1122,7 @@
     // ตัวอย่างเช่น วันที่ 5 มิ.ย. 2026 เวลา 14:30 น. -> Ver. 2026.06.05.1430
     // เวลาอัพเดตโค้ดครั้งใหญ่ ควรเปลี่ยนเลขเวอร์ชันนี้ด้วย เพื่อล้างแคชเก่าออก
     // ---------------------------------------------------------
-    var APP_VERSION = 'Ver. 2026.1209.2230';
+    var APP_VERSION = 'Ver. 2026.1211.1524';
 
     // ฟังก์ชันซ่อน/แสดงข้อมูลส่วนตัวและ Footer ใน Sidebar
     function toggleSidebarInfo() {
@@ -22328,11 +22328,16 @@
                     if (res.replaced && res.replaced.length) wbNote += '<br><span style="font-size:13px;color:#15803d">ลบไฟล์สัญญาเดิมของลูกค้ารายนี้แล้ว ' + res.replaced.length + ' ไฟล์ (เหลือเฉพาะฉบับล่าสุด)</span>';
                     if (rg && !rg.error) wbNote += '<br><span style="font-size:13px;color:#15803d">' + (rg.updated ? 'อัปเดตข้อมูลลูกค้าในทะเบียนสัญญาปี 2570 แล้ว' : 'บันทึกลงทะเบียนสัญญาปี 2570 แล้ว') + '</span>';
                     else if (rg && rg.error) wbNote += '<br><span style="font-size:13px;color:#b45309">บันทึกทะเบียนสัญญาปี 2570 ไม่สำเร็จ (สัญญาสร้างแล้ว)</span>';
+                    // สร้างสำเร็จ → ล้างฟอร์มพร้อมสร้างรายถัดไป (ผู้ใช้ขอ 2026-12-11) — PDF ดาวน์โหลดจากข้อมูลชุดเดิมไปแล้ว; รายชื่อ/ตัวกรองต่อสัญญาคงไว้
+                    window.resetContractForm();
+                    var rsi = document.getElementById('ctRenewSearch'); if (rsi) rsi.value = '';
+                    var rul = document.getElementById('ctRenewList'); if (rul) rul.classList.add('hidden');
+                    wbNote += '<br><span style="font-size:13px;color:#2563eb"><i class="fas fa-rotate-left"></i> ล้างฟอร์มแล้ว พร้อมสร้างสัญญารายถัดไป</span>';
                     Swal.fire({
                         icon: 'success', title: 'สร้างสัญญาแล้ว',
                         html: 'ดาวน์โหลดไฟล์ PDF แล้ว<br><span style="font-size:13px;color:#6b7280">' + esc(res.fileName) + '</span>' + wbNote,
                         confirmButtonText: 'ปิด' // ดาวน์โหลดเฉพาะ PDF (ผู้ใช้กำหนด 2026-11-18 — เลิกปุ่มดาวน์โหลด Word)
-                    });
+                    }).then(function () { try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (e) { window.scrollTo(0, 0); } });
                     }).catch(fail);
                 }).catch(fail);
             };
