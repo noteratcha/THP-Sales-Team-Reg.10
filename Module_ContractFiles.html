@@ -148,6 +148,28 @@
     .cf-mv-opt span { display: flex; flex-direction: column; }
     .cf-mv-opt small { color: #6b7280; font-size: 12px; }
     #page-contract-files .cf-att-b button:focus-visible { outline: 2px solid #7c3aed; outline-offset: 2px; }
+    /* ฉบับเก่าพับไว้ใต้แถวฉบับปัจจุบัน (ผู้ใช้เลือกแนวทาง 1 — 2026-12-11) */
+    #page-contract-files .cf-olds { margin-top: 6px; }
+    #page-contract-files .cf-olds > summary { cursor: pointer; display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: #b45309; background: #fffbeb; border: 1px solid #fde68a; border-radius: 999px; padding: 2px 10px; list-style: none; }
+    #page-contract-files .cf-olds > summary::-webkit-details-marker { display: none; }
+    #page-contract-files .cf-olds > summary:hover { background: #fef3c7; }
+    #page-contract-files .cf-olds > summary:focus-visible { outline: 2px solid #d97706; outline-offset: 2px; }
+    #page-contract-files .cf-olds > summary .cf-olds-chev { font-size: 10px; transition: transform .15s; }
+    #page-contract-files .cf-olds[open] > summary .cf-olds-chev { transform: rotate(90deg); }
+    #page-contract-files .cf-olds-box { margin-top: 6px; padding: 6px 10px; border-radius: 10px; background: #fffbeb; border: 1px solid #fde68a; display: flex; flex-direction: column; gap: 6px; }
+    #page-contract-files .cf-old-i { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    #page-contract-files .cf-old-i + .cf-old-i { border-top: 1px dashed #fde68a; padding-top: 6px; }
+    #page-contract-files .cf-old-i > i { color: #b45309; }
+    #page-contract-files .cf-old-t { display: flex; flex-direction: column; min-width: 0; flex: 1 1 auto; }
+    #page-contract-files .cf-old-n { font-size: 13px; font-weight: 600; color: #374151; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    #page-contract-files .cf-old-i small { font-size: 11px; color: #6b7280; }
+    #page-contract-files .cf-old-b { display: inline-flex; gap: 6px; flex: 0 0 auto; }
+    #page-contract-files .cf-old-b button { display: inline-flex; align-items: center; gap: 5px; height: 28px; padding: 0 10px; border-radius: 8px; border: 1px solid #fde68a; background: #fff; color: #92400e; font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+    #page-contract-files .cf-old-b button:hover { background: #fef3c7; }
+    #page-contract-files .cf-old-b button.cf-old-del { border-color: #fecaca; color: #b91c1c; }
+    #page-contract-files .cf-old-b button.cf-old-del:hover { background: #fef2f2; }
+    #page-contract-files .cf-old-b button:focus-visible { outline: 2px solid #d97706; outline-offset: 2px; }
+    @media (max-width: 640px) { #page-contract-files .cf-old-i { flex-wrap: wrap; } #page-contract-files .cf-old-n { white-space: normal; overflow-wrap: anywhere; } }
     #page-contract-files .cf-seen { display: inline-flex; align-items: center; gap: 3px; margin-left: 8px; font-weight: 600; }
     #page-contract-files .cf-seen i { font-size: 11px; opacity: .8; }
     #page-contract-files .cf-group-h .cf-seen { color: #c2410c; }
@@ -706,7 +728,28 @@
             };
             // แถวแบบใหม่ (ผู้ใช้อนุมัติ artifact H791Epp8sBNCU1LNuJGZSQ 2026-12-01) — โทนเดิม: ลำดับ · ไอคอนสถานะ · ชื่อ + ป้ายสถานะเป็นคำ · ประวัติบรรทัดเดียว · ปุ่ม 3 ช่องตรงแนว
             // ส่งฉบับใหม่ปี 2570 แล้ว → ปุ่มด้านขวาเหลือ "ฉบับร่าง" + ไอคอนเปิดดู/ดาวน์โหลดแบบไม่มีกรอบ (ฉบับที่เซ็นแล้วเปิดจากแถบสีม่วง)
-            var row = function (f, i) {
+            // ฉบับเก่าของลูกค้ารายเดียวกัน (ผู้ใช้เลือกแนวทาง 1 — 2026-12-11): พับไว้ใต้แถวฉบับปัจจุบัน 1 ลูกค้า = 1 แถว · เปิดดู/ดาวน์โหลด/ลบได้เหมือนเดิม
+            var oldList = function (L) {
+                if (!L || !L.length) return '';
+                L = L.slice().sort(function (a, b) { return String(b.at || '').localeCompare(String(a.at || '')); });
+                return '<details class="cf-olds"><summary><i class="fas fa-chevron-right cf-olds-chev" aria-hidden="true"></i><i class="fas fa-clock-rotate-left"></i>ฉบับเก่า ' + fmt(L.length) + ' ไฟล์ (ไม่นับ) — กดเพื่อดู</summary><div class="cf-olds-box">' +
+                    L.map(function (o) {
+                        return '<div class="cf-old-i"><i class="fas fa-file-pdf" aria-hidden="true"></i><div class="cf-old-t"><span class="cf-old-n" title="' + esc(o.name) + '">' + esc(o.name) + '</span>' +
+                            '<small>' + (o.self ? 'สร้างจากเมนูสร้างสัญญา' : 'ไฟล์ชุดแรก') + ' · สร้าง ' + esc(thDate(o.at)) + (o.nView ? ' · เปิดดู ×' + fmt(o.nView) : '') + (o.nDl ? ' · ดาวน์โหลด ×' + fmt(o.nDl) : '') + '</small></div>' +
+                            '<span class="cf-old-b"><button type="button" data-id="' + esc(o.id) + '" onclick="thpCfOpen(this, false)" aria-label="เปิดดูฉบับเก่า ' + esc(o.name) + '"><i class="fas fa-eye"></i>เปิดดู</button>' +
+                            '<button type="button" data-id="' + esc(o.id) + '" onclick="thpCfOpen(this, true)" aria-label="ดาวน์โหลดฉบับเก่า ' + esc(o.name) + '"><i class="fas fa-download"></i>ดาวน์โหลด</button>' +
+                            (o.canDel ? '<button type="button" class="cf-old-del" data-id="' + esc(o.id) + '" onclick="thpCfDelete(this)" aria-label="ลบฉบับเก่า ' + esc(o.name) + '"><i class="fas fa-trash-can"></i>ลบ</button>' : '') + '</span></div>';
+                    }).join('') + '</div></details>';
+            };
+            // จัดแถวในที่ทำการ: ฉบับเก่าที่มีฉบับปัจจุบันอยู่ในรายการ → ไปอยู่ใต้ฉบับปัจจุบัน; หาฉบับปัจจุบันไม่เจอ (เช่น ถูกกรองออก) → แสดงเป็นแถวเดี่ยวเหมือนเดิม
+            var groupRows = function (g) {
+                var key = function (f) { return f.nrKey || ((f.zip || '') + '|' + show(f.name)); };
+                var cur = {}, olds = {}, out = [];
+                g.forEach(function (f) { if (!f.superseded && !cur[key(f)]) cur[key(f)] = f; });
+                g.forEach(function (f) { var k = key(f); if (f.superseded && cur[k]) (olds[k] = olds[k] || []).push(f); else out.push(f); });
+                return out.map(function (f, i) { return row(f, i, f.superseded ? null : olds[key(f)]); }).join('');
+            };
+            var row = function (f, i, olds) {
                 var sg = f.superseded || f.cancelled ? 'old' : stageOf(f);
                 var SI = { none: ['fa-file-pdf', 'ยังไม่มีใครเปิด'], v: ['fa-eye', 'เปิดดูแล้ว'], dl: ['fa-download', 'ดาวน์โหลดแล้ว รอส่งกลับ'], sg: ['fa-check', 'ส่งฉบับใหม่ปี ' + sy + ' แล้ว'], nr: ['fa-ban', 'ไม่ต่อสัญญาปี ' + sy], old: [f.cancelled ? 'fa-user-slash' : 'fa-clock-rotate-left', f.cancelled ? 'ยกเลิกสัญญา' : 'ฉบับเก่า (ไม่นับ)'] }[sg];
                 var tip = sg === 'sg' ? 'มีไฟล์แนบในโฟลเดอร์ ปี ' + sy + ' ' + fmt(f.signed.n) + ' ไฟล์ · ล่าสุด ' + thDate(f.signed.at)
@@ -729,7 +772,7 @@
                     ' <span class="cf-stp p-' + sg + '" title="' + esc(tip) + '">' + esc(SI[1]) + '</span>' +
                     (f.self && !f.existing ? ' <span class="cf-cancel" style="color:#9a3412;background:#fff7ed;border-color:#fed7aa" title="สร้างเองจากเมนูสร้างสัญญาขนส่ง · ไม่มีในรายชื่อลูกค้าเดิม">ลูกค้ารายใหม่</span>' : '') + '</div>' +
                     '<div class="cf-meta">' + (f.signed ? '<span class="cf-hist cf-hist-ok"><i class="fas fa-check"></i>ต่อสัญญาเมื่อ ' + esc(thDate(f.signed.at)) + (f.signed.n > 1 ? ' · ' + fmt(f.signed.n) + ' ไฟล์' : '') + '</span>' : '') +
-                    '<span class="cf-hist"><i class="fas fa-clock"></i>สร้าง ' + esc(thDate(f.at)) + '</span>' + hist(f.view, 'fa-eye', 'เปิดดู', f.nView) + hist(f.dl, 'fa-download', 'ดาวน์โหลด', f.nDl) + '</div>' + attList(f) + '</div>' +
+                    '<span class="cf-hist"><i class="fas fa-clock"></i>สร้าง ' + esc(thDate(f.at)) + '</span>' + hist(f.view, 'fa-eye', 'เปิดดู', f.nView) + hist(f.dl, 'fa-download', 'ดาวน์โหลด', f.nDl) + '</div>' + attList(f) + oldList(olds) + '</div>' +
                     '<div class="cf-act">' + act + '</div></div>';
             };
             // แถบความคืบหน้าเล็กที่หัวจังหวัด: ม่วง = ส่งแล้ว, น้ำเงิน = ดาวน์โหลดรอส่งกลับ
@@ -745,7 +788,7 @@
                     P.oOrder.map(function (k) {
                         // ที่ทำการพับได้เช่นกัน: เปิดทีละ 1 ที่ทำการ (ผู้ใช้ขอ 2026-11-20); ค้นหา/กรองที่ทำการ = เปิดทั้งหมดที่พบ; จังหวัดมีที่ทำการเดียว = เปิดเลย
                         var g = P.offices[k], oOpen = openAll || !!off || P.oOrder.length === 1 || st.openOffice === k;
-                        return '<details class="cf-group" data-office="' + esc(k) + '"' + (oOpen ? ' open' : '') + '><summary class="cf-group-h"><i class="fas fa-chevron-right cf-chev" aria-hidden="true"></i><i class="fas fa-folder"></i>' + esc(k) + '<small>' + cntTxt(g) + officeSum(g) + '</small></summary>' + g.map(row).join('') + '</details>';
+                        return '<details class="cf-group" data-office="' + esc(k) + '"' + (oOpen ? ' open' : '') + '><summary class="cf-group-h"><i class="fas fa-chevron-right cf-chev" aria-hidden="true"></i><i class="fas fa-folder"></i>' + esc(k) + '<small>' + cntTxt(g) + officeSum(g) + '</small></summary>' + groupRows(g) + '</details>';
                     }).join('') + '</div></details>';
             }).join('');
             // accordion: เปิดอันหนึ่ง อันอื่นระดับเดียวกันพับเอง
