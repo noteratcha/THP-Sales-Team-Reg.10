@@ -1122,7 +1122,7 @@
     // ตัวอย่างเช่น วันที่ 5 มิ.ย. 2026 เวลา 14:30 น. -> Ver. 2026.06.05.1430
     // เวลาอัพเดตโค้ดครั้งใหญ่ ควรเปลี่ยนเลขเวอร์ชันนี้ด้วย เพื่อล้างแคชเก่าออก
     // ---------------------------------------------------------
-    var APP_VERSION = 'Ver. 2026.1211.1622';
+    var APP_VERSION = 'Ver. 2026.1211.1644';
 
     // ฟังก์ชันซ่อน/แสดงข้อมูลส่วนตัวและ Footer ใน Sidebar
     function toggleSidebarInfo() {
@@ -1289,6 +1289,12 @@
             body.thp-de #menu-group-contract > .nav-item:not(#menu-contract-customer) { display: none !important; }
             body.thp-de #section-system, body.thp-de #profile-evaluation, body.thp-de #profile-manual { display: none !important; }
             body.thp-de #menu-contract-customer > span:last-child { display: none; }
+            /* เมนูชั้นเดียว (ผู้ใช้ขอ 2026-12-11): ซ่อนหัวข้อ "สัญญาขนส่ง" — "เพิ่มข้อมูลลูกค้า" เป็นเมนูหลัก พับไม่ได้ */
+            body.thp-de #nav-trigger-contract { display: none !important; }
+            body.thp-de #menu-group-contract { display: flex !important; flex-direction: column; background: transparent !important; border: 0 !important; box-shadow: none !important; margin: 0 0.75rem !important; padding: 0 !important; }
+            body.thp-de #menu-contract-customer { padding: 0.75rem 1rem !important; border-radius: 0.75rem !important; margin-top: 0.5rem !important; }
+            body.thp-de #menu-contract-customer > div:first-child { width: 1.75rem; }
+            body.thp-de #menu-contract-customer > div:first-child i { font-size: 0.875rem; }
         </style>
         <nav id="sideNav" class="flex-1 py-4 overflow-y-auto space-y-1 custom-scrollbar">
             <div onclick="collapseAllSubMenus(); switchPage('home')" id="menu-home"
