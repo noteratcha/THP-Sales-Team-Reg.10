@@ -77,8 +77,6 @@
         <div class="adm-fi"><span>งานอัตโนมัติ</span><button type="button" role="menuitem" onclick="thpAdmOpen('auto')" aria-label="งานอัตโนมัติ"><i class="fas fa-robot"></i></button></div>
         <div class="adm-fi"><span>คู่มือ API / LINE Webhook</span><button type="button" role="menuitem" onclick="thpAdmOpen('api')" aria-label="คู่มือ API / LINE Webhook"><i class="fas fa-code"></i></button></div>
     </div>
-    <!-- FAB ลัด "จัดการผู้ใช้" กดครั้งเดียวเปิดแผง (ผู้ใช้ขอ 2026-12-11 แทนปุ่มบนหัว/ป้ายในการ์ด) -->
-    <div class="adm-fi adm-fu"><span onclick="thpAdmOpen('users', document.getElementById('admFabUsers'))">จัดการผู้ใช้</span><button type="button" id="admFabUsers" onclick="thpAdmOpen('users', this)" aria-label="จัดการผู้ใช้" title="จัดการผู้ใช้"><i class="fas fa-user-gear"></i></button></div>
     <button type="button" class="adm-fmain" id="admFabMain" onclick="thpAdmFab()" aria-expanded="false" aria-controls="admFabList" aria-label="เปิดเมนูการตั้งค่า" title="เมนูการตั้งค่า"><i class="fas fa-sliders"></i></button>
 </div>
 <div id="admScrim" class="adm-scrim" hidden onclick="thpAdmClose()"></div>
@@ -1499,9 +1497,6 @@
     .adm-k .s { font-size: 12px; color: #6b7280; margin-top: 2px; }
     .adm-k.alert { border-color: #fde68a; background: #fffbeb; }
     .adm-k.alert .l i { color: #b45309; }
-    /* FAB ลัดจัดการผู้ใช้ (ผู้ใช้ขอ 2026-12-11) — อยู่เหนือปุ่มตั้งค่าเสมอ; เปิดเมนูตั้งค่าอยู่ = ซ่อน (ในเมนูมีอยู่แล้ว) */
-    .adm-fab.open .adm-fu { display: none; }
-    .adm-fu button { width: 50px; height: 50px; margin-right: 4px; background: #fff7ed; font-size: 18px; border-color: #fdba74; }
     .adm-tbl tr.more a { color: #ea580c; font-weight: 600; cursor: pointer; text-decoration: underline; }
     .adm-up { color: #15803d; font-weight: 600; } .adm-dn { color: #b45309; font-weight: 600; }
     .adm-meter { height: 8px; background: #f3f4f6; border-radius: 99px; margin-top: 8px; overflow: hidden; }
