@@ -1122,7 +1122,7 @@
     // ตัวอย่างเช่น วันที่ 5 มิ.ย. 2026 เวลา 14:30 น. -> Ver. 2026.06.05.1430
     // เวลาอัพเดตโค้ดครั้งใหญ่ ควรเปลี่ยนเลขเวอร์ชันนี้ด้วย เพื่อล้างแคชเก่าออก
     // ---------------------------------------------------------
-    var APP_VERSION = 'Ver. 2026.1211.1553';
+    var APP_VERSION = 'Ver. 2026.1211.1608';
 
     // ฟังก์ชันซ่อน/แสดงข้อมูลส่วนตัวและ Footer ใน Sidebar
     function toggleSidebarInfo() {
@@ -1283,7 +1283,14 @@
             </div>
         </div>
 
-        <nav class="flex-1 py-4 overflow-y-auto space-y-1 custom-scrollbar">
+        <!-- ผู้ใช้สถานะ dataentry (คีย์ข้อมูลลูกค้า — ผู้ใช้ขอ 2026-12-11): เหลือเฉพาะเมนู "เพิ่มข้อมูลลูกค้า" (body.thp-de) -->
+        <style>
+            body.thp-de #sideNav > *:not(#nav-trigger-contract):not(#menu-group-contract) { display: none !important; }
+            body.thp-de #menu-group-contract > .nav-item:not(#menu-contract-customer) { display: none !important; }
+            body.thp-de #section-system, body.thp-de #profile-evaluation, body.thp-de #profile-manual { display: none !important; }
+            body.thp-de #menu-contract-customer > span:last-child { display: none; }
+        </style>
+        <nav id="sideNav" class="flex-1 py-4 overflow-y-auto space-y-1 custom-scrollbar">
             <div onclick="collapseAllSubMenus(); switchPage('home')" id="menu-home"
                 class="nav-item group flex items-center px-4 py-3 my-0.5 mx-3 rounded-xl text-[11px] font-medium transition-all duration-300 cursor-pointer mt-2 text-gray-400 hover:bg-white/10 hover:text-white">
                 <div
@@ -23005,6 +23012,8 @@
     ;(function () {
         var esc = function (s) { return window.escapeHtml ? window.escapeHtml(String(s)) : String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
         var isAdmin = function () { try { return String((currentUserInfo || {}).user || '').toLowerCase() === 'admin'; } catch (e) { return false; } };
+        // ใช้หน้านี้ได้: admin หรือผู้คีย์ข้อมูลลูกค้า (dataentry — ผู้ใช้ขอ 2026-12-11) · ลบไฟล์แนบได้เฉพาะ admin (หลังบ้านตรวจซ้ำ)
+        var canUse = function () { return isAdmin() || !!(window.thpIsDataEntry && window.thpIsDataEntry()); };
         var last = { q: '', items: [] };
         // คอลัมน์ที่จะบันทึก (ตรงกับ CUSTOMER_LIST_MAP ใน Code.js)
         var LIST_COLS = [['H', 'รหัสบริการปัจจุบัน'], ['L', 'ค่าธรรมเนียม COD(%)'], ['M', 'วันที่เริ่มต้น'], ['O', 'วันที่สิ้นสุด'], ['Q', 'ชื่อโปรแกรมจ่าหน้าที่ใช้งาน'], ['R', 'ไฟล์สัญญา PDF'],
@@ -23158,7 +23167,7 @@
                     (!isCt && canAdd && x.split && x.split.src ? '<button type="button" class="cc-file-btn cc-file-ed" data-src="' + esc(x.split.src) + '" onclick="thpCcSplitEdit(this)" title="เปิดไฟล์ต้นฉบับเพื่อแก้หน้าที่แบ่งให้แต่ละลูกค้า"><i class="fas fa-pen"></i> แก้การแบ่งหน้า</button>' +
                         '<a class="cc-file-btn" href="https://drive.google.com/file/d/' + encodeURIComponent(x.split.src) + '/view" target="_blank" rel="noopener"><i class="fas fa-layer-group"></i> ดูต้นฉบับ</a>' : '') +
                     (!isCt && canAdd && x.id ? '<button type="button" class="cc-file-btn" data-id="' + esc(x.id) + '" data-name="' + esc(x.name) + '" data-folder="' + esc(x.folder || '') + '" onclick="thpCcMoveYear(this)" title="ย้ายไฟล์ไปโฟลเดอร์ปีอื่น"><i class="fas fa-folder-open"></i> ย้ายโฟลเดอร์</button>' : '') +
-                    (!isCt && canAdd && x.id ? '<button type="button" class="cc-file-btn cc-file-del" data-id="' + esc(x.id) + '" data-name="' + esc(x.name) + '" onclick="thpCcDelFile(this)" title="ลบไฟล์แนบ"><i class="fas fa-trash-alt"></i> ลบ</button>' : '') + '</div>';
+                    (!isCt && canAdd && x.id && isAdmin() ? '<button type="button" class="cc-file-btn cc-file-del" data-id="' + esc(x.id) + '" data-name="' + esc(x.name) + '" onclick="thpCcDelFile(this)" title="ลบไฟล์แนบ"><i class="fas fa-trash-alt"></i> ลบ</button>' : '') + '</div>';
             };
             // ยังไม่มีแถวในชีตรายชื่อ: เลือกไฟล์ไว้ก่อน แล้วอัปโหลดให้อัตโนมัติหลังกด "บันทึกลงชีต" (ผู้ใช้ขอ 2026-12-01 — เดิมซ่อนปุ่มเพิ่มไฟล์)
             if (!canAdd) {
@@ -23171,7 +23180,7 @@
                             '<button type="button" class="cc-file-btn" onclick="thpCcUnpickReg(' + idx + ',' + i + ')"><i class="fas fa-times"></i> เอาออก</button></div>';
                     }).join('') : '<div class="cc-ro cc-ro-empty">— ยังไม่ได้เลือกไฟล์แนบ</div>') + '</div>' +
                     // สัญญาจากไฟล์รวมหลายราย สำหรับลูกค้าที่ยังไม่มีแถว (ผู้ใช้ขอ 2026-12-04): บันทึกลงชีตก่อน แล้วเปิดเลือกหน้าให้ต่อ
-                    (isAdmin() ? '<button type="button" class="cc-fx-tile cc-norow-split" onclick="thpCcSplitNoRow(this)"><span class="cc-fx-ti"><i class="fas fa-layer-group"></i></span><span><b>เลือกหน้าสัญญาจากไฟล์รวมหลายราย</b><small>ต้องบันทึกลูกค้ารายนี้ลงชีตก่อน — กดแล้วระบบบันทึกให้ แล้วเข้าขั้นเลือกไฟล์ต้นฉบับต่อทันที</small></span></button>' : '') +
+                    (canUse() ? '<button type="button" class="cc-fx-tile cc-norow-split" onclick="thpCcSplitNoRow(this)"><span class="cc-fx-ti"><i class="fas fa-layer-group"></i></span><span><b>เลือกหน้าสัญญาจากไฟล์รวมหลายราย</b><small>ต้องบันทึกลูกค้ารายนี้ลงชีตก่อน — กดแล้วระบบบันทึกให้ แล้วเข้าขั้นเลือกไฟล์ต้นฉบับต่อทันที</small></span></button>' : '') +
                     '<div class="cc-file-hint">กด "เพิ่มไฟล์" หรือลากไฟล์มาวางในกรอบนี้ · ไฟล์จะอัปโหลดอัตโนมัติหลังกด <b>"บันทึกลงชีต"</b> (ลูกค้ารายนี้ยังไม่มีแถวในชีตรายชื่อ) · PDF, รูปภาพ, Word, Excel ไม่เกิน 25 MB ต่อไฟล์</div></div>';
             }
             // ===== กล่องไฟล์แนบแบบใหม่ (ผู้ใช้ขอ 2026-12-03 "ทำลงหน้าจริง" จากตัวอย่าง) =====
@@ -23198,7 +23207,7 @@
                         '<a role="menuitem" href="https://drive.google.com/file/d/' + encodeURIComponent(x.split.src) + '/view" target="_blank" rel="noopener"><i class="fas fa-layer-group"></i> ดูไฟล์ต้นฉบับ</a>' : '') +
                     (x.id ? '<button type="button" role="menuitem" data-id="' + esc(x.id) + '" data-name="' + esc(x.name) + '" onclick="thpCcRenFile(this)"><i class="fas fa-i-cursor"></i> เปลี่ยนชื่อไฟล์</button>' +
                         '<button type="button" role="menuitem" data-id="' + esc(x.id) + '" data-name="' + esc(x.name) + '" data-folder="' + esc(x.folder || '') + '" onclick="thpCcMoveYear(this)"><i class="fas fa-folder-open"></i> ย้ายโฟลเดอร์</button>' +
-                        '<hr><button type="button" role="menuitem" class="del" data-id="' + esc(x.id) + '" data-name="' + esc(x.name) + '" onclick="thpCcDelFile(this)"><i class="fas fa-trash-alt"></i> ลบไฟล์</button>' : '') +
+                        (isAdmin() ? '<hr><button type="button" role="menuitem" class="del" data-id="' + esc(x.id) + '" data-name="' + esc(x.name) + '" onclick="thpCcDelFile(this)"><i class="fas fa-trash-alt"></i> ลบไฟล์</button>' : '') : '') +
                     '</span></span>';
                 return '<div class="cc-fx-f' + (isCt ? ' ct' : '') + (sp ? ' sp' : '') + '"><span class="cc-fx-ic' + (isCt ? ' ct' : '') + '"><i class="fas ' + (isCt ? 'fa-star' : ic(x.name)) + '"></i></span>' +
                     '<span class="cc-fx-nm"><b title="' + esc(x.name) + '">' + esc(x.name) + '</b><small class="cc-fx-meta">' + fxMeta(x, isCt) + '</small></span><span class="cc-fx-acts">' + acts + '</span></div>';
@@ -23712,7 +23721,7 @@
 
         var searchSeq = 0, searchTimer = null;
         window.thpCcSearch = function () {
-            if (!isAdmin()) { Swal.fire('เฉพาะผู้ดูแลระบบ', 'หน้านี้ใช้ได้เฉพาะ admin', 'warning'); return; }
+            if (!canUse()) { Swal.fire('ไม่มีสิทธิ์', 'หน้านี้ใช้ได้เฉพาะ admin และผู้คีย์ข้อมูลลูกค้า', 'warning'); return; }
             var inp = document.getElementById('ccQuery'), q = String(inp.value || '').replace(/\D/g, '');
             if (q.length !== 13 && q.length !== 8) { Swal.fire({ title: 'กรอกไม่ถูกต้อง', text: 'กรอกเลขบัตรประชาชน 13 หลัก หรือหมายเลข Post Family 8 หลัก', icon: 'warning', returnFocus: false }).then(function () { inp.focus(); }); return; }
             // ค้นหาใหม่ระหว่างที่รายการเดิมยังโหลด → ทิ้งผลของรายการเดิม ใช้ผลรายการล่าสุดเท่านั้น (ผู้ใช้ขอ 2026-11-30)
@@ -23883,7 +23892,7 @@
         });
 
         window.loadContractCustomerPage = function () {
-            if (!isAdmin()) { Swal.fire('เฉพาะผู้ดูแลระบบ', 'หน้านี้ใช้ได้เฉพาะ admin', 'warning'); if (typeof switchPage === 'function') switchPage('home'); return; }
+            if (!canUse()) { Swal.fire('ไม่มีสิทธิ์', 'หน้านี้ใช้ได้เฉพาะ admin และผู้คีย์ข้อมูลลูกค้า', 'warning'); if (typeof switchPage === 'function') switchPage('home'); return; }
             var inp = document.getElementById('ccQuery'); if (inp) setTimeout(function () { inp.focus(); }, 50);
         };
         // ออกจากระบบ/สลับผู้ใช้: ล้างผลค้นหา (มีข้อมูลส่วนบุคคล)
@@ -27304,9 +27313,7 @@
         </div>
         <div class="adm-hd-r">
             <span id="admAt">กำลังโหลด...</span>
-            <button type="button" class="adm-btn" onclick="thpAdmLoad(true)"><i class="fas fa-rotate-right"></i> รีเฟรช</button>
-            <button type="button" class="adm-btn pri" onclick="thpAdmOpen('users', this)"><i class="fas fa-user-gear"></i> จัดการผู้ใช้</button>
-        </div>
+            <button type="button" class="adm-btn" onclick="thpAdmLoad(true)"><i class="fas fa-rotate-right"></i> รีเฟรช</button>        </div>
     </div>
     <div class="adm-kpis" id="admKpis"></div>
     <div class="adm-g2">
@@ -27349,6 +27356,8 @@
         <div class="adm-fi"><span>งานอัตโนมัติ</span><button type="button" role="menuitem" onclick="thpAdmOpen('auto')" aria-label="งานอัตโนมัติ"><i class="fas fa-robot"></i></button></div>
         <div class="adm-fi"><span>คู่มือ API / LINE Webhook</span><button type="button" role="menuitem" onclick="thpAdmOpen('api')" aria-label="คู่มือ API / LINE Webhook"><i class="fas fa-code"></i></button></div>
     </div>
+    <!-- FAB ลัด "จัดการผู้ใช้" กดครั้งเดียวเปิดแผง (ผู้ใช้ขอ 2026-12-11 แทนปุ่มบนหัว/ป้ายในการ์ด) -->
+    <div class="adm-fi adm-fu"><span onclick="thpAdmOpen('users', document.getElementById('admFabUsers'))">จัดการผู้ใช้</span><button type="button" id="admFabUsers" onclick="thpAdmOpen('users', this)" aria-label="จัดการผู้ใช้" title="จัดการผู้ใช้"><i class="fas fa-user-gear"></i></button></div>
     <button type="button" class="adm-fmain" id="admFabMain" onclick="thpAdmFab()" aria-expanded="false" aria-controls="admFabList" aria-label="เปิดเมนูการตั้งค่า" title="เมนูการตั้งค่า"><i class="fas fa-sliders"></i></button>
 </div>
 <div id="admScrim" class="adm-scrim" hidden onclick="thpAdmClose()"></div>
@@ -28593,6 +28602,7 @@
     #umBox .um-pill.s-staff { color: #1e40af; background: #eff6ff; border-color: #bfdbfe; }
     #umBox .um-pill.s-admin { color: #9a3412; background: #fff7ed; border-color: #fdba74; }
     #umBox .um-pill.s-prepost { color: #6b21a8; background: #faf5ff; border-color: #e9d5ff; }
+    #umBox .um-pill.s-dataentry { color: #4338ca; background: #eef2ff; border-color: #c7d2fe; } /* คีย์ข้อมูลลูกค้า (2026-12-11) */
     #umBox .um-pill.s-viewer { color: #115e59; background: #f0fdfa; border-color: #99f6e4; }
     #umBox .um-pill.s-inactive { color: #b91c1c; background: #fef2f2; border-color: #fecaca; }
     #umBox .um-pill.s-other { color: #4b5563; background: #f9fafb; border-color: #e5e7eb; }
@@ -28616,8 +28626,8 @@
 </style>
 <script>
     (function () {
-        var UM = { users: [], teams: [], statuses: ['Staff', 'Admin', 'prepost', 'viewer', 'Inactive'], sel: {}, loaded: false, busy: false };
-        var ST_TH = { Staff: 'ผู้ใช้ที่ทำการ', Admin: 'ผู้ดูแลระบบ', prepost: 'PrePost', viewer: 'ดูข้อมูลอย่างเดียว', Inactive: 'ระงับการใช้งาน' };
+        var UM = { users: [], teams: [], statuses: ['Staff', 'Admin', 'prepost', 'viewer', 'dataentry', 'Inactive'], sel: {}, loaded: false, busy: false };
+        var ST_TH = { Staff: 'ผู้ใช้ที่ทำการ', Admin: 'ผู้ดูแลระบบ', prepost: 'PrePost', viewer: 'ดูข้อมูลอย่างเดียว', dataentry: 'คีย์ข้อมูลลูกค้า (เฉพาะเมนูเพิ่มข้อมูลลูกค้า)', Inactive: 'ระงับการใช้งาน' };
         var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
         var me = function () { try { return String((currentUserInfo || {}).user || '').trim().toLowerCase(); } catch (e) { return ''; } };
         var gs = function (fn, arg) {
@@ -28626,7 +28636,7 @@
                 arg === undefined ? r[fn](null) : r[fn](arg, null);
             });
         };
-        var pillCls = function (s) { var k = String(s || '').toLowerCase(); return ['staff', 'admin', 'prepost', 'viewer', 'inactive'].indexOf(k) >= 0 ? 's-' + k : 's-other'; };
+        var pillCls = function (s) { var k = String(s || '').toLowerCase(); return ['staff', 'admin', 'prepost', 'viewer', 'dataentry', 'inactive'].indexOf(k) >= 0 ? 's-' + k : 's-other'; };
         var take = function (res) {
             if (!(res && res.status === 'success')) throw new Error((res && res.message) || 'ไม่ทราบสาเหตุ');
             UM.users = res.users || []; UM.teams = res.teams || []; if (res.statuses) UM.statuses = res.statuses; UM.loaded = true;
@@ -28768,15 +28778,9 @@
     .adm-k .s { font-size: 12px; color: #6b7280; margin-top: 2px; }
     .adm-k.alert { border-color: #fde68a; background: #fffbeb; }
     .adm-k.alert .l i { color: #b45309; }
-    /* ปุ่มลัดจัดการผู้ใช้ (ผู้ใช้ขอ 2026-12-11) */
-    .adm-btn.pri { background: #ea580c; border-color: #ea580c; color: #fff; }
-    .adm-btn.pri:hover { background: #c2410c; border-color: #c2410c; color: #fff; }
-    .adm-k.go { cursor: pointer; transition: border-color .15s, box-shadow .15s, transform .15s; }
-    .adm-k.go:hover { border-color: #fdba74; box-shadow: 0 6px 16px rgba(234,88,12,.12); transform: translateY(-1px); }
-    .adm-k.go:focus-visible { outline: 3px solid #fdba74; outline-offset: 2px; }
-    .adm-k .go-h { margin-left: auto; font-size: 11.5px; font-weight: 600; color: #ea580c; white-space: nowrap; opacity: .75; }
-    .adm-k.go:hover .go-h, .adm-k.go:focus-visible .go-h { opacity: 1; }
-    .adm-k .l .go-h i { color: inherit; }
+    /* FAB ลัดจัดการผู้ใช้ (ผู้ใช้ขอ 2026-12-11) — อยู่เหนือปุ่มตั้งค่าเสมอ; เปิดเมนูตั้งค่าอยู่ = ซ่อน (ในเมนูมีอยู่แล้ว) */
+    .adm-fab.open .adm-fu { display: none; }
+    .adm-fu button { width: 50px; height: 50px; margin-right: 4px; background: #fff7ed; font-size: 18px; border-color: #fdba74; }
     .adm-tbl tr.more a { color: #ea580c; font-weight: 600; cursor: pointer; text-decoration: underline; }
     .adm-up { color: #15803d; font-weight: 600; } .adm-dn { color: #b45309; font-weight: 600; }
     .adm-meter { height: 8px; background: #f3f4f6; border-radius: 99px; margin-top: 8px; overflow: hidden; }
@@ -28850,12 +28854,9 @@
 
         function kpiHtml(d) {
             var k = d.kpi || {}, u = k.users || 0, p7 = pct(k.login7, u), h = [];
-            // การ์ดที่กดได้ → เปิดแผงจัดการผู้ใช้ (ผู้ใช้ขอ 2026-12-11)
-            var go = ' go" role="button" tabindex="0" onclick="thpAdmOpen(\'users\', this)" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();thpAdmOpen(\'users\', this)}" title="กดเพื่อเปิดจัดการผู้ใช้"';
-            var goH = '<span class="go-h">จัดการผู้ใช้ <i class="fas fa-chevron-right"></i></span>';
-            h.push('<div class="adm-k' + go + ' aria-label="เข้าระบบวันนี้ ' + nf(k.loginToday) + ' จาก ' + nf(u) + ' คน — เปิดจัดการผู้ใช้"><div class="l"><i class="fas fa-user-check"></i> เข้าระบบวันนี้' + goH + '</div><div class="v">' + nf(k.loginToday) + ' <small>/ ' + nf(u) + ' คน</small></div><div class="s">นับจากเวลาเข้าระบบล่าสุดในชีต user</div></div>');
+            h.push('<div class="adm-k"><div class="l"><i class="fas fa-user-check"></i> เข้าระบบวันนี้</div><div class="v">' + nf(k.loginToday) + ' <small>/ ' + nf(u) + ' คน</small></div><div class="s">นับจากเวลาเข้าระบบล่าสุดในชีต user</div></div>');
             h.push('<div class="adm-k"><div class="l"><i class="fas fa-users"></i> ใช้งานใน 7 วัน</div><div class="v">' + nf(k.login7) + ' <small>คน (' + p7 + '%)</small></div><div class="adm-meter" role="img" aria-label="ใช้งานใน 7 วัน ' + p7 + '%"><i style="width:' + p7 + '%"></i></div></div>');
-            h.push('<div class="adm-k' + (d.staleTotal ? ' alert' : '') + go + ' aria-label="ไม่ได้เข้าเกิน 14 วัน ' + nf(d.staleTotal) + ' บัญชี — เปิดจัดการผู้ใช้"><div class="l"><i class="fas fa-triangle-exclamation"></i> ไม่ได้เข้าเกิน 14 วัน' + goH + '</div><div class="v">' + nf(d.staleTotal) + ' <small>บัญชี</small></div><div class="s">' + (d.staleTotal ? 'ดูรายชื่อด้านล่าง' : 'ทุกบัญชีเข้าใช้งานสม่ำเสมอ') + (k.inactive ? ' · ระงับ ' + nf(k.inactive) : '') + '</div></div>');
+            h.push('<div class="adm-k' + (d.staleTotal ? ' alert' : '') + '"><div class="l"><i class="fas fa-triangle-exclamation"></i> ไม่ได้เข้าเกิน 14 วัน</div><div class="v">' + nf(d.staleTotal) + ' <small>บัญชี</small></div><div class="s">' + (d.staleTotal ? 'ดูรายชื่อด้านล่าง' : 'ทุกบัญชีเข้าใช้งานสม่ำเสมอ') + (k.inactive ? ' · ระงับ ' + nf(k.inactive) : '') + '</div></div>');
             if (k.visits != null) {
                 var prev = k.visitsPrev || 0, diff = prev ? Math.round((k.visits - prev) / prev * 100) : null;
                 var cmp = diff == null ? 'เดือนก่อนช่วงเดียวกันไม่มีข้อมูล' : '<span class="' + (diff >= 0 ? 'adm-up' : 'adm-dn') + '">' + (diff >= 0 ? '▲ ' : '▼ ') + Math.abs(diff) + '%</span> เทียบวันที่ 1–' + k.visitDay + ' เดือนก่อน (' + nf(prev) + ')';
@@ -35849,6 +35850,8 @@
     // 1. GLOBAL VARIABLES
     // ==========================================
     let currentUserInfo = { user: '', zipcode: '', name: '', team: '' };
+    // ผู้ใช้สถานะ dataentry (คีย์ข้อมูลลูกค้า) — ใช้ซ่อนเมนู/จำกัดหน้า (2026-12-11)
+    window.thpIsDataEntry = function () { try { return currentUserInfo.role === 'dataentry' && String(currentUserInfo.user || '').toLowerCase() !== 'admin'; } catch (e) { return false; } };
     let isMusicPlayerVisible = false;
 
     if (typeof google === 'undefined') {
@@ -36375,6 +36378,8 @@
     // 4. NAVIGATION & AUTH
     // ==========================================
     function switchPage(pageId) {
+        // ผู้คีย์ข้อมูลลูกค้า (dataentry): เข้าได้เฉพาะหน้าเพิ่มข้อมูลลูกค้า — ปุ่ม/ลิงก์อื่นในหน้าพาไปหน้านี้แทน (หลังบ้านตรวจสิทธิ์ซ้ำ)
+        if (window.thpIsDataEntry && window.thpIsDataEntry() && pageId !== 'contract-customer') pageId = 'contract-customer';
         if (typeof window.toggleHeaderActions === 'function') window.toggleHeaderActions(false); // ปิดเมนู ⋯ บนมือถือเมื่อเปลี่ยนหน้า
         // ทุกหน้าอยู่ใน <main> ที่เลื่อนร่วมกัน: เปลี่ยนไปหน้าอื่นให้เริ่มบนสุด (เดิมค้างตำแหน่งเลื่อนของหน้าก่อน)
         var __thpMain = document.querySelector('main');
@@ -36682,7 +36687,8 @@
 
     function restoreSession(res) {
         try {
-            currentUserInfo = { user: res.user, zipcode: res.zipcode, name: res.name, team: res.team || '' };
+            currentUserInfo = { user: res.user, zipcode: res.zipcode, name: res.name, team: res.team || '', role: String(res.role || '').toLowerCase() };
+            document.body.classList.toggle('thp-de', window.thpIsDataEntry());
 
             const trySetText = (id, text) => { const el = document.getElementById(id); if (el) el.innerText = text; };
 
@@ -36751,7 +36757,14 @@
 
             let targetPage = 'home';
 
-            if (userRole === 'prepost') {
+            if (window.thpIsDataEntry()) {
+                // ผู้คีย์ข้อมูลลูกค้า (ผู้ใช้ขอ 2026-12-11): ซ่อนเมนูอื่นด้วย CSS body.thp-de · กางกลุ่มสัญญาขนส่งแล้วเปิดหน้าเพิ่มข้อมูลลูกค้า
+                const mgc = document.getElementById('menu-group-contract');
+                if (mgc) { mgc.classList.remove('hidden'); mgc.classList.add('flex'); }
+                const icc = document.getElementById('icon-contract');
+                if (icc) { icc.style.transform = 'rotate(180deg)'; icc.classList.add('text-theme-orange'); }
+                targetPage = 'contract-customer';
+            } else if (userRole === 'prepost') {
                 // ซ่อนเมนูที่ไม่เกี่ยวข้องสำหรับ user "prepost"
                 [elHome, navDivider1, triggerVisits, triggerRevenue, navDivider2, elForm, elPostNews, elRevAdmin, elSysSettings, homeAddBtn, ...toolsGeneral].forEach(el => {
                     if (el) el.classList.add('hidden');
@@ -36801,7 +36814,7 @@
             if (elVisitPlan) elVisitPlan.classList.remove('hidden');
             // เมนู เพิ่มข้อมูลลูกค้า: เฉพาะ admin (ผู้ใช้กำหนด 2026-11-19; หลังบ้านตรวจซ้ำ)
             const elCc = document.getElementById('menu-contract-customer');
-            if (elCc) elCc.classList.toggle('hidden', String((currentUserInfo || {}).user || '').trim().toLowerCase() !== 'admin');
+            if (elCc) elCc.classList.toggle('hidden', String((currentUserInfo || {}).user || '').trim().toLowerCase() !== 'admin' && !window.thpIsDataEntry());
             // เมนู ไฟล์สัญญา: ทุกคนที่ล็อกอิน ยกเว้น viewer/prepost (ผู้ใช้กำหนด 2026-11-20; หลังบ้านตรวจสิทธิ์ซ้ำ)
             const elCf = document.getElementById('menu-contract-files');
             if (elCf) { const cu = String((currentUserInfo || {}).user || '').trim().toLowerCase(); elCf.classList.toggle('hidden', !cu || cu === 'viewer' || cu === 'prepost'); }
@@ -36812,8 +36825,8 @@
             switchPage(targetPage);
             if (typeof window.flushPostLoginQueue === 'function') window.flushPostLoginQueue();
 
-            // 💡 เรียกให้แสดง Skeleton ทันทีที่เข้าสู่ระบบ
-            if (typeof window.updateHomeVisitSummary === 'function') {
+            // 💡 เรียกให้แสดง Skeleton ทันทีที่เข้าสู่ระบบ (ผู้คีย์ข้อมูลลูกค้าไม่มีหน้าหลัก — ไม่ต้องโหลด)
+            if (typeof window.updateHomeVisitSummary === 'function' && !window.thpIsDataEntry()) {
                 window.updateHomeVisitSummary();
             }
 
@@ -36828,6 +36841,7 @@
         try { var tk = window.getThpSessionToken(); if (tk) google.script.run.endSession(tk); } catch (e) {}
         SafeStorage.removeItem('thp_user_session');
         currentUserInfo = { user: '', zipcode: '', name: '', team: '' };
+        document.body.classList.remove('thp-de');
         window.postNewsInitialized = false;
         if (typeof window.thpCcClear === 'function') window.thpCcClear(); // ล้างผลค้นหาข้อมูลลูกค้า (ข้อมูลส่วนบุคคล)
         { const elCc = document.getElementById('menu-contract-customer'); if (elCc) elCc.classList.add('hidden'); }

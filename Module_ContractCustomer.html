@@ -624,6 +624,8 @@
     ;(function () {
         var esc = function (s) { return window.escapeHtml ? window.escapeHtml(String(s)) : String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
         var isAdmin = function () { try { return String((currentUserInfo || {}).user || '').toLowerCase() === 'admin'; } catch (e) { return false; } };
+        // ใช้หน้านี้ได้: admin หรือผู้คีย์ข้อมูลลูกค้า (dataentry — ผู้ใช้ขอ 2026-12-11) · ลบไฟล์แนบได้เฉพาะ admin (หลังบ้านตรวจซ้ำ)
+        var canUse = function () { return isAdmin() || !!(window.thpIsDataEntry && window.thpIsDataEntry()); };
         var last = { q: '', items: [] };
         // คอลัมน์ที่จะบันทึก (ตรงกับ CUSTOMER_LIST_MAP ใน Code.js)
         var LIST_COLS = [['H', 'รหัสบริการปัจจุบัน'], ['L', 'ค่าธรรมเนียม COD(%)'], ['M', 'วันที่เริ่มต้น'], ['O', 'วันที่สิ้นสุด'], ['Q', 'ชื่อโปรแกรมจ่าหน้าที่ใช้งาน'], ['R', 'ไฟล์สัญญา PDF'],
@@ -777,7 +779,7 @@
                     (!isCt && canAdd && x.split && x.split.src ? '<button type="button" class="cc-file-btn cc-file-ed" data-src="' + esc(x.split.src) + '" onclick="thpCcSplitEdit(this)" title="เปิดไฟล์ต้นฉบับเพื่อแก้หน้าที่แบ่งให้แต่ละลูกค้า"><i class="fas fa-pen"></i> แก้การแบ่งหน้า</button>' +
                         '<a class="cc-file-btn" href="https://drive.google.com/file/d/' + encodeURIComponent(x.split.src) + '/view" target="_blank" rel="noopener"><i class="fas fa-layer-group"></i> ดูต้นฉบับ</a>' : '') +
                     (!isCt && canAdd && x.id ? '<button type="button" class="cc-file-btn" data-id="' + esc(x.id) + '" data-name="' + esc(x.name) + '" data-folder="' + esc(x.folder || '') + '" onclick="thpCcMoveYear(this)" title="ย้ายไฟล์ไปโฟลเดอร์ปีอื่น"><i class="fas fa-folder-open"></i> ย้ายโฟลเดอร์</button>' : '') +
-                    (!isCt && canAdd && x.id ? '<button type="button" class="cc-file-btn cc-file-del" data-id="' + esc(x.id) + '" data-name="' + esc(x.name) + '" onclick="thpCcDelFile(this)" title="ลบไฟล์แนบ"><i class="fas fa-trash-alt"></i> ลบ</button>' : '') + '</div>';
+                    (!isCt && canAdd && x.id && isAdmin() ? '<button type="button" class="cc-file-btn cc-file-del" data-id="' + esc(x.id) + '" data-name="' + esc(x.name) + '" onclick="thpCcDelFile(this)" title="ลบไฟล์แนบ"><i class="fas fa-trash-alt"></i> ลบ</button>' : '') + '</div>';
             };
             // ยังไม่มีแถวในชีตรายชื่อ: เลือกไฟล์ไว้ก่อน แล้วอัปโหลดให้อัตโนมัติหลังกด "บันทึกลงชีต" (ผู้ใช้ขอ 2026-12-01 — เดิมซ่อนปุ่มเพิ่มไฟล์)
             if (!canAdd) {
@@ -790,7 +792,7 @@
                             '<button type="button" class="cc-file-btn" onclick="thpCcUnpickReg(' + idx + ',' + i + ')"><i class="fas fa-times"></i> เอาออก</button></div>';
                     }).join('') : '<div class="cc-ro cc-ro-empty">— ยังไม่ได้เลือกไฟล์แนบ</div>') + '</div>' +
                     // สัญญาจากไฟล์รวมหลายราย สำหรับลูกค้าที่ยังไม่มีแถว (ผู้ใช้ขอ 2026-12-04): บันทึกลงชีตก่อน แล้วเปิดเลือกหน้าให้ต่อ
-                    (isAdmin() ? '<button type="button" class="cc-fx-tile cc-norow-split" onclick="thpCcSplitNoRow(this)"><span class="cc-fx-ti"><i class="fas fa-layer-group"></i></span><span><b>เลือกหน้าสัญญาจากไฟล์รวมหลายราย</b><small>ต้องบันทึกลูกค้ารายนี้ลงชีตก่อน — กดแล้วระบบบันทึกให้ แล้วเข้าขั้นเลือกไฟล์ต้นฉบับต่อทันที</small></span></button>' : '') +
+                    (canUse() ? '<button type="button" class="cc-fx-tile cc-norow-split" onclick="thpCcSplitNoRow(this)"><span class="cc-fx-ti"><i class="fas fa-layer-group"></i></span><span><b>เลือกหน้าสัญญาจากไฟล์รวมหลายราย</b><small>ต้องบันทึกลูกค้ารายนี้ลงชีตก่อน — กดแล้วระบบบันทึกให้ แล้วเข้าขั้นเลือกไฟล์ต้นฉบับต่อทันที</small></span></button>' : '') +
                     '<div class="cc-file-hint">กด "เพิ่มไฟล์" หรือลากไฟล์มาวางในกรอบนี้ · ไฟล์จะอัปโหลดอัตโนมัติหลังกด <b>"บันทึกลงชีต"</b> (ลูกค้ารายนี้ยังไม่มีแถวในชีตรายชื่อ) · PDF, รูปภาพ, Word, Excel ไม่เกิน 25 MB ต่อไฟล์</div></div>';
             }
             // ===== กล่องไฟล์แนบแบบใหม่ (ผู้ใช้ขอ 2026-12-03 "ทำลงหน้าจริง" จากตัวอย่าง) =====
@@ -817,7 +819,7 @@
                         '<a role="menuitem" href="https://drive.google.com/file/d/' + encodeURIComponent(x.split.src) + '/view" target="_blank" rel="noopener"><i class="fas fa-layer-group"></i> ดูไฟล์ต้นฉบับ</a>' : '') +
                     (x.id ? '<button type="button" role="menuitem" data-id="' + esc(x.id) + '" data-name="' + esc(x.name) + '" onclick="thpCcRenFile(this)"><i class="fas fa-i-cursor"></i> เปลี่ยนชื่อไฟล์</button>' +
                         '<button type="button" role="menuitem" data-id="' + esc(x.id) + '" data-name="' + esc(x.name) + '" data-folder="' + esc(x.folder || '') + '" onclick="thpCcMoveYear(this)"><i class="fas fa-folder-open"></i> ย้ายโฟลเดอร์</button>' +
-                        '<hr><button type="button" role="menuitem" class="del" data-id="' + esc(x.id) + '" data-name="' + esc(x.name) + '" onclick="thpCcDelFile(this)"><i class="fas fa-trash-alt"></i> ลบไฟล์</button>' : '') +
+                        (isAdmin() ? '<hr><button type="button" role="menuitem" class="del" data-id="' + esc(x.id) + '" data-name="' + esc(x.name) + '" onclick="thpCcDelFile(this)"><i class="fas fa-trash-alt"></i> ลบไฟล์</button>' : '') : '') +
                     '</span></span>';
                 return '<div class="cc-fx-f' + (isCt ? ' ct' : '') + (sp ? ' sp' : '') + '"><span class="cc-fx-ic' + (isCt ? ' ct' : '') + '"><i class="fas ' + (isCt ? 'fa-star' : ic(x.name)) + '"></i></span>' +
                     '<span class="cc-fx-nm"><b title="' + esc(x.name) + '">' + esc(x.name) + '</b><small class="cc-fx-meta">' + fxMeta(x, isCt) + '</small></span><span class="cc-fx-acts">' + acts + '</span></div>';
@@ -1331,7 +1333,7 @@
 
         var searchSeq = 0, searchTimer = null;
         window.thpCcSearch = function () {
-            if (!isAdmin()) { Swal.fire('เฉพาะผู้ดูแลระบบ', 'หน้านี้ใช้ได้เฉพาะ admin', 'warning'); return; }
+            if (!canUse()) { Swal.fire('ไม่มีสิทธิ์', 'หน้านี้ใช้ได้เฉพาะ admin และผู้คีย์ข้อมูลลูกค้า', 'warning'); return; }
             var inp = document.getElementById('ccQuery'), q = String(inp.value || '').replace(/\D/g, '');
             if (q.length !== 13 && q.length !== 8) { Swal.fire({ title: 'กรอกไม่ถูกต้อง', text: 'กรอกเลขบัตรประชาชน 13 หลัก หรือหมายเลข Post Family 8 หลัก', icon: 'warning', returnFocus: false }).then(function () { inp.focus(); }); return; }
             // ค้นหาใหม่ระหว่างที่รายการเดิมยังโหลด → ทิ้งผลของรายการเดิม ใช้ผลรายการล่าสุดเท่านั้น (ผู้ใช้ขอ 2026-11-30)
@@ -1502,7 +1504,7 @@
         });
 
         window.loadContractCustomerPage = function () {
-            if (!isAdmin()) { Swal.fire('เฉพาะผู้ดูแลระบบ', 'หน้านี้ใช้ได้เฉพาะ admin', 'warning'); if (typeof switchPage === 'function') switchPage('home'); return; }
+            if (!canUse()) { Swal.fire('ไม่มีสิทธิ์', 'หน้านี้ใช้ได้เฉพาะ admin และผู้คีย์ข้อมูลลูกค้า', 'warning'); if (typeof switchPage === 'function') switchPage('home'); return; }
             var inp = document.getElementById('ccQuery'); if (inp) setTimeout(function () { inp.focus(); }, 50);
         };
         // ออกจากระบบ/สลับผู้ใช้: ล้างผลค้นหา (มีข้อมูลส่วนบุคคล)

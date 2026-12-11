@@ -147,7 +147,8 @@ function checkLogin_(formObject) {
           user: data[i][0],
           name: data[i][2],
           zipcode: data[i][0],
-          team: data[i][6] ? data[i][6] : ""
+          team: data[i][6] ? data[i][6] : "",
+          role: String(data[i][3] || '').trim().toLowerCase() // Status → สิทธิ์ (dataentry ฯลฯ) เก็บในเซสชัน หลังบ้านใช้ตรวจสิทธิ์
         };
         info.token = createSession_(info);
         return info;
@@ -227,7 +228,7 @@ function handleApiRequest(params) {
 // ไม่ส่งรหัสผ่านกลับไปหน้าเว็บ · เปลี่ยนรหัสผ่าน = ส่งค่าใหม่เท่านั้น (ว่าง = คงเดิม)
 // ลบ/ระงับ/แก้ไขผู้ใช้อื่น → เพิกถอน session ของผู้ใช้นั้น (ต้องล็อกอินใหม่)
 // ==========================================
-var USER_STATUSES = ['Staff', 'Admin', 'prepost', 'viewer', 'Inactive'];
+var USER_STATUSES = ['Staff', 'Admin', 'prepost', 'viewer', 'dataentry', 'Inactive']; // dataentry = คีย์ข้อมูลลูกค้า: ใช้ได้เฉพาะเมนูเพิ่มข้อมูลลูกค้า (ผู้ใช้ขอ 2026-12-11)
 function userMgmtSheet_() {
   var sh = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName('user');
   if (!sh) throw new Error('ไม่พบชีต user');
@@ -6682,7 +6683,7 @@ var CUSTOMER_ATTACH_MIME = ['application/pdf', 'image/jpeg', 'image/png', 'image
 function uploadCustomerAttachment_(payload, actor) {
   var lock = { releaseLock: function () { } }; // custLock_ (2026-12-09)
   try {
-    if (!renewalIsAdmin_(actor)) return { status: 'error', message: 'เฉพาะผู้ดูแลระบบ (admin)' };
+    if (!custEntryOk_(actor)) return { status: 'error', message: 'เฉพาะผู้ดูแลระบบ (admin) หรือผู้คีย์ข้อมูลลูกค้า' };
     payload = payload || {};
     var listSh = renewalSheet_(); if (!listSh) return { status: 'error', message: 'ไม่พบชีตรายชื่อ' };
     var row = Number(payload.listRow);
@@ -6827,7 +6828,7 @@ function deleteCustomerAttachment_(payload, actor) {
 function moveCustomerAttachmentYear_(payload, actor) {
   var lock = { releaseLock: function () { } }; // custLock_ (2026-12-09)
   try {
-    if (!renewalIsAdmin_(actor)) return { status: 'error', message: 'เฉพาะผู้ดูแลระบบ (admin)' };
+    if (!custEntryOk_(actor)) return { status: 'error', message: 'เฉพาะผู้ดูแลระบบ (admin) หรือผู้คีย์ข้อมูลลูกค้า' };
     payload = payload || {};
     var listSh = renewalSheet_(); if (!listSh) return { status: 'error', message: 'ไม่พบชีตรายชื่อ' };
     var row = Number(payload.listRow), id = String(payload.id || '').trim(), py = Number(payload.year);
@@ -6854,7 +6855,7 @@ function moveCustomerAttachmentYear_(payload, actor) {
 function renameCustomerAttachment_(payload, actor) {
   var lock = { releaseLock: function () { } }; // custLock_ (2026-12-09)
   try {
-    if (!renewalIsAdmin_(actor)) return { status: 'error', message: 'เฉพาะผู้ดูแลระบบ (admin)' };
+    if (!custEntryOk_(actor)) return { status: 'error', message: 'เฉพาะผู้ดูแลระบบ (admin) หรือผู้คีย์ข้อมูลลูกค้า' };
     payload = payload || {};
     var listSh = renewalSheet_(); if (!listSh) return { status: 'error', message: 'ไม่พบชีตรายชื่อ' };
     var row = Number(payload.listRow), id = String(payload.id || '').trim();
@@ -6930,7 +6931,7 @@ function splitLogMark_(fileId, status) {
 // อัปโหลดไฟล์ต้นฉบับ (ย่อแล้ว) → { id, name, url } — admin เท่านั้น · payload = { year, fileName, data (base64 PDF) }
 function uploadSplitSource_(payload, actor) {
   try {
-    if (!renewalIsAdmin_(actor)) return { status: 'error', message: 'เฉพาะผู้ดูแลระบบ (admin)' };
+    if (!custEntryOk_(actor)) return { status: 'error', message: 'เฉพาะผู้ดูแลระบบ (admin) หรือผู้คีย์ข้อมูลลูกค้า' };
     payload = payload || {};
     var bytes = Utilities.base64Decode(String(payload.data || ''));
     if (!bytes.length || bytes.length > 25 * 1024 * 1024) return { status: 'error', message: 'ไฟล์ต้นฉบับว่างหรือใหญ่เกิน 25 MB' };
@@ -6966,7 +6967,7 @@ function splitResumableStatus_(s) {
 var SPLIT_SRC_MAX = 100 * 1024 * 1024;   // เท่ากับขนาดไฟล์ที่หน้าเว็บรับ
 function uploadSplitSourceStart_(payload, actor) {
   try {
-    if (!renewalIsAdmin_(actor)) return { status: 'error', message: 'เฉพาะผู้ดูแลระบบ (admin)' };
+    if (!custEntryOk_(actor)) return { status: 'error', message: 'เฉพาะผู้ดูแลระบบ (admin) หรือผู้คีย์ข้อมูลลูกค้า' };
     payload = payload || {};
     var size = Math.floor(Number(payload.size) || 0);
     if (!(size > 0) || size > SPLIT_SRC_MAX) return { status: 'error', message: 'ไฟล์ต้นฉบับว่างหรือใหญ่เกิน 100 MB' };
@@ -6996,7 +6997,7 @@ function uploadSplitSourceStart_(payload, actor) {
 }
 function uploadSplitSourceChunk_(payload, actor) {
   try {
-    if (!renewalIsAdmin_(actor)) return { status: 'error', message: 'เฉพาะผู้ดูแลระบบ (admin)' };
+    if (!custEntryOk_(actor)) return { status: 'error', message: 'เฉพาะผู้ดูแลระบบ (admin) หรือผู้คีย์ข้อมูลลูกค้า' };
     payload = payload || {};
     var token = String(payload.token || '').replace(/[^\w-]/g, '');
     var raw = token ? CacheService.getScriptCache().get('sss_' + token) : null;
@@ -7036,7 +7037,7 @@ function uploadSplitSourceChunk_(payload, actor) {
 var SPLIT_INLINE_MAX = 20 * 1024 * 1024;
 function getSplitSourceChunk_(payload, actor) {
   try {
-    if (!renewalIsAdmin_(actor)) return { status: 'error', message: 'เฉพาะผู้ดูแลระบบ (admin)' };
+    if (!custEntryOk_(actor)) return { status: 'error', message: 'เฉพาะผู้ดูแลระบบ (admin) หรือผู้คีย์ข้อมูลลูกค้า' };
     var src = String((payload && payload.src) || '').trim(), off = Math.floor(Number(payload && payload.offset) || 0);
     if (!/^[\w-]{10,}$/.test(src) || off < 0) return { status: 'error', message: 'ไม่ทราบไฟล์ต้นฉบับ' };
     var f = DriveApp.getFileById(src);
@@ -7059,7 +7060,7 @@ function getSplitSourceChunk_(payload, actor) {
 // รายการไฟล์ต้นฉบับล่าสุด + จำนวนหน้าที่แบ่งแล้ว (ปุ่ม "เลือกหน้าจากไฟล์รวม" ของลูกค้าแต่ละราย — ผู้ใช้ขอ 2026-12-03) — admin เท่านั้น
 function listSplitSources_(payload, actor) {
   try {
-    if (!renewalIsAdmin_(actor)) return { status: 'error', message: 'เฉพาะผู้ดูแลระบบ (admin)' };
+    if (!custEntryOk_(actor)) return { status: 'error', message: 'เฉพาะผู้ดูแลระบบ (admin) หรือผู้คีย์ข้อมูลลูกค้า' };
     var sh = splitLogSheet_(false); if (!sh || sh.getLastRow() < 2) return { status: 'success', items: [] };
     var vals = sh.getRange(2, 1, sh.getLastRow() - 1, SPLIT_LOG_HEAD.length).getValues(), m = {};
     vals.forEach(function (r) {
@@ -7087,7 +7088,7 @@ function listSplitSources_(payload, actor) {
 // เปิดไฟล์ต้นฉบับ + การแบ่งหน้าที่ยังใช้งาน (สำหรับ "แก้การแบ่งหน้า") — admin เท่านั้น · payload = { src }
 function getSplitSource_(payload, actor) {
   try {
-    if (!renewalIsAdmin_(actor)) return { status: 'error', message: 'เฉพาะผู้ดูแลระบบ (admin)' };
+    if (!custEntryOk_(actor)) return { status: 'error', message: 'เฉพาะผู้ดูแลระบบ (admin) หรือผู้คีย์ข้อมูลลูกค้า' };
     var src = String((payload && payload.src) || '').trim();
     if (!/^[\w-]{10,}$/.test(src)) return { status: 'error', message: 'ไม่ทราบไฟล์ต้นฉบับ' };
     var f;
@@ -7127,7 +7128,7 @@ function getSplitSource_(payload, actor) {
 }
 function findCustomerForSheet_(payload, actor) {
   try {
-    if (!renewalIsAdmin_(actor)) return { status: 'error', message: 'เฉพาะผู้ดูแลระบบ (admin)' };
+    if (!custEntryOk_(actor)) return { status: 'error', message: 'เฉพาะผู้ดูแลระบบ (admin) หรือผู้คีย์ข้อมูลลูกค้า' };
     // จับเวลาแต่ละขั้น (ผู้ใช้แจ้งค้นหาช้า >2 นาที 2026-12-08) → ส่งกลับใน timing + log เมื่อเกิน 20 วินาที
     var t0 = Date.now(), tm = {};
     var tPrev = t0, mark = function (k) { var n = Date.now(); tm[k] = (tm[k] || 0) + (n - tPrev); tPrev = n; };
@@ -7184,7 +7185,7 @@ var CUST_LOCK_MSG = 'ระบบกำลังบันทึกงานข�
 function saveCustomerToSheets_(payload, actor) {
   var lock = { releaseLock: function () { } };
   try {
-    if (!renewalIsAdmin_(actor)) return { status: 'error', message: 'เฉพาะผู้ดูแลระบบ (admin)' };
+    if (!custEntryOk_(actor)) return { status: 'error', message: 'เฉพาะผู้ดูแลระบบ (admin) หรือผู้คีย์ข้อมูลลูกค้า' };
     payload = payload || {};
     // ข้อมูลที่ admin กรอกเพิ่ม (ผู้ใช้ขอ 2026-11-21): ใช้เฉพาะคีย์ที่กำหนด, ตัดยาว/อักขระควบคุม
     var allowKeys = ['ชื่อลูกค้า', 'หมายเลขสมาชิก THP-', 'รหัสที่ทำการ'].concat(CUSTOMER_LIST_MAP.map(function (m) { return m[1]; }));
@@ -7436,6 +7437,8 @@ function renewalEnabled_() {
   return PropertiesService.getScriptProperties().getProperty('RENEWAL_ENABLED') === 'true';
 }
 function renewalIsAdmin_(actor) { return String((actor && actor.user) || '').toLowerCase() === 'admin'; }
+// หน้าเพิ่มข้อมูลลูกค้า: admin หรือผู้ใช้สถานะ dataentry (คีย์ข้อมูลลูกค้า — ผู้ใช้ขอ 2026-12-11) · role มาจากเซสชันฝั่งหลังบ้าน (dispatchApiCall_) ผู้ใช้แก้เองไม่ได้
+function custEntryOk_(actor) { return renewalIsAdmin_(actor) || String((actor && actor.role) || '').toLowerCase() === 'dataentry'; }
 function setRenewalEnabled_(payload, actor) {
   try {
     if (!renewalIsAdmin_(actor)) return { status: 'error', message: 'เฉพาะผู้ดูแลระบบ (admin)' };
@@ -8163,7 +8166,7 @@ function customerListRemoveChip_(listSh, row, id) {
 function moveSignedAttachment_(payload, actor) {
   var lock = { releaseLock: function () { } }; // custLock_ (2026-12-09)
   try {
-    if (!renewalIsAdmin_(actor)) return { status: 'error', message: 'เฉพาะผู้ดูแลระบบ (admin)' };
+    if (!custEntryOk_(actor)) return { status: 'error', message: 'เฉพาะผู้ดูแลระบบ (admin) หรือผู้คีย์ข้อมูลลูกค้า' };
     payload = payload || {};
     var id = String(payload.id || ''), toZip = String(payload.toZip || '').trim(), toKey = signKeyName_(payload.toName);
     if (!/^[\w-]{10,}$/.test(id)) return { status: 'error', message: 'ไม่พบไฟล์' };
@@ -8413,7 +8416,8 @@ function listContractFiles_(actor) {
 function getContractFileData_(payload, actor) {
   try {
     if (!actor || !actor.user) return { status: 'error', message: 'กรุณาเข้าสู่ระบบใหม่' };
-    var scope = contractFileScope_(actor);
+    // ผู้คีย์ข้อมูลลูกค้า (dataentry) เปิดไฟล์สัญญาจากหน้าเพิ่มข้อมูลลูกค้าได้ทุกที่ทำการ (2026-12-11) — ยังไม่เห็นเมนู/รายการไฟล์สัญญา
+    var scope = custEntryOk_(actor) ? { all: true } : contractFileScope_(actor);
     if (!scope) return { status: 'error', message: 'บัญชีนี้ไม่มีสิทธิ์ดูไฟล์สัญญา' };
     var id = String(payload && payload.id || '');
     if (!/^[\w-]{10,}$/.test(id)) return { status: 'error', message: 'ไม่พบไฟล์' };
@@ -8799,7 +8803,7 @@ var SESSION_TTL = 21600; // 6 ชั่วโมง (สูงสุดของ
 function createSession_(info) {
   var token = Utilities.getUuid() + Utilities.getUuid().replace(/-/g, '');
   CacheService.getScriptCache().put('sess_' + token, JSON.stringify({
-    user: info.user, name: info.name, zipcode: info.zipcode, team: info.team, at: Date.now()
+    user: info.user, name: info.name, zipcode: info.zipcode, team: info.team, role: info.role || '', at: Date.now()
   }), SESSION_TTL);
   return token;
 }
@@ -8851,7 +8855,7 @@ function dispatchApiCall_(token, funcName, args) {
       if (!sess) throw new Error('SESSION_EXPIRED');
       var at = AUTH_SESSION_USER_ARG[funcName];
       while (args.length < at) args.push(null);
-      args[at] = { user: sess.user, zipcode: sess.zipcode, name: sess.name, team: sess.team };
+      args[at] = { user: sess.user, zipcode: sess.zipcode, name: sess.name, team: sess.team, role: sess.role || '' };
     }
   }
   var fn = globalThis[funcName + '_'] || globalThis[funcName];
