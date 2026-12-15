@@ -1122,7 +1122,7 @@
     // ตัวอย่างเช่น วันที่ 5 มิ.ย. 2026 เวลา 14:30 น. -> Ver. 2026.06.05.1430
     // เวลาอัพเดตโค้ดครั้งใหญ่ ควรเปลี่ยนเลขเวอร์ชันนี้ด้วย เพื่อล้างแคชเก่าออก
     // ---------------------------------------------------------
-    var APP_VERSION = 'Ver. 2026.1211.1700';
+    var APP_VERSION = 'Ver. 2026.1215.1112';
 
     // ฟังก์ชันซ่อน/แสดงข้อมูลส่วนตัวและ Footer ใน Sidebar
     function toggleSidebarInfo() {
@@ -3785,20 +3785,51 @@
         }
     }
 
-    function loadServicesDropdown() {
+    // รายการบริการที่แนะนำ (ข้อ 14) — ผู้ใช้แจ้ง 2026-12-15 "ไม่มีให้เลือก": เดิมโหลดครั้งเดียวตอนเปิดเว็บ ล้มเหลวแล้วเงียบ ช่องว่างจนรีเฟรช
+    // ตอนนี้: ลองใหม่เอง 2 ครั้ง (3 / 8 วินาที) · ยังไม่ได้ → ช่องแจ้ง "แตะเพื่อโหลดใหม่" · เปิดหน้าฟอร์ม/แตะช่องที่ยังว่าง = โหลดใหม่ · คงค่าที่เลือกไว้
+    var SVC_IDS = ['recommendedService', 'editRecommendedService'], svcLoading = false;
+    var svcEls = function () { return SVC_IDS.map(function (id) { return document.getElementById(id); }).filter(Boolean); };
+    var svcEmpty = function (el) { return !el || el.options.length <= 1; };
+    function loadServicesDropdown(attempt) {
+        attempt = typeof attempt === 'number' ? attempt : 0;
+        if (svcLoading) return;
+        svcLoading = true;
+        var fail = function () {
+            svcLoading = false;
+            var waits = [3000, 8000];
+            if (attempt < waits.length) { setTimeout(function () { loadServicesDropdown(attempt + 1); }, waits[attempt]); return; }
+            svcEls().forEach(function (el) {
+                if (!svcEmpty(el)) return; // มีรายการเดิมอยู่แล้ว ไม่ทับ
+                el.innerHTML = '<option value="" disabled selected>โหลดรายการบริการไม่สำเร็จ — แตะเพื่อโหลดใหม่</option>';
+                el.dataset.svcFail = '1';
+            });
+        };
         google.script.run.withSuccessHandler(function (res) {
-            if (res.status === 'success') {
-                const services = res.data;
-                let optionsHtml = '<option value="" disabled selected>- กรุณาเลือก -</option>';
-                services.forEach(function (service) { optionsHtml += `<option value="${service}">${service}</option>`; });
-
-                const recommendedServiceMain = document.getElementById('recommendedService');
-                const editRecommendedService = document.getElementById('editRecommendedService');
-                if (recommendedServiceMain) recommendedServiceMain.innerHTML = optionsHtml;
-                if (editRecommendedService) editRecommendedService.innerHTML = optionsHtml;
-            }
-        }).getServicesList();
+            svcLoading = false;
+            if (!(res && res.status === 'success' && Array.isArray(res.data))) { fail(); return; }
+            let optionsHtml = '<option value="" disabled selected>- กรุณาเลือก -</option>';
+            res.data.forEach(function (service) { optionsHtml += `<option value="${service}">${service}</option>`; });
+            svcEls().forEach(function (el) {
+                var keep = el.value;
+                el.innerHTML = optionsHtml;
+                delete el.dataset.svcFail;
+                if (keep) { el.value = keep; if (el.value !== keep) el.selectedIndex = 0; }
+            });
+        }).withFailureHandler(fail).getServicesList();
     }
+    // เปิดหน้าฟอร์ม (switchPage('form')) / แตะช่องที่ยังไม่มีรายการ → โหลดใหม่
+    window.thpEnsureServices = function () {
+        if (svcLoading || !svcEls().some(svcEmpty)) return;
+        if (!(window.getThpSessionToken && window.getThpSessionToken())) return;
+        svcEls().forEach(function (el) { if (svcEmpty(el)) { el.innerHTML = '<option value="" disabled selected>กำลังโหลดรายการบริการ...</option>'; delete el.dataset.svcFail; } });
+        loadServicesDropdown(0);
+    };
+    ['mousedown', 'focusin', 'touchstart'].forEach(function (ev) {
+        document.addEventListener(ev, function (e) {
+            var t = e.target;
+            if (t && SVC_IDS.indexOf(t.id) !== -1 && svcEmpty(t)) window.thpEnsureServices();
+        }, true);
+    });
 
     function loadDropdownOptions() {
         google.script.run.withSuccessHandler(function (response) {
@@ -36390,6 +36421,8 @@
         window.__thpLastPageId = pageId;
         // เปิดหน้าบันทึกการเข้าพบ: กู้คืนร่างที่กรอกค้างไว้ (ถ้ามี) — Module_Visit
         if (pageId === 'form' && typeof window.restoreVisitDraft === 'function') setTimeout(window.restoreVisitDraft, 80);
+        // รายการบริการที่แนะนำ (ข้อ 14) ยังว่าง (โหลดตอนเปิดเว็บไม่สำเร็จ) → โหลดใหม่ (ผู้ใช้แจ้ง 2026-12-15)
+        if (pageId === 'form' && typeof window.thpEnsureServices === 'function') window.thpEnsureServices();
         try {
             if (!window.bigLotProducts || window.bigLotProducts.length === 0) {
                 const _cachedBL = typeof SafeStorage !== 'undefined' ? SafeStorage.getItem('thp_biglot_products') : null;
