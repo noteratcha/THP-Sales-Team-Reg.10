@@ -522,7 +522,7 @@ function admDashBuild_() {
 /**
  * ฟังก์ชัน: บันทึกข้อมูลการเข้าพบใหม่
  */
-function saveData_(data) {
+function saveData_(data, actor) {
   try {
     var phone = data.entrepreneurPhone ? data.entrepreneurPhone.toString().trim() : "";
     if (!/^0\d{8,9}$/.test(phone)) {
@@ -550,6 +550,13 @@ function saveData_(data) {
       data.shippingVolume, data.currentCarrier, data.needs, data.problems, data.suggestions,
       data.postFamilyStatus, data.postFamilyID, imageUrl, offerResult, recommendedService, lostReason
     ];
+    // แผนเข้าพบอีกครั้ง (2026-12-15): W เดือนที่วางแผน (ข้อความ YYYY-MM), X ผู้บันทึก (login จาก session), Y ปิดแจ้งเตือน
+    var rvMonth = revisitMonthOf_(data);
+    if (rvMonth) {
+      ensureRevisitHeaders_(sheet);
+      var rvUser = String((actor && actor.user) || '').trim();
+      newRow.push("'" + rvMonth, rvUser ? "'" + rvUser : '', '');
+    }
 
     sheet.appendRow(newRow);
 
@@ -596,8 +603,14 @@ function getDataForTable_(requestingUser) {
       return { status: 'error', message: 'ไม่พบชีต ข้อมูลการเข้าพบ' };
     }
 
-    var data = sheet.getDataRange().getDisplayValues();
-    
+    // ส่งถึงคอลัมน์ W (แผนเข้าพบอีกครั้ง) เท่านั้น — X ผู้บันทึก / Y ปิดแจ้งเตือน ใช้ภายในระบบแจ้งเตือน ไม่แสดงในตาราง
+    var data = sheet.getDataRange().getDisplayValues().map(function (r, ri) {
+      var o = r.slice(0, 23);
+      while (o.length < 23) o.push('');
+      if (ri === 0 && !o[22]) o[22] = REVISIT_HEADERS[0];
+      return o;
+    });
+
     // สร้าง Mapping สำหรับที่ทำการไปรษณีย์จากชีต user
     var userSheet = ss.getSheetByName('user');
     var zipToPostOfficeMap = {};
@@ -645,6 +658,147 @@ function getDataForTable_(requestingUser) {
   } catch (e) {
     if (typeof sendErrorToLine_ === 'function') sendErrorToLine_(e);
 
+    return { status: 'error', message: e.toString() };
+  }
+}
+
+// ==========================================
+// 🔔 แผนเข้าพบลูกค้าอีกครั้ง (ผู้ใช้ขอ 2026-12-15)
+// ==========================================
+// ข้อ 13 "ปิดไม่ได้" → เลือกเดือนที่จะเข้าพบอีกครั้ง (ไม่บังคับ) เก็บใน W / ผู้บันทึก X / ปิดแจ้งเตือน Y
+// ถึงวันที่ 1 ของเดือนนั้น → กระดิ่งของผู้บันทึกเท่านั้น · admin ดูทั้งหมดที่เมนู "แผนเข้าพบอีกครั้ง"
+// "เข้าพบแล้ว" คำนวณตอนอ่าน: มีแถวที่บันทึกทีหลัง (อยู่ล่างกว่า) ของลูกค้ารายเดียวกัน (รหัสไปรษณีย์เดียวกัน + ชื่อหรือเบอร์ตรงกัน)
+var REVISIT_HEADERS = ['แผนเข้าพบอีกครั้ง', 'ผู้บันทึกแผน', 'ปิดแจ้งเตือน'];
+
+function revisitMonthOf_(data) {
+  if (!data || String(data.offerResult || '') !== 'ปิดไม่ได้') return '';
+  var m = String(data.revisitMonth || '').trim();
+  return /^20\d{2}-(0[1-9]|1[0-2])$/.test(m) ? m : '';
+}
+
+function ensureRevisitHeaders_(sheet) {
+  var mc = sheet.getMaxColumns();
+  if (mc < 25) sheet.insertColumnsAfter(mc, 25 - mc); // ชีตเดิมกว้างถึง V — เพิ่ม W..Y
+  var h = sheet.getRange(1, 23, 1, 3);
+  var cur = h.getDisplayValues()[0];
+  if (cur[0] !== REVISIT_HEADERS[0] || cur[1] !== REVISIT_HEADERS[1] || cur[2] !== REVISIT_HEADERS[2]) h.setValues([REVISIT_HEADERS]);
+}
+
+function revisitNormName_(s) { return String(s || '').replace(/^'/, '').replace(/\s+/g, '').toLowerCase(); }
+function revisitNormPhone_(s) { return String(s || '').replace(/\D/g, ''); }
+
+// อ่านแผนทั้งหมดในชีต พร้อมสถานะ — opts.user = เฉพาะแผนของผู้ใช้นี้
+function readRevisitPlans_(opts) {
+  opts = opts || {};
+  var sheet = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName('ข้อมูลการเข้าพบ');
+  if (!sheet) return [];
+  var last = sheet.getLastRow();
+  if (last < 2 || sheet.getLastColumn() < 23) return [];
+  var width = Math.min(25, sheet.getMaxColumns());
+  var vals = sheet.getRange(2, 1, last - 1, width).getDisplayValues();
+  vals.forEach(function (x) { while (x.length < 25) x.push(''); });
+  var curYM = Utilities.formatDate(new Date(), Session.getScriptTimeZone() || 'Asia/Bangkok', 'yyyy-MM');
+  var cy = parseInt(curYM.slice(0, 4), 10), cm = parseInt(curYM.slice(5, 7), 10);
+  // ดัชนีลูกค้า → แถวทั้งหมด (ใช้หาการเข้าพบครั้งถัดไป)
+  var byZip = {};
+  for (var i = 0; i < vals.length; i++) {
+    var z = normVisitCell_(vals[i][5]);
+    (byZip[z] = byZip[z] || []).push(i);
+  }
+  var want = opts.user ? String(opts.user).trim().toLowerCase() : '';
+  var out = [];
+  for (var r = 0; r < vals.length; r++) {
+    var v = vals[r], month = normVisitCell_(v[22]);
+    if (!/^20\d{2}-\d{2}$/.test(month)) continue;
+    var by = normVisitCell_(v[23]);
+    if (want && by.toLowerCase() !== want) continue;
+    var zip = normVisitCell_(v[5]);
+    if (EXCLUDED_ZIPCODES.indexOf(zip) !== -1) continue;
+    var nm = revisitNormName_(v[7]), ph = revisitNormPhone_(v[8]), doneAt = '';
+    var list = byZip[zip] || [];
+    for (var k = 0; k < list.length; k++) {
+      var j = list[k];
+      if (j <= r) continue;
+      if ((nm && revisitNormName_(vals[j][7]) === nm) || (ph && revisitNormPhone_(vals[j][8]) === ph)) { doneAt = vals[j][0]; break; }
+    }
+    var py = parseInt(month.slice(0, 4), 10), pm = parseInt(month.slice(5, 7), 10);
+    var late = (cy - py) * 12 + (cm - pm); // >= 0 = ถึงกำหนดแล้ว
+    var dismissed = normVisitCell_(v[24]);
+    var status = doneAt ? 'done' : (dismissed ? 'off' : (late >= 0 ? 'due' : 'wait'));
+    out.push({
+      row: r + 2, month: month, by: by, status: status, late: late, doneAt: doneAt, dismissed: dismissed,
+      date: v[0], subject: v[1], group: v[2], office: v[4], zip: zip, team: v[6],
+      name: normVisitCell_(v[7]), phone: normVisitCell_(v[8]),
+      needs: v[13], problems: v[14], service: v[20]
+    });
+  }
+  return out;
+}
+
+function revisitBellAllowed_(actor) {
+  var login = String((actor && actor.user) || '').trim().toLowerCase();
+  if (!login || login === 'viewer' || login === 'prepost') return false;
+  return String((actor && actor.role) || '').toLowerCase() !== 'dataentry';
+}
+
+// กระดิ่ง: แผนของผู้ใช้ที่ถึงกำหนดแล้ว ยังไม่ได้เข้าพบ และยังไม่ปิดแจ้งเตือน
+function getMyRevisitAlerts_(actor) {
+  try {
+    if (!revisitBellAllowed_(actor)) return { status: 'success', items: [] };
+    var items = readRevisitPlans_({ user: actor.user }).filter(function (p) { return p.status === 'due'; });
+    items.sort(function (a, b) { return a.month < b.month ? -1 : a.month > b.month ? 1 : a.row - b.row; });
+    return {
+      status: 'success', items: items.map(function (p) {
+        return { row: p.row, month: p.month, late: p.late, date: p.date, name: p.name, phone: p.phone, group: p.group,
+          subject: p.subject, needs: p.needs, problems: p.problems, service: p.service };
+      })
+    };
+  } catch (e) {
+    return { status: 'error', message: e.toString() };
+  }
+}
+
+// ปิดแจ้งเตือน: เจ้าของแผน (หรือ admin) · ตรวจว่าแถวยังเป็นแผนเดิม (เดือน + ชื่อ) กันแถวเลื่อน
+function dismissRevisitAlert_(payload, actor) {
+  try {
+    payload = payload || {};
+    var login = String((actor && actor.user) || '').trim().toLowerCase();
+    if (!login) throw new Error('SESSION_EXPIRED');
+    var row = parseInt(payload.row, 10);
+    var sheet = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName('ข้อมูลการเข้าพบ');
+    if (!sheet || !(row >= 2) || row > sheet.getLastRow() || sheet.getMaxColumns() < 25) return { status: 'error', message: VISIT_ROW_CHANGED_MSG };
+    var v = sheet.getRange(row, 1, 1, 25).getDisplayValues()[0];
+    if (normVisitCell_(v[22]) !== String(payload.month || '') || revisitNormName_(v[7]) !== revisitNormName_(payload.name)) {
+      return { status: 'error', message: VISIT_ROW_CHANGED_MSG };
+    }
+    if (normVisitCell_(v[23]).toLowerCase() !== login && login !== 'admin') return { status: 'error', message: 'ปิดได้เฉพาะแผนที่คุณบันทึก' };
+    var stamp = Utilities.formatDate(new Date(), Session.getScriptTimeZone() || 'Asia/Bangkok', 'dd/MM/yyyy HH:mm');
+    sheet.getRange(row, 25).setValue('ปิด ' + stamp + ' โดย ' + login);
+    return { status: 'success' };
+  } catch (e) {
+    return { status: 'error', message: e.toString() };
+  }
+}
+
+// หน้า admin "แผนเข้าพบอีกครั้ง": ทุกแผน + ทีม/ที่ทำการจากชีต user
+function getRevisitPlans_(payload, actor) {
+  try {
+    if (!renewalIsAdmin_(actor)) return { status: 'error', message: 'เฉพาะผู้ดูแลระบบ (admin)' };
+    var plans = readRevisitPlans_({});
+    var us = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName('user');
+    var teamOf = {}, officeOf = {};
+    if (us && us.getLastRow() > 1) {
+      us.getRange(2, 1, us.getLastRow() - 1, 7).getDisplayValues().forEach(function (u) {
+        var z = String(u[0]).trim(); if (!z) return;
+        teamOf[z] = String(u[6] || '').trim(); officeOf[z] = String(u[2] || '').trim();
+      });
+    }
+    plans.forEach(function (p) {
+      p.teamName = teamOf[p.zip] || p.team || '';
+      if (!p.office || p.office === '-') p.office = officeOf[p.zip] || '';
+    });
+    return { status: 'success', items: plans, today: Utilities.formatDate(new Date(), Session.getScriptTimeZone() || 'Asia/Bangkok', 'yyyy-MM') };
+  } catch (e) {
     return { status: 'error', message: e.toString() };
   }
 }
@@ -757,6 +911,16 @@ function updateVisitData_(rowIndex, data, expected, actor) {
     ]];
 
     range.setValues(updateValues);
+
+    // แผนเข้าพบอีกครั้ง: เปลี่ยนเดือน = แจ้งเตือนใหม่ (ล้าง Y) · แถวเก่าที่ยังไม่มีผู้บันทึก ใช้ผู้ที่แก้ (ไม่ย้อนหลังแถวที่ไม่ได้ตั้งแผน)
+    var rvNew = revisitMonthOf_(data);
+    var rvOld = sheet.getMaxColumns() >= 25 ? sheet.getRange(target.row, 23, 1, 3).getDisplayValues()[0] : ['', '', ''];
+    if (rvNew || rvOld[0]) {
+      ensureRevisitHeaders_(sheet);
+      var rvBy = rvOld[1] || String((actor && actor.user) || '').trim();
+      var rvDis = (rvNew && rvNew === normVisitCell_(rvOld[0])) ? rvOld[2] : '';
+      sheet.getRange(target.row, 23, 1, 3).setValues([[rvNew ? "'" + rvNew : '', rvBy ? "'" + rvBy : '', rvDis]]);
+    }
 
     // อัปเดตไปยังชีตลูกค้า ปก. อัตโนมัติ
     if (typeof updatePKSheet === 'function') {
@@ -8734,7 +8898,8 @@ var API_ALLOWED_FUNCTIONS = [
   'findCustomerForSheet', 'saveCustomerToSheets', 'getRenewalBulk', 'generateContractBulk',
   'listContractFiles', 'getContractFileData', 'getSignedFileData', 'getContractCustomerInfo', 'getContractCustomerFile','moveSignedAttachment', 'setContractNoRenew', 'getContractPromoSummary', 'checkContractExisting', 'deleteContractFile', 'checkContractDuplicate', 'getPackageDashboard', 'uploadCustomerAttachment', 'deleteCustomerAttachment', 'moveCustomerAttachmentYear', 'renameCustomerAttachment',
   'uploadSplitSource', 'getSplitSource', 'listSplitSources', 'uploadSplitSourceStart', 'uploadSplitSourceChunk', 'getSplitSourceChunk',
-  'listUsers', 'saveUser', 'deleteUser', 'bulkUpdateUsers', 'getAdminDashboard'
+  'listUsers', 'saveUser', 'deleteUser', 'bulkUpdateUsers', 'getAdminDashboard',
+  'getMyRevisitAlerts', 'dismissRevisitAlert', 'getRevisitPlans'
 ];
 
 
@@ -8796,8 +8961,13 @@ var AUTH_SESSION_USER_ARG = {
   saveUser: 1,                   // (payload, actor) — admin เท่านั้น
   deleteUser: 1,                 // (payload, actor) — admin เท่านั้น
   bulkUpdateUsers: 1,            // (payload, actor) — admin เท่านั้น
-  getAdminDashboard: 1           // (payload, actor) — admin เท่านั้น (Dashboard หน้าตั้งค่า 2026-12-08)
+  getAdminDashboard: 1,          // (payload, actor) — admin เท่านั้น (Dashboard หน้าตั้งค่า 2026-12-08)
+  getMyRevisitAlerts: 0,         // (actor) — กระดิ่งแผนเข้าพบอีกครั้ง เฉพาะแผนของผู้ใช้เอง (2026-12-15)
+  dismissRevisitAlert: 1,        // (payload, actor) — เจ้าของแผนหรือ admin
+  getRevisitPlans: 1             // (payload, actor) — admin เท่านั้น
 };
+// ฟังก์ชันที่ใช้ผู้ใช้จาก session ถ้ามี แต่ไม่บังคับ (ไม่มี session ก็ทำงานต่อแบบเดิม) — saveData: บันทึกผู้บันทึกแผนเข้าพบอีกครั้ง
+var AUTH_OPTIONAL_ACTOR_ARG = { saveData: 1 };
 var SESSION_TTL = 21600; // 6 ชั่วโมง (สูงสุดของ CacheService) ต่ออายุทุกครั้งที่ใช้งาน
 
 function createSession_(info) {
@@ -8856,6 +9026,10 @@ function dispatchApiCall_(token, funcName, args) {
       var at = AUTH_SESSION_USER_ARG[funcName];
       while (args.length < at) args.push(null);
       args[at] = { user: sess.user, zipcode: sess.zipcode, name: sess.name, team: sess.team, role: sess.role || '' };
+    } else if (AUTH_OPTIONAL_ACTOR_ARG.hasOwnProperty(funcName)) {
+      var oa = AUTH_OPTIONAL_ACTOR_ARG[funcName];
+      while (args.length < oa) args.push(null);
+      args[oa] = sess ? { user: sess.user, zipcode: sess.zipcode, name: sess.name, team: sess.team, role: sess.role || '' } : null;
     }
   }
   var fn = globalThis[funcName + '_'] || globalThis[funcName];

@@ -432,7 +432,7 @@
     // ตัวอย่างเช่น วันที่ 5 มิ.ย. 2026 เวลา 14:30 น. -> Ver. 2026.06.05.1430
     // เวลาอัพเดตโค้ดครั้งใหญ่ ควรเปลี่ยนเลขเวอร์ชันนี้ด้วย เพื่อล้างแคชเก่าออก
     // ---------------------------------------------------------
-    var APP_VERSION = 'Ver. 2026.1215.1112';
+    var APP_VERSION = 'Ver. 2026.1215.1134';
 
     // ฟังก์ชันซ่อน/แสดงข้อมูลส่วนตัวและ Footer ใน Sidebar
     function toggleSidebarInfo() {
@@ -675,6 +675,15 @@
                         <i class="fas fa-bullseye text-xs"></i>
                     </div>
                     <span class="tracking-wide ml-2 flex-1 whitespace-nowrap leading-[20px] pt-1">เป้าหมายการเข้าพบลูกค้า</span>
+                </div>
+                <!-- แผนเข้าพบอีกครั้ง (admin เท่านั้น — ผู้ใช้ขอ 2026-12-15; หลังบ้านตรวจซ้ำ) -->
+                <div onclick="switchPage('revisit-plan')" id="menu-revisit-plan"
+                    class="hidden nav-item group flex items-center px-3 py-2.5 my-0.5 rounded-lg text-[11px] font-medium transition-all duration-300 cursor-pointer text-gray-400 hover:bg-white/5 hover:text-white">
+                    <div
+                        class="w-6 flex justify-center transition-all duration-300 group-hover:scale-125 group-hover:-translate-y-1">
+                        <i class="far fa-calendar-check text-xs"></i>
+                    </div>
+                    <span class="tracking-wide ml-2 flex-1 whitespace-nowrap leading-[20px] pt-1">แผนเข้าพบอีกครั้ง</span>
                 </div>
             </div>
 
@@ -1361,6 +1370,17 @@
                     class="md:hidden w-10 h-10 mr-2 rounded-full bg-gray-50 border border-gray-200 text-gray-600 flex items-center justify-center hover:bg-gray-100 active:scale-95 transition">
                     <i class="fas fa-ellipsis-h text-base"></i>
                 </button>
+                <!-- 🔔 แจ้งเตือนแผนเข้าพบอีกครั้ง (2026-12-15) — เฉพาะแผนของผู้ใช้เอง · สคริปต์ใน Module_Revisit -->
+                <div id="rvBellWrap" class="hidden relative mr-2">
+                    <button type="button" id="rvBellBtn" onclick="window.thpRevisitToggleBell && thpRevisitToggleBell()"
+                        aria-haspopup="true" aria-expanded="false" aria-controls="rvBellPop" aria-label="แจ้งเตือนการเข้าพบลูกค้าอีกครั้ง"
+                        title="แจ้งเตือนการเข้าพบลูกค้าอีกครั้ง"
+                        class="w-8 h-8 rounded-full bg-gray-50 border border-gray-200 text-theme-orange flex items-center justify-center hover:bg-orange-50 active:scale-95 shadow-sm transition relative">
+                        <i class="fas fa-bell text-[13px]"></i>
+                        <b id="rvBellCount" class="rv-bell-n hidden">0</b>
+                    </button>
+                    <div id="rvBellPop" class="rv-pop hidden" role="dialog" aria-label="ถึงกำหนดเข้าพบอีกครั้ง"></div>
+                </div>
                 <!-- ปุ่มเพลง (2026-11-23): เปิดฟังในแท็บ YouTube แยก ให้ YouTube นับยอดวิว/เวลารับชมได้ — ไม่ฝังเครื่องเล่นซ่อนในหน้าเว็บแล้ว -->
                 <button type="button" onclick="openMusicOnYouTube('selected')" oncontextmenu="handleMusicContextMenu(event); return false;"
                     id="btnBgMusicPlayMini" aria-haspopup="menu" aria-controls="musicContextMenu"
@@ -2393,6 +2413,11 @@
                 <?!= include('Module_VisitPlan'); ?>
             </div>
 
+            <!-- 🔔 PAGE: แผนเข้าพบอีกครั้ง (admin) + สคริปต์กระดิ่ง/ฟอร์ม ข้อ 13 (2026-12-15) -->
+            <div id="page-revisit-plan" class="hidden animate-fade-in w-full pb-10">
+                <?!= include('Module_Revisit'); ?>
+            </div>
+
             <!-- PAGE: SETTINGS -->
             <div id="page-settings" class="hidden animate-fade-in w-full pb-10">
                 <?!= include('Module_Settings'); ?>
@@ -3302,7 +3327,7 @@
         } catch(e) {}
         try {
             // 💡 เพิ่ม 'page-rateprice', 'page-biglot', 'page-biglot-report', 'page-fuze-agent' และ 'page-manual' ในรายการที่ต้องซ่อนก่อนสลับหน้า
-            const pages = ['page-home', 'page-form', 'page-data', 'page-revenue', 'page-revenue-report', 'page-target-plan', 'page-contract', 'page-contract-customer', 'page-contract-files', 'page-contract-packages', 'page-visit-plan', 'page-postnews', 'page-settings', 'page-evaluation', 'page-rateprice', 'page-biglot', 'page-biglot-report', 'page-fuze-agent', 'page-manual'];
+            const pages = ['page-home', 'page-form', 'page-data', 'page-revenue', 'page-revenue-report', 'page-target-plan', 'page-contract', 'page-contract-customer', 'page-contract-files', 'page-contract-packages', 'page-visit-plan', 'page-revisit-plan', 'page-postnews', 'page-settings', 'page-evaluation', 'page-rateprice', 'page-biglot', 'page-biglot-report', 'page-fuze-agent', 'page-manual'];
             pages.forEach(id => { const el = document.getElementById(id); if (el) el.classList.add('hidden'); });
 
             const inactiveClasses = ['text-gray-400', 'hover:bg-white/10', 'hover:text-white', 'border-l-4', 'border-transparent'];
@@ -3364,6 +3389,7 @@
                 'revenue': { page: 'page-revenue', menu: 'menu-revenue', title: 'นำเข้าข้อมูลรายได้' },
                 'revenue-report': { page: 'page-revenue-report', menu: 'menu-revenue-report', title: 'สรุปการใช้บริการ', action: () => typeof loadRevenueReport === 'function' && loadRevenueReport() },
                 'visit-plan': { page: 'page-visit-plan', menu: 'menu-visit-plan', title: 'เป้าหมายการเข้าพบลูกค้า', action: () => typeof window.loadVisitPlanPage === 'function' && window.loadVisitPlanPage() },
+                'revisit-plan': { page: 'page-revisit-plan', menu: 'menu-revisit-plan', title: 'แผนเข้าพบลูกค้าอีกครั้ง', action: () => typeof window.loadRevisitPlanPage === 'function' && window.loadRevisitPlanPage() },
                 'target-plan': { page: 'page-target-plan', menu: 'menu-target-plan', title: 'วางแผนเป้าหมายรายได้', action: () => typeof window.loadTargetPlanPage === 'function' && window.loadTargetPlanPage() },
                 'contract': { page: 'page-contract', menu: 'menu-contract', title: 'สร้างสัญญาขนส่ง', action: () => typeof window.loadContractPage === 'function' && window.loadContractPage() },
                 'contract-customer': { page: 'page-contract-customer', menu: 'menu-contract-customer', title: 'เพิ่มข้อมูลลูกค้า', action: () => typeof window.loadContractCustomerPage === 'function' && window.loadContractCustomerPage() },
@@ -3719,6 +3745,9 @@
             if (elTargetPlan) elTargetPlan.classList.remove('hidden');
             const elVisitPlan = document.getElementById('menu-visit-plan');
             if (elVisitPlan) elVisitPlan.classList.remove('hidden');
+            // เมนู แผนเข้าพบอีกครั้ง: เฉพาะ admin (ผู้ใช้ขอ 2026-12-15; หลังบ้านตรวจซ้ำ) · กระดิ่งแจ้งเตือนของผู้ใช้เริ่มตรวจที่นี่
+            { const elRv = document.getElementById('menu-revisit-plan'); if (elRv) elRv.classList.toggle('hidden', userRole !== 'admin'); }
+            if (typeof window.thpRevisitStart === 'function') window.thpRevisitStart();
             // เมนู เพิ่มข้อมูลลูกค้า: เฉพาะ admin (ผู้ใช้กำหนด 2026-11-19; หลังบ้านตรวจซ้ำ)
             const elCc = document.getElementById('menu-contract-customer');
             if (elCc) elCc.classList.toggle('hidden', String((currentUserInfo || {}).user || '').trim().toLowerCase() !== 'admin' && !window.thpIsDataEntry());
@@ -3749,6 +3778,8 @@
         SafeStorage.removeItem('thp_user_session');
         currentUserInfo = { user: '', zipcode: '', name: '', team: '' };
         document.body.classList.remove('thp-de');
+        if (typeof window.thpRevisitStop === 'function') window.thpRevisitStop(); // ล้างกระดิ่ง/ตารางแผนเข้าพบ (มีชื่อลูกค้า)
+        { const elRv = document.getElementById('menu-revisit-plan'); if (elRv) elRv.classList.add('hidden'); }
         window.postNewsInitialized = false;
         if (typeof window.thpCcClear === 'function') window.thpCcClear(); // ล้างผลค้นหาข้อมูลลูกค้า (ข้อมูลส่วนบุคคล)
         { const elCc = document.getElementById('menu-contract-customer'); if (elCc) elCc.classList.add('hidden'); }

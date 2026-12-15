@@ -118,6 +118,12 @@
                         <label><input type="radio" name="offerResult" value="ปิดไม่ได้" required> ปิดไม่ได้</label>
                         <label><input type="radio" name="offerResult" value="ปิดได้" required> ปิดได้</label>
                     </div>
+                    <!-- แผนเข้าพบอีกครั้ง (ผู้ใช้ขอ 2026-12-15): แสดงเมื่อเลือก "ปิดไม่ได้" ไม่บังคับ — ถึงวันที่ 1 ของเดือนแจ้งที่กระดิ่งของผู้บันทึก -->
+                    <div id="revisitBox" class="rv-box hidden">
+                        <label for="revisitMonth" class="rv-t"><i class="far fa-calendar-check"></i> วางแผนเข้าพบลูกค้าอีกครั้ง (ไม่บังคับ)</label>
+                        <select id="revisitMonth" class="form-input bg-white font-sans"></select>
+                        <small id="revisitHint" class="rv-hint"></small>
+                    </div>
                 </div>
 
                 <div class="mb-6">
@@ -902,7 +908,7 @@
     // กู้คืนเมื่อเปิดหน้าฟอร์ม (switchPage('form') ใน Module_Core เรียก restoreVisitDraft) / ลบเมื่อบันทึกสำเร็จหรือกดล้างข้อมูล (resetForm)
     ;(function () { // ขึ้นต้นด้วย ; กันถูกต่อกับคำสั่งก่อนหน้าที่ไม่มี ;
         var TEXT_FIELDS = ['subject', 'entrepreneurName', 'entrepreneurPhone', 'productType', 'salesChannel', 'shippingVolume',
-            'currentCarrier', 'needs', 'problems', 'suggestions', 'postFamilyID', 'recommendedService', 'lostReason', 'lostReasonOther'];
+            'currentCarrier', 'needs', 'problems', 'suggestions', 'postFamilyID', 'recommendedService', 'lostReason', 'lostReasonOther', 'revisitMonth'];
         var GROUP_FIELDS = ['customerGroup', 'postFamilyStatus', 'offerResult'];
         var MAX_AGE = 7 * 24 * 3600 * 1000; // ร่างเก่ากว่า 7 วันทิ้ง
         var saveTimer = null;
@@ -982,6 +988,7 @@
                 document.querySelectorAll('#mainForm input[name="' + name + '"]').forEach(function (x) { x.checked = vals.indexOf(x.value) !== -1; });
             });
             if ((d.g.postFamilyStatus || [])[0] === 'เป็นสมาชิก' && typeof togglePostFamily === 'function') togglePostFamily(true);
+            if (window.thpRevisit) window.thpRevisit.sync(''); // แสดงช่องแผนเข้าพบก่อนใส่ค่าเดือน
             var pending = [];
             TEXT_FIELDS.forEach(function (id) {
                 if (id === 'subject') return;
@@ -1022,6 +1029,7 @@
         togglePostFamily(false);
         removeImage();
         if (window.toggleLostReasonOther) window.toggleLostReasonOther(false);
+        if (window.thpRevisit) window.thpRevisit.sync('');
 
         const trySetInput = (id, val) => { const el = document.getElementById(id); if (el) el.value = val; }
         if (typeof currentUserInfo !== 'undefined' && currentUserInfo.name) {
@@ -1180,7 +1188,8 @@
             fileName: fileName,
             offerResult: getRadio('offerResult'),
             recommendedService: getVal('recommendedService'),
-            lostReason: lostReasonVal
+            lostReason: lostReasonVal,
+            revisitMonth: window.thpRevisit ? window.thpRevisit.value('') : '' // แผนเข้าพบอีกครั้ง (Module_Revisit)
         };
 
         Swal.fire({ title: 'กำลังบันทึกข้อมูลลงฐานข้อมูล...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
@@ -1193,6 +1202,7 @@
         if (res && res.status === 'success') {
             successSound.play().catch(e => { });
             Swal.fire({ title: 'สำเร็จ', text: 'บันทึกข้อมูลเรียบร้อย', icon: 'success', timer: 1500, showConfirmButton: false });
+            if (typeof window.thpRevisitRefresh === 'function') setTimeout(window.thpRevisitRefresh, 1500); // เข้าพบลูกค้าที่ถึงกำหนดแล้ว → กระดิ่งปิดเอง
 
             setTimeout(() => {
                 try { resetForm(); } catch (e) { console.error("Reset Form Error:", e); }
@@ -1635,7 +1645,9 @@
                 const cell = rowData[cellIndex];
                 const td = document.createElement('td');
                 td.className = "py-3 px-4 text-sm text-gray-700 whitespace-nowrap";
-                if (typeof cell === 'string' && cell.startsWith('http')) {
+                if (cellIndex === 22 && /^\d{4}-\d{2}$/.test(String(cell || '')) && window.thpRevisit) {
+                    td.textContent = window.thpRevisit.label(cell); // W แผนเข้าพบอีกครั้ง
+                } else if (typeof cell === 'string' && cell.startsWith('http')) {
                     td.innerHTML = `<a href="${cell}" target="_blank" class="text-theme-orange underline hover:text-orange-600"><i class="fas fa-image"></i> ดูรูป</a>`;
                 } else {
                     td.textContent = cell;
@@ -1663,8 +1675,8 @@
 
     window.exportVisitDataToExcel = function () {
         if (!filteredRows || filteredRows.length === 0) { Swal.fire('ไม่มีข้อมูล', 'ไม่มีข้อมูลสำหรับดาวน์โหลด กรุณาตรวจสอบเงื่อนไขการกรอง', 'warning'); return; }
-        const exportHeaders = ['วันที่', 'หัวข้อเรื่อง', 'กลุ่มลูกค้า', 'สำนักงาน (ปข./ปน.)', 'ชื่อที่ทำการ', 'รหัสไปรษณีย์', 'ทีม/พนักงานขาย', 'ชื่อผู้ประกอบการ', 'เบอร์โทรศัพท์', 'ประเภทสินค้า', 'ช่องทางการจำหน่าย', 'ปริมาณการจัดส่ง', 'ผู้ขนส่งปัจจุบัน', 'สิ่งที่ต้องการ', 'ปัญหา', 'ข้อเสนอแนะ', 'สถานะ Post Family', 'เลข Post Family', 'ลิงก์รูปภาพ', 'ผลการนำเสนอ', 'บริการที่แนะนำ', 'สาเหตุที่ยอดลดลง'];
-        const exportData = filteredRows.map((row) => { let r = [...row]; r.pop(); if (r[8]) r[8] = String(r[8]).replace(/^'/, ""); return r; });
+        const exportHeaders = ['วันที่', 'หัวข้อเรื่อง', 'กลุ่มลูกค้า', 'สำนักงาน (ปข./ปน.)', 'ชื่อที่ทำการ', 'รหัสไปรษณีย์', 'ทีม/พนักงานขาย', 'ชื่อผู้ประกอบการ', 'เบอร์โทรศัพท์', 'ประเภทสินค้า', 'ช่องทางการจำหน่าย', 'ปริมาณการจัดส่ง', 'ผู้ขนส่งปัจจุบัน', 'สิ่งที่ต้องการ', 'ปัญหา', 'ข้อเสนอแนะ', 'สถานะ Post Family', 'เลข Post Family', 'ลิงก์รูปภาพ', 'ผลการนำเสนอ', 'บริการที่แนะนำ', 'สาเหตุที่ยอดลดลง', 'แผนเข้าพบอีกครั้ง'];
+        const exportData = filteredRows.map((row) => { let r = [...row]; r.pop(); if (r[22] && window.thpRevisit) r[22] = window.thpRevisit.label(r[22]); if (r[8]) r[8] = String(r[8]).replace(/^'/, ""); return r; });
         const ws = XLSX.utils.aoa_to_sheet([exportHeaders, ...exportData]);
         const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, "Visit Data");
         const d = new Date(); const fileName = `ข้อมูลการเข้าพบลูกค้า_${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}.xlsx`;
@@ -1719,6 +1731,7 @@
 
         const offerResult = rowData[19] || "";
         document.querySelectorAll('input[name="editOfferResult"]').forEach(rb => { rb.checked = (rb.value === offerResult); });
+        if (window.thpRevisit) window.thpRevisit.setEdit(rowData[22]); // W แผนเข้าพบอีกครั้ง
 
         const mainServiceSelect = document.getElementById('recommendedService');
         const editServiceSelect = document.getElementById('editRecommendedService');
@@ -1918,14 +1931,15 @@
         const updatedData = {
             subject: getValOrEmpty('editSubject'), customerGroup: editCustomerGroupVal, officeRegion: getValOrEmpty('editOfficeRegion'), officeName: getValOrEmpty('editOfficeName'), zipCode: getValOrEmpty('editZipCode'), salesName: getValOrEmpty('editSalesName'), entrepreneurName: getValOrEmpty('editEntrepreneurName'), entrepreneurPhone: getValOrEmpty('editEntrepreneurPhone'),
             productType: getValOrEmpty('editProductType'), salesChannel: getValOrEmpty('editSalesChannel'), shippingVolume: getValOrEmpty('editShippingVolume'), currentCarrier: getValOrEmpty('editCurrentCarrier'), needs: getValOrEmpty('editNeeds'), problems: getValOrEmpty('editProblems'), suggestions: getValOrEmpty('editSuggestions'),
-            postFamilyStatus: pfStatus, postFamilyID: pfID, offerResult: offerResultVal, recommendedService: getValOrEmpty('editRecommendedService'), oldImageUrl: getValOrEmpty('editOldImageUrl'), fileData: fileData, fileName: fileName, lostReason: editLostReasonVal
+            postFamilyStatus: pfStatus, postFamilyID: pfID, offerResult: offerResultVal, recommendedService: getValOrEmpty('editRecommendedService'), oldImageUrl: getValOrEmpty('editOldImageUrl'), fileData: fileData, fileName: fileName, lostReason: editLostReasonVal,
+            revisitMonth: window.thpRevisit ? window.thpRevisit.value('edit') : ''
         };
 
         Swal.fire({ title: 'กำลังบันทึกการแก้ไข...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
 
         google.script.run.withSuccessHandler(res => {
             if (btn) btn.disabled = false;
-            if (res && res.status === 'success') { closeEditModal(); successSound.play().catch(e => { }); Swal.fire('สำเร็จ', 'อัปเดตข้อมูลเรียบร้อยแล้ว', 'success').then(() => loadVisitData()); }
+            if (res && res.status === 'success') { closeEditModal(); successSound.play().catch(e => { }); if (typeof window.thpRevisitRefresh === 'function') window.thpRevisitRefresh(); Swal.fire('สำเร็จ', 'อัปเดตข้อมูลเรียบร้อยแล้ว', 'success').then(() => loadVisitData()); }
             else if (res && res.code === 'ROW_CHANGED') {
                 // แถวในชีตเปลี่ยนไปแล้ว (มีคนแก้/ลบ หรือรายการบนจอเก่า) — ไม่บันทึกทับ ปิดหน้าต่างแล้วดึงรายการใหม่
                 closeEditModal();

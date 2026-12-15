@@ -1,0 +1,361 @@
+<!-- ==========================================================================
+     🔔 แผนเข้าพบลูกค้าอีกครั้ง (ผู้ใช้ขอ 2026-12-15)
+     - ฟอร์มข้อ 13 "ปิดไม่ได้" → เลือกเดือนเข้าพบอีกครั้ง (ไม่บังคับ) #revisitMonth / #editRevisitMonth
+     - กระดิ่งแถบบน #rvBellWrap (Module_Core) → แผนของผู้ใช้เองที่ถึงวันที่ 1 ของเดือนแล้ว (getMyRevisitAlerts)
+     - หน้านี้ (admin) ดูแผนทั้งหมด กรอง/ดาวน์โหลด Excel (getRevisitPlans)
+     หลังบ้าน: Code.js ส่วน "แผนเข้าพบลูกค้าอีกครั้ง" — ชีตข้อมูลการเข้าพบ W เดือน / X ผู้บันทึก / Y ปิดแจ้งเตือน
+     ========================================================================== -->
+<style>
+    .rv-box { margin-top: 12px; padding: 12px 14px; border-radius: 12px; background: #fff7ed; border: 1px solid #fed7aa; }
+    .rv-box .rv-t { font-size: 13px; font-weight: 600; color: #9a3412; display: flex; gap: 6px; align-items: center; margin-bottom: 6px; }
+    .rv-box .rv-hint { display: block; font-size: 12px; color: #9a3412; opacity: .85; margin-top: 6px; }
+    .rv-bell-n { position: absolute; top: -6px; right: -7px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 99px; background: #dc2626; color: #fff; font-size: 10.5px; font-weight: 700; line-height: 14px; display: flex; align-items: center; justify-content: center; border: 2px solid #fff; }
+    .rv-pop { position: fixed; z-index: 140; width: 380px; max-width: calc(100vw - 16px); max-height: min(70vh, 560px); display: flex; flex-direction: column; background: #fff; border-radius: 16px; box-shadow: 0 18px 40px rgba(0,0,0,.18); border: 1px solid #e5e7eb; overflow: hidden; text-align: left; }
+    .rv-pop.hidden { display: none; }
+    .rv-pop-h { padding: 12px 16px; border-bottom: 1px solid #f3f4f6; display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 14px; color: #111827; }
+    .rv-pop-h small { margin-left: auto; font-weight: 500; color: #6b7280; font-size: 12px; }
+    .rv-pop-b { overflow-y: auto; }
+    .rv-it { padding: 12px 16px; border-bottom: 1px solid #f3f4f6; }
+    .rv-it .n { font-weight: 600; font-size: 14px; color: #111827; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .rv-due { font-size: 11px; font-weight: 700; border-radius: 99px; padding: 1px 8px; }
+    .rv-due.now { background: #fee2e2; color: #b91c1c; }
+    .rv-due.late { background: #fef3c7; color: #92400e; }
+    .rv-it .m { font-size: 12px; color: #6b7280; margin-top: 3px; line-height: 1.55; word-break: break-word; }
+    .rv-it .b { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
+    .rv-btn { font-size: 12px; font-weight: 600; border-radius: 8px; padding: 5px 10px; border: 1px solid #e5e7eb; background: #fff; color: #374151; display: inline-flex; gap: 5px; align-items: center; cursor: pointer; }
+    .rv-btn:hover { background: #f9fafb; }
+    .rv-btn.pri { background: #ea580c; border-color: #ea580c; color: #fff; }
+    .rv-btn.pri:hover { background: #c2410c; }
+    .rv-btn:disabled { opacity: .5; cursor: default; }
+    .rv-pop-f { padding: 10px 16px; font-size: 12px; color: #6b7280; background: #f9fafb; }
+    .rv-empty { padding: 26px 16px; text-align: center; color: #6b7280; font-size: 13px; }
+    /* หน้า admin */
+    .rvp-flt { display: flex; gap: 8px; flex-wrap: wrap; margin: 12px 0; }
+    .rvp-flt select { border: 1px solid #e5e7eb; border-radius: 9px; padding: 6px 10px; font-size: 13px; background: #fff; max-width: 100%; }
+    .rvp-st { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
+    .rvp-st button { border: 1px solid #e5e7eb; border-radius: 12px; padding: 8px 14px; font-size: 12px; color: #6b7280; background: #fff; text-align: left; min-width: 92px; cursor: pointer; }
+    .rvp-st button b { display: block; font-size: 20px; color: #111827; }
+    .rvp-st button.on { border-color: #ea580c; box-shadow: 0 0 0 2px #fed7aa; }
+    .rvp-tbl { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .rvp-tbl th { font-size: 11.5px; color: #6b7280; text-align: left; padding: 7px; border-bottom: 1px solid #e5e7eb; white-space: nowrap; }
+    .rvp-tbl td { padding: 8px 7px; border-bottom: 1px solid #f3f4f6; vertical-align: top; }
+    .rvp-tbl a { color: #c2410c; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+    .rvp-pill { font-size: 11px; font-weight: 700; border-radius: 99px; padding: 2px 9px; white-space: nowrap; display: inline-block; }
+    .rvp-pill.wait { background: #f3f4f6; color: #4b5563; }
+    .rvp-pill.due { background: #fee2e2; color: #b91c1c; }
+    .rvp-pill.done { background: #dcfce7; color: #15803d; }
+    .rvp-pill.off { background: #e0e7ff; color: #4338ca; }
+</style>
+
+<div class="bg-white custom-radius shadow-xl max-w-6xl mx-auto p-4 sm:p-6">
+    <div class="flex flex-wrap items-center gap-3">
+        <h2 class="text-base sm:text-lg font-bold text-theme-black flex items-center gap-2"><i class="far fa-calendar-check text-theme-orange"></i> แผนเข้าพบลูกค้าอีกครั้ง</h2>
+        <div class="ml-auto flex gap-2">
+            <button type="button" class="rv-btn" onclick="loadRevisitPlanPage(true)"><i class="fas fa-sync-alt"></i> รีเฟรช</button>
+            <button type="button" class="rv-btn" onclick="thpRevisitExport()"><i class="fas fa-file-excel" style="color:#15803d"></i> ดาวน์โหลด Excel</button>
+        </div>
+    </div>
+    <p class="text-xs text-gray-500 mt-1">แผนที่ผู้ใช้กำหนดตอนบันทึกการเข้าพบที่ผลการนำเสนอ "ปิดไม่ได้" · ถึงวันที่ 1 ของเดือนที่วางแผน ระบบแจ้งเตือนที่กระดิ่งของผู้บันทึก</p>
+    <div class="rvp-flt">
+        <select id="rvpMonth" aria-label="กรองเดือนที่วางแผน" onchange="thpRevisitRender()"></select>
+        <select id="rvpTeam" aria-label="กรองทีม" onchange="thpRevisitRender()"></select>
+        <select id="rvpOffice" aria-label="กรองที่ทำการ" onchange="thpRevisitRender()"></select>
+        <select id="rvpStatus" aria-label="กรองสถานะ" onchange="thpRevisitRender()">
+            <option value="">ทุกสถานะ</option><option value="wait">ยังไม่ถึงกำหนด</option><option value="due">ถึงกำหนดแล้ว</option><option value="done">เข้าพบแล้ว</option><option value="off">ปิดแจ้งเตือน</option>
+        </select>
+    </div>
+    <div id="rvpStats" class="rvp-st"></div>
+    <div class="overflow-x-auto">
+        <table class="rvp-tbl">
+            <thead><tr><th>เดือนที่วางแผน</th><th>ลูกค้า</th><th>ที่ทำการ</th><th>ทีม</th><th>ผู้บันทึก</th><th>เข้าพบครั้งก่อน</th><th>สถานะ</th></tr></thead>
+            <tbody id="rvpBody"><tr><td colspan="7" class="rv-empty">กำลังโหลด…</td></tr></tbody>
+        </table>
+    </div>
+    <p class="text-[11.5px] text-gray-400 mt-2">กดชื่อลูกค้าเพื่อดูรายละเอียดการเข้าพบครั้งก่อน · "เข้าพบแล้ว" = มีการบันทึกการเข้าพบลูกค้ารายเดียวกันหลังวางแผน</p>
+</div>
+
+<script>
+    ;(function () {
+        var TH = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+        var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+        var label = function (ym) {
+            var m = /^(\d{4})-(\d{2})$/.exec(String(ym || ''));
+            return m ? TH[parseInt(m[2], 10) - 1] + ' ' + (parseInt(m[1], 10) + 543) : String(ym || '');
+        };
+        var ymOf = function (d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); };
+        var dateOnly = function (s) { return String(s || '').split(' ')[0]; };
+        var me = function () { return String((typeof currentUserInfo !== 'undefined' && currentUserInfo && currentUserInfo.user) || '').trim().toLowerCase(); };
+
+        // ---------- ฟอร์มข้อ 13 ----------
+        var ids = function (p) { return { box: p ? 'editRevisitBox' : 'revisitBox', sel: p ? 'editRevisitMonth' : 'revisitMonth', hint: p ? 'editRevisitHint' : 'revisitHint', radio: p ? 'editOfferResult' : 'offerResult' }; };
+        function fill(sel, keep) {
+            if (!sel) return;
+            var now = new Date(), h = '<option value="">- ไม่ระบุ -</option>', seen = {};
+            for (var i = 0; i < 12; i++) {
+                var ym = ymOf(new Date(now.getFullYear(), now.getMonth() + i, 1));
+                seen[ym] = 1; h += '<option value="' + ym + '">' + label(ym) + '</option>';
+            }
+            if (keep && !seen[keep] && /^\d{4}-\d{2}$/.test(keep)) h = h.replace('</option>', '</option><option value="' + keep + '">' + label(keep) + ' (ที่บันทึกไว้)</option>');
+            sel.innerHTML = h;
+            sel.value = keep || '';
+        }
+        function hint(p) {
+            var I = ids(p), sel = document.getElementById(I.sel), el = document.getElementById(I.hint);
+            if (!el) return;
+            el.innerHTML = (sel && sel.value)
+                ? '<i class="fas fa-bell"></i> ถึงวันที่ 1 ' + esc(label(sel.value)) + ' ระบบจะแจ้งเตือนที่กระดิ่งของผู้บันทึก (เห็นเฉพาะผู้บันทึก)'
+                : 'เลือกเดือนเพื่อให้ระบบเตือนที่กระดิ่ง (ไม่เลือกก็บันทึกได้)';
+        }
+        function sync(p) {
+            var I = ids(p), box = document.getElementById(I.box), sel = document.getElementById(I.sel);
+            if (!box) return;
+            if (sel && !sel.options.length) fill(sel, '');
+            var ck = document.querySelector('input[name="' + I.radio + '"]:checked');
+            var show = !!(ck && ck.value === 'ปิดไม่ได้');
+            box.classList.toggle('hidden', !show);
+            if (!show && sel) sel.value = '';
+            hint(p);
+        }
+        window.thpRevisit = {
+            label: label,
+            sync: sync,
+            // ค่าเดือนที่จะส่งหลังบ้าน (ว่างถ้าไม่ได้เลือก "ปิดไม่ได้")
+            value: function (p) {
+                var I = ids(p), ck = document.querySelector('input[name="' + I.radio + '"]:checked'), sel = document.getElementById(I.sel);
+                return (ck && ck.value === 'ปิดไม่ได้' && sel) ? sel.value : '';
+            },
+            // เปิดหน้าต่างแก้ไข: ใส่เดือนเดิมของแถว (rowData[22])
+            setEdit: function (ym) {
+                fill(document.getElementById('editRevisitMonth'), /^\d{4}-\d{2}$/.test(String(ym || '').trim()) ? String(ym).trim() : '');
+                sync('edit');
+            }
+        };
+        document.addEventListener('change', function (e) {
+            var t = e.target; if (!t) return;
+            if (t.name === 'offerResult') sync('');
+            else if (t.name === 'editOfferResult') sync('edit');
+            else if (t.id === 'revisitMonth') hint('');
+            else if (t.id === 'editRevisitMonth') hint('edit');
+        });
+        document.addEventListener('DOMContentLoaded', function () { fill(document.getElementById('revisitMonth'), ''); fill(document.getElementById('editRevisitMonth'), ''); hint(''); hint('edit'); });
+
+        // ---------- กระดิ่ง ----------
+        var RV = { items: [], timer: null, busy: false };
+        var bellOk = function () {
+            var u = me();
+            if (!u || u === 'viewer' || u === 'prepost') return false;
+            return !(window.thpIsDataEntry && window.thpIsDataEntry());
+        };
+        var $ = function (id) { return document.getElementById(id); };
+
+        function badge() {
+            var n = RV.items.length, b = $('rvBellCount'), btn = $('rvBellBtn');
+            if (b) { b.textContent = n > 99 ? '99+' : String(n); b.classList.toggle('hidden', !n); }
+            if (btn) btn.setAttribute('aria-label', n ? 'แจ้งเตือนการเข้าพบลูกค้าอีกครั้ง ' + n + ' ราย' : 'แจ้งเตือนการเข้าพบลูกค้าอีกครั้ง (ไม่มีรายการ)');
+        }
+        function popHtml() {
+            var n = RV.items.length;
+            var h = '<div class="rv-pop-h"><i class="fas fa-bell" style="color:#ea580c"></i> ถึงกำหนดเข้าพบอีกครั้ง <small>' + n + ' ราย</small></div><div class="rv-pop-b">';
+            if (!n) h += '<div class="rv-empty"><i class="far fa-bell-slash text-2xl mb-2 block text-gray-300"></i>ยังไม่มีลูกค้าที่ถึงกำหนดเข้าพบอีกครั้ง</div>';
+            RV.items.forEach(function (it, i) {
+                var prev = [it.needs, it.problems].filter(function (x) { return String(x || '').trim() && String(x).trim() !== '-'; }).join(' / ');
+                h += '<div class="rv-it"><div class="n">' + esc(it.name || '-') + ' <span class="rv-due ' + (it.late > 0 ? 'late">เลยมา ' + it.late + ' เดือน' : 'now">เดือนนี้') + '</span></div>'
+                    + '<div class="m">วางแผนไว้ ' + esc(label(it.month)) + ' · เข้าพบครั้งก่อน ' + esc(dateOnly(it.date)) + ' (ปิดไม่ได้)'
+                    + (it.service ? '<br>บริการที่แนะนำ: ' + esc(it.service) : '')
+                    + (prev ? '<br>ครั้งก่อน: ' + esc(prev) : '') + '</div>'
+                    + '<div class="b"><button type="button" class="rv-btn pri" data-rv-rec="' + i + '"><i class="fas fa-user-plus"></i> บันทึกการเข้าพบ</button>'
+                    + '<button type="button" class="rv-btn" data-rv-off="' + i + '"><i class="fas fa-bell-slash"></i> ปิดแจ้งเตือน</button></div></div>';
+            });
+            h += '</div><div class="rv-pop-f">บันทึกการเข้าพบลูกค้ารายนี้แล้ว การแจ้งเตือนจะปิดเอง</div>';
+            return h;
+        }
+        function place() {
+            var pop = $('rvBellPop'), btn = $('rvBellBtn'); if (!pop || !btn) return;
+            var r = btn.getBoundingClientRect();
+            pop.style.top = Math.round(r.bottom + 8) + 'px';
+            pop.style.right = Math.max(8, Math.round(window.innerWidth - r.right - 4)) + 'px';
+        }
+        function isOpen() { var p = $('rvBellPop'); return !!(p && !p.classList.contains('hidden')); }
+        function closePop() {
+            var p = $('rvBellPop'); if (p) p.classList.add('hidden');
+            var b = $('rvBellBtn'); if (b) b.setAttribute('aria-expanded', 'false');
+        }
+        function render() { badge(); if (isOpen()) $('rvBellPop').innerHTML = popHtml(); }
+        function fetchAlerts() {
+            if (!bellOk() || RV.busy || typeof google === 'undefined' || !google.script) return;
+            RV.busy = true;
+            google.script.run.withSuccessHandler(function (res) {
+                RV.busy = false;
+                if (!bellOk()) return;
+                if (res && res.status === 'success') { RV.items = res.items || []; render(); }
+            }).withFailureHandler(function () { RV.busy = false; }).getMyRevisitAlerts();
+        }
+        window.thpRevisitRefresh = fetchAlerts;
+        window.thpRevisitStart = function () {
+            window.thpRevisitStop();
+            if (!bellOk()) return;
+            var w = $('rvBellWrap'); if (w) w.classList.remove('hidden');
+            fetchAlerts();
+            RV.timer = setInterval(fetchAlerts, 30 * 60 * 1000); // ตรวจซ้ำทุก 30 นาที
+        };
+        window.thpRevisitStop = function () {
+            if (RV.timer) clearInterval(RV.timer);
+            RV.timer = null; RV.items = [];
+            closePop(); badge();
+            var w = $('rvBellWrap'); if (w) w.classList.add('hidden');
+            var p = $('rvBellPop'); if (p) p.innerHTML = '';
+            P.items = []; var tb = $('rvpBody'); if (tb) tb.innerHTML = '';
+        };
+        window.thpRevisitToggleBell = function () {
+            var pop = $('rvBellPop'); if (!pop) return;
+            if (isOpen()) { closePop(); return; }
+            pop.innerHTML = popHtml(); pop.classList.remove('hidden'); place();
+            $('rvBellBtn').setAttribute('aria-expanded', 'true');
+            fetchAlerts(); // เปิดดูแล้วดึงล่าสุด
+        };
+        document.addEventListener('click', function (e) {
+            if (!isOpen()) return;
+            var t = e.target;
+            var rec = t.closest && t.closest('[data-rv-rec]'), off = t.closest && t.closest('[data-rv-off]');
+            if (rec) { record(RV.items[+rec.getAttribute('data-rv-rec')]); return; }
+            if (off) { dismiss(+off.getAttribute('data-rv-off'), off); return; }
+            if (!t.closest('#rvBellWrap')) closePop();
+        });
+        document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && isOpen()) { closePop(); var b = $('rvBellBtn'); if (b) b.focus(); } });
+        window.addEventListener('resize', function () { if (isOpen()) place(); });
+
+        function dismiss(i, btn) {
+            var it = RV.items[i]; if (!it) return;
+            btn.disabled = true;
+            google.script.run.withSuccessHandler(function (res) {
+                if (res && res.status === 'success') {
+                    RV.items = RV.items.filter(function (x) { return x !== it; }); render();
+                } else {
+                    btn.disabled = false;
+                    Swal.fire('ปิดแจ้งเตือนไม่สำเร็จ', (res && res.message) || 'กรุณาลองใหม่', 'warning');
+                    fetchAlerts();
+                }
+            }).withFailureHandler(function (err) { btn.disabled = false; Swal.fire('ปิดแจ้งเตือนไม่สำเร็จ', String((err && err.message) || err), 'error'); })
+                .dismissRevisitAlert({ row: it.row, month: it.month, name: it.name });
+        }
+
+        // บันทึกการเข้าพบลูกค้ารายนี้: เปิดฟอร์มแล้วกรอกชื่อ เบอร์ กลุ่มลูกค้าให้
+        function record(it) {
+            if (!it) return;
+            closePop();
+            var hasDraft = false;
+            try { hasDraft = !!localStorage.getItem('thp_visit_draft_' + String((currentUserInfo && currentUserInfo.user) || 'anon')); } catch (e) { }
+            var go = function (clear) {
+                if (typeof switchPage === 'function') switchPage('form');
+                setTimeout(function () {
+                    if (clear && typeof resetForm === 'function') resetForm();
+                    var set = function (id, v) { var el = $(id); if (el && v) { el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); } };
+                    set('entrepreneurName', it.name);
+                    set('entrepreneurPhone', String(it.phone || '').replace(/\D/g, ''));
+                    var groups = String(it.group || '').split(',').map(function (s) { return s.trim(); });
+                    document.querySelectorAll('#mainForm input[name="customerGroup"]').forEach(function (cb) { if (groups.indexOf(cb.value) !== -1) cb.checked = true; });
+                    var f = $('mainForm'); if (f) f.dispatchEvent(new Event('change', { bubbles: true }));
+                    if (typeof Swal !== 'undefined') Swal.fire({ toast: true, position: 'top-end', icon: 'info', title: 'กรอกชื่อและเบอร์ลูกค้าให้แล้ว', timer: 2500, showConfirmButton: false });
+                }, 250);
+            };
+            if (!hasDraft) { go(false); return; }
+            Swal.fire({
+                icon: 'question', title: 'มีข้อมูลที่กรอกค้างไว้',
+                text: 'ล้างข้อมูลที่กรอกค้างไว้ แล้วเริ่มบันทึกการเข้าพบลูกค้ารายนี้หรือไม่?',
+                showCancelButton: true, confirmButtonText: 'ล้างแล้วเริ่มใหม่', cancelButtonText: 'ไม่ล้าง (ไปที่ฟอร์ม)', confirmButtonColor: '#ea580c'
+            }).then(function (r) { if (r.isConfirmed) go(true); else if (r.dismiss === Swal.DismissReason.cancel && typeof switchPage === 'function') switchPage('form'); });
+        }
+
+        // ---------- หน้า admin ----------
+        var P = { items: [], loaded: false, busy: false };
+        var ST = { wait: 'ยังไม่ถึงกำหนด', due: 'ถึงกำหนดแล้ว', done: 'เข้าพบแล้ว', off: 'ปิดแจ้งเตือน' };
+        var statusText = function (p) {
+            if (p.status === 'due') return p.late > 0 ? 'ถึงกำหนด (เลย ' + p.late + ' เดือน)' : 'ถึงกำหนด';
+            if (p.status === 'done') return 'เข้าพบแล้ว ' + dateOnly(p.doneAt);
+            return ST[p.status] || p.status;
+        };
+        function opts(id, all, vals, lab) {
+            var sel = $(id); if (!sel) return;
+            var cur = sel.value;
+            sel.innerHTML = '<option value="">' + all + '</option>' + vals.map(function (v) { return '<option value="' + esc(v) + '">' + esc(lab ? lab(v) : v) + '</option>'; }).join('');
+            if (vals.indexOf(cur) !== -1) sel.value = cur;
+        }
+        function filtered(withStatus) {
+            var m = ($('rvpMonth') || {}).value || '', t = ($('rvpTeam') || {}).value || '', o = ($('rvpOffice') || {}).value || '', s = ($('rvpStatus') || {}).value || '';
+            return P.items.filter(function (p) {
+                return (!m || p.month === m) && (!t || p.teamName === t) && (!o || p.zip === o) && (!withStatus || !s || p.status === s);
+            });
+        }
+        window.thpRevisitRender = function () {
+            var base = filtered(false), rows = filtered(true), s = ($('rvpStatus') || {}).value || '';
+            var cnt = { '': base.length, wait: 0, due: 0, done: 0, off: 0 };
+            base.forEach(function (p) { cnt[p.status] = (cnt[p.status] || 0) + 1; });
+            var col = { due: '#b91c1c', done: '#15803d', off: '#4338ca' };
+            $('rvpStats').innerHTML = [['', 'ทั้งหมด'], ['wait', ST.wait], ['due', ST.due], ['done', ST.done], ['off', ST.off]].map(function (x) {
+                return '<button type="button" class="' + (s === x[0] ? 'on' : '') + '" data-rvp-st="' + x[0] + '" aria-pressed="' + (s === x[0]) + '">' + x[1] + '<b' + (col[x[0]] ? ' style="color:' + col[x[0]] + '"' : '') + '>' + (cnt[x[0]] || 0).toLocaleString() + '</b></button>';
+            }).join('');
+            var tb = $('rvpBody');
+            if (!rows.length) { tb.innerHTML = '<tr><td colspan="7" class="rv-empty">' + (P.items.length ? 'ไม่มีรายการตามเงื่อนไขที่เลือก' : 'ยังไม่มีการวางแผนเข้าพบอีกครั้ง') + '</td></tr>'; return; }
+            tb.innerHTML = rows.map(function (p) {
+                return '<tr><td style="white-space:nowrap">' + esc(label(p.month)) + '</td>'
+                    + '<td><a role="button" tabindex="0" data-rvp-row="' + p.row + '">' + esc(p.name || '-') + '</a></td>'
+                    + '<td>' + esc(p.zip + ' ' + (p.office || '')) + '</td><td>' + esc(p.teamName || '-') + '</td>'
+                    + '<td>' + esc(p.by || '-') + '</td><td style="white-space:nowrap">' + esc(dateOnly(p.date)) + '</td>'
+                    + '<td><span class="rvp-pill ' + p.status + '">' + esc(statusText(p)) + '</span></td></tr>';
+            }).join('');
+        };
+        document.addEventListener('click', function (e) {
+            var st = e.target.closest && e.target.closest('[data-rvp-st]');
+            if (st) { $('rvpStatus').value = st.getAttribute('data-rvp-st'); window.thpRevisitRender(); return; }
+            var a = e.target.closest && e.target.closest('[data-rvp-row]');
+            if (a) showDetail(+a.getAttribute('data-rvp-row'));
+        });
+        document.addEventListener('keydown', function (e) {
+            if ((e.key === 'Enter' || e.key === ' ') && e.target && e.target.getAttribute && e.target.getAttribute('data-rvp-row')) { e.preventDefault(); showDetail(+e.target.getAttribute('data-rvp-row')); }
+        });
+        function showDetail(row) {
+            var p = P.items.filter(function (x) { return x.row === row; })[0]; if (!p) return;
+            var line = function (k, v) { return '<tr><th style="text-align:left;padding:4px 10px 4px 0;color:#6b7280;font-weight:600;white-space:nowrap;vertical-align:top">' + k + '</th><td style="padding:4px 0">' + esc(v || '-') + '</td></tr>'; };
+            Swal.fire({
+                title: esc(p.name || '-'), width: 560, confirmButtonColor: '#ea580c', confirmButtonText: 'ปิด',
+                html: '<table style="font-size:13.5px;text-align:left;width:100%">' + line('เบอร์โทร', p.phone) + line('ที่ทำการ', p.zip + ' ' + (p.office || '')) + line('ทีม', p.teamName)
+                    + line('เข้าพบครั้งก่อน', p.date) + line('หัวข้อ', p.subject) + line('กลุ่มลูกค้า', p.group) + line('สิ่งที่ต้องการ', p.needs) + line('ปัญหา', p.problems)
+                    + line('บริการที่แนะนำ', p.service) + line('วางแผนเข้าพบ', label(p.month)) + line('ผู้บันทึก', p.by) + line('สถานะ', statusText(p))
+                    + (p.dismissed ? line('ปิดแจ้งเตือน', p.dismissed) : '') + '</table>'
+            });
+        }
+        window.loadRevisitPlanPage = function (force) {
+            var tb = $('rvpBody'); if (!tb) return;
+            if (me() !== 'admin') { tb.innerHTML = '<tr><td colspan="7" class="rv-empty">หน้านี้สำหรับผู้ดูแลระบบ (admin)</td></tr>'; $('rvpStats').innerHTML = ''; return; }
+            if (P.busy) return;
+            if (P.loaded && !force) { window.thpRevisitRender(); }
+            else tb.innerHTML = '<tr><td colspan="7" class="rv-empty"><i class="fas fa-circle-notch fa-spin"></i> กำลังโหลด…</td></tr>';
+            P.busy = true;
+            google.script.run.withSuccessHandler(function (res) {
+                P.busy = false;
+                if (!res || res.status !== 'success') { tb.innerHTML = '<tr><td colspan="7" class="rv-empty" style="color:#b91c1c">โหลดไม่สำเร็จ: ' + esc((res && res.message) || '') + '</td></tr>'; return; }
+                P.items = (res.items || []).sort(function (a, b) { return a.month < b.month ? -1 : a.month > b.month ? 1 : a.row - b.row; });
+                P.loaded = true;
+                var uniq = function (f) { var o = {}; P.items.forEach(function (p) { var v = f(p); if (v) o[v] = 1; }); return Object.keys(o).sort(); };
+                opts('rvpMonth', 'ทุกเดือน', uniq(function (p) { return p.month; }), label);
+                opts('rvpTeam', 'ทุกทีม', uniq(function (p) { return p.teamName; }));
+                var offName = {}; P.items.forEach(function (p) { offName[p.zip] = p.office; });
+                opts('rvpOffice', 'ทุกที่ทำการ', uniq(function (p) { return p.zip; }), function (z) { return z + ' ' + (offName[z] || ''); });
+                window.thpRevisitRender();
+            }).withFailureHandler(function (err) {
+                P.busy = false;
+                tb.innerHTML = '<tr><td colspan="7" class="rv-empty" style="color:#b91c1c">โหลดไม่สำเร็จ: ' + esc((err && err.message) || err) + '</td></tr>';
+            }).getRevisitPlans({});
+        };
+        window.thpRevisitExport = function () {
+            var rows = filtered(true);
+            if (!rows.length) { Swal.fire('ไม่มีข้อมูล', 'ไม่มีรายการสำหรับดาวน์โหลด', 'info'); return; }
+            if (typeof XLSX === 'undefined') { Swal.fire('ดาวน์โหลดไม่ได้', 'ตัวสร้างไฟล์ Excel ยังโหลดไม่เสร็จ กรุณาลองใหม่', 'warning'); return; }
+            var aoa = [['เดือนที่วางแผน', 'ลูกค้า', 'เบอร์โทร', 'รหัสไปรษณีย์', 'ที่ทำการ', 'ทีม', 'ผู้บันทึก', 'เข้าพบครั้งก่อน', 'หัวข้อ', 'กลุ่มลูกค้า', 'สิ่งที่ต้องการ', 'ปัญหา', 'บริการที่แนะนำ', 'สถานะ', 'ปิดแจ้งเตือน']];
+            rows.forEach(function (p) { aoa.push([label(p.month), p.name, p.phone, p.zip, p.office, p.teamName, p.by, p.date, p.subject, p.group, p.needs, p.problems, p.service, statusText(p), p.dismissed]); });
+            var wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(aoa), 'แผนเข้าพบอีกครั้ง');
+            var d = new Date();
+            XLSX.writeFile(wb, 'แผนเข้าพบอีกครั้ง_' + d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0') + '.xlsx');
+        };
+    })();
+</script>
