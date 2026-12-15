@@ -7239,13 +7239,35 @@ function listSplitSources_(payload, actor) {
     });
     var items = Object.keys(m).map(function (k) { return m[k]; }).sort(function (a, b) { return b.at - a.at; }).slice(0, 10).map(function (o) {
       var total = 0;
-      try { var f = DriveApp.getFileById(o.src); if (f.isTrashed()) return null; var ds = String(f.getDescription() || ''), mp = /pages=(\d+)/.exec(ds), mb = /blank=([\d,\-]+)/.exec(ds); if (mp) total = Number(mp[1]); } catch (eF) { return null; }
+      try { var f = DriveApp.getFileById(o.src); if (f.isTrashed()) return null; var ds = String(f.getDescription() || ''), mp = /pages=(\d+)/.exec(ds), mb = /blank=([\d,\-]+)/.exec(ds), mc = /closed=(\d{12}):(\S+)/.exec(ds); if (mp) total = Number(mp[1]); } catch (eF) { return null; }
       var blank = mb ? Object.keys(splitRangeSet_(mb[1], {})).filter(function (k) { return !o.used[k]; }).length : 0; // หน้าว่างที่ไม่ได้แนบให้ใคร
-      return { src: o.src, name: o.name, at: o.at ? Utilities.formatDate(new Date(o.at), 'Asia/Bangkok', 'dd/MM/yyyy HH:mm') : '', customers: o.n, used: Object.keys(o.used).length, blank: blank, total: total, list: o.list };
+      // ปิดไฟล์แล้ว (ไม่แบ่งหน้าต่อ — ผู้ใช้ขอ 2026-12-15): "dd/MM/yyyy HH:mm โดย user"
+      var closed = mc ? mc[1].slice(6, 8) + '/' + mc[1].slice(4, 6) + '/' + mc[1].slice(0, 4) + ' ' + mc[1].slice(8, 10) + ':' + mc[1].slice(10, 12) + ' โดย ' + mc[2] : '';
+      return { src: o.src, name: o.name, at: o.at ? Utilities.formatDate(new Date(o.at), 'Asia/Bangkok', 'dd/MM/yyyy HH:mm') : '', customers: o.n, used: Object.keys(o.used).length, blank: blank, total: total, list: o.list, closed: closed };
     }).filter(Boolean);
     return { status: 'success', items: items };
   } catch (e) {
     if (typeof sendErrorToLine_ === 'function') sendErrorToLine_(e, 'listSplitSources_');
+    return { status: 'error', message: e.toString() };
+  }
+}
+// ปิด/เปิดไฟล์ต้นฉบับที่ไม่แบ่งหน้าต่อ (ผู้ใช้ขอ 2026-12-15) · payload = { src, reopen }
+// เก็บ " closed=yyyyMMddHHmm:user" ในคำอธิบายไฟล์ (แบบเดียวกับ pages=/blank=) → listSplitSources_ ส่ง closed → หน้าเว็บถือว่าแบ่งครบแล้ว
+function closeSplitSource_(payload, actor) {
+  try {
+    if (!custEntryOk_(actor)) return { status: 'error', message: 'เฉพาะผู้ดูแลระบบ (admin) หรือผู้คีย์ข้อมูลลูกค้า' };
+    var src = String((payload && payload.src) || '').trim();
+    if (!/^[\w-]{10,}$/.test(src)) return { status: 'error', message: 'ไม่ทราบไฟล์ต้นฉบับ' };
+    var f;
+    try { f = DriveApp.getFileById(src); } catch (eF) { return { status: 'error', message: 'เปิดไฟล์ต้นฉบับไม่ได้ (อาจถูกลบ)' }; }
+    var ds = String(f.getDescription() || '');
+    if (ds.indexOf('[SPLITSRC]') !== 0) return { status: 'error', message: 'ไฟล์นี้ไม่ใช่ไฟล์ต้นฉบับสำหรับแบ่งหน้า' };
+    ds = ds.replace(/\s*closed=\S+/g, '');
+    if (!(payload && payload.reopen)) ds += ' closed=' + Utilities.formatDate(new Date(), 'Asia/Bangkok', 'yyyyMMddHHmm') + ':' + String(actor.user || '-').replace(/\s+/g, '');
+    f.setDescription(ds);
+    return { status: 'success', closed: !(payload && payload.reopen) };
+  } catch (e) {
+    if (typeof sendErrorToLine_ === 'function') sendErrorToLine_(e, 'closeSplitSource_');
     return { status: 'error', message: e.toString() };
   }
 }
@@ -8897,7 +8919,7 @@ var API_ALLOWED_FUNCTIONS = [
   'getRenewalCustomers', 'getRenewalCustomer', 'setRenewalEnabled', 'createRenewalArchive',
   'findCustomerForSheet', 'saveCustomerToSheets', 'getRenewalBulk', 'generateContractBulk',
   'listContractFiles', 'getContractFileData', 'getSignedFileData', 'getContractCustomerInfo', 'getContractCustomerFile','moveSignedAttachment', 'setContractNoRenew', 'getContractPromoSummary', 'checkContractExisting', 'deleteContractFile', 'checkContractDuplicate', 'getPackageDashboard', 'uploadCustomerAttachment', 'deleteCustomerAttachment', 'moveCustomerAttachmentYear', 'renameCustomerAttachment',
-  'uploadSplitSource', 'getSplitSource', 'listSplitSources', 'uploadSplitSourceStart', 'uploadSplitSourceChunk', 'getSplitSourceChunk',
+  'uploadSplitSource', 'getSplitSource', 'listSplitSources', 'uploadSplitSourceStart', 'uploadSplitSourceChunk', 'getSplitSourceChunk', 'closeSplitSource',
   'listUsers', 'saveUser', 'deleteUser', 'bulkUpdateUsers', 'getAdminDashboard',
   'getMyRevisitAlerts', 'dismissRevisitAlert', 'getRevisitPlans'
 ];
@@ -8943,6 +8965,7 @@ var AUTH_SESSION_USER_ARG = {
   uploadSplitSourceStart: 1, uploadSplitSourceChunk: 1, getSplitSourceChunk: 1, // ไฟล์ต้นฉบับ > 25 MB ทีละช่วง (2026-12-08)
   getSplitSource: 1,             // (payload, actor) — admin เท่านั้น (แก้การแบ่งหน้า)
   listSplitSources: 1,           // (payload, actor) — admin เท่านั้น (เลือกหน้าจากไฟล์รวม)
+  closeSplitSource: 1,           // (payload, actor) — ปิด/เปิดไฟล์ต้นฉบับที่ไม่แบ่งหน้าต่อ (2026-12-15)
   getRenewalBulk: 1,             // (payload, actor) — admin เท่านั้น (สร้างสัญญาทั้งที่ทำการ)
   generateContractBulk: 1,       // (payload, actor) — admin เท่านั้น
   listContractFiles: 0,          // (actor) — admin ทั้งหมด / ปจ. ทั้งจังหวัด / ที่ทำการ เฉพาะของตน

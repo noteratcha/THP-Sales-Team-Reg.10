@@ -397,6 +397,12 @@
     .cc-s1-left { flex: none; text-align: center; min-width: 64px; }
     .cc-s1-left b { display: block; font-size: 20px; color: #ea580c; line-height: 1.1; }
     .cc-s1-left small { font-size: 11px; color: #94a3b8; }
+    /* ปิดไฟล์ต้นฉบับที่ไม่แบ่งต่อ (2026-12-15) */
+    .cc-s1-close { flex: none; border: 1px solid #cbd5e1; background: #fff; color: #475569; border-radius: 8px; padding: 6px 10px; font: 600 12px Prompt, sans-serif; cursor: pointer; white-space: nowrap; }
+    .cc-s1-close:hover { border-color: #64748b; background: #f1f5f9; color: #1e293b; }
+    .cc-s1-close:focus-visible { outline: 2px solid #ea580c; outline-offset: 2px; }
+    #page-contract-customer .cc-fx-okchip.is-closed { color: #475569; background: #e2e8f0; }
+    #page-contract-customer .cc-fx-link.cc-fx-close { color: #475569; }
     .cc-s1-or { display: flex; align-items: center; gap: 10px; margin: 12px 0; color: #94a3b8; font-size: 12px; }
     .cc-s1-or::before, .cc-s1-or::after { content: ''; flex: 1; height: 1px; background: #e5e7eb; }
     .cc-s1-none { margin: 0 0 12px; padding: 10px 12px; border-radius: 10px; background: #f1f5f9; color: #475569; font-size: 13px; }
@@ -2408,7 +2414,8 @@
                     return '<label class="cc-s1-it"><input type="radio" name="ccS1" value="' + esc(x.src) + '"' + (x.src === sel ? ' checked' : '') + '><span class="cc-s1-nm"><b>' + esc(nm(x)) + '</b>' +
                         (x.src === pin ? '<span class="cc-s1-pin">เครื่องนี้ทำล่าสุด</span>' : '') +
                         '<small>' + (x.total ? x.total + ' หน้า · ' : '') + 'แนบแล้ว ' + (x.list || []).length + ' ราย' + (x.at ? ' · ล่าสุด ' + esc(x.at) : '') + '</small></span>' +
-                        '<span class="cc-s1-left"><b>' + (l > 0 ? l : '?') + '</b><small>หน้าที่เหลือ</small></span></label>';
+                        '<span class="cc-s1-left"><b>' + (l > 0 ? l : '?') + '</b><small>หน้าที่เหลือ</small></span>' +
+                        (spCanClose(x) ? '<button type="button" class="cc-s1-close" data-src="' + esc(x.src) + '" title="ปิดไฟล์นี้ — ไม่แบ่งหน้าต่อ"><i class="fas fa-ban"></i> ปิดไฟล์</button>' : '') + '</label>';
                 };
                 Swal.fire({
                     title: 'แนบสัญญาจากไฟล์ต้นฉบับ', width: 660, returnFocus: false, showCancelButton: true, reverseButtons: true, showConfirmButton: list.length > 0,
@@ -2421,6 +2428,10 @@
                         var up = pop.querySelector('#ccS1Up');
                         // เปิดหน้าต่างเลือกไฟล์ทันทีในจังหวะที่กด (เบราว์เซอร์ต้องการให้เกิดจากการกดของผู้ใช้)
                         if (up) up.addEventListener('click', function () { if (!inp) return; Swal.close(); spPickFile(inp); });
+                        // ปุ่ม "ปิดไฟล์" (ไฟล์ที่ไม่ได้ทำวันนี้) → ยืนยัน → กลับมาหน้าต่างนี้พร้อมรายการใหม่
+                        pop.querySelectorAll('.cc-s1-close').forEach(function (b) {
+                            b.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); spCloseSrc(b.getAttribute('data-src'), false).then(function (ok) { if (ok !== null) spStep1(it, inp); }); });
+                        });
                         var c = pop.querySelector('input[name=ccS1]:checked'); if (c) c.focus();
                     },
                     preConfirm: function () { var c = document.querySelector('.swal2-popup input[name=ccS1]:checked'); if (!c) { Swal.showValidationMessage('เลือกไฟล์ต้นฉบับก่อน'); return false; } return c.value; }
@@ -2492,7 +2503,29 @@
             return items[0];
         };
         document.addEventListener('visibilitychange', function () { if (!document.hidden && spNow.items && document.querySelector('#page-contract-customer .cc-spl-now')) spNowFill(true); });
-        var spLeft = function (x) { return x.total ? Math.max(0, x.total - x.used - (x.blank || 0)) : -1; }; // -1 = ไม่ทราบจำนวนหน้ารวม · หน้าว่างไม่นับเป็นหน้าที่เหลือ
+        var spRaw = function (x) { return x.total ? Math.max(0, x.total - x.used - (x.blank || 0)) : -1; }; // -1 = ไม่ทราบจำนวนหน้ารวม · หน้าว่างไม่นับเป็นหน้าที่เหลือ
+        var spLeft = function (x) { return x.closed ? 0 : spRaw(x); }; // ปิดไฟล์แล้ว (ไม่แบ่งต่อ) = ถือว่าครบ
+        // ปุ่ม "ปิดไฟล์" แสดงเฉพาะไฟล์ที่ไม่ได้ทำวันนี้ (ผู้ใช้ขอ 2026-12-15) — x.at = "dd/MM/yyyy HH:mm" เวลาไทย
+        var spIsToday = function (x) { var d = new Date(Date.now() + 7 * 3600000), p = function (n) { return (n < 10 ? '0' : '') + n; }; return String(x.at || '').indexOf(p(d.getUTCDate()) + '/' + p(d.getUTCMonth() + 1) + '/' + d.getUTCFullYear()) === 0; };
+        var spCanClose = function (x) { return !x.closed && spRaw(x) !== 0 && !spIsToday(x); };
+        // ยืนยัน → ปิด/เปิดไฟล์ → โหลดรายการใหม่ · resolve(true) เมื่อสำเร็จ
+        var spCloseSrc = function (src, reopen) {
+            var x = (spNow.items || []).filter(function (y) { return y.src === src; })[0]; if (!x) return Promise.resolve(false);
+            var nm = String(x.name || '').replace(/^ต้นฉบับ(?:รวม)?_[^_]*_/, '') || 'ไฟล์ต้นฉบับ', l = spRaw(x);
+            return Swal.fire({ icon: reopen ? 'question' : 'warning', title: reopen ? 'เปิดใช้ไฟล์นี้อีกครั้ง?' : 'ปิดไฟล์นี้ (ไม่แบ่งหน้าต่อ)?', width: 540, returnFocus: false, showCancelButton: true, reverseButtons: true,
+                html: '<b>' + esc(nm) + '</b><br>' + (reopen ? 'ไฟล์จะกลับมาอยู่ในรายการ "ยังแบ่งไม่ครบ"' + (l > 0 ? ' (เหลือ ' + l + ' หน้า)' : '') :
+                    (l > 0 ? 'หน้าที่เหลือ <b>' + l + ' หน้า</b> จะไม่ถูกแบ่งต่อ · ' : '') + 'ไฟล์จะหายจากรายการ "ยังแบ่งไม่ครบ"<br><small style="color:#64748b">ไฟล์ใน Drive และไฟล์ที่แนบให้ลูกค้าแล้วยังอยู่ครบ · เปิดใช้อีกครั้งได้ภายหลัง</small>'),
+                confirmButtonText: reopen ? '<i class="fas fa-rotate-left"></i> เปิดใช้อีกครั้ง' : '<i class="fas fa-ban"></i> ปิดไฟล์', cancelButtonText: 'ยกเลิก', confirmButtonColor: reopen ? '#ea580c' : '#475569'
+            }).then(function (a) {
+                if (!a.isConfirmed) return false;
+                Swal.fire({ title: reopen ? 'กำลังเปิดใช้ไฟล์...' : 'กำลังปิดไฟล์...', allowOutsideClick: false, returnFocus: false, didOpen: function () { Swal.showLoading(); } });
+                return callGs('closeSplitSource', { src: src, reopen: !!reopen }).then(function (r) {
+                    if (!(r && r.status === 'success')) throw new Error((r && r.message) || 'ไม่ทราบสาเหตุ');
+                    return spNowGet(true).then(function () { spNowPaint(); spFab(); Swal.close(); return true; });
+                }).catch(function (err) { Swal.fire({ icon: 'error', title: reopen ? 'เปิดใช้ไฟล์ไม่สำเร็จ' : 'ปิดไฟล์ไม่สำเร็จ', text: err && err.message ? err.message : String(err), returnFocus: false }); return null; }); // null = ผิดพลาด (คงหน้าต่างแจ้งไว้)
+            });
+        };
+        window.thpCcSrcClose = function (btn) { spCloseSrc(btn.getAttribute('data-src'), btn.getAttribute('data-reopen') === '1'); };
         var spIsMe = function (c, it) { var thp = String(it.v['หมายเลขสมาชิก THP-'] || '').replace(/\D/g, ''); return (thp && c.thp === thp) || (!thp && c.row === it.listRow); };
         // การ์ด "สัญญาจากไฟล์รวม" แบบใหม่ (2026-12-03): วงหน้าที่เหลือ + แถบหน้า 1..N ระบายสีตามลูกค้า + คำอธิบายสี + ปุ่มหลักปุ่มเดียว
         var SP_PAL = ['#ea580c', '#2563eb', '#16a34a', '#9333ea', '#db2777', '#0891b2', '#ca8a04', '#4f46e5', '#059669', '#dc2626'];
@@ -2520,7 +2553,7 @@
             if (done && !SPX[x.src]) {
                 var mine = list.filter(function (c) { return spIsMe(c, it); })[0];
                 return '<div class="cc-fx-src done is-mini"><span class="cc-fx-mini-ic" aria-hidden="true"><i class="fas fa-check"></i></span><div class="cc-fx-sb">' +
-                    '<div class="cc-fx-sn">' + esc(nm || 'ไฟล์รวม') + '<span class="cc-fx-okchip">แบ่งหน้าครบแล้ว</span></div>' +
+                    '<div class="cc-fx-sn">' + esc(nm || 'ไฟล์รวม') + (x.closed ? '<span class="cc-fx-okchip is-closed" title="ปิดเมื่อ ' + esc(x.closed) + '"><i class="fas fa-ban"></i> ปิดแล้ว' + (spRaw(x) > 0 ? ' · ไม่ใช้ ' + spRaw(x) + ' หน้า' : '') + '</span>' : '<span class="cc-fx-okchip">แบ่งหน้าครบแล้ว</span>') + '</div>' +
                     '<div class="cc-fx-sm">' + (x.total ? x.total + ' หน้า · ' : '') + 'แนบแล้ว ' + list.length + ' ราย' + (mine ? ' · <b style="color:#111827">รายนี้ หน้า ' + esc(String(mine.p || '').replace(/-/g, '–').replace(/,/g, ', ')) + '</b>' : '') + (x.at ? ' · ล่าสุด ' + esc(x.at) : '') + '</div></div>' +
                     '<div class="cc-fx-mini-act">' + (meIn ? '<button type="button" class="cc-fx-pri grn" data-src="' + esc(x.src) + '" onclick="thpCcSplitPickSrc(this)"><i class="fas fa-pen"></i> แก้หน้าของรายนี้</button>' : '') + foldBtn(false) + '</div></div>';
             }
@@ -2530,12 +2563,12 @@
             for (var p = 1; p <= N; p++) { var o = owner[p] == null ? -1 : owner[p], s = segs[segs.length - 1]; if (s && s.o === o) s.b = p; else segs.push({ o: o, a: p, b: p }); }
             var bar = N ? '<div class="cc-fx-bar" role="img" aria-label="แถบหน้าของไฟล์ต้นฉบับ ' + N + ' หน้า">' + segs.map(function (s) {
                 var w = s.b - s.a + 1, c = s.o >= 0 ? list[s.o] : null, r = s.a === s.b ? String(s.a) : s.a + '–' + s.b;
-                return '<i class="' + (c && spIsMe(c, it) ? 'me' : '') + (s.o < 0 ? ' un' : '') + '" style="flex:' + w + (s.o >= 0 ? ';background:' + SP_PAL[s.o % SP_PAL.length] : '') + '" title="' + esc((c ? c.name : (done ? 'หน้าว่าง' : 'ยังไม่แบ่ง')) + ' · หน้า ' + r) + '"><span>' + (w >= 3 || N <= 15 ? r : '') + '</span></i>';
+                return '<i class="' + (c && spIsMe(c, it) ? 'me' : '') + (s.o < 0 ? ' un' : '') + '" style="flex:' + w + (s.o >= 0 ? ';background:' + SP_PAL[s.o % SP_PAL.length] : '') + '" title="' + esc((c ? c.name : (x.closed ? 'ไม่ใช้ (ปิดไฟล์แล้ว)' : done ? 'หน้าว่าง' : 'ยังไม่แบ่ง')) + ' · หน้า ' + r) + '"><span>' + (w >= 3 || N <= 15 ? r : '') + '</span></i>';
             }).join('') + '</div>' : '';
             var R = 34, CC = 2 * Math.PI * R, f = x.total ? Math.min(1, used / x.total) : 0;
             var ring = '<div class="cc-fx-ring" aria-label="' + (x.total ? 'แบ่งแล้ว ' + used + ' จาก ' + x.total + ' หน้า' : 'ไม่ทราบจำนวนหน้ารวม') + '"><svg viewBox="0 0 80 80"><circle cx="40" cy="40" r="' + R + '" fill="none" stroke="#e5e7eb" stroke-width="8"/>' +
-                (x.total ? '<circle cx="40" cy="40" r="' + R + '" fill="none" stroke="' + (done ? '#16a34a' : '#ea580c') + '" stroke-width="8" stroke-linecap="round" stroke-dasharray="' + (CC * f).toFixed(1) + ' ' + CC.toFixed(1) + '"/>' : '') +
-                '</svg><b>' + (done ? '<i class="fas fa-check"></i>' : left > 0 ? left : '?') + '<small>' + (done ? 'ครบแล้ว' : left > 0 ? 'หน้าที่เหลือ' : 'ไม่ทราบ') + '</small></b></div>';
+                (x.total ? '<circle cx="40" cy="40" r="' + R + '" fill="none" stroke="' + (x.closed ? '#94a3b8' : done ? '#16a34a' : '#ea580c') + '" stroke-width="8" stroke-linecap="round" stroke-dasharray="' + (CC * f).toFixed(1) + ' ' + CC.toFixed(1) + '"/>' : '') +
+                '</svg><b>' + (x.closed ? '<i class="fas fa-ban"></i>' : done ? '<i class="fas fa-check"></i>' : left > 0 ? left : '?') + '<small>' + (x.closed ? 'ปิดแล้ว' : done ? 'ครบแล้ว' : left > 0 ? 'หน้าที่เหลือ' : 'ไม่ทราบ') + '</small></b></div>';
             return '<div class="cc-fx-src' + (done ? ' done' : '') + '">' + ring + '<div class="cc-fx-sb">' +
                 '<div class="cc-fx-sn">' + esc(nm || 'ไฟล์รวม') + (!meIn ? '<span class="cc-fx-pin">ไฟล์ที่เครื่องนี้ทำค้างอยู่</span>' : '') + '</div>' +
                 '<div class="cc-fx-sm">' + (x.total ? x.total + ' หน้า · ' : '') + 'แนบแล้ว ' + list.length + ' ราย' + (x.blank ? ' · หน้าว่าง ' + x.blank + ' หน้า' : '') + (x.at ? ' · ล่าสุด ' + esc(x.at) : '') + (!x.total ? ' · ยังไม่ทราบจำนวนหน้ารวม (ทราบหลังแนบรายถัดไป)' : '') + '</div>' + bar +
@@ -2545,6 +2578,8 @@
                 '<button type="button" class="cc-fx-pri' + (meIn ? ' grn' : '') + '" data-src="' + esc(x.src) + '" onclick="thpCcSplitPickSrc(this)"><i class="fas ' + (meIn ? 'fa-pen' : 'fa-object-group') + '"></i> ' + (meIn ? 'แก้หน้าของรายนี้' : 'เลือกหน้าจากไฟล์นี้') + '</button>' +
                 '<a class="cc-fx-sec2" href="https://drive.google.com/file/d/' + encodeURIComponent(x.src) + '/view" target="_blank" rel="noopener"><i class="fas fa-eye"></i> ดูต้นฉบับ</a>' +
                 '<button type="button" class="cc-fx-link" onclick="thpCcSrcStep1(this)"><i class="fas fa-layer-group"></i> ' + (meIn ? 'แนบจากไฟล์ต้นฉบับอื่น' : 'เปลี่ยนไฟล์ / อัปโหลดไฟล์ใหม่' + (otherN ? ' (มีอีก ' + otherN + ' ไฟล์)' : '')) + '</button>' +
+                (spCanClose(x) ? '<button type="button" class="cc-fx-link cc-fx-close" data-src="' + esc(x.src) + '" onclick="thpCcSrcClose(this)"><i class="fas fa-ban"></i> ปิดไฟล์นี้ (ไม่แบ่งต่อ)</button>' : '') +
+                (x.closed ? '<button type="button" class="cc-fx-link" data-src="' + esc(x.src) + '" data-reopen="1" onclick="thpCcSrcClose(this)" title="ปิดเมื่อ ' + esc(x.closed) + '"><i class="fas fa-rotate-left"></i> เปิดใช้อีกครั้ง</button>' : '') +
                 (done ? '<span style="margin-left:auto">' + foldBtn(true) + '</span>' : '') +
                 '</div></div></div>';
         };
