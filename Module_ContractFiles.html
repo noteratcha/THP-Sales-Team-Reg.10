@@ -415,6 +415,7 @@
     #page-contract-files .cf-menu { position: absolute; right: 0; top: 40px; z-index: 30; min-width: 240px; padding: 6px; border-radius: 12px; background: #fff; border: 1px solid #e5e7eb; box-shadow: 0 12px 30px rgba(0,0,0,.14); display: none; }
     #page-contract-files .cf-menu.up { top: auto; bottom: 40px; }
     #page-contract-files .cf-menu.open { display: block; }
+    #page-contract-files .cf-menu.is-fixed { position: fixed; right: auto; bottom: auto; z-index: 60; }
     #page-contract-files .cf-menu button { display: flex; width: 100%; align-items: center; gap: 10px; min-height: 38px; padding: 0 10px; border: 0; border-radius: 8px; background: none; cursor: pointer; font-size: 13px; color: #374151; text-align: left; }
     #page-contract-files .cf-menu button:hover { background: #fff7ed; }
     #page-contract-files .cf-menu button i { width: 16px; text-align: center; color: #6b7280; }
@@ -1279,8 +1280,19 @@
             var m = btn.nextElementSibling; if (!m) return;
             var on = !m.classList.contains('open'); cfCloseMenus(m);
             m.classList.toggle('open', on); btn.setAttribute('aria-expanded', String(on));
-            if (on) { var r = btn.getBoundingClientRect(); m.classList.toggle('up', window.innerHeight - r.bottom < 260 && r.top > 260); var first = m.querySelector('button'); if (first) first.focus(); }
+            // วางเมนูแบบ fixed ตามตำแหน่งปุ่ม (แก้ 2026-12-18: เมนูที่เปิดขึ้นด้านบนถูกกรอบที่ทำการ overflow ตัดทับ)
+            if (on) {
+                var r = btn.getBoundingClientRect(), h = m.offsetHeight, w = m.offsetWidth, gap = 6;
+                var up = window.innerHeight - r.bottom < h + gap + 8 && r.top > h + gap + 8;
+                m.classList.remove('up'); m.classList.add('is-fixed');
+                m.style.top = Math.round(up ? r.top - h - gap : Math.min(r.bottom + gap, window.innerHeight - h - 8)) + 'px';
+                m.style.left = Math.round(Math.max(8, Math.min(r.right - w, window.innerWidth - w - 8))) + 'px';
+                var first = m.querySelector('button'); if (first) first.focus({ preventScroll: true });
+            }
         };
+        // เมนู fixed ไม่เลื่อนตามหน้า → เลื่อนหน้า/ปรับขนาดจอ = ปิดเมนู
+        window.addEventListener('scroll', function () { if (document.querySelector('#page-contract-files .cf-menu.open')) cfCloseMenus(); }, true);
+        window.addEventListener('resize', function () { cfCloseMenus(); });
         document.addEventListener('click', function (e) {
             var inMenu = e.target.closest && e.target.closest('#page-contract-files .cf-menu');
             if (inMenu && e.target.closest('button')) { setTimeout(function () { cfCloseMenus(); }, 0); return; }
