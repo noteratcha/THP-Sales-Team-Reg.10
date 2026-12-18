@@ -6663,6 +6663,15 @@ function customerListRow_(listSh, v) { return customerListMatch_(listSh, v).row;
 // 2) เลขบัตรประชาชน 13 หลัก + รหัสที่ทำการตรง → by 'idcard'
 // 3) ชื่อ (ตัดคำนำหน้า/เว้นวรรค) + รหัสที่ทำการตรง → by 'name'
 // เจอหลายแถว → เลือกแถวที่ยังไม่ยกเลิกบริการ · คืน { row, by }
+// ชื่อลูกค้าสำหรับเทียบ: ตัดคำนำหน้าบุคคล + ช่องว่าง · นิติบุคคลเขียนเต็ม/ย่อถือว่าเหมือนกัน (ผู้ใช้ขอ 2026-12-18)
+// "ห้างหุ้นส่วนจำกัด X" = "หจก. X" · "บริษัท X จำกัด" = "บจก. X" · "บริษัท X จำกัด (มหาชน)" = "บมจ. X"
+function customerNameKey_(s) {
+  s = String(s || '').trim().replace(/^(นางสาว|น\.ส\.|นาย|นาง|คุณ)\s*/, '').replace(/\s+/g, '');
+  if (/^(บริษัท|บมจ\.?)(.+?)จำกัด\(มหาชน\)$/.test(s) || /^บมจ\.?/.test(s)) return 'บมจ:' + s.replace(/^(บริษัท|บมจ\.?)/, '').replace(/จำกัด\(มหาชน\)$/, '');
+  if (/^(ห้างหุ้นส่วนจำกัด|หจก\.?)/.test(s)) return 'หจก:' + s.replace(/^(ห้างหุ้นส่วนจำกัด|หจก\.?)/, '');
+  if (/^(บริษัท.+จำกัด|บจก\.?.+)$/.test(s)) return 'บจก:' + s.replace(/^(บริษัท|บจก\.?)/, '').replace(/จำกัด$/, '');
+  return s;
+}
 function customerListMatch_(listSh, v, data) {
   data = data || listSh.getDataRange().getDisplayValues(); // ส่ง data มาได้ → ไม่ต้องอ่านทั้งชีตซ้ำ (ค้นหาช้า 2026-12-08)
   var c = renewalCols_(data[0]);
@@ -6683,7 +6692,7 @@ function customerListMatch_(listSh, v, data) {
   };
   var idc = String(v['เลขบัตรประชาชน'] || '').replace(/\D/g, '');
   if (idc.length === 13 && c.idcard >= 0) { var j = pick(function (r) { return String(r[c.idcard] || '').replace(/\D/g, '') === idc; }); if (j > 0) return { row: j + 1, by: 'idcard' }; }
-  var norm = function (s) { return String(s || '').trim().replace(/^(นางสาว|น\.ส\.|นาย|นาง|คุณ)\s*/, '').replace(/\s+/g, ''); }, n0 = norm(v['ชื่อลูกค้า']);
+  var norm = customerNameKey_, n0 = norm(v['ชื่อลูกค้า']);
   if (n0.length >= 3 && c.name >= 0) { var k = pick(function (r) { return norm(r[c.name]) === n0; }); if (k > 0) return { row: k + 1, by: 'name' }; }
   return { row: -1, by: '', other: other };
 }
@@ -8704,6 +8713,25 @@ function getContractCustomerInfo_(payload, actor) {
     return { status: 'error', message: e.toString() };
   }
 }
+// อัปโหลดไฟล์สัญญาลงนามรายบุคคลจากหน้าไฟล์สัญญา (ผู้ใช้ขอ 2026-12-18) — admin เท่านั้น
+// payload = { id: ไฟล์สัญญา, fileName, mime, data(base64 — หน้าเว็บตัดเฉพาะหน้าที่เลือกแล้ว), pages: "5-8" }
+// หาแถวลูกค้าเองจากไฟล์สัญญา (ไม่เชื่อแถวจากหน้าเว็บ) แล้วใช้ uploadCustomerAttachment_ เดิม (ตั้งชื่อไฟล์/ปีโฟลเดอร์/เขียนคอลัมน์ R)
+function uploadContractSigned_(payload, actor) {
+  try {
+    if (!custEntryOk_(actor)) return { status: 'error', message: 'เฉพาะผู้ดูแลระบบ (admin)' };
+    var r = contractCustomerRow_(payload && payload.id, actor);
+    if (r.err) return { status: 'error', message: r.err };
+    if (!r.admin) return { status: 'error', message: 'เฉพาะผู้ดูแลระบบ (admin)' };
+    if (!(r.row > 1)) return { status: 'error', code: 'NO_ROW', message: 'ไม่พบแถวของลูกค้ารายนี้ในชีตรายชื่อ' };
+    // v เดียวกับที่ contractCustomerRow_ ใช้หาแถว → uploadCustomerAttachment_ ตรวจซ้ำได้แถวเดียวกัน
+    var v = { 'ชื่อลูกค้า': r.name, 'รหัสที่ทำการ': r.zip };
+    // ปีโฟลเดอร์ = ปีสัญญาที่ลงนาม (CONTRACT_SIGN_YEAR) → หน้าไฟล์สัญญานับเป็น "ส่งแล้ว" (contractSignedMap_)
+    return uploadCustomerAttachment_({ listRow: r.row, v: v, fileName: payload.fileName, mime: payload.mime, data: payload.data, year: CONTRACT_SIGN_YEAR }, actor);
+  } catch (e) {
+    if (typeof sendErrorToLine_ === 'function') sendErrorToLine_(e, 'uploadContractSigned_');
+    return { status: 'error', message: e.toString() };
+  }
+}
 // payload = { id: ไฟล์สัญญา, att: ไฟล์แนบ } → เปิดไฟล์แนบของลูกค้า (ต้องอยู่ในคอลัมน์ R ของแถวลูกค้ารายนั้นเท่านั้น)
 function getContractCustomerFile_(payload, actor) {
   try {
@@ -8919,7 +8947,7 @@ var API_ALLOWED_FUNCTIONS = [
   'getRenewalCustomers', 'getRenewalCustomer', 'setRenewalEnabled', 'createRenewalArchive',
   'findCustomerForSheet', 'saveCustomerToSheets', 'getRenewalBulk', 'generateContractBulk',
   'listContractFiles', 'getContractFileData', 'getSignedFileData', 'getContractCustomerInfo', 'getContractCustomerFile','moveSignedAttachment', 'setContractNoRenew', 'getContractPromoSummary', 'checkContractExisting', 'deleteContractFile', 'checkContractDuplicate', 'getPackageDashboard', 'uploadCustomerAttachment', 'deleteCustomerAttachment', 'moveCustomerAttachmentYear', 'renameCustomerAttachment',
-  'uploadSplitSource', 'getSplitSource', 'listSplitSources', 'uploadSplitSourceStart', 'uploadSplitSourceChunk', 'getSplitSourceChunk', 'closeSplitSource',
+  'uploadSplitSource', 'getSplitSource', 'listSplitSources', 'uploadSplitSourceStart', 'uploadSplitSourceChunk', 'getSplitSourceChunk', 'closeSplitSource', 'uploadContractSigned',
   'listUsers', 'saveUser', 'deleteUser', 'bulkUpdateUsers', 'getAdminDashboard',
   'getMyRevisitAlerts', 'dismissRevisitAlert', 'getRevisitPlans'
 ];
@@ -8966,6 +8994,7 @@ var AUTH_SESSION_USER_ARG = {
   getSplitSource: 1,             // (payload, actor) — admin เท่านั้น (แก้การแบ่งหน้า)
   listSplitSources: 1,           // (payload, actor) — admin เท่านั้น (เลือกหน้าจากไฟล์รวม)
   closeSplitSource: 1,           // (payload, actor) — ปิด/เปิดไฟล์ต้นฉบับที่ไม่แบ่งหน้าต่อ (2026-12-15)
+  uploadContractSigned: 1,       // (payload, actor) — admin: อัปโหลดไฟล์ลงนามรายบุคคลจากหน้าไฟล์สัญญา (2026-12-18)
   getRenewalBulk: 1,             // (payload, actor) — admin เท่านั้น (สร้างสัญญาทั้งที่ทำการ)
   generateContractBulk: 1,       // (payload, actor) — admin เท่านั้น
   listContractFiles: 0,          // (actor) — admin ทั้งหมด / ปจ. ทั้งจังหวัด / ที่ทำการ เฉพาะของตน

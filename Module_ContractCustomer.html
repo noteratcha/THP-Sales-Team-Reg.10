@@ -26,6 +26,9 @@
     #page-contract-customer .cc-btn:disabled { opacity: .6; cursor: wait; }
     #page-contract-customer .cc-btn-2 { background: #fff; color: #c2410c; border: 1px solid #EA580C; }
     #page-contract-customer .cc-result { margin-top: 16px; display: flex; flex-direction: column; gap: 14px; }
+    #page-contract-customer .cc-hint { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border-radius: 12px; background: #eff6ff; border: 1px solid #bfdbfe; color: #1e3a8a; font-size: 13.5px; }
+    #page-contract-customer .cc-hint > i { margin-top: 3px; color: #2563eb; }
+    #page-contract-customer .cc-hint b { display: block; font-size: 14.5px; margin-bottom: 2px; }
     #page-contract-customer .cc-empty { font-size: 14px; color: #6b7280; padding: 14px; border: 1px dashed #d1d5db; border-radius: 12px; text-align: center; }
     #page-contract-customer .cc-card { border: 1px solid #e5e7eb; border-radius: 14px; padding: 14px; }
     /* หน้ากำลังโหลดตอนค้นหา (ผู้ใช้ขอ 2026-11-30) */
@@ -1515,6 +1518,16 @@
         };
         // ออกจากระบบ/สลับผู้ใช้: ล้างผลค้นหา (มีข้อมูลส่วนบุคคล)
         window.thpCcClear = function () { searchSeq++; clearInterval(searchTimer); last ={ q: '', items: [] }; var el = box(); if (el) el.innerHTML = ''; var i = document.getElementById('ccQuery'); if (i) i.value = ''; };
+        // มาจากหน้าไฟล์สัญญา แต่ไม่พบแถว/ไม่มีเลขบัตรหรือ Post Family ในชีตรายชื่อ (ผู้ใช้ขอ 2026-12-18)
+        // → แถบบอกชื่อ + รหัสที่ทำการของลูกค้า แล้วให้กรอกเลขบัตร/Post Family ค้นหา (ลูกค้าใหม่กรอกข้อมูลเองได้ตามเดิม)
+        window.thpCcHint = function (h) {
+            window.thpCcClear(); spFab();
+            var el = box(); if (!el || !h) return;
+            el.innerHTML = '<div class="cc-hint" role="status"><i class="fas fa-circle-info" aria-hidden="true"></i><div><b>ลูกค้าจากไฟล์สัญญา: ' + esc(h.name || '-') + (h.zip ? ' · รหัสที่ทำการ ' + esc(h.zip) : '') + '</b>' +
+                '<span>' + (h.row > 1 ? 'แถว ' + h.row + ' ในชีตรายชื่อยังไม่มีเลขบัตรประชาชนหรือ Post Family' : 'ยังไม่พบแถวของลูกค้ารายนี้ในชีตรายชื่อ') +
+                ' — กรอกเลขบัตรประชาชนหรือหมายเลข Post Family ด้านบนแล้วกดค้นหา · ไม่พบในทะเบียนสัญญา = กรอกข้อมูลเองแล้วบันทึกเป็นแถวใหม่ได้</span></div></div>';
+            var i = document.getElementById('ccQuery'); if (i) { i.scrollIntoView({ block: 'center' }); i.focus({ preventScroll: true }); }
+        };
 
         // ===== แนบไฟล์สัญญารวมหลายราย + ย่อขนาดไฟล์ก่อนอัปโหลด (ผู้ใช้ขอ 2026-12-03) =====
         // PDF 1 ไฟล์มีสัญญาหลายลูกค้า → กำหนดหน้าให้แต่ละราย → ตัดเป็นไฟล์ละ 1 ลูกค้า (ย่อขนาด) แนบเข้าแถวของแต่ละราย
