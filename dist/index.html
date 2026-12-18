@@ -1122,7 +1122,7 @@
     // ตัวอย่างเช่น วันที่ 5 มิ.ย. 2026 เวลา 14:30 น. -> Ver. 2026.06.05.1430
     // เวลาอัพเดตโค้ดครั้งใหญ่ ควรเปลี่ยนเลขเวอร์ชันนี้ด้วย เพื่อล้างแคชเก่าออก
     // ---------------------------------------------------------
-    var APP_VERSION = 'Ver. 2026.1218.1136';
+    var APP_VERSION = 'Ver. 2026.1218.1151';
 
     // ฟังก์ชันซ่อน/แสดงข้อมูลส่วนตัวและ Footer ใน Sidebar
     function toggleSidebarInfo() {
@@ -22467,7 +22467,7 @@
         <p class="thp-page-intro-text">ค้นหาลูกค้าด้วยเลขบัตรประชาชนหรือ Post Family แล้วบันทึกลงชีตรายชื่อลูกค้า — ถ้าไม่พบในทะเบียนสัญญาปี 2570 กรอกข้อมูลเองได้</p>
     </div>
     <form id="ccForm" class="cc-search" onsubmit="event.preventDefault(); thpCcSearch();" novalidate>
-        <label for="ccQuery" class="cc-label">เลขบัตรประชาชน 13 หลัก <span>(หรือหมายเลข Post Family 8 หลัก)</span></label>
+        <label for="ccQuery" class="cc-label">เลขบัตรประชาชน / ทะเบียนนิติบุคคล 13 หลัก <span>(หรือหมายเลข Post Family 8 หลัก)</span></label>
         <div class="cc-row">
             <input id="ccQuery" class="cc-input" inputmode="numeric" autocomplete="off" maxlength="20" placeholder="x-xxxx-xxxxx-xx-x">
             <button type="submit" id="ccSearchBtn" class="cc-btn"><i class="fas fa-search"></i> ค้นหา</button>
@@ -26380,7 +26380,7 @@
         var cfiBody = function (f, r) {
             if (!r) return '<div class="cfi-bd" style="text-align:center;padding:36px 18px;color:#64748b"><i class="fas fa-circle-notch fa-spin" style="font-size:22px;color:#ea580c"></i><div style="margin-top:10px;font-size:13px">กำลังโหลดข้อมูลลูกค้า...</div></div>';
             if (!r.found) return '<div class="cfi-bd"><div class="cfi-warn"><i class="fas fa-triangle-exclamation"></i> ไม่พบแถวของลูกค้ารายนี้ในชีตรายชื่อ (ชื่อ "' + esc(r.name) + '" รหัส ' + esc(r.zip) + ') — อาจเป็นลูกค้ารายใหม่ที่ยังไม่บันทึก หรือชื่อ/รหัสที่ทำการในชีตต่างจากชื่อไฟล์' +
-                (r.admin ? '<br><b>กดปุ่มด้านล่าง → ไปหน้า "เพิ่มข้อมูลลูกค้า" แล้วค้นด้วยเลขบัตรประชาชนหรือ Post Family (ลูกค้าใหม่บันทึกเพิ่มได้เลย)</b>' : '') + '</div></div>';
+                (r.admin ? '<br><b>' + (r.q ? 'กดปุ่มด้านล่าง → ไปหน้า "เพิ่มข้อมูลลูกค้า" และค้นให้อัตโนมัติด้วย' + (String(r.q).length === 8 ? ' Post Family' : 'เลขบัตรประชาชน/ทะเบียนนิติบุคคล') + 'จากทะเบียนสัญญาปี 2570 → ตรวจแล้วกดบันทึกเพื่อเพิ่มแถว' : 'กดปุ่มด้านล่าง → ไปหน้า "เพิ่มข้อมูลลูกค้า" แล้วค้นด้วยเลขบัตรประชาชน/ทะเบียนนิติบุคคล หรือ Post Family (ลูกค้าใหม่บันทึกเพิ่มได้เลย)') + '</b>' : '') + '</div></div>';
             var v = r.v || {};
             var w1 = [v['เบอร์ Wallet@post'], v['ชื่อเจ้าของ Wallet@post'] ? '(' + v['ชื่อเจ้าของ Wallet@post'] + ')' : ''].filter(Boolean).join(' ');
             var w2 = [v['เบอร์ Wallet@post 2'], v['ชื่อเจ้าของ Wallet@post 2'] ? '(' + v['ชื่อเจ้าของ Wallet@post 2'] + ')' : ''].filter(Boolean).join(' ');
@@ -26554,7 +26554,7 @@
                 cfi.file = f; cfi.info = res; // ใช้ thpCfInfoEdit พาไปหน้าเพิ่มข้อมูลลูกค้า
                 if (!res.found || !res.admin) {
                     Swal.fire({ icon: 'warning', title: 'ยังอัปโหลดไม่ได้', width: 560, showCancelButton: !!res.admin, reverseButtons: true, confirmButtonColor: '#ea580c',
-                        html: res.admin ? 'ไม่พบแถวของ <b>' + esc(res.name) + '</b> (รหัส ' + esc(res.zip) + ') ในชีตรายชื่อ — ไปหน้า "เพิ่มข้อมูลลูกค้า" เพื่อค้นด้วยเลขบัตรประชาชน/Post Family หรือบันทึกเป็นลูกค้าใหม่ก่อน' : 'เฉพาะผู้ดูแลระบบ (admin)',
+                        html: res.admin ? 'ไม่พบแถวของ <b>' + esc(res.name) + '</b> (รหัส ' + esc(res.zip) + ') ในชีตรายชื่อ — ไปหน้า "เพิ่มข้อมูลลูกค้า" ' + (res.q ? '(ค้นให้อัตโนมัติด้วยเลขจากทะเบียนสัญญาปี 2570) แล้วกดบันทึกเพื่อเพิ่มแถวก่อน' : 'เพื่อค้นด้วยเลขบัตรประชาชน/ทะเบียนนิติบุคคล/Post Family หรือบันทึกเป็นลูกค้าใหม่ก่อน') : 'เฉพาะผู้ดูแลระบบ (admin)',
                         confirmButtonText: res.admin ? '<i class="fas fa-user-plus"></i> ไปหน้าเพิ่มข้อมูลลูกค้า' : 'ตกลง', cancelButtonText: 'ปิด'
                     }).then(function (a) { if (a.isConfirmed && res.admin) window.thpCfInfoEdit(); });
                     return;

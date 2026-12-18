@@ -6497,9 +6497,10 @@ function customerRegistryFind_(q) {
   if (!sh || sh.getLastRow() < 2) return { list: [] };
   var data = sh.getRange(1, 1, sh.getLastRow(), sh.getLastColumn()).getDisplayValues(), h = data[0];
   var col = h.indexOf(key.length === 13 ? 'เลขบัตรประชาชน' : 'หมายเลขสมาชิก THP-');
+  var col2 = key.length === 13 ? h.indexOf('ทะเบียนนิติบุคคลเลขที่') : -1; // 13 หลัก = เลขบัตร หรือ ทะเบียนนิติบุคคล (ผู้ใช้ขอ 2026-12-18)
   var out = [];
   for (var i = 1; i < data.length; i++) {
-    if (String(data[i][col] || '').replace(/\D/g, '') !== key) continue;
+    if (String(data[i][col] || '').replace(/\D/g, '') !== key && !(col2 >= 0 && String(data[i][col2] || '').replace(/\D/g, '') === key)) continue;
     var v = {}; h.forEach(function (name, j) { if (name) v[name] = String(data[i][j] || '').trim(); });
     out.push({ rowNo: i + 1, v: v });
   }
@@ -8679,8 +8680,27 @@ function contractCustomerRow_(id, actor) {
   if (!zip) return { err: 'ไม่มีสิทธิ์ดูข้อมูลลูกค้ารายนี้' };
   var name = String(f.getName() || '').replace(/^(\d{5}_)?สัญญาขนส่ง_/, '').replace(/\.pdf$/i, '').replace(/_\d{8}_\d{4,6}$/, '').trim();
   var listSh = renewalSheet_(); if (!listSh) return { err: 'ไม่พบชีตรายชื่อลูกค้า' };
-  var m = customerListMatch_(listSh, { 'ชื่อลูกค้า': name, 'รหัสที่ทำการ': zip });
-  return { f: f, zip: zip, name: name, listSh: listSh, row: m.row, admin: !!scope.all };
+  // หาแถวด้วยเลขของลูกค้าจากทะเบียน "ปี 2570" ก่อน (ผู้ใช้ขอ 2026-12-18): Post Family → เลขบัตร/ทะเบียนนิติบุคคล (+รหัสที่ทำการ) → ชื่อ
+  var ids = { thp: '', id13: '', jur: '' }; try { ids = contractRegIds_(id, zip, name); } catch (eR) { }
+  var mv = { 'ชื่อลูกค้า': name, 'รหัสที่ทำการ': zip, 'หมายเลขสมาชิก THP-': ids.thp, 'เลขบัตรประชาชน': ids.id13 || ids.jur };
+  var m = customerListMatch_(listSh, mv);
+  if (!(m.row > 1) && ids.id13 && ids.jur) { var mv2 = { 'ชื่อลูกค้า': name, 'รหัสที่ทำการ': zip, 'หมายเลขสมาชิก THP-': ids.thp, 'เลขบัตรประชาชน': ids.jur }, m2 = customerListMatch_(listSh, mv2); if (m2.row > 1) { m = m2; mv = mv2; } }
+  return { f: f, zip: zip, name: name, listSh: listSh, row: m.row, admin: !!scope.all, mv: mv, ids: ids };
+}
+// ไฟล์สัญญา → เลขของลูกค้าในทะเบียน "ปี 2570" (แถวที่ช่อง "ไฟล์สัญญา PDF" ชี้ไฟล์นี้ · ไม่พบ = ชื่อ+รหัสที่ทำการ) — ใช้ในหลังบ้านเท่านั้น
+function contractRegIds_(fileId, zip, name) {
+  var out = { thp: '', id13: '', jur: '' };
+  var sh = SpreadsheetApp.openById(CONTRACT_REGISTER_SS_ID).getSheetByName(CONTRACT_REGISTER_SHEET);
+  if (!sh || sh.getLastRow() < 2) return out;
+  var data = sh.getDataRange().getDisplayValues(), h = data[0].map(function (x) { return String(x).trim(); });
+  var iUrl = h.indexOf('ไฟล์สัญญา PDF'), iZip = h.indexOf('รหัสที่ทำการ'), iName = h.indexOf('ชื่อลูกค้า'), iThp = h.indexOf('หมายเลขสมาชิก THP-'), iId = h.indexOf('เลขบัตรประชาชน'), iJur = h.indexOf('ทะเบียนนิติบุคคลเลขที่');
+  var key = customerNameKey_(name), hit = -1;
+  for (var r = 1; r < data.length && hit < 0; r++) if (iUrl >= 0 && fileId && String(data[r][iUrl] || '').indexOf(fileId) >= 0) hit = r;
+  for (var r2 = data.length - 1; r2 >= 1 && hit < 0; r2--) if (iZip >= 0 && iName >= 0 && String(data[r2][iZip] || '').trim() === zip && customerNameKey_(contractSafeName_(data[r2][iName])) === key) hit = r2;
+  if (hit < 0) return out;
+  var d = function (i, n) { var x = i >= 0 ? String(data[hit][i] || '').replace(/\D/g, '') : ''; return x.length === n ? x : ''; };
+  out.thp = d(iThp, 8); out.id13 = d(iId, 13); out.jur = d(iJur, 13);
+  return out;
 }
 function contractMaskTel_(s) { var d = String(s || '').replace(/\D/g, ''); return d.length < 4 ? (d ? 'xxx' : '') : 'xxx-xxx-' + d.slice(-4); }
 function contractMaskId_(s) { var d = String(s || '').replace(/\D/g, ''); return d.length < 3 ? (d ? 'x-xxxx-xxxxx-xx-x' : '') : 'x-xxxx-xxxxx-' + d.slice(-3, -1) + '-' + d.slice(-1); }
@@ -8690,6 +8710,8 @@ function getContractCustomerInfo_(payload, actor) {
     var r = contractCustomerRow_(payload && payload.id, actor);
     if (r.err) return { status: 'error', message: r.err };
     var out = { status: 'success', admin: r.admin, zip: r.zip, name: r.name, found: r.row > 1, v: {}, files: [] };
+    // admin: เลขจากทะเบียน (Post Family → เลขบัตร → ทะเบียนนิติบุคคล) ใช้ค้นในหน้าเพิ่มข้อมูลลูกค้า แม้ยังไม่มีแถวในชีตรายชื่อ (2026-12-18)
+    if (r.admin) out.q = r.ids.thp || r.ids.id13 || r.ids.jur || '';
     if (!(r.row > 1)) return out;
     var lastC = Math.min(r.listSh.getLastColumn(), colIndex_(CUSTOMER_LIST_LAST_COL));
     var row = r.listSh.getRange(r.row, 1, 1, lastC).getDisplayValues()[0];
@@ -8700,7 +8722,7 @@ function getContractCustomerInfo_(payload, actor) {
     if (!r.admin) { // ไม่ใช่ admin: ปิดเลขบัตร (เหลือ 3 หลักท้าย) และเบอร์ (เหลือ 4 หลักท้าย) — ผู้ใช้เลือก 2026-12-09
       v['เลขบัตรประชาชน'] = contractMaskId_(v['เลขบัตรประชาชน']);
       ['เบอร์โทร', 'เบอร์ Wallet@post', 'เบอร์ Wallet@post 2'].forEach(function (k) { v[k] = contractMaskTel_(v[k]); });
-    } else { out.q = id13.length === 13 ? id13 : (thp.length === 8 ? thp : ''); out.row = r.row; } // admin: ค้นในหน้าเพิ่มข้อมูลลูกค้า + แถวในชีต
+    } else { out.q = thp.length === 8 ? thp : (id13.length === 13 ? id13 : out.q); out.row = r.row; } // admin: ค้นในหน้าเพิ่มข้อมูลลูกค้า + แถวในชีต
     out.v = v;
     out.files = customerListAttachments_(r.listSh, r.row).filter(function (x) { return x.id; }).map(function (x) {
       var o = { id: x.id, name: x.name, size: x.size, created: x.created, updated: x.updated, folder: x.folder };
@@ -8724,7 +8746,7 @@ function uploadContractSigned_(payload, actor) {
     if (!r.admin) return { status: 'error', message: 'เฉพาะผู้ดูแลระบบ (admin)' };
     if (!(r.row > 1)) return { status: 'error', code: 'NO_ROW', message: 'ไม่พบแถวของลูกค้ารายนี้ในชีตรายชื่อ' };
     // v เดียวกับที่ contractCustomerRow_ ใช้หาแถว → uploadCustomerAttachment_ ตรวจซ้ำได้แถวเดียวกัน
-    var v = { 'ชื่อลูกค้า': r.name, 'รหัสที่ทำการ': r.zip };
+    var v = r.mv;
     // ปีโฟลเดอร์ = ปีสัญญาที่ลงนาม (CONTRACT_SIGN_YEAR) → หน้าไฟล์สัญญานับเป็น "ส่งแล้ว" (contractSignedMap_)
     return uploadCustomerAttachment_({ listRow: r.row, v: v, fileName: payload.fileName, mime: payload.mime, data: payload.data, year: CONTRACT_SIGN_YEAR }, actor);
   } catch (e) {
