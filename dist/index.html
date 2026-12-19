@@ -1122,7 +1122,7 @@
     // ตัวอย่างเช่น วันที่ 5 มิ.ย. 2026 เวลา 14:30 น. -> Ver. 2026.06.05.1430
     // เวลาอัพเดตโค้ดครั้งใหญ่ ควรเปลี่ยนเลขเวอร์ชันนี้ด้วย เพื่อล้างแคชเก่าออก
     // ---------------------------------------------------------
-    var APP_VERSION = 'Ver. 2026.1219.0932';
+    var APP_VERSION = 'Ver. 2026.1219.1000';
 
     // ฟังก์ชันซ่อน/แสดงข้อมูลส่วนตัวและ Footer ใน Sidebar
     function toggleSidebarInfo() {
@@ -23856,7 +23856,8 @@
                 // เวลาแต่ละขั้นของการค้นหา (ms) — ดูสาเหตุเมื่อช้า (2026-12-08) · round = เวลารวมรวมการรับส่ง
                 try { if (res && res.timing) console.info('[ค้นหาลูกค้า] เวลา', JSON.stringify(Object.assign({ round: Date.now() - t0 }, res.timing))); } catch (eT) { }
                 if (!(res && res.status === 'success')) { box().innerHTML = ''; Swal.fire('ค้นหาไม่สำเร็จ', (res && res.message) || 'ไม่ทราบสาเหตุ', 'error'); return; }
-                last = { q: q, items: res.items || [] }; render(); spFab(); if (spNoRowGo) setTimeout(spNoRowAfter, 150);
+                last = { q: q, items: res.items || [] }; render(); spFab();
+                if (typeof window.thpCcBell === 'function') window.thpCcBell(); // โหลดข้อมูลเสร็จ → กระดิ่ง (ผู้ใช้ขอ 2026-12-19) if (spNoRowGo) setTimeout(spNoRowAfter, 150);
                 // ค้นจากช่อง "ลูกค้ารายถัดไป" ในกล่องไฟล์ต้นฉบับ → เลื่อนไปที่กล่องไฟล์แนบของรายใหม่ (ผู้ใช้ขอ 2026-12-03)
                 if (spNextGo) { spNextGo = false; setTimeout(function () { var el = document.querySelector('#page-contract-customer .cc-files-group:not(.cc-pending)'); if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'start' }); el.classList.add('is-flash'); setTimeout(function () { el.classList.remove('is-flash'); }, 2400); } }, 200); }
             }).withFailureHandler(function (err) {
@@ -25283,6 +25284,26 @@
         };
         // FAB: บันทึกข้อมูลรายที่เปิดอยู่ลงชีตก่อน (ผู้ใช้ขอ 2026-12-03 — ไม่ต้องกด "บันทึกลงชีต" เอง) แล้วดึงลูกค้ารายถัดไป
         // isNew = ไฟล์ต้นฉบับแบ่งครบแล้ว → ปุ่ม "เริ่มข้อมูลใหม่": บันทึกรายที่เปิดอยู่ แล้วล้างหน้าเพื่อค้นลูกค้ารายใหม่ (ผู้ใช้ขอ 2026-12-03)
+        // เสียงกระดิ่งตอนเปิดหน้าต่าง "ลูกค้ารายถัดไป" (ผู้ใช้ขอ 2026-12-19) — สร้างเสียงด้วย Web Audio (ไม่ต้องโหลดไฟล์)
+        // เบราว์เซอร์ให้เล่นเสียงได้หลังผู้ใช้เคยคลิก/กดแป้นในหน้านี้แล้ว (ซึ่งต้องเกิดก่อนถึงขั้นนี้อยู่แล้ว)
+        var ccAudio = null;
+        var ccBell = function () {
+            try {
+                var AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+                if (!ccAudio) ccAudio = new AC();
+                if (ccAudio.state === 'suspended') ccAudio.resume();
+                var t = ccAudio.currentTime + 0.02;
+                [[0, 1318.5], [0.18, 1046.5]].forEach(function (n) { // ดิ๊ง-ดอง
+                    [[1, 0.32], [2.76, 0.08], [5.4, 0.03]].forEach(function (h) {
+                        var o = ccAudio.createOscillator(), g = ccAudio.createGain(), st = t + n[0];
+                        o.type = 'sine'; o.frequency.value = n[1] * h[0];
+                        g.gain.setValueAtTime(0.0001, st); g.gain.exponentialRampToValueAtTime(h[1], st + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, st + 1.4);
+                        o.connect(g); g.connect(ccAudio.destination); o.start(st); o.stop(st + 1.5);
+                    });
+                });
+            } catch (e) { }
+        };
+        window.thpCcBell = ccBell;
         window.thpCcSplitNext = function (isNew) {
             var x = spCur(), left = x ? spLeft(x) : -1;
             // การ์ดลูกค้าที่มีแถวในชีตรายชื่อแล้ว (ตรวจช่องก่อน — ช่องผิดจะแจ้งเตือนและหยุด)
@@ -25311,6 +25332,7 @@
                 inputValidator: function (v) { v = String(v || '').replace(/\D/g, ''); return v.length === 13 || v.length === 8 ? null : 'กรอกเลขบัตรประชาชน 13 หลัก หรือหมายเลข Post Family 8 หลัก'; },
                 preConfirm: function (v) { var c = document.getElementById('ccNextSave'); return { v: v, save: !!(c && c.checked) }; }
             };
+            if (!isNew) ccBell();
             Swal.fire(opts).then(function (a) {
                 if (!a.isConfirmed) return;
                 var v = String(a.value.v || '').replace(/\D/g, ''), q = document.getElementById('ccQuery');
