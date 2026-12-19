@@ -1122,7 +1122,7 @@
     // ตัวอย่างเช่น วันที่ 5 มิ.ย. 2026 เวลา 14:30 น. -> Ver. 2026.06.05.1430
     // เวลาอัพเดตโค้ดครั้งใหญ่ ควรเปลี่ยนเลขเวอร์ชันนี้ด้วย เพื่อล้างแคชเก่าออก
     // ---------------------------------------------------------
-    var APP_VERSION = 'Ver. 2026.1219.0908';
+    var APP_VERSION = 'Ver. 2026.1219.0922';
 
     // ฟังก์ชันซ่อน/แสดงข้อมูลส่วนตัวและ Footer ใน Sidebar
     function toggleSidebarInfo() {
@@ -22753,6 +22753,12 @@
     #page-contract-customer .cc-fx-act { display: flex; flex-wrap: wrap; gap: 8px 10px; align-items: center; margin-top: 12px; }
     #page-contract-customer .cc-fx-pri { display: inline-flex; align-items: center; gap: 7px; min-height: 38px; padding: 0 18px; border-radius: 10px; border: 0; background: #ea580c; color: #fff; font: 600 13.5px Prompt, sans-serif; cursor: pointer; box-shadow: 0 4px 10px -2px rgba(234, 88, 12, .35); }
     #page-contract-customer .cc-fx-pri:hover { background: #c2410c; }
+    #page-contract-customer .cc-fx-pri.busy, #page-contract-customer .cc-fx-pri.busy:hover { cursor: not-allowed; color: #9a3412; background: linear-gradient(90deg, #fdba74 var(--p, 0%), #ffedd5 var(--p, 0%)); box-shadow: 0 0 0 1.5px #fdba74 inset; min-width: 260px; transition: background .4s; }
+    #page-contract-customer .cc-fx-pri.busy b { margin-left: auto; font-size: 15px; }
+    #page-contract-customer .cc-fx-pri.busy.err, #page-contract-customer .cc-fx-pri.busy.err:hover { color: #b91c1c; background: #fef2f2; box-shadow: 0 0 0 1.5px #fca5a5 inset; }
+    #page-contract-customer .cc-fx-bar i.busy { background: repeating-linear-gradient(45deg, #fdba74 0 6px, #fed7aa 6px 12px); }
+    #page-contract-customer .cc-fx-bar i.busy span { display: flex; align-items: center; justify-content: center; color: #9a3412; gap: 3px; } #page-contract-customer .cc-fx-bar i.busy span b { font-size: 9px; }
+    #page-contract-customer .cc-fx-leg li.busy { color: #9a3412; } #page-contract-customer .cc-fx-leg li.busy i { background: #fdba74; } #page-contract-customer .cc-fx-leg li.busy em { font-style: normal; color: #c2410c; }
     #page-contract-customer .cc-fx-pri.grn { background: #16a34a; box-shadow: 0 4px 10px -2px rgba(22, 163, 74, .35); } #page-contract-customer .cc-fx-pri.grn:hover { background: #15803d; }
     #page-contract-customer .cc-fx-sec2 { display: inline-flex; align-items: center; gap: 6px; min-height: 38px; padding: 0 14px; border-radius: 10px; border: 1px solid #e5e7eb; background: #fff; color: #374151; font: 600 13px Prompt, sans-serif; text-decoration: none; }
     #page-contract-customer .cc-fx-sec2:hover { background: #f8fafc; }
@@ -24843,7 +24849,7 @@
                     var bj = [];
                     if (src) bj.push({ name: 'ไฟล์ต้นฉบับ ' + S.fileName, sub: 'ไฟล์ต้นฉบับ · ' + fmtSize(src.b.length), size: src.b.length, run: function (say) { return spSendSrc(ctx, src.b, src.meta, say); } });
                     built.forEach(function (pk) {
-                        bj.push({ name: spName(pk.j.c), sub: pk.j.kind === 'delete' ? 'เอาไฟล์เดิมออก' : 'หน้า ' + rangesOf(pk.j.p, '–') + ' · ' + fmtSize(pk.b.length), size: pk.b ? pk.b.length : 1, run: function (say) { return spSendOne(ctx, pk, say); } });
+                        bj.push({ name: spName(pk.j.c), sub: pk.j.kind === 'delete' ? 'เอาไฟล์เดิมออก' : 'หน้า ' + rangesOf(pk.j.p, '–') + ' · ' + fmtSize(pk.b.length), size: pk.b ? pk.b.length : 1, up: pk.j.kind === 'delete' ? null : { ctx: ctx, listRow: pk.j.c.listRow, p: rangesOf(pk.j.p, '-').replace(/\s/g, '') }, run: function (say) { return spSendOne(ctx, pk, say); } });
                     });
                     if (bj.length) spBgSave(bj);
                     // ปุ่ม "ลูกค้ารายถัดไป" นับถอยหลังเมื่อพร้อม · ไฟล์ใหม่ = รอไฟล์ต้นฉบับขึ้น Drive ก่อน (ปุ่มจะอ้างไฟล์ใหม่)
@@ -25072,12 +25078,17 @@
             }
             var owner = [], maxP = 0;
             list.forEach(function (c, k) { String(c.p || '').replace(/[–—]/g, '-').split(',').forEach(function (t) { var m = /^\s*(\d+)\s*(?:-\s*(\d+))?\s*$/.exec(t); if (!m) return; for (var i = +m[1]; i <= (m[2] ? +m[2] : +m[1]) && i - m[1] < 2000; i++) { owner[i] = k; if (i > maxP) maxP = i; } }); });
+            // หน้าที่กำลังบันทึกเบื้องหลัง (ยังไม่อยู่ในรายการของไฟล์) → สีส้มอ่อน + ไอคอนหมุน (2026-12-19)
+            var pend = bgUpPend(x.src);
+            pend.forEach(function (c, k) { String(c.p || '').split(',').forEach(function (t) { var m = /^\s*(\d+)\s*(?:-\s*(\d+))?\s*$/.exec(t); if (!m) return; for (var i = +m[1]; i <= (m[2] ? +m[2] : +m[1]) && i - m[1] < 2000; i++) { if (owner[i] == null) owner[i] = -2 - k; if (i > maxP) maxP = i; } }); });
             var N = x.total || maxP, segs = [], used = x.used + (x.blank || 0);
             for (var p = 1; p <= N; p++) { var o = owner[p] == null ? -1 : owner[p], s = segs[segs.length - 1]; if (s && s.o === o) s.b = p; else segs.push({ o: o, a: p, b: p }); }
             var bar = N ? '<div class="cc-fx-bar" role="img" aria-label="แถบหน้าของไฟล์ต้นฉบับ ' + N + ' หน้า">' + segs.map(function (s) {
                 var w = s.b - s.a + 1, c = s.o >= 0 ? list[s.o] : null, r = s.a === s.b ? String(s.a) : s.a + '–' + s.b;
+                if (s.o <= -2) return '<i class="busy" style="flex:' + w + '" title="' + esc(pend[-2 - s.o].name + ' · หน้า ' + r + ' (กำลังบันทึก)') + '"><span><b class="fas fa-circle-notch fa-spin"></b>' + (w >= 3 || N <= 15 ? ' ' + r : '') + '</span></i>';
                 return '<i class="' + (c && spIsMe(c, it) ? 'me' : '') + (s.o < 0 ? ' un' : '') + '" style="flex:' + w + (s.o >= 0 ? ';background:' + SP_PAL[s.o % SP_PAL.length] : '') + '" title="' + esc((c ? c.name : (x.closed ? 'ไม่ใช้ (ปิดไฟล์แล้ว)' : done ? 'หน้าว่าง' : 'ยังไม่แบ่ง')) + ' · หน้า ' + r) + '"><span>' + (w >= 3 || N <= 15 ? r : '') + '</span></i>';
             }).join('') + '</div>' : '';
+            var upB = bgUpState(); // งานอัปโหลดจากไฟล์รวมยังค้าง → ปุ่มเลือกหน้าจาง กดไม่ได้ + เปอร์เซ็นต์ (ผู้ใช้ขอ 2026-12-19)
             var R = 34, CC = 2 * Math.PI * R, f = x.total ? Math.min(1, used / x.total) : 0;
             var ring = '<div class="cc-fx-ring" aria-label="' + (x.total ? 'แบ่งแล้ว ' + used + ' จาก ' + x.total + ' หน้า' : 'ไม่ทราบจำนวนหน้ารวม') + '"><svg viewBox="0 0 80 80"><circle cx="40" cy="40" r="' + R + '" fill="none" stroke="#e5e7eb" stroke-width="8"/>' +
                 (x.total ? '<circle cx="40" cy="40" r="' + R + '" fill="none" stroke="' + (x.closed ? '#94a3b8' : done ? '#16a34a' : '#ea580c') + '" stroke-width="8" stroke-linecap="round" stroke-dasharray="' + (CC * f).toFixed(1) + ' ' + CC.toFixed(1) + '"/>' : '') +
@@ -25086,9 +25097,12 @@
                 '<div class="cc-fx-sn">' + esc(nm || 'ไฟล์รวม') + (!meIn ? '<span class="cc-fx-pin">ไฟล์ที่เครื่องนี้ทำค้างอยู่</span>' : '') + '</div>' +
                 '<div class="cc-fx-sm">' + (x.total ? x.total + ' หน้า · ' : '') + 'แนบแล้ว ' + list.length + ' ราย' + (x.blank ? ' · หน้าว่าง ' + x.blank + ' หน้า' : '') + (x.at ? ' · ล่าสุด ' + esc(x.at) : '') + (!x.total ? ' · ยังไม่ทราบจำนวนหน้ารวม (ทราบหลังแนบรายถัดไป)' : '') + '</div>' + bar +
                 '<ul class="cc-fx-leg">' + list.map(function (c, k) { var me = spIsMe(c, it); return '<li' + (me ? ' class="me"' : '') + '><i style="background:' + SP_PAL[k % SP_PAL.length] + '"></i>' + esc(c.name || '-') + (c.zip ? ' · ' + esc(c.zip) : '') + ' · หน้า ' + esc(String(c.p || '').replace(/-/g, '–').replace(/,/g, ', ')) + (me ? ' (รายนี้)' : '') + '</li>'; }).join('') +
+                pend.map(function (c) { return '<li class="busy"><i></i>' + esc(c.name || '-') + ' · หน้า ' + esc(String(c.p || '').replace(/-/g, '–').replace(/,/g, ', ')) + ' <em>(กำลังบันทึก)</em></li>'; }).join('') +
                 (left > 0 ? '<li class="un"><i></i>ยังไม่แบ่ง ' + left + ' หน้า</li>' : '') + '</ul>' +
                 '<div class="cc-fx-act">' +
-                '<button type="button" class="cc-fx-pri' + (meIn ? ' grn' : '') + '" data-src="' + esc(x.src) + '" onclick="thpCcSplitPickSrc(this)"><i class="fas ' + (meIn ? 'fa-pen' : 'fa-object-group') + '"></i> ' + (meIn ? 'แก้หน้าของรายนี้' : 'เลือกหน้าจากไฟล์นี้') + '</button>' +
+                (upB ? '<button type="button" class="cc-fx-pri busy' + (upB.err ? ' err' : '') + '" disabled style="--p:' + (upB.err ? 100 : upB.pct) + '%" aria-label="กำลังบันทึกไฟล์ ' + upB.pct + '%">' +
+                    (upB.err ? '<i class="fas fa-triangle-exclamation"></i> บันทึกไฟล์ไม่สำเร็จ ' + upB.err + ' รายการ — ลองอีกครั้งที่แถบมุมขวาบน' : '<i class="fas fa-circle-notch fa-spin"></i> กำลังบันทึกไฟล์' + (upB.name ? 'ของ ' + esc(String(upB.name).split(/\s+/)[0]) + '…' : '…') + ' <b>' + upB.pct + '%</b>') + '</button>'
+                : '<button type="button" class="cc-fx-pri' + (meIn ? ' grn' : '') + '" data-src="' + esc(x.src) + '" onclick="thpCcSplitPickSrc(this)"><i class="fas ' + (meIn ? 'fa-pen' : 'fa-object-group') + '"></i> ' + (meIn ? 'แก้หน้าของรายนี้' : 'เลือกหน้าจากไฟล์นี้') + '</button>') +
                 '<a class="cc-fx-sec2" href="https://drive.google.com/file/d/' + encodeURIComponent(x.src) + '/view" target="_blank" rel="noopener"><i class="fas fa-eye"></i> ดูต้นฉบับ</a>' +
                 '<button type="button" class="cc-fx-link" onclick="thpCcSrcStep1(this)"><i class="fas fa-layer-group"></i> ' + (meIn ? 'แนบจากไฟล์ต้นฉบับอื่น' : 'เปลี่ยนไฟล์ / อัปโหลดไฟล์ใหม่' + (otherN ? ' (มีอีก ' + otherN + ' ไฟล์)' : '')) + '</button>' +
                 (spCanClose(x) ? '<button type="button" class="cc-fx-link cc-fx-close" data-src="' + esc(x.src) + '" onclick="thpCcSrcClose(this)"><i class="fas fa-ban"></i> ปิดไฟล์นี้ (ไม่แบ่งต่อ)</button>' : '') +
@@ -25317,17 +25331,22 @@
         // ไม่สำเร็จ = ค้างในแถบพร้อมปุ่ม "ลองบันทึกอีกครั้ง" (ส่งข้อมูลชุดเดิม) / "ไม่บันทึก" · ครบทุกรายการ = แสดง "บันทึกครบแล้ว" 3 วิแล้วหายไป
         var bgQ = { jobs: [], busy: false, mini: false, seq: 0, tick: null, hide: null };
         // ความคืบหน้างานอัปโหลดจากไฟล์รวม (งาน j.run) ถ่วงตามขนาดไฟล์ → { pct, err } · ไม่มีงานค้าง = null
+        // ส่งครั้งเดียว (ไม่รู้ความคืบหน้าจริง) → ประมาณจากเวลา ~300 KB/วินาที + 4 วิ หยุดที่ 90% จนกว่าจะเสร็จ (2026-12-19)
+        var bgEst = function (j) { if (!j.t0) return 0; var sec = (Date.now() - j.t0) / 1000; return Math.min(90, sec * 100 / ((j.size || 0) / 300000 + 4)); };
+        // งานอัปโหลดของไฟล์ต้นฉบับ src ที่ยังไม่เสร็จ → [{ name, p }] (แสดงบนแถบหน้า)
+        var bgUpPend = function (src) { return bgQ.jobs.filter(function (j) { return j.up && j.st !== 'ok' && j.up.ctx.srcId === src; }).map(function (j) { return { name: j.name, p: j.up.p }; }); };
         var bgUpState = function () {
             var J = bgQ.jobs.filter(function (j) { return j.run; });
             if (!J.length || J.every(function (j) { return j.st === 'ok'; })) return null;
             var tot = 0, done = 0, err = 0;
-            J.forEach(function (j) { var w = j.size || 1; tot += w; if (j.st === 'ok') done += w; else if (j.st === 'run') done += w * Math.min(100, j.pct || 0) / 100; if (j.st === 'err') err++; });
-            return { pct: Math.min(99, Math.floor(done * 100 / tot)), err: err };
+            J.forEach(function (j) { var w = j.size || 1; tot += w; if (j.st === 'ok') done += w; else if (j.st === 'run') done += w * Math.min(100, j.pct > 0 ? j.pct : bgEst(j)) / 100; if (j.st === 'err') err++; });
+            var first = J.filter(function (j) { return j.up && j.st !== 'ok'; })[0];
+            return { pct: Math.min(99, Math.floor(done * 100 / tot)), err: err, name: first ? first.name : '' };
         };
         var bgSecs = function (a, b) { return Math.max(1, Math.round(((b || Date.now()) - a) / 1000)) + ' วินาที'; };
         var bgRender = function () {
             // มีงานอัปโหลดจากไฟล์รวม → ปรับปุ่ม "ลูกค้ารายถัดไป" (จาง/เปอร์เซ็นต์) ตาม
-            var hasRun = bgQ.jobs.some(function (j) { return j.run; }); if (hasRun || bgQ.fabRun) { bgQ.fabRun = hasRun; setTimeout(spFab, 0); }
+            var hasRun = bgQ.jobs.some(function (j) { return j.run; }); if (hasRun || bgQ.fabRun) { bgQ.fabRun = hasRun; setTimeout(function () { spFab(); spNowPaint(); }, 0); }
             var el = document.getElementById('ccBgPanel'), J = bgQ.jobs;
             if (!J.length) { if (el) el.remove(); return; }
             if (!el) {
@@ -25388,7 +25407,7 @@
         var spBgSave = function (jobs) {
             clearTimeout(bgQ.hide);
             bgQ.jobs = bgQ.jobs.filter(function (j) { return j.st !== 'ok'; }); // ชุดใหม่: ล้างรายการที่สำเร็จแล้วของรอบก่อน
-            jobs.forEach(function (j) { bgQ.jobs.push({ id: ++bgQ.seq, name: j.name, row: j.row, p: j.p, run: j.run, sub: j.sub, size: j.size, st: 'wait', err: '' }); });
+            jobs.forEach(function (j) { bgQ.jobs.push({ id: ++bgQ.seq, name: j.name, row: j.row, p: j.p, run: j.run, sub: j.sub, size: j.size, up: j.up, st: 'wait', err: '' }); });
             bgRender(); bgPump();
         };
         // ยังบันทึกไม่ครบ (รอ/กำลังบันทึก/ไม่สำเร็จ) → เบราว์เซอร์เตือนก่อนปิดหรือรีเฟรชหน้า
