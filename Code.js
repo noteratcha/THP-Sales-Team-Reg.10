@@ -8402,7 +8402,7 @@ function moveSignedAttachment_(payload, actor) {
   } finally { try { lock.releaseLock(); } catch (eL) { } }
 }
 function contractSignedMap_() {
-  var out = { byId: {}, byKey: {}, files: 0, zipsById: {}, rowsById: {} }; // rowsById: ไฟล์แนบ → แถวในชีตรายชื่อที่แนบ (ใช้ย้ายที่ทำการ) // zipsById: ไฟล์แนบ → รหัสที่ทำการของแถวที่แนบ (ใช้ตรวจสิทธิ์เปิดไฟล์)
+  var out = { byId: {}, byKey: {}, files: 0, zipsById: {}, rowsById: {}, info: {} }; // rowsById: ไฟล์แนบ → แถวในชีตรายชื่อที่แนบ (ใช้ย้ายที่ทำการ) // zipsById: ไฟล์แนบ → รหัสที่ทำการของแถวที่แนบ (ใช้ตรวจสิทธิ์เปิดไฟล์)
   var yFiles = {}, fit = DriveApp.getFolderById(CUSTOMER_ATTACH_BASE_ID).getFoldersByName('ปี ' + CONTRACT_SIGN_YEAR);
   while (fit.hasNext()) {
     var fo = fit.next(); if (fo.isTrashed()) continue;
@@ -8436,7 +8436,7 @@ function contractSignedMap_() {
     var row = data[i + 1] || [], zip = String(row[2] || '').replace(/\D/g, '').slice(0, 5), name = String(row[5] || '').trim();
     var info = { n: hit.length, at: hit.map(function (id) { return yFiles[id].at; }).sort().pop(),
       files: hit.map(function (id) { return { id: id, name: yFiles[id].name, at: yFiles[id].at, mime: yFiles[id].mime }; }) };
-    hit.forEach(function (id) { (out.zipsById[id] || (out.zipsById[id] = {}))[zip] = 1; (out.rowsById[id] || (out.rowsById[id] = [])).push(i + 2); });
+    hit.forEach(function (id) { (out.zipsById[id] || (out.zipsById[id] = {}))[zip] = 1; (out.rowsById[id] || (out.rowsById[id] = [])).push(i + 2); out.info[id] = { id: id, name: yFiles[id].name, at: yFiles[id].at, mime: yFiles[id].mime }; });
     var put = function (map, k) {
       var o = map[k]; if (!o) { map[k] = { n: info.n, at: info.at, files: info.files.slice() }; return; }
       info.files.forEach(function (x) { if (!o.files.some(function (y) { return y.id === x.id; })) { o.files.push(x); o.n++; } });
@@ -8571,7 +8571,7 @@ function listContractFiles_(actor) {
     out.forEach(function (f) { var e = logMap[f.id] || {}; f.view = e.view || null; f.dl = e.dl || null; f.nView = e.nView || 0; f.nDl = e.nDl || 0; });
     var pkgMap = { byId: {}, byKey: {} }; try { pkgMap = contractFilePkgMap_(); } catch (ePkg) { }
     var cancelMap = { byId: {}, byKey: {}, active: {}, pkgById: {}, pkgByKey: {} }; try { cancelMap = contractCancelledMap_(); } catch (eC) { }
-    var signMap = { byId: {}, byKey: {} }, signErr = ''; try { signMap = contractSignedMap_(); } catch (eSg) { signErr = String(eSg && eSg.message || eSg).slice(0, 160); }
+    var signMap = { byId: {}, byKey: {} }, signErr = ''; try { signMap = contractSignedMap_(); } catch (eSg) { signErr = String(eSg && eSg.message || eSg).slice(0, 160); } var ctLink = signedCtLinkGet_();
     // ไฟล์แนบ 1 แถว = นับให้ไฟล์สัญญาเดียว (แก้ 2026-11-30): ไฟล์สัญญาที่ลิงก์ในแถวมาก่อน; ใช้ชื่อจับเฉพาะเมื่อแถวไม่มีลิงก์สัญญาที่อยู่ในที่ทำการนี้
     // และในที่ทำการนั้นมีไฟล์สัญญาชื่อนี้ไฟล์เดียว (เช่น สร้างรายตัว "..._20261125_1633" ซ้ำกับไฟล์จากสร้างทั้งหมด จะไม่นับทั้งคู่)
     var signNm = function (f) { return signKeyName_(String(f.name || '').replace(/^(\d{5}_)?สัญญาขนส่ง_/, '').replace(/\.pdf$/i, '')); };
@@ -8590,6 +8590,10 @@ function listContractFiles_(actor) {
       if (sByKey && Object.keys(sByKey.cids || {}).some(function (c) { return c !== f.id && idZip[c] === (f.zip || ''); })) sByKey = null; // แถวลิงก์กับไฟล์สัญญาอื่นในที่ทำการเดียวกัน
       if (sByKey && keyCount[sk] > 1 && !(sByKey.cids || {})[f.id] && keyNewest[sk] !== f) sByKey = null; // ชื่อซ้ำหลายไฟล์ในที่ทำการ ไม่มีลิงก์ → นับให้ไฟล์ล่าสุดไฟล์เดียว
       f.signed = sById || sByKey || null;
+      if (!f.signed && ctLink[f.id]) { // อัปโหลดฉบับลงนามจากไฟล์นี้โดยตรง (ไฟล์แนบยังอยู่ในชีต)
+        var lf = ctLink[f.id].map(function (id) { return (signMap.info || {})[id]; }).filter(Boolean);
+        if (lf.length) f.signed = { n: lf.length, at: lf.map(function (x) { return x.at; }).sort().pop(), files: lf };
+      }
       if (!cancelMap.active[key] && (cancelMap.byId[f.id] || cancelMap.byKey[key])) f.cancelled = true; // ยกเลิกสัญญาจริง (ไม่มีแถวใช้งานอยู่) — ไม่นับในสรุป
     });
     var nCancelled = out.filter(function (f) { return f.cancelled; }).length;
@@ -8748,6 +8752,17 @@ function getContractCustomerInfo_(payload, actor) {
 // อัปโหลดไฟล์สัญญาลงนามรายบุคคลจากหน้าไฟล์สัญญา (ผู้ใช้ขอ 2026-12-18) — admin เท่านั้น
 // payload = { id: ไฟล์สัญญา, fileName, mime, data(base64 — หน้าเว็บตัดเฉพาะหน้าที่เลือกแล้ว), pages: "5-8" }
 // หาแถวลูกค้าเองจากไฟล์สัญญา (ไม่เชื่อแถวจากหน้าเว็บ) แล้วใช้ uploadCustomerAttachment_ เดิม (ตั้งชื่อไฟล์/ปีโฟลเดอร์/เขียนคอลัมน์ R)
+// { ไฟล์สัญญา: [ไฟล์แนบฉบับลงนาม] } ใน Script Properties (เก็บแค่รหัสไฟล์ ไม่มีข้อมูลลูกค้า)
+var SIGNED_CT_LINK_KEY = 'SIGNED_CT_LINK_2570';
+function signedCtLinkGet_() { try { return JSON.parse(PropertiesService.getScriptProperties().getProperty(SIGNED_CT_LINK_KEY) || '{}') || {}; } catch (e) { return {}; } }
+function signedCtLinkAdd_(ctId, attId) {
+  if (!/^[\w-]{10,}$/.test(ctId) || !/^[\w-]{10,}$/.test(attId)) return;
+  var lock = LockService.getScriptLock(); try { lock.waitLock(10000); } catch (e) { }
+  try {
+    var m = signedCtLinkGet_(), a = m[ctId] || (m[ctId] = []); if (a.indexOf(attId) === -1) a.push(attId);
+    var js = JSON.stringify(m); if (js.length < 8500) PropertiesService.getScriptProperties().setProperty(SIGNED_CT_LINK_KEY, js); // ขีดจำกัด 9 KB ต่อค่า
+  } finally { try { lock.releaseLock(); } catch (e2) { } }
+}
 function uploadContractSigned_(payload, actor) {
   try {
     if (!custEntryOk_(actor)) return { status: 'error', message: 'เฉพาะผู้ดูแลระบบ (admin)' };
@@ -8758,7 +8773,11 @@ function uploadContractSigned_(payload, actor) {
     // v เดียวกับที่ contractCustomerRow_ ใช้หาแถว → uploadCustomerAttachment_ ตรวจซ้ำได้แถวเดียวกัน
     var v = r.mv;
     // ปีโฟลเดอร์ = ปีสัญญาที่ลงนาม (CONTRACT_SIGN_YEAR) → หน้าไฟล์สัญญานับเป็น "ส่งแล้ว" (contractSignedMap_)
-    return uploadCustomerAttachment_({ listRow: r.row, v: v, fileName: payload.fileName, mime: payload.mime, data: payload.data, year: CONTRACT_SIGN_YEAR }, actor);
+    var res = uploadCustomerAttachment_({ listRow: r.row, v: v, fileName: payload.fileName, mime: payload.mime, data: payload.data, year: CONTRACT_SIGN_YEAR }, actor);
+    // จำว่าไฟล์ฉบับลงนามนี้อัปโหลดจากไฟล์สัญญาไหน (2026-12-19): แถวในชีตอาจลิงก์กับไฟล์สัญญาอื่น / ชื่อสะกดต่างกัน
+    // → listContractFiles_ นับไฟล์สัญญาที่กดอัปโหลดเป็น "ส่งแล้ว" ได้แน่นอน
+    if (res && res.status === 'success' && res.id) { try { signedCtLinkAdd_(String(payload.id), res.id); } catch (eL) { } }
+    return res;
   } catch (e) {
     if (typeof sendErrorToLine_ === 'function') sendErrorToLine_(e, 'uploadContractSigned_');
     return { status: 'error', message: e.toString() };
