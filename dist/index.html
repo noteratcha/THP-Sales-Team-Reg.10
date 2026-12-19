@@ -1122,7 +1122,7 @@
     // ตัวอย่างเช่น วันที่ 5 มิ.ย. 2026 เวลา 14:30 น. -> Ver. 2026.06.05.1430
     // เวลาอัพเดตโค้ดครั้งใหญ่ ควรเปลี่ยนเลขเวอร์ชันนี้ด้วย เพื่อล้างแคชเก่าออก
     // ---------------------------------------------------------
-    var APP_VERSION = 'Ver. 2026.1219.0859';
+    var APP_VERSION = 'Ver. 2026.1219.0908';
 
     // ฟังก์ชันซ่อน/แสดงข้อมูลส่วนตัวและ Footer ใน Sidebar
     function toggleSidebarInfo() {
@@ -22817,6 +22817,12 @@
     /* นับถอยหลังกดปุ่มรายถัดไปให้เอง (2026-12-19): แถบขาวที่ขอบล่างวิ่งจนเต็มใน 3 วิ */
     #page-contract-customer .cc-fab.is-cd { overflow: hidden; box-shadow: 0 0 0 4px #fed7aa, 0 10px 24px -6px rgba(234, 88, 12, .55); }
     #page-contract-customer .cc-fab.is-cd::after { content: ''; position: absolute; left: 0; bottom: 0; height: 5px; width: 100%; background: rgba(255, 255, 255, .85); transform-origin: left; animation: ccFabCd 3s linear forwards; }
+    /* ปุ่มรายถัดไปแบบรอ (2026-12-19): จาง กดไม่ได้ · พื้นเติมสีตาม --p (เปอร์เซ็นต์อัปโหลด) */
+    #page-contract-customer .cc-fab.is-wait, #page-contract-customer .cc-fab.is-wait:hover { cursor: not-allowed; color: #9a3412; background: linear-gradient(90deg, #fdba74 var(--p, 0%), #ffedd5 var(--p, 0%)); box-shadow: 0 0 0 1.5px #fdba74 inset; transform: none; opacity: .92; transition: background .4s; }
+    #page-contract-customer .cc-fab.is-wait > i { background: rgba(255, 255, 255, .6); color: #c2410c; }
+    #page-contract-customer .cc-fab-pct { font-style: normal; font-weight: 700; font-size: 18px; margin-left: auto; padding-left: 6px; color: #9a3412; }
+    #page-contract-customer .cc-fab.is-wait.is-err, #page-contract-customer .cc-fab.is-wait.is-err:hover { color: #b91c1c; background: #fef2f2; box-shadow: 0 0 0 1.5px #fca5a5 inset; }
+    #page-contract-customer .cc-fab.is-wait.is-err > i { color: #dc2626; background: #fee2e2; }
     @keyframes ccFabCd { from { transform: scaleX(0); } to { transform: scaleX(1); } }
     @media (prefers-reduced-motion: reduce) { #page-contract-customer .cc-fab.is-cd::after { animation: none; transform: none; } }
     #page-contract-customer .cc-fab.is-save { background: #fff; color: #c2410c; box-shadow: 0 0 0 2px #ea580c inset, 0 10px 24px -8px rgba(15, 23, 42, .35); }
@@ -24713,7 +24719,7 @@
         var spSendSrc = function (ctx, b, meta, say) {
             say('กำลังส่งขึ้น Google Drive...');
             // เกิน 4 MB → ส่งทีละช่วง 4 MB (2026-12-08)
-            var send = b.length > 4 * 1048576 ? spUploadChunks(b, meta, function (p) { say('กำลังส่งขึ้น Google Drive ' + (typeof p === 'number' ? p + '%' : p)); })
+            var send = b.length > 4 * 1048576 ? spUploadChunks(b, meta, function (p) { say('กำลังส่งขึ้น Google Drive ' + (typeof p === 'number' ? p + '%' : p), parseInt(p, 10)); })
                 : callGs('uploadSplitSource', Object.assign({ data: u8ToB64(b) }, meta));
             return send.then(function (r) {
                 if (!(r && r.status === 'success')) throw new Error((r && r.message) || 'ไม่ทราบสาเหตุ');
@@ -24835,9 +24841,9 @@
                     }, Promise.resolve());
                 }).then(function () {
                     var bj = [];
-                    if (src) bj.push({ name: 'ไฟล์ต้นฉบับ ' + S.fileName, sub: 'ไฟล์ต้นฉบับ · ' + fmtSize(src.b.length), run: function (say) { return spSendSrc(ctx, src.b, src.meta, say); } });
+                    if (src) bj.push({ name: 'ไฟล์ต้นฉบับ ' + S.fileName, sub: 'ไฟล์ต้นฉบับ · ' + fmtSize(src.b.length), size: src.b.length, run: function (say) { return spSendSrc(ctx, src.b, src.meta, say); } });
                     built.forEach(function (pk) {
-                        bj.push({ name: spName(pk.j.c), sub: pk.j.kind === 'delete' ? 'เอาไฟล์เดิมออก' : 'หน้า ' + rangesOf(pk.j.p, '–') + ' · ' + fmtSize(pk.b.length), run: function (say) { return spSendOne(ctx, pk, say); } });
+                        bj.push({ name: spName(pk.j.c), sub: pk.j.kind === 'delete' ? 'เอาไฟล์เดิมออก' : 'หน้า ' + rangesOf(pk.j.p, '–') + ' · ' + fmtSize(pk.b.length), size: pk.b ? pk.b.length : 1, run: function (say) { return spSendOne(ctx, pk, say); } });
                     });
                     if (bj.length) spBgSave(bj);
                     // ปุ่ม "ลูกค้ารายถัดไป" นับถอยหลังเมื่อพร้อม · ไฟล์ใหม่ = รอไฟล์ต้นฉบับขึ้น Drive ก่อน (ปุ่มจะอ้างไฟล์ใหม่)
@@ -25141,8 +25147,8 @@
         // กลุ่มปุ่ม FAB มุมขวาล่าง (2026-12-03): "บันทึกลงชีต" (แทนปุ่มในการ์ด เมื่อมีลูกค้า 1 ราย) + "ลูกค้ารายถัดไป" (ไฟล์ต้นฉบับยังไม่ครบ) / "เริ่มข้อมูลใหม่" (ครบแล้ว)
         var fabBtn = function (wrap, id, cls, onclick) {
             var f = document.getElementById(id);
-            if (!f) { f = document.createElement('button'); f.type = 'button'; f.id = id; f.onclick = onclick; wrap.appendChild(f); }
-            f.className = 'cc-fab ' + cls; return f;
+            if (!f) { f = document.createElement('button'); f.type = 'button'; f.id = id; wrap.appendChild(f); }
+            f.onclick = onclick; f.disabled = false; f.style.removeProperty('--p'); f.className = 'cc-fab ' + cls; return f;
         };
         // นับถอยหลัง 3 วิ แล้วกดปุ่ม "ลูกค้ารายถัดไป" ให้เอง (ผู้ใช้ขอ 2026-12-19) — เริ่มหลังกดอัปโหลดจากหน้าต่างแบ่งหน้า (fabCd.want)
         // คลิกที่อื่น/กดแป้นใดๆ = ยกเลิก · คลิกปุ่มเอง = ไปทันที
@@ -25225,7 +25231,18 @@
             // หน้าจอไม่มีการ์ดลูกค้าแล้ว (บันทึกเสร็จ/เริ่มใหม่) → ไม่แสดง "เริ่มข้อมูลใหม่" (ผู้ใช้แจ้ง 2026-12-03) · "ลูกค้ารายถัดไป" ยังแสดงถ้าไฟล์ต้นฉบับยังไม่ครบ
             var x = spCur(), left = x ? spLeft(x) : 0, hasRow = cards.length > 0 && last.items.some(function (it) { return it.listRow > 0; });
             var nx = document.getElementById('ccNextFab');
-            if (!x || (!hasRow && (left === 0 || !spNowSeen))) { if (nx) nx.remove(); }
+            // ปุ่มจาง กดไม่ได้ (ผู้ใช้ขอ 2026-12-19): ไฟล์จากไฟล์รวมยังอัปโหลดไม่เสร็จ (แสดง %) / ลูกค้าบนจอยังไม่ได้เลือกหน้าจากไฟล์ต้นฉบับนี้
+            var up = hasRow ? bgUpState() : null;
+            var picked = !!x && last.items.some(function (it) { return it.listRow > 0 && (it.files || []).some(function (f) { return f && f.split && f.split.src === x.src; }); });
+            if (hasRow && (up || (x && !picked && left !== 0))) {
+                nx = fabBtn(wrap, 'ccNextFab', 'is-wait' + (up && up.err ? ' is-err' : ''), function () { });
+                nx.disabled = true; nx.style.setProperty('--p', (up ? (up.err ? 100 : up.pct) : 0) + '%');
+                nx.setAttribute('aria-label', 'ลูกค้ารายถัดไป (ยังกดไม่ได้)');
+                nx.innerHTML = up && up.err ? '<i class="fas fa-triangle-exclamation"></i><span><b>ลูกค้ารายถัดไป</b><small>อัปโหลดไม่สำเร็จ ' + up.err + ' รายการ · กด "ลองบันทึกอีกครั้ง" ที่แถบมุมขวาบน</small></span>'
+                    : up ? '<i class="fas fa-circle-notch fa-spin"></i><span><b>ลูกค้ารายถัดไป</b><small>กำลังอัปโหลดไฟล์ · รอให้เสร็จก่อน</small></span><em class="cc-fab-pct">' + up.pct + '%</em>'
+                    : '<i class="fas fa-hand-pointer"></i><span><b>ลูกค้ารายถัดไป</b><small>เลือกหน้าสัญญาของรายนี้ก่อน (ปุ่ม "เลือกหน้าจากไฟล์นี้")</small></span>';
+            }
+            else if (!x || (!hasRow && (left === 0 || !spNowSeen))) { if (nx) nx.remove(); }
             else if (left !== 0) {
                 nx = fabBtn(wrap, 'ccNextFab', fabCd.left > 0 ? 'is-cd' : '', function () { fabCdStop(); window.thpCcSplitNext(); });
                 if (fabCd.want && Date.now() - fabCd.want > 600000) fabCd.want = 0; // เกิน 10 นาที = ไม่นับถอยหลังแล้ว
@@ -25299,8 +25316,18 @@
         // job = { id, name, row, p, st: 'wait'|'run'|'ok'|'err', err, t0, t1 } · บันทึกทีละรายการตามลำดับ (ไม่แย่ง Script Lock กันเอง)
         // ไม่สำเร็จ = ค้างในแถบพร้อมปุ่ม "ลองบันทึกอีกครั้ง" (ส่งข้อมูลชุดเดิม) / "ไม่บันทึก" · ครบทุกรายการ = แสดง "บันทึกครบแล้ว" 3 วิแล้วหายไป
         var bgQ = { jobs: [], busy: false, mini: false, seq: 0, tick: null, hide: null };
+        // ความคืบหน้างานอัปโหลดจากไฟล์รวม (งาน j.run) ถ่วงตามขนาดไฟล์ → { pct, err } · ไม่มีงานค้าง = null
+        var bgUpState = function () {
+            var J = bgQ.jobs.filter(function (j) { return j.run; });
+            if (!J.length || J.every(function (j) { return j.st === 'ok'; })) return null;
+            var tot = 0, done = 0, err = 0;
+            J.forEach(function (j) { var w = j.size || 1; tot += w; if (j.st === 'ok') done += w; else if (j.st === 'run') done += w * Math.min(100, j.pct || 0) / 100; if (j.st === 'err') err++; });
+            return { pct: Math.min(99, Math.floor(done * 100 / tot)), err: err };
+        };
         var bgSecs = function (a, b) { return Math.max(1, Math.round(((b || Date.now()) - a) / 1000)) + ' วินาที'; };
         var bgRender = function () {
+            // มีงานอัปโหลดจากไฟล์รวม → ปรับปุ่ม "ลูกค้ารายถัดไป" (จาง/เปอร์เซ็นต์) ตาม
+            var hasRun = bgQ.jobs.some(function (j) { return j.run; }); if (hasRun || bgQ.fabRun) { bgQ.fabRun = hasRun; setTimeout(spFab, 0); }
             var el = document.getElementById('ccBgPanel'), J = bgQ.jobs;
             if (!J.length) { if (el) el.remove(); return; }
             if (!el) {
@@ -25354,14 +25381,14 @@
                 });
             };
             // งานอัปโหลดไฟล์จากไฟล์รวม (j.run — 2026-12-19) / บันทึกลงชีต (saveCustomerToSheets)
-            (j.run ? (bgQ.up = true, j.run(function (m) { j.msg = m; bgRender(); }).then(function (note) { j.note = note || ''; return { status: 'success' }; })) : send(0)).then(function (r) {
+            (j.run ? (bgQ.up = true, j.run(function (m, pct) { j.msg = m; if (pct != null && !isNaN(pct)) j.pct = pct; bgRender(); }).then(function (note) { j.note = note || ''; return { status: 'success' }; })) : send(0)).then(function (r) {
                 if (r && r.status === 'success') fin(true); else fin(false, (r && r.message) || 'ไม่ทราบสาเหตุ');
             }).catch(function (e) { fin(false, e && e.message ? e.message : String(e)); });
         };
         var spBgSave = function (jobs) {
             clearTimeout(bgQ.hide);
             bgQ.jobs = bgQ.jobs.filter(function (j) { return j.st !== 'ok'; }); // ชุดใหม่: ล้างรายการที่สำเร็จแล้วของรอบก่อน
-            jobs.forEach(function (j) { bgQ.jobs.push({ id: ++bgQ.seq, name: j.name, row: j.row, p: j.p, run: j.run, sub: j.sub, st: 'wait', err: '' }); });
+            jobs.forEach(function (j) { bgQ.jobs.push({ id: ++bgQ.seq, name: j.name, row: j.row, p: j.p, run: j.run, sub: j.sub, size: j.size, st: 'wait', err: '' }); });
             bgRender(); bgPump();
         };
         // ยังบันทึกไม่ครบ (รอ/กำลังบันทึก/ไม่สำเร็จ) → เบราว์เซอร์เตือนก่อนปิดหรือรีเฟรชหน้า
