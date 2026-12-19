@@ -48,6 +48,11 @@
     #page-contract-customer .cc-done > i { font-size: 20px; margin-top: 1px; }
     #page-contract-customer .cc-done b { display: block; font-size: 15px; }
     #page-contract-customer .cc-done span { display: block; font-size: 13px; color: #15803d; margin-top: 2px; }
+    #page-contract-customer .cc-done > div { flex: 1; min-width: 0; }
+    #page-contract-customer .cc-done-open { align-self: center; flex: none; display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; border-radius: 10px; border: 1px solid #16a34a; background: #fff; color: #15803d; font-weight: 600; font-size: 13px; cursor: pointer; }
+    #page-contract-customer .cc-done-open:hover { background: #dcfce7; }
+    #page-contract-customer .cc-done-open:disabled { opacity: .75; cursor: wait; }
+    @media (max-width: 640px) { #page-contract-customer .cc-done { flex-wrap: wrap; } #page-contract-customer .cc-done-open { width: 100%; justify-content: center; } }
     #page-contract-customer .cc-done.is-warn { border-color: #fcd34d; background: #fffbeb; color: #92400e; }
     #page-contract-customer .cc-done.is-warn span { color: #b45309; }
     #page-contract-customer .cc-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-bottom: 10px; }
@@ -1386,14 +1391,25 @@
                 : res.regRow ? '<br>' + (res.regAdded ? 'เพิ่ม' : 'อัปเดต') + 'ทะเบียนสัญญา "ปี 2570" แถว ' + res.regRow : '';
         };
         // บันทึกเสร็จ → ล้างผลค้นหา/ฟอร์ม + ช่องค้นหา พร้อมกรอกรายต่อไป (ผู้ใช้ขอ 2026-11-24)
-        var doneSave = function (sw, name, row, warn) {
+        // bg = ส่งบันทึกเข้าคิวเบื้องหลังแล้ว (ผู้ใช้ขอ 2026-12-19) · ปุ่ม "เปิดดูอีกครั้ง" = ค้นลูกค้ารายที่เพิ่งทำด้วยเลขเดิม (รอคิวบันทึกเสร็จก่อน)
+        var doneSave = function (sw, name, row, warn, bg) {
+            var q0 = last.q;
             window.thpCcClear(); pending = [];
             var el = box(), t = new Date(), hm = ('0' + t.getHours()).slice(-2) + ':' + ('0' + t.getMinutes()).slice(-2);
-            if (el) el.innerHTML = '<div class="cc-done' + (warn ? ' is-warn' : '') + '" role="status"><i class="fas ' + (warn ? 'fa-exclamation-circle' : 'fa-check-circle') + '"></i><div><b>บันทึกข้อมูล' + (name ? ' ' + esc(name) : '') + ' เรียบร้อยแล้ว</b>' +
-                '<span>' + (row > 1 ? 'ชีตรายชื่อแถว ' + row + ' · ' : '') + 'เวลา ' + hm + ' น.' + (warn ? ' · มีไฟล์แนบที่ยังไม่ได้อัปโหลด' : '') + ' — ค้นหาลูกค้ารายถัดไปได้เลย</span></div></div>';
+            if (el) el.innerHTML = '<div class="cc-done' + (warn ? ' is-warn' : '') + '" role="status"><i class="fas ' + (warn ? 'fa-exclamation-circle' : 'fa-check-circle') + '"></i><div><b>' + (bg ? 'ส่งบันทึกข้อมูล' + (name ? ' ' + esc(name) : '') + ' แล้ว (บันทึกเบื้องหลัง)' : 'บันทึกข้อมูล' + (name ? ' ' + esc(name) : '') + ' เรียบร้อยแล้ว') + '</b>' +
+                '<span>' + (row > 1 ? 'ชีตรายชื่อแถว ' + row + ' · ' : '') + 'เวลา ' + hm + ' น.' + (warn ? ' · มีไฟล์แนบที่ยังไม่ได้อัปโหลด' : '') + (bg ? ' · ดูสถานะที่แถบมุมขวาบน' : '') + ' — ค้นหาลูกค้ารายถัดไปได้เลย</span></div>' +
+                (q0 ? '<button type="button" class="cc-done-open" data-q="' + esc(q0) + '" onclick="thpCcReopen(this)"><i class="fas fa-arrow-rotate-left"></i> เปิดดูข้อมูลรายนี้อีกครั้ง</button>' : '') + '</div>';
             spFab(); // ไม่มีการ์ดแล้ว → ซ่อน FAB บันทึก/เริ่มข้อมูลใหม่
             var go = function () { var i = document.getElementById('ccQuery'); if (i) { i.scrollIntoView({ block: 'center', behavior: 'smooth' }); i.focus({ preventScroll: true }); } };
             if (sw && sw.then) sw.then(go); else go();
+        };
+        window.thpCcReopen = function (btn) {
+            var q = btn.getAttribute('data-q') || ''; if (!q) return;
+            var busy = function () { return bgQ.jobs.some(function (j) { return !j.run && (j.st === 'wait' || j.st === 'run'); }); };
+            var go = function () { var i = document.getElementById('ccQuery'); if (i) i.value = q; window.thpCcSearch(); };
+            if (!busy()) return go();
+            btn.disabled = true; btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> รอบันทึกเสร็จแล้วจะเปิดให้...';
+            var n = 0, w = setInterval(function () { if (!busy() || ++n > 240) { clearInterval(w); go(); } }, 500);
         };
         // ===== บันทึก + อัปโหลดไฟล์แนบ พร้อมหน้าสถานะเต็มจอ และหน้าสรุปผล (ผู้ใช้ขอ 2026-12-01) =====
         // ผลบันทึกชีต → แถวสรุป [ไอคอน, หัวข้อ, รายละเอียด, สถานะ]
@@ -1474,9 +1490,14 @@
             var name = it.v['ชื่อลูกค้า'] || ex0['ชื่อลูกค้า'] || '';
             (pend.length ? confirmYear(it.attachYear, pend.length) : Promise.resolve(true)).then(function (okY) {
                 if (!okY) return { isConfirmed: false };
-                return Swal.fire({ icon: 'question', title: 'บันทึกข้อมูล ' + name, text: what + (pend.length ? ' แล้วอัปโหลดไฟล์แนบ ' + pend.length + ' ไฟล์' : ''), showCancelButton: true, confirmButtonText: 'บันทึก', cancelButtonText: 'ยกเลิก', returnFocus: false });
+                return { isConfirmed: true }; // กดบันทึกแล้วบันทึกเลย ไม่ถามยืนยันซ้ำ (ผู้ใช้ขอ 2026-12-19)
             }).then(function (a) {
                 if (!a.isConfirmed) return;
+                // ไม่มีไฟล์รออัปโหลด → บันทึกในคิวเบื้องหลัง (แถบมุมขวาบน) ไม่ต้องรอหน้าต่างบันทึก (ผู้ใช้ขอ 2026-12-19)
+                if (!pend.length) {
+                    spBgSave([{ name: name, row: it.listRow, sub: it.listRow > 0 ? '' : 'เพิ่มแถวใหม่ในชีต', p: savePayload(it, ex0) }]);
+                    return doneSave(null, name, it.listRow, false, true);
+                }
                 runSave({
                     name: name, what: what, files: pend, v: Object.assign({}, it.v, ex0), year: it.attachYear,
                     onSaved: function () { it.pending = []; },
@@ -1498,7 +1519,7 @@
             var ys0 = card.querySelector('.cc-pending .cc-year'), year = ys0 ? ys0.value : 0, files = pending.slice();
             (files.length ? confirmYear(year, files.length) : Promise.resolve(true)).then(function (okY) {
                 if (!okY) return { isConfirmed: false };
-                return Swal.fire({ icon: 'question', title: 'เพิ่มลูกค้าใหม่ ' + ex['ชื่อลูกค้า'], text: 'เพิ่มแถวในชีต "การตอบแบบฟอร์ม 1" แล้วบันทึกข้อมูลลงชีต "รายชื่อ/สัญญา A1-A12"' + (files.length ? ' แล้วอัปโหลดไฟล์แนบ ' + files.length + ' ไฟล์' : ''), showCancelButton: true, confirmButtonText: 'บันทึก', cancelButtonText: 'ยกเลิก', returnFocus: false });
+                return { isConfirmed: true }; // กดบันทึกแล้วบันทึกเลย ไม่ถามยืนยันซ้ำ (ผู้ใช้ขอ 2026-12-19)
             }).then(function (a) {
                 if (!a.isConfirmed) return;
                 runSave({
@@ -2750,6 +2771,9 @@
                 if (fabCd.want && !fabCd.on && !fabCdBusy()) { fabCd.want = 0; setTimeout(fabCdStart, 0); }
                 nx.setAttribute('aria-label', 'ดึงข้อมูลลูกค้ารายถัดไปในไฟล์ต้นฉบับ');
                 nx.innerHTML = '<i class="fas fa-user-plus"></i><span><b>ลูกค้ารายถัดไป</b><small>' + (fabCd.left > 0 ? 'ไปต่ออัตโนมัติใน ' + fabCd.left + ' วินาที · คลิกที่อื่นเพื่อยกเลิก' : left > 0 ? 'ไฟล์ต้นฉบับเหลือ ' + left + ' หน้า' : 'ไฟล์ต้นฉบับยังแบ่งไม่ครบ') + '</small></span>';
+            } else if (!last.items.some(function (it) { return it.listRow > 0 && (it.files || []).some(function (f) { return f && f.split && f.split.src && f.split.src === x.src; }); })) {
+                // ไฟล์ต้นฉบับแบ่งครบแล้ว แต่ลูกค้าบนจอยังไม่มีไฟล์ที่ตัดจากไฟล์นี้ (ยังไม่ได้แนบ) → ไม่แสดง "เริ่มข้อมูลใหม่" (ผู้ใช้แจ้ง 2026-12-19)
+                if (nx) nx.remove(); nx = null;
             } else {
                 nx = fabBtn(wrap, 'ccNextFab', 'is-new', function () { window.thpCcSplitNext(true); });
                 nx.setAttribute('aria-label', 'ไฟล์ต้นฉบับแบ่งครบแล้ว เริ่มข้อมูลใหม่');
