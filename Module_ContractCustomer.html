@@ -589,6 +589,8 @@
     .ccs-vchk { display: flex; gap: 6px; align-items: center; font-weight: 600; color: #4338ca; cursor: pointer; }
     .ccs-vchk input { width: 18px; height: 18px; }
     @media (max-width: 600px) { .ccs-view { grid-template-columns: minmax(0, 1fr); padding-bottom: 120px; } .ccs-vnav { position: absolute; top: 50%; } #ccsVp { left: 8px; } #ccsVn { right: 8px; } .ccs-vbar { border-radius: 16px; } }
+    /* ดูหน้าขนาดใหญ่เปิดอยู่: เลื่อนแผงบันทึกเบื้องหลังลงใต้ปุ่ม ✕ ไม่ให้ทับ (ผู้ใช้ขอ 2026-12-19) */
+    body:has(.ccs-view:not([hidden])) .cc-toasts { top: 72px; }
     /* ปรับ UX หน้าต่างแบ่งหน้า (ผู้ใช้ขอ 2026-12-03): รายชื่อลูกค้าและแถบ "กำลังใส่หน้าให้" ติดจอขณะเลื่อนดูหน้า */
     .ccs-main > .ccs-card:first-child { position: sticky; top: 12px; max-height: calc(100vh - 24px); overflow-y: auto; }
     .ccs-me { display: table; white-space: nowrap; margin: 3px 0 1px; line-height: 18px; }
