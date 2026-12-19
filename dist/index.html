@@ -1122,7 +1122,7 @@
     // ตัวอย่างเช่น วันที่ 5 มิ.ย. 2026 เวลา 14:30 น. -> Ver. 2026.06.05.1430
     // เวลาอัพเดตโค้ดครั้งใหญ่ ควรเปลี่ยนเลขเวอร์ชันนี้ด้วย เพื่อล้างแคชเก่าออก
     // ---------------------------------------------------------
-    var APP_VERSION = 'Ver. 2026.1219.0815';
+    var APP_VERSION = 'Ver. 2026.1219.0839';
 
     // ฟังก์ชันซ่อน/แสดงข้อมูลส่วนตัวและ Footer ใน Sidebar
     function toggleSidebarInfo() {
@@ -22809,6 +22809,11 @@
     /* ปุ่ม FAB "ลูกค้ารายถัดไป" (ผู้ใช้ขอ 2026-12-03) */
     #page-contract-customer .cc-fabs { position: fixed; right: 28px; bottom: 28px; z-index: 60; display: flex; flex-direction: column; align-items: flex-end; gap: 12px; }
     #page-contract-customer .cc-fabs .cc-fab { position: relative; right: auto; bottom: auto; min-width: 210px; }
+    /* นับถอยหลังกดปุ่มรายถัดไปให้เอง (2026-12-19): แถบขาวที่ขอบล่างวิ่งจนเต็มใน 3 วิ */
+    #page-contract-customer .cc-fab.is-cd { overflow: hidden; box-shadow: 0 0 0 4px #fed7aa, 0 10px 24px -6px rgba(234, 88, 12, .55); }
+    #page-contract-customer .cc-fab.is-cd::after { content: ''; position: absolute; left: 0; bottom: 0; height: 5px; width: 100%; background: rgba(255, 255, 255, .85); transform-origin: left; animation: ccFabCd 3s linear forwards; }
+    @keyframes ccFabCd { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+    @media (prefers-reduced-motion: reduce) { #page-contract-customer .cc-fab.is-cd::after { animation: none; transform: none; } }
     #page-contract-customer .cc-fab.is-save { background: #fff; color: #c2410c; box-shadow: 0 0 0 2px #ea580c inset, 0 10px 24px -8px rgba(15, 23, 42, .35); }
     #page-contract-customer .cc-fab.is-save:hover { background: #fff7ed; }
     #page-contract-customer .cc-fab.is-save > i { background: #ffedd5; }
@@ -24667,15 +24672,9 @@
         var spApplyFiles = function (listRow, r) {
             last.items.forEach(function (it, i) { if (it.listRow === listRow) { it.files = r.files || it.files; it.filesErr = r.filesErr || ''; redrawFiles(i); } });
         };
-        var spOne = function (S, j, prog, si) {
+        // สร้างไฟล์ PDF ของลูกค้า 1 ราย (หน้าจอหลัก) → { j, b, payload } · การส่งขึ้น Drive ทำในคิวเบื้องหลัง (spSendOne — ผู้ใช้ขอ 2026-12-19)
+        var spBuildOne = function (S, j, prog, si) {
             var c = j.c;
-            if (j.kind === 'delete') {
-                prog.set(si, 'run', 'กำลังเอาไฟล์เดิมออก...');
-                return callGs('deleteCustomerAttachment', { listRow: c.listRow, v: c.v, id: c.oldId }).then(function (r) {
-                    if (!(r && r.status === 'success')) throw new Error((r && r.message) || 'ไม่ทราบสาเหตุ');
-                    spApplyFiles(c.listRow, r); prog.set(si, 'ok', r.trashed ? 'เอาออกจากชีตและย้ายไฟล์เดิมไปถังขยะแล้ว' : 'เอาออกจากชีตแล้ว (ย้ายไฟล์ไปถังขยะไม่ได้)');
-                });
-            }
             prog.set(si, 'run', 'กำลังสร้างไฟล์ PDF (' + j.p.length + ' หน้า)...');
             var LIM = 25 * 1048576;
             return buildBest(S, j.p, S.packed ? 'no' : S.q).then(function (b) {
@@ -24685,24 +24684,51 @@
                 return buildPdf(S, j.p, 'std').then(function (y) { S.jpg = {}; return y.length < b.length ? y : b; });
             }).then(function (b) {
                 if (b.length > LIM) throw new Error('ไฟล์ใหญ่เกิน 25 MB (' + fmtSize(b.length) + ') — เลือก "มาตรฐาน (150 dpi)" แล้วลองใหม่');
-                prog.set(si, 'run', 'กำลังส่งขึ้น Google Drive (' + fmtSize(b.length) + ')...');
-                var payload = { listRow: c.listRow, v: c.v, year: S.year, fileName: spFileName(c), dates: spDates(c), mime: 'application/pdf', data: u8ToB64(b),
-                    split: { src: S.srcId, n: S.srcName, p: rangesOf(j.p, '-').replace(/\s/g, ''), t: S.n, b: spBlankStr(S), ex: S.custs.map(function (x) { return x.oldId || ''; }).filter(Boolean) }, replaceId: j.kind === 'replace' ? c.oldId : '' };
-                // ติดคิวงานอื่น (code LOCK = ยังไม่ได้สร้างไฟล์) → รอแล้วส่งใหม่เองสูงสุด 3 ครั้ง (ผู้ใช้แจ้ง 2026-12-09)
-                var send = function (n) {
-                    return callGs('uploadCustomerAttachment', payload).then(function (r) {
-                        if (r && r.code === 'LOCK' && n < 3) {
-                            prog.set(si, 'run', 'ระบบกำลังบันทึกงานอื่นอยู่ — รอคิวแล้วส่งใหม่อัตโนมัติ (ครั้งที่ ' + (n + 1) + '/3)...');
-                            return new Promise(function (ok) { setTimeout(ok, 5000); }).then(function () { prog.set(si, 'run', 'กำลังส่งขึ้น Google Drive (' + fmtSize(b.length) + ')...'); return send(n + 1); });
-                        }
-                        return r;
-                    });
-                };
-                return send(0).then(function (r) {
+                return { j: j, b: b, payload: { listRow: c.listRow, v: c.v, year: S.year, fileName: spFileName(c), dates: spDates(c), mime: 'application/pdf',
+                    split: { src: S.srcId || '', n: S.srcName, p: rangesOf(j.p, '-').replace(/\s/g, ''), t: S.n, b: spBlankStr(S), ex: S.custs.map(function (x) { return x.oldId || ''; }).filter(Boolean) }, replaceId: j.kind === 'replace' ? c.oldId : '' } };
+            });
+        };
+        // คิวเบื้องหลัง: ส่งไฟล์ต้นฉบับขึ้น Drive → ctx.srcId (ไฟล์ของลูกค้าทุกรายอ้างถึงไฟล์นี้)
+        var spSendSrc = function (ctx, b, meta, say) {
+            say('กำลังส่งขึ้น Google Drive...');
+            // เกิน 4 MB → ส่งทีละช่วง 4 MB (2026-12-08)
+            var send = b.length > 4 * 1048576 ? spUploadChunks(b, meta, function (p) { say('กำลังส่งขึ้น Google Drive ' + (typeof p === 'number' ? p + '%' : p)); })
+                : callGs('uploadSplitSource', Object.assign({ data: u8ToB64(b) }, meta));
+            return send.then(function (r) {
+                if (!(r && r.status === 'success')) throw new Error((r && r.message) || 'ไม่ทราบสาเหตุ');
+                ctx.srcId = r.id; spPinSet(r.id); // เครื่องนี้ทำไฟล์ต้นฉบับนี้
+                if (ctx.cd) { ctx.cd = false; fabCd.want = Date.now(); }
+                spSrcMem = { id: r.id, u8: b }; // จำไฟล์ที่อัปโหลด → เลือกหน้ารายถัดไปไม่ต้องดาวน์โหลดซ้ำ
+                spNow.items = null; spNowFill(true);
+                return fmtSize(b.length) + ' · ' + (r.folder || '');
+            });
+        };
+        // คิวเบื้องหลัง: ส่งไฟล์ของลูกค้า 1 ราย (หรือเอาไฟล์เดิมออก) · ติด LOCK = รอแล้วส่งใหม่เองสูงสุด 3 ครั้ง
+        var spSendOne = function (ctx, pk, say) {
+            var j = pk.j, c = j.c;
+            if (j.kind === 'delete') {
+                say('กำลังเอาไฟล์เดิมออก...');
+                return callGs('deleteCustomerAttachment', { listRow: c.listRow, v: c.v, id: c.oldId }).then(function (r) {
                     if (!(r && r.status === 'success')) throw new Error((r && r.message) || 'ไม่ทราบสาเหตุ');
-                    spApplyFiles(c.listRow, r);
-                    prog.set(si, 'ok', fmtSize(b.length) + ' · ' + (r.fileName || '') + (r.replaced ? (r.replaced.trashed ? ' · ไฟล์เดิมย้ายไปถังขยะแล้ว' : ' · ' + (r.replaced.err || 'ไฟล์เดิมยังอยู่')) : ''));
+                    spApplyFiles(c.listRow, r); return r.trashed ? 'ย้ายไฟล์เดิมไปถังขยะแล้ว' : 'เอาออกจากชีตแล้ว (ย้ายไฟล์ไปถังขยะไม่ได้)';
                 });
+            }
+            if (!ctx.srcId) return Promise.reject(new Error('ไฟล์ต้นฉบับยังอัปโหลดไม่สำเร็จ — กด "ลองอีกครั้ง" ที่ไฟล์ต้นฉบับก่อน แล้วค่อยลองรายนี้'));
+            var b = pk.b, payload = Object.assign({}, pk.payload, { data: u8ToB64(b), split: Object.assign({}, pk.payload.split, { src: ctx.srcId }) });
+            say('กำลังส่งขึ้น Google Drive (' + fmtSize(b.length) + ')...');
+            var send = function (n) {
+                return callGs('uploadCustomerAttachment', payload).then(function (r) {
+                    if (r && r.code === 'LOCK' && n < 3) {
+                        say('ระบบกำลังบันทึกงานอื่นอยู่ — รอคิวแล้วส่งใหม่ (ครั้งที่ ' + (n + 1) + '/3)...');
+                        return new Promise(function (ok) { setTimeout(ok, 5000); }).then(function () { say('กำลังส่งขึ้น Google Drive (' + fmtSize(b.length) + ')...'); return send(n + 1); });
+                    }
+                    return r;
+                });
+            };
+            return send(0).then(function (r) {
+                if (!(r && r.status === 'success')) throw new Error((r && r.message) || 'ไม่ทราบสาเหตุ');
+                spApplyFiles(c.listRow, r);
+                return fmtSize(b.length) + (r.replaced ? (r.replaced.trashed ? ' · ไฟล์เดิมย้ายไปถังขยะแล้ว' : ' · ' + (r.replaced.err || 'ไฟล์เดิมยังอยู่')) : '');
             });
         };
         // ไฟล์ต้นฉบับล่าสุดในหน่วยความจำของหน้านี้ { id, u8 } — เก็บ 1 ไฟล์ (รีเฟรชหน้า = หาย ต้องโหลดใหม่)
@@ -24747,34 +24773,8 @@
             };
             return step(0, 0);
         };
-        // อัปโหลดไฟล์ของลูกค้าทีละราย → res.fails / res.failJobs (ใช้ซ้ำตอนกด "อัปโหลดอีกครั้ง")
-        var spRunJobs = function (S, jobs, prog, base, res) {
-            res.failJobs = res.failJobs || [];
-            return jobs.reduce(function (ch, j, i) {
-                return ch.then(function () {
-                    return spOne(S, j, prog, base + i).then(function () { res.done++; }, function (err) { var m = err && err.message ? err.message : String(err); res.fails.push([spName(j.c), m]); res.failJobs.push(j); prog.set(base + i, 'err', m); });
-                });
-            }, Promise.resolve());
-        };
-        // หน้าสรุปผล · มีรายที่ไม่สำเร็จ → ปุ่ม "อัปโหลดอีกครั้ง" ส่งเฉพาะรายที่ไม่สำเร็จ ด้วยหน้าที่เลือกไว้เดิม (ผู้ใช้ขอ 2026-12-09)
-        var spFinish = function (S, jobs, prog, res, E, srcRow) {
-            spNow.items = null; spNowFill(true); // อัปเดตสถานะไฟล์ต้นฉบับในกล่องไฟล์แนบ
-            var n = jobs.length, kind = res.fails.length ? (res.done ? 'warn' : 'err') : 'ok', again = res.failJobs.slice();
-            var retry = again.length ? function () {
-                var steps = again.map(function (j) {
-                    return { t: spName(j.c), sub: j.kind === 'delete' ? 'ไม่มีหน้าแล้ว — เอาไฟล์เดิมออก (ย้ายไปถังขยะ)' : 'หน้า ' + rangesOf(j.p, '–') + ' (' + j.p.length + ' หน้า)' + (j.kind === 'replace' ? ' · แทนไฟล์เดิม' : ''),
-                        w: Math.max(1, j.p.length / 2), run: (j.kind === 'delete' ? 'กำลังเอาไฟล์เดิมออก: ' : 'กำลังสร้างและอัปโหลดไฟล์: ') + spName(j.c) };
-                });
-                var p2 = ccProg('กำลังอัปโหลดอีกครั้ง (' + again.length + ' รายการ)', S.fileName, steps), r2 = { done: 0, fails: [], failJobs: [] };
-                spRunJobs(S, again, p2, 0, r2).then(function () { spFinish(S, again, p2, r2, E, false); });
-            } : null;
-            prog.finish({ kind: kind, name: S.fileName, btn: 'ปิด', fails: res.fails, auto: kind === 'ok' ? 3 : 0, retry: retry, retryLabel: 'อัปโหลดอีกครั้ง',
-                title: E ? (res.fails.length ? 'บันทึกการแก้ไขได้ ' + res.done + ' จาก ' + n + ' รายการ' : 'บันทึกการแก้ไขการแบ่งหน้าแล้ว') : (res.fails.length ? 'แนบไฟล์ได้ ' + res.done + ' จาก ' + n + ' ราย' : 'แบ่งไฟล์และแนบครบ ' + n + ' ราย'),
-                rows: (srcRow ? [['fa-box-archive', 'ไฟล์ต้นฉบับ', 'สัญญาขนส่ง › ปี ' + S.year + ' › ไฟล์ต้นฉบับ', 'ok']] : []).concat([
-                    ['fa-file-pdf', E ? 'ไฟล์ที่แก้ไข' : 'ไฟล์ของลูกค้า', res.done + ' / ' + n + (E ? ' รายการ' : ' ราย') + ' · คอลัมน์ "ไฟล์แนบ" ของแต่ละแถว', res.fails.length ? (res.done ? 'warn' : 'err') : 'ok'],
-                    ['fa-table-list', 'ชีต "บันทึกแบ่งไฟล์สัญญา"', 'บันทึกหน้าที่แบ่งของแต่ละราย (ใช้ตอน "แก้การแบ่งหน้า")', res.done ? 'ok' : 'warn']])
-            }).then(function (how) { if (how !== 'retry') spClose(); }); // กดอัปโหลดอีกครั้ง = ยังไม่ปิดงานแบ่งไฟล์ (ใช้ไฟล์/หน้าเดิม)
-        };
+        // กด "อัปโหลด" (ผู้ใช้ขอ 2026-12-19): สร้างไฟล์ PDF ของทุกรายในหน้าต่างนี้ → ปิดหน้าต่าง → ส่งขึ้น Drive ในคิวเบื้องหลัง (แถบมุมขวาบน)
+        // ไฟล์ต้นฉบับส่งเป็นรายการแรกของคิว เพราะไฟล์ของลูกค้าแต่ละรายอ้างถึงไฟล์นี้ · ระหว่างนี้ทำงานอื่น/แบ่งไฟล์ใหม่ต่อได้ (ห้ามปิด/รีเฟรชหน้า)
         var spGo = function () {
             var S = SP, jobs = spJobs(); if (!jobs.length || !S.n) return;
             // ไม่ถามเรื่องหน้าที่ยังไม่กำหนดแล้ว (ผู้ใช้ขอ 2026-12-04) — หน้าที่เหลือยังอยู่ในไฟล์ต้นฉบับ แบ่งให้ลูกค้ารายถัดไปต่อได้ · แถบล่างแสดง "เหลือ n หน้า" อยู่แล้ว
@@ -24783,42 +24783,52 @@
                 if (!ok || SP !== S) return;
                 S.busy = true; S.pre++;
                 var E = S.mode === 'edit', base = E ? 0 : 1, steps = [];
-                if (!E) steps.push({ t: 'ไฟล์ต้นฉบับ (ย่อขนาด)', sub: 'เก็บใน สัญญาขนส่ง › ปี ' + S.year + ' › ไฟล์ต้นฉบับ', w: 2, run: 'กำลังเก็บไฟล์ต้นฉบับ' });
+                if (!E) steps.push({ t: 'ไฟล์ต้นฉบับ (ย่อขนาด)', sub: 'เก็บใน สัญญาขนส่ง › ปี ' + S.year + ' › ไฟล์ต้นฉบับ', w: 2, run: 'กำลังเตรียมไฟล์ต้นฉบับ' });
                 jobs.forEach(function (j) {
                     steps.push({ t: spName(j.c), sub: j.kind === 'delete' ? 'ไม่มีหน้าแล้ว — เอาไฟล์เดิมออก (ย้ายไปถังขยะ)' : 'หน้า ' + rangesOf(j.p, '–') + ' (' + j.p.length + ' หน้า)' + (j.kind === 'replace' ? ' · แทนไฟล์เดิม' : ''),
-                        w: Math.max(1, j.p.length / 2), run: (j.kind === 'delete' ? 'กำลังเอาไฟล์เดิมออก: ' : 'กำลังสร้างและอัปโหลดไฟล์: ') + spName(j.c) });
+                        w: Math.max(1, j.p.length / 2), run: 'กำลังสร้างไฟล์: ' + spName(j.c) });
                 });
                 spQ('ccSplit').style.display = 'none';
-                var prog = ccProg(E ? 'กำลังบันทึกการแก้ไขการแบ่งหน้า' : 'กำลังแบ่งไฟล์และอัปโหลด', S.fileName, steps), res = { done: 0, fails: [] };
+                var prog = ccProg(E ? 'กำลังสร้างไฟล์ที่แก้ไข' : 'กำลังสร้างไฟล์ของลูกค้าแต่ละราย', S.fileName, steps);
+                var ctx = { srcId: E ? S.srcId : '' }, src = null, built = [], fails = [];
                 var srcStep = E ? Promise.resolve() : (function () {
                     prog.set(0, 'run', 'กำลังย่อขนาดไฟล์ต้นฉบับ...');
                     var all = []; for (var i = 0; i < S.n; i++) all.push(i);
-                    // ทุกหน้า = ไฟล์เดิมทั้งไฟล์ → ไม่ต้องโหลดไฟล์เดิมเข้า pdf-lib เพื่อคัดลอก (ลดหน่วยความจำ 2026-12-08): เทียบไฟล์เดิมกับฉบับย่อ เลือกที่เล็กกว่า
+                    // ทุกหน้า = ไฟล์เดิมทั้งไฟล์ → ไม่ต้องโหลดไฟล์เดิมเข้า pdf-lib เพื่อคัดลอก (ลดหน่วยความจำ 2026-12-08)
                     return (S.q === 'no' ? Promise.resolve(S.bytes) : buildPdf(S, all, S.q).then(function (y) { return y.length < S.bytes.length ? y : S.bytes; })).then(function (b) {
                         if (b.length > 100 * 1048576) throw new Error('ไฟล์ต้นฉบับใหญ่เกิน 100 MB แม้ย่อแล้ว (' + fmtSize(b.length) + ')');
-                        prog.set(0, 'run', 'กำลังส่งขึ้น Google Drive (' + fmtSize(b.length) + ')...');
-                        var meta = { year: S.year, fileName: S.fileName, pages: S.n, blank: spBlankStr(S) };
-                        // เกิน 4 MB → ส่งทีละช่วง 4 MB (ผู้ใช้ขอ 2026-12-08 เก็บไฟล์ต้นฉบับเกิน 25 MB · คำขอใหญ่ครั้งเดียวขึ้น Failed to fetch) · ไม่เกิน = ส่งครั้งเดียวแบบเดิม
-                        var send = b.length > 4 * 1048576 ? spUploadChunks(b, meta, function (p) { prog.set(0, 'run', 'กำลังส่งขึ้น Google Drive ' + (typeof p === 'number' ? p + '%' : p) + ' (' + fmtSize(b.length) + ')...'); })
-                            : callGs('uploadSplitSource', Object.assign({ data: u8ToB64(b) }, meta));
-                        return send.then(function (r) {
-                            if (!(r && r.status === 'success')) throw new Error((r && r.message) || 'ไม่ทราบสาเหตุ');
-                            S.srcId = r.id; S.srcName = S.fileName; spPinSet(r.id); // เครื่องนี้ทำไฟล์ต้นฉบับนี้
-                            spSrcMem = { id: r.id, u8: b }; // จำไฟล์ที่อัปโหลด (ตรงกับไฟล์ใน Drive) → เลือกหน้ารายถัดไปไม่ต้องดาวน์โหลดซ้ำ
-                            prog.set(0, 'ok', fmtSize(S.bytes.length) + ' → ' + fmtSize(b.length) + ' · ' + r.folder);
-                            // ไฟล์ของลูกค้าแต่ละรายตัดจากต้นฉบับที่ย่อแล้ว (คัดลอกหน้า) แทนการแปลงภาพซ้ำ → คืนหน่วยความจำของไฟล์เดิม/ภาพทุกหน้า (2026-12-08)
-                            S.bytes = b; S.lib = null; S.jpg = {}; S.packed = true;
-                        });
+                        src = { b: b, meta: { year: S.year, fileName: S.fileName, pages: S.n, blank: spBlankStr(S) } };
+                        prog.set(0, 'ok', fmtSize(S.bytes.length) + ' → ' + fmtSize(b.length) + ' · รออัปโหลดเบื้องหลัง');
+                        S.srcName = S.fileName;
+                        // ไฟล์ของลูกค้าแต่ละรายตัดจากต้นฉบับที่ย่อแล้ว (คัดลอกหน้า) แทนการแปลงภาพซ้ำ → คืนหน่วยความจำของไฟล์เดิม/ภาพทุกหน้า (2026-12-08)
+                        S.bytes = b; S.lib = null; S.jpg = {}; S.packed = true;
                     });
                 })();
                 srcStep.then(function () {
-                    return spRunJobs(S, jobs, prog, base, res);
+                    return jobs.reduce(function (ch, j, i) {
+                        return ch.then(function () {
+                            if (j.kind === 'delete') { built.push({ j: j }); prog.set(base + i, 'ok', 'จะเอาไฟล์เดิมออกในคิวเบื้องหลัง'); return; }
+                            return spBuildOne(S, j, prog, base + i).then(function (pk) { built.push(pk); prog.set(base + i, 'ok', fmtSize(pk.b.length) + ' · รออัปโหลดเบื้องหลัง'); },
+                                function (err) { var m = err && err.message ? err.message : String(err); fails.push([spName(j.c), m]); prog.set(base + i, 'err', m); });
+                        });
+                    }, Promise.resolve());
                 }).then(function () {
-                    spFinish(S, jobs, prog, res, E, !E);
+                    var bj = [];
+                    if (src) bj.push({ name: 'ไฟล์ต้นฉบับ ' + S.fileName, sub: 'ไฟล์ต้นฉบับ · ' + fmtSize(src.b.length), run: function (say) { return spSendSrc(ctx, src.b, src.meta, say); } });
+                    built.forEach(function (pk) {
+                        bj.push({ name: spName(pk.j.c), sub: pk.j.kind === 'delete' ? 'เอาไฟล์เดิมออก' : 'หน้า ' + rangesOf(pk.j.p, '–') + ' · ' + fmtSize(pk.b.length), run: function (say) { return spSendOne(ctx, pk, say); } });
+                    });
+                    if (bj.length) spBgSave(bj);
+                    // ปุ่ม "ลูกค้ารายถัดไป" นับถอยหลังเมื่อพร้อม · ไฟล์ใหม่ = รอไฟล์ต้นฉบับขึ้น Drive ก่อน (ปุ่มจะอ้างไฟล์ใหม่)
+                    if (!fails.length) { if (E && S.pick) fabCd.want = Date.now(); else if (!E) ctx.cd = true; }
+                    var n = jobs.length, ok = built.length;
+                    var rows = [['fa-cloud-arrow-up', 'กำลังอัปโหลดเบื้องหลัง', 'ดูความคืบหน้าที่แถบมุมขวาบน · ทำงานอื่นต่อได้เลย (อย่าปิดหรือรีเฟรชหน้าเว็บจนกว่าจะเสร็จ)', 'ok']];
+                    prog.finish(fails.length ? { kind: ok ? 'warn' : 'err', name: S.fileName, btn: 'ปิด', rows: ok ? rows : [], fails: fails, title: 'สร้างไฟล์ได้ ' + ok + ' จาก ' + n + ' รายการ' }
+                        : { kind: 'ok', name: S.fileName, rows: rows, title: 'สร้างไฟล์ครบ ' + n + ' รายการ — กำลังอัปโหลดเบื้องหลัง' }).then(function () { if (SP === S) spClose(); setTimeout(spFab, 300); });
                 }, function (err) {
                     var m = err && err.message ? err.message : String(err);
                     prog.set(0, 'err', m);
-                    prog.finish({ kind: 'err', title: 'แนบไฟล์ไม่สำเร็จ', name: S.fileName, msg: 'เก็บไฟล์ต้นฉบับไม่ได้: ' + m + ' — ยังไม่ได้อัปโหลดไฟล์ของลูกค้า', btn: 'กลับไปแก้ไข' }).then(function () {
+                    prog.finish({ kind: 'err', title: 'แนบไฟล์ไม่สำเร็จ', name: S.fileName, msg: 'ย่อขนาดไฟล์ต้นฉบับไม่ได้: ' + m + ' — ยังไม่ได้อัปโหลดไฟล์ของลูกค้า', btn: 'กลับไปแก้ไข' }).then(function () {
                         S.busy = false; var el = spQ('ccSplit'); if (el && SP === S) { el.style.display = ''; spRender(); }
                     });
                 });
@@ -25113,6 +25123,32 @@
             if (!f) { f = document.createElement('button'); f.type = 'button'; f.id = id; f.onclick = onclick; wrap.appendChild(f); }
             f.className = 'cc-fab ' + cls; return f;
         };
+        // นับถอยหลัง 3 วิ แล้วกดปุ่ม "ลูกค้ารายถัดไป" ให้เอง (ผู้ใช้ขอ 2026-12-19) — เริ่มหลังกดอัปโหลดจากหน้าต่างแบ่งหน้า (fabCd.want)
+        // คลิกที่อื่น/กดแป้นใดๆ = ยกเลิก · คลิกปุ่มเอง = ไปทันที
+        var fabCd = { want: 0, left: 0, t: null, on: false };
+        var fabCdAny = function (e) { if (e.target && e.target.closest && e.target.closest('#ccNextFab')) return; fabCdStop(); };
+        var fabCdStop = function () {
+            if (!fabCd.on) return; fabCd.on = false; clearInterval(fabCd.t); fabCd.t = null; fabCd.left = 0;
+            document.removeEventListener('pointerdown', fabCdAny, true); document.removeEventListener('keydown', fabCdAny, true); spFab();
+        };
+        var fabCdBusy = function () { return !!(document.querySelector('.swal2-container') || document.getElementById('ccSplit') || document.getElementById('ccProg')); };
+        var fabCdStart = function () {
+            if (fabCd.on || fabCdBusy() || !document.getElementById('ccNextFab')) return;
+            fabCd.on = true; fabCd.left = 3; document.addEventListener('pointerdown', fabCdAny, true); document.addEventListener('keydown', fabCdAny, true);
+            fabCd.t = setInterval(function () {
+                fabCd.left--; if (fabCd.left > 0) return spFab();
+                clearInterval(fabCd.t); fabCd.t = null; spFab();
+                // ครบเวลา: ปุ่มอาจถูกวาดใหม่ชั่วครู่ (โหลดสถานะไฟล์ต้นฉบับ) → รอปุ่มกลับมาไม่เกิน 3 วิ แล้วกด
+                var n = 0, go = function () {
+                    if (!fabCd.on) return;
+                    var b = document.getElementById('ccNextFab');
+                    if (b && !b.classList.contains('is-new') && !fabCdBusy()) { fabCdStop(); return window.thpCcSplitNext(); }
+                    if (++n < 12) setTimeout(go, 250); else fabCdStop();
+                };
+                go();
+            }, 1000);
+            spFab();
+        };
         // แสดงป้ายชื่อ-นามสกุลลูกค้าข้างหัวข้อ "เพิ่มข้อมูลลูกค้า" บนแถบหัวด้านบน (ผู้ใช้ขอ 2026-12-04)
         window.thpCcSyncHeaderBadge = function () {
             var badge = document.getElementById('headerCustomerNameBadge');
@@ -25170,14 +25206,17 @@
             var nx = document.getElementById('ccNextFab');
             if (!x || (!hasRow && (left === 0 || !spNowSeen))) { if (nx) nx.remove(); }
             else if (left !== 0) {
-                nx = fabBtn(wrap, 'ccNextFab', '', function () { window.thpCcSplitNext(); });
+                nx = fabBtn(wrap, 'ccNextFab', fabCd.left > 0 ? 'is-cd' : '', function () { fabCdStop(); window.thpCcSplitNext(); });
+                if (fabCd.want && Date.now() - fabCd.want > 600000) fabCd.want = 0; // เกิน 10 นาที = ไม่นับถอยหลังแล้ว
+                if (fabCd.want && !fabCd.on && !fabCdBusy()) { fabCd.want = 0; setTimeout(fabCdStart, 0); }
                 nx.setAttribute('aria-label', 'ดึงข้อมูลลูกค้ารายถัดไปในไฟล์ต้นฉบับ');
-                nx.innerHTML = '<i class="fas fa-user-plus"></i><span><b>ลูกค้ารายถัดไป</b><small>' + (left > 0 ? 'ไฟล์ต้นฉบับเหลือ ' + left + ' หน้า' : 'ไฟล์ต้นฉบับยังแบ่งไม่ครบ') + '</small></span>';
+                nx.innerHTML = '<i class="fas fa-user-plus"></i><span><b>ลูกค้ารายถัดไป</b><small>' + (fabCd.left > 0 ? 'ไปต่ออัตโนมัติใน ' + fabCd.left + ' วินาที · คลิกที่อื่นเพื่อยกเลิก' : left > 0 ? 'ไฟล์ต้นฉบับเหลือ ' + left + ' หน้า' : 'ไฟล์ต้นฉบับยังแบ่งไม่ครบ') + '</small></span>';
             } else {
                 nx = fabBtn(wrap, 'ccNextFab', 'is-new', function () { window.thpCcSplitNext(true); });
                 nx.setAttribute('aria-label', 'ไฟล์ต้นฉบับแบ่งครบแล้ว เริ่มข้อมูลใหม่');
                 nx.innerHTML = '<i class="fas fa-rotate-right"></i><span><b>เริ่มข้อมูลใหม่</b><small>ไฟล์ต้นฉบับแบ่งครบแล้ว</small></span>';
             }
+            if (nx && nx.parentNode === wrap && wrap.lastChild !== nx) wrap.appendChild(nx); // ปุ่มรายถัดไปอยู่ล่างสุดเสมอ (ผู้ใช้ขอ 2026-12-19)
             if (!wrap.children.length) wrap.remove();
         };
         // FAB: บันทึกข้อมูลรายที่เปิดอยู่ลงชีตก่อน (ผู้ใช้ขอ 2026-12-03 — ไม่ต้องกด "บันทึกลงชีต" เอง) แล้วดึงลูกค้ารายถัดไป
@@ -25192,7 +25231,7 @@
                 var ex0 = checkCard(card); if (!ex0) return;
                 saves.push({ it: it, ex0: ex0, name: it.v['ชื่อลูกค้า'] || ex0['ชื่อลูกค้า'] || '' });
             }
-            var who = saves.map(function (s) { return '<b>' + esc(s.name) + '</b> (แถว ' + s.it.listRow + ')'; }).join(', ');
+            var who = saves.map(function (s) { return '<b style="color:#c2410c;font-size:1.08em">' + esc(s.name) + '</b> (แถว ' + s.it.listRow + ')'; }).join(', ');
             var srcNm = x ? 'ไฟล์ต้นฉบับ <b>' + esc(String(x.name || '').replace(/^ต้นฉบับ(?:รวม)?_[^_]*_/, '')) + '</b>' : '';
             var saveBox = saves.length ? '<label style="display:flex;gap:8px;align-items:flex-start;justify-content:center;margin-top:12px;font-size:14px;text-align:left;cursor:pointer"><input type="checkbox" id="ccNextSave" checked style="width:18px;height:18px;margin-top:2px;flex:0 0 auto">' +
                 '<span>บันทึกข้อมูล ' + who + ' ลงชีตก่อน<br><small style="color:#64748b">ไฟล์แนบบันทึกลงชีตแล้วตั้งแต่ตอนอัปโหลด · ช่องนี้บันทึกข้อมูลในฟอร์ม (เหมือนกด "บันทึกลงชีต")</small></span></label>' : '';
@@ -25259,9 +25298,9 @@
             el.setAttribute('aria-label', title);
             var order = { err: 0, run: 1, wait: 2, ok: 3 };
             var rows = J.slice().sort(function (a, b) { return order[a.st] - order[b.st] || a.id - b.id; }).map(function (j) {
-                var st = { wait: ['far fa-clock', 'รอคิว'], run: ['fas fa-spinner fa-spin', 'กำลังบันทึก… ' + bgSecs(j.t0)], ok: ['fas fa-check', 'บันทึกแล้ว ' + bgSecs(j.t0, j.t1)], err: ['fas fa-xmark', 'ไม่สำเร็จ'] }[j.st];
+                var st = { wait: ['far fa-clock', 'รอคิว'], run: ['fas fa-spinner fa-spin', (j.run ? (j.msg || 'กำลังอัปโหลด…') : 'กำลังบันทึก…') + ' ' + bgSecs(j.t0)], ok: ['fas fa-check', (j.run ? 'อัปโหลดแล้ว ' : 'บันทึกแล้ว ') + bgSecs(j.t0, j.t1) + (j.note ? ' · ' + j.note : '')], err: ['fas fa-xmark', 'ไม่สำเร็จ'] }[j.st];
                 return '<li class="cc-bg-i"><span class="cc-bg-st ' + j.st + '"><i class="' + st[0] + '"></i></span><div class="cc-bg-b"><div class="cc-bg-nm" title="' + esc(j.name) + '">' + esc(j.name || '(ไม่มีชื่อ)') + '</div>' +
-                    '<small>ชีตรายชื่อ แถว ' + esc(j.row) + ' · ' + st[1] + '</small>' +
+                    '<small>' + esc(j.sub || 'ชีตรายชื่อ แถว ' + j.row) + ' · ' + esc(st[1]) + '</small>' +
                     (j.st === 'err' ? '<small class="cc-bg-e">' + esc(j.err) + '</small><div class="cc-bg-a"><button type="button" data-act="retry" data-id="' + j.id + '"><i class="fas fa-rotate-right"></i> ลองบันทึกอีกครั้ง</button><button type="button" class="g" data-act="drop" data-id="' + j.id + '">ไม่บันทึก</button></div>' : '') +
                     '</div></li>';
             }).join('');
@@ -25280,7 +25319,7 @@
         var bgPump = function () {
             if (bgQ.busy) return;
             var j = bgQ.jobs.filter(function (x) { return x.st === 'wait'; })[0];
-            if (!j) return bgAfter();
+            if (!j) { if (bgQ.up && !bgQ.jobs.some(function (x) { return x.run && x.st === 'run'; })) { bgQ.up = false; spNow.items = null; spNowFill(true); } return bgAfter(); }
             bgQ.busy = true; j.st = 'run'; j.t0 = Date.now(); bgAfter();
             var fin = function (ok, msg) { j.st = ok ? 'ok' : 'err'; j.t1 = Date.now(); j.err = msg || ''; bgQ.busy = false; bgAfter(); bgPump(); };
             // ติดคิวงานอื่น (code LOCK = ยังไม่ได้บันทึก) → รอ 5 วิแล้วส่งใหม่เองสูงสุด 3 ครั้ง (2026-12-09)
@@ -25290,14 +25329,15 @@
                     return r;
                 });
             };
-            send(0).then(function (r) {
+            // งานอัปโหลดไฟล์จากไฟล์รวม (j.run — 2026-12-19) / บันทึกลงชีต (saveCustomerToSheets)
+            (j.run ? (bgQ.up = true, j.run(function (m) { j.msg = m; bgRender(); }).then(function (note) { j.note = note || ''; return { status: 'success' }; })) : send(0)).then(function (r) {
                 if (r && r.status === 'success') fin(true); else fin(false, (r && r.message) || 'ไม่ทราบสาเหตุ');
             }).catch(function (e) { fin(false, e && e.message ? e.message : String(e)); });
         };
         var spBgSave = function (jobs) {
             clearTimeout(bgQ.hide);
             bgQ.jobs = bgQ.jobs.filter(function (j) { return j.st !== 'ok'; }); // ชุดใหม่: ล้างรายการที่สำเร็จแล้วของรอบก่อน
-            jobs.forEach(function (j) { bgQ.jobs.push({ id: ++bgQ.seq, name: j.name, row: j.row, p: j.p, st: 'wait', err: '' }); });
+            jobs.forEach(function (j) { bgQ.jobs.push({ id: ++bgQ.seq, name: j.name, row: j.row, p: j.p, run: j.run, sub: j.sub, st: 'wait', err: '' }); });
             bgRender(); bgPump();
         };
         // ยังบันทึกไม่ครบ (รอ/กำลังบันทึก/ไม่สำเร็จ) → เบราว์เซอร์เตือนก่อนปิดหรือรีเฟรชหน้า
