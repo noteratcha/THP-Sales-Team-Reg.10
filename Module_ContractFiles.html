@@ -1262,11 +1262,28 @@
             })).then(function (bytes) {
                 if (bytes.length > 25 * 1024 * 1024) throw new Error('ไฟล์หลังตัดหน้าใหญ่ ' + kb(bytes.length) + ' เกิน 25 MB — เลือกหน้าน้อยลง หรือย่อไฟล์ก่อน');
                 var bin = '', CH = 0x8000; for (var i = 0; i < bytes.length; i += CH) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + CH)); b64 = btoa(bin);
+                // อัปโหลดในคิวเบื้องหลัง (แถบมุมขวาบน) แบบเดียวกับหน้าเพิ่มข้อมูลลูกค้า (ผู้ใช้ขอ 2026-12-19) — ปิดหน้าต่างทันที ทำงานอื่นต่อได้
+                if (typeof window.thpBgAddJob === 'function') {
+                    var who = (u.info && u.info.v && u.info.v['ชื่อลูกค้า']) || (u.info && u.info.name) || u.file.name || 'ไฟล์สัญญาลงนาม', pages = cfuStr(u.sel, u.n), fid = u.file.id, fnm = u.name, size = bytes.length;
+                    Swal.close();
+                    window.thpBgAddJob({ name: who, sub: 'ฉบับลงนาม · หน้า ' + pages.replace(/-/g, '–') + ' · ' + kb(size), size: size, run: function (say) {
+                        say('กำลังส่งขึ้น Google Drive (' + kb(size) + ')...');
+                        return new Promise(function (ok, no) {
+                            google.script.run.withSuccessHandler(ok).withFailureHandler(no).uploadContractSigned({ id: fid, fileName: fnm, mime: 'application/pdf', data: b64, pages: pages }, currentUserInfo);
+                        }).then(function (res) {
+                            if (!(res && res.status === 'success')) throw new Error((res && res.message) || 'ไม่ทราบสาเหตุ');
+                            st.dirty = true; if (typeof window.thpCfLoad === 'function') window.thpCfLoad(true);
+                            return res.fileName || '';
+                        });
+                    } });
+                    return null;
+                }
                 Swal.fire({ title: 'กำลังอัปโหลด...', text: s.length + ' หน้า · ' + kb(bytes.length), allowOutsideClick: false, didOpen: function () { Swal.showLoading(); } });
                 return new Promise(function (ok, no) {
                     google.script.run.withSuccessHandler(ok).withFailureHandler(no).uploadContractSigned({ id: u.file.id, fileName: u.name, mime: 'application/pdf', data: b64, pages: cfuStr(u.sel, u.n) }, currentUserInfo);
                 });
             }).then(function (res) {
+                if (res === null) return; // ส่งเข้าคิวเบื้องหลังแล้ว
                 if (!(res && res.status === 'success')) throw new Error((res && res.message) || 'ไม่ทราบสาเหตุ');
                 Swal.fire({ icon: 'success', title: 'อัปโหลดแล้ว', html: '<b>' + esc(res.fileName || '') + '</b><br><small style="color:#64748b">' + esc(res.folder || '') + ' · ' + s.length + ' หน้า · แนบเข้าแถวของลูกค้าในชีตรายชื่อแล้ว</small>', confirmButtonColor: '#ea580c' });
                 st.dirty = true; if (typeof window.thpCfLoad === 'function') window.thpCfLoad(true);

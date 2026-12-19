@@ -2843,6 +2843,8 @@
             } catch (e) { }
         };
         window.thpCcBell = ccBell;
+        // หน้าอื่นส่งงานอัปโหลดเข้าคิวเบื้องหลัง (แถบมุมขวาบน) ได้ — job = { name, sub, size, run(say) → Promise<ข้อความเมื่อสำเร็จ> } (2026-12-19)
+        window.thpBgAddJob = function (job) { spBgSave([job]); };
         window.thpCcSplitNext = function (isNew) {
             var x = spCur(), left = x ? spLeft(x) : -1;
             // การ์ดลูกค้าที่มีแถวในชีตรายชื่อแล้ว (ตรวจช่องก่อน — ช่องผิดจะแจ้งเตือนและหยุด)
