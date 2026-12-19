@@ -6508,7 +6508,7 @@ function customerRegistryFind_(q) {
 }
 // เขียนข้อมูลลูกค้าลงทะเบียน "ปี 2570": rowNo>0 = แถวทะเบียนเดิม, ไม่งั้นหาด้วย THP / ชื่อ+รหัส แล้วเพิ่มแถวใหม่ถ้าไม่พบ
 // เขียนเฉพาะช่องที่มีค่า (ไม่ลบค่าเดิม) — เรียกภายใต้ lock ของ saveCustomerToSheets_
-function customerRegisterUpsert_(v, rowNo, vMatch, listSh, listRow, actor) {
+function customerRegisterUpsert_(v, rowNo, vMatch, listSh, listRow, actor, only) {
   var sh = SpreadsheetApp.openById(CONTRACT_REGISTER_SS_ID).getSheetByName(CONTRACT_REGISTER_SHEET);
   if (!sh) throw new Error('ไม่พบชีตทะเบียน "' + CONTRACT_REGISTER_SHEET + '"');
   var lastCol = sh.getLastColumn(), header = sh.getRange(1, 1, 1, lastCol).getDisplayValues()[0];
@@ -6536,6 +6536,11 @@ function customerRegisterUpsert_(v, rowNo, vMatch, listSh, listRow, actor) {
     w['ปน./ปข.'] = 'ปข.10'; if (office) w['ที่ทำการรับฝาก'] = office;
     w['ประเภทสัญญา'] = 'ลูกค้ารายใหม่ (เพิ่มข้อมูลลูกค้า)';
     w['สร้างโดย'] = actor.user + (actor.name ? ' (' + actor.name + ')' : '');
+  }
+  // แถวเดิม + ส่งรายการช่องที่แก้มา → เขียนเฉพาะช่องที่แก้ + ช่องที่ทะเบียนยังว่าง (2026-12-19)
+  if (!added && only) {
+    var curR = sh.getRange(target, 1, 1, lastCol).getDisplayValues()[0];
+    Object.keys(w).forEach(function (k) { var j = header.indexOf(k); if (only.indexOf(k) === -1 && j !== -1 && String(curR[j] || '').trim()) delete w[k]; });
   }
   w['บันทึกเมื่อ'] = Utilities.formatDate(new Date(), 'Asia/Bangkok', 'dd/MM/yyyy HH:mm');
   // Wallet@post เบอร์ที่ 2 (2026-12-08): ทะเบียนยังไม่มีหัวคอลัมน์ → เพิ่มท้ายชีต
@@ -7391,6 +7396,9 @@ function saveCustomerToSheets_(payload, actor) {
       var s = String(payload.extra[k] == null ? '' : payload.extra[k]).replace(/[\u0000-\u001F]/g, ' ').trim().substring(0, 200);
       if (s) extra[k] = s;
     });
+    // บันทึกเฉพาะช่องที่แก้ (ผู้ใช้ขอ 2026-12-19 ให้เร็วขึ้น): payload.changed = คีย์ที่ผู้ใช้แก้ในฟอร์ม
+    // แถวที่มีอยู่แล้ว → เขียนเฉพาะช่องที่แก้ + ช่องที่ในชีตยังว่าง (ไม่เขียนทับค่าเดิมที่ไม่ได้แก้) · ไม่ส่ง changed = เขียนทุกช่องที่มีค่าเหมือนเดิม
+    var only = Array.isArray(payload.changed) ? payload.changed.map(String) : null;
     var v, vMatch = null;
     if (payload.manual) {
       // ไม่มีในทะเบียน → ใช้ข้อมูลที่กรอกเองทั้งหมด
@@ -7418,7 +7426,7 @@ function saveCustomerToSheets_(payload, actor) {
     if (!formSh) return { status: 'error', message: 'ไม่พบชีต "' + CUSTOMER_FORM_SHEET + '"' };
     var res = { formAdded: false };
     var findList = function () { var r = vMatch ? customerListRow_(listSh, vMatch) : -1; return r > 0 ? r : customerListRow_(listSh, v); };
-    var listRow = findList();
+    var listRow = findList(), existed = listRow > 0;
     if (listRow < 0) {
       // ยังไม่มีลูกค้า → เพิ่มแถวในแบบฟอร์ม (แถวถัดจากแถวสุดท้ายที่มีชื่อในคอลัมน์ D — คอลัมน์สูตรอาจยาวกว่า)
       var formRow = vMatch ? customerFormRow_(formSh, vMatch) : -1; if (formRow < 0) formRow = customerFormRow_(formSh, v);
@@ -7439,9 +7447,11 @@ function saveCustomerToSheets_(payload, actor) {
     }
     // เขียนคอลัมน์ที่กำหนดในแถวลูกค้า (ค่าว่างข้าม)
     var written = 0;
+    var cur = only && existed ? listSh.getRange(listRow, 1, 1, listSh.getLastColumn()).getDisplayValues()[0] : null; // ค่าปัจจุบันของแถว (อ่านครั้งเดียว)
     if (v['เบอร์ Wallet@post 2'] || v['ชื่อเจ้าของ Wallet@post 2']) customerListEnsureHeaders_(listSh); // หัวคอลัมน์ AS/AT (ครั้งแรก)
     CUSTOMER_LIST_MAP.forEach(function (m) {
       var val = String(v[m[1]] || '').trim(); if (!val) return;
+      if (cur && only.indexOf(m[1]) === -1 && String(cur[colIndex_(m[0]) - 1] || '').trim()) return; // ไม่ได้แก้ + ชีตมีค่าแล้ว = ข้าม
       var cell = listSh.getRange(listRow, colIndex_(m[0]));
       var toSet = val;
       if (m[0] === 'M' || m[0] === 'O') { // วันที่เริ่มต้น/สิ้นสุด เก็บเป็นวันที่จริง (สูตรเช็คเดือน/ปีใช้)
@@ -7466,13 +7476,13 @@ function saveCustomerToSheets_(payload, actor) {
     });
     // ลิงก์ไฟล์สัญญาจากทะเบียน → คอลัมน์ "ไฟล์สัญญาจากระบบ" (ไม่ใช่ R ไฟล์แนบ)
     var ctUrl = String(v['ไฟล์สัญญา PDF'] || '').trim();
-    if (/^https:\/\/drive\.google\.com\//.test(ctUrl)) { listSh.getRange(listRow, contractLinkCol_(listSh)).setValue(ctUrl); written++; }
+    if (/^https:\/\/drive\.google\.com\//.test(ctUrl)) { var ctCol = contractLinkCol_(listSh); if (!cur || String(cur[ctCol - 1] || '').trim() !== ctUrl) { listSh.getRange(listRow, ctCol).setValue(ctUrl); written++; } }
     res.listRow = listRow; res.written = written;
     // เขียนชีตรายชื่อเสร็จ → ปล่อยล็อกก่อนเขียนทะเบียน (คนละไฟล์) ให้งานแนบไฟล์ที่รอคิวทำต่อได้ (แก้ 2026-12-09: งานนี้ถือล็อกเกือบ 90 วิ)
     SpreadsheetApp.flush(); lock.releaseLock();
     // อัปเดตทะเบียนสัญญา "ปี 2570" ด้วย (ผู้ใช้ขอ 2026-11-23) — ไม่ทำให้การบันทึกหลักล้มถ้าผิดพลาด
     try {
-      var rg = customerRegisterUpsert_(v, payload.manual ? 0 : Number(payload.rowNo), vMatch, listSh, listRow, actor);
+      var rg = customerRegisterUpsert_(v, payload.manual ? 0 : Number(payload.rowNo), vMatch, listSh, listRow, actor, only);
       res.regRow = rg.row; res.regAdded = rg.added;
     } catch (eR) { res.regErr = String(eR && eR.message || eR).slice(0, 200); }
     res.status = 'success';

@@ -704,10 +704,17 @@
             }).join('');
         };
         // ค่าจากช่องกรอกในการ์ด (วันที่ yyyy-mm-dd → d/m/yyyy ค.ศ. แบบชีตเดิม)
+        // ช่องที่ผู้ใช้แก้ (เทียบค่าเริ่มต้นแบบเดียวกับ fxDirty) → ส่งเป็น payload.changed ให้หลังบ้านเขียนเฉพาะช่องที่แก้ (2026-12-19)
+        var fillChanged = function (el) {
+            if (el.tagName === 'SELECT') { var d = Array.prototype.filter.call(el.options, function (o) { return o.defaultSelected; })[0]; return (d ? d.value : el.options.length ? el.options[0].value : '') !== el.value; }
+            return el.value !== el.defaultValue;
+        };
         var collectExtra = function (card) {
-            var out = {};
+            var out = {}, ch = [];
+            Object.defineProperty(out, '_changed', { value: ch, enumerable: false });
             card.querySelectorAll('.cc-fill').forEach(function (el) {
                 var k = el.getAttribute('data-k'), v = String(el.value || '').trim();
+                if (k && fillChanged(el) && ch.indexOf(k) === -1) ch.push(k);
                 if (k === 'ค่าธรรมเนียม COD(%)' && !v) v = '3'; // ไม่ระบุ = 3% (ผู้ใช้ขอ 2026-12-03)
                 if (!k || !v) return;
                 if (el.type === 'date') { var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v); if (m) v = Number(m[3]) + '/' + Number(m[2]) + '/' + m[1]; }
@@ -1493,7 +1500,7 @@
             return ex0;
         };
         var saveWhat = function (it) { return it.listRow > 0 ? 'อัปเดตแถว ' + it.listRow + ' ในชีต "รายชื่อ/สัญญา A1-A12"' : 'เพิ่มแถวในชีต "การตอบแบบฟอร์ม 1" แล้วบันทึกข้อมูลลงชีต "รายชื่อ/สัญญา A1-A12"'; };
-        var savePayload = function (it, ex0) { return it.src === 'list' ? { manual: true, extra: ex0 } : { q: last.q, rowNo: it.rowNo, extra: ex0 }; }; // ไม่อยู่ในทะเบียน → อัปเดตแถวในชีตรายชื่อ
+        var savePayload = function (it, ex0) { var p = it.src === 'list' ? { manual: true, extra: ex0 } : { q: last.q, rowNo: it.rowNo, extra: ex0 }; if (it.listRow > 0 && ex0 && ex0._changed) p.changed = ex0._changed.slice(); return p; }; // ไม่อยู่ในทะเบียน → อัปเดตแถวในชีตรายชื่อ
         window.thpCcSave = function (btn) {
             var it = last.items[Number(btn.getAttribute('data-i'))]; if (!it) return;
             var card = btn.closest('.cc-card'), ex0 = checkCard(card); if (!ex0) return;
