@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>นโยบายความเป็นส่วนตัว - Parcelflow_</title>
+<link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  body { font-family: 'Prompt', sans-serif; background: #f4f6fb; color: #1f2937; line-height: 1.75; margin: 0; padding: 32px 16px; }
+  .box { max-width: 780px; margin: 0 auto; background: #fff; border: 1px solid #e5e7eb; border-radius: 14px; padding: 36px; }
+  h1 { font-size: 24px; color: #047857; margin: 0 0 6px; }
+  .meta { font-size: 13px; color: #6b7280; margin-bottom: 24px; }
+  h2 { font-size: 17px; color: #1e3a8a; margin: 26px 0 8px; }
+  p, li { font-size: 14.5px; }
+  ul { padding-left: 22px; }
+  .en { margin-top: 36px; padding-top: 20px; border-top: 1px solid #e5e7eb; color: #4b5563; }
+</style>
+</head>
+<body>
+<div class="box">
+  <h1>นโยบายความเป็นส่วนตัว ส่วนขยาย Parcelflow_</h1>
+  <div class="meta">ปรับปรุงล่าสุด 21 ธันวาคม 2569 · ผู้พัฒนา: ทีมขาย ไปรษณีย์ภาคที่ 10</div>
+
+  <p>Parcelflow_ เป็นส่วนขยาย Chrome สำหรับพนักงานบริษัท ไปรษณีย์ไทย จำกัด ใช้ดึงรายงานจากระบบ ParcelFlow (รายวัน) และ D-POST (รายเดือน) ตามเวลาที่ตั้งไว้ แล้วบันทึกเป็นไฟล์ CSV ลงโฟลเดอร์ Google Drive ของหน่วยงาน ใช้งานได้เฉพาะผู้ที่มีบัญชีระบบดังกล่าว</p>
+
+  <h2>1. ข้อมูลที่ส่วนขยายเก็บ</h2>
+  <ul>
+    <li><b>ชื่อผู้ใช้และรหัสผ่าน ParcelFlow / D-POST</b> ที่ผู้ใช้กรอกในหน้าตั้งค่า เก็บไว้ใน <code>chrome.storage.local</code> บนเครื่องของผู้ใช้เท่านั้น ใช้สำหรับเข้าสู่ระบบ ParcelFlow / D-POST และไม่ถูกส่งไปที่อื่น</li>
+    <li><b>รหัสส่งไฟล์ (Uploader)</b> ของหน่วยงาน เก็บไว้บนเครื่องเช่นกัน ใช้ยืนยันตัวตนกับ Google Apps Script ของหน่วยงาน</li>
+    <li><b>การตั้งค่าและสถานะ</b> เช่น รายการรายงาน เวลาที่ดึง และผลการดึงล่าสุด</li>
+  </ul>
+
+  <h2>2. ข้อมูลที่ส่งออกจากเครื่อง</h2>
+  <ul>
+    <li>ไฟล์รายงาน (CSV) ที่ดึงจาก ParcelFlow / D-POST จะส่งไปยัง Google Apps Script ของหน่วยงาน เพื่อบันทึกลงโฟลเดอร์ Google Drive ของหน่วยงาน รายงานอาจมีข้อมูลการฝากส่งพัสดุตามที่ระบบต้นทางให้มา และใช้เพื่องานของหน่วยงานเท่านั้น</li>
+  </ul>
+
+  <h2>3. สิ่งที่ส่วนขยายไม่ทำ</h2>
+  <ul>
+    <li>ไม่ขาย ไม่ให้ และไม่โอนข้อมูลให้บุคคลภายนอก</li>
+    <li>ไม่ใช้เครื่องมือติดตามหรือวิเคราะห์พฤติกรรม (analytics) และไม่แสดงโฆษณา</li>
+    <li>ไม่อ่านหน้าเว็บหรือประวัติการท่องเว็บ ติดต่อเฉพาะ parcelflow.thailandpost.co.th, dpost.thailandpost.com และ script.google.com</li>
+    <li>ไม่โหลดหรือรันโค้ดจากภายนอก</li>
+  </ul>
+
+  <h2>4. การลบข้อมูล</h2>
+  <p>ถอนการติดตั้งส่วนขยาย ข้อมูลทั้งหมดใน <code>chrome.storage.local</code> จะถูกลบจากเครื่องทันที ไฟล์ที่บันทึกใน Google Drive ของหน่วยงานจะถูกลบอัตโนมัติตามจำนวนวันที่ตั้งไว้</p>
+
+  <h2>5. ติดต่อ</h2>
+  <p>สอบถามเรื่องนโยบายนี้ได้ที่ผู้ดูแลระบบ THP Sales Team Reg.10 ผ่าน <a href="https://salesreg10.vercel.app">salesreg10.vercel.app</a></p>
+
+  <div class="en">
+    <h2>Privacy Policy (English summary)</h2>
+    <p>Parcelflow_ downloads scheduled reports from Thailand Post's ParcelFlow and D-POST systems and saves them as CSV files to the organization's Google Drive through the organization's Google Apps Script. ParcelFlow/D-POST credentials and the upload secret are stored only in <code>chrome.storage.local</code> on the user's device; credentials are sent only to ParcelFlow/D-POST to sign in. Report files are sent only to the organization's Apps Script. The extension does not sell or share data with third parties, uses no analytics or ads, does not read browsing history, and does not execute remote code. Uninstalling the extension removes all stored data.</p>
+  </div>
+</div>
+</body>
+</html>
