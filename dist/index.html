@@ -1122,7 +1122,7 @@
     // ตัวอย่างเช่น วันที่ 5 มิ.ย. 2026 เวลา 14:30 น. -> Ver. 2026.06.05.1430
     // เวลาอัพเดตโค้ดครั้งใหญ่ ควรเปลี่ยนเลขเวอร์ชันนี้ด้วย เพื่อล้างแคชเก่าออก
     // ---------------------------------------------------------
-    var APP_VERSION = 'Ver. 2026.1219.1354';
+    var APP_VERSION = 'Ver. 2026.1221.1019';
 
     // ฟังก์ชันซ่อน/แสดงข้อมูลส่วนตัวและ Footer ใน Sidebar
     function toggleSidebarInfo() {
@@ -28284,6 +28284,7 @@
         <div class="adm-fi"><span>เพลงพื้นหลัง</span><button type="button" role="menuitem" onclick="thpAdmOpen('music')" aria-label="เพลงพื้นหลัง"><i class="fas fa-music"></i></button></div>
         <div class="adm-fi"><span>แม่แบบข่าว</span><button type="button" role="menuitem" onclick="thpAdmOpen('templates')" aria-label="แม่แบบข่าว"><i class="fas fa-image"></i></button></div>
         <div class="adm-fi"><span>งานอัตโนมัติ</span><button type="button" role="menuitem" onclick="thpAdmOpen('auto')" aria-label="งานอัตโนมัติ"><i class="fas fa-robot"></i></button></div>
+        <div class="adm-fi"><span>ติดตั้งส่วนขยาย Chrome</span><button type="button" role="menuitem" onclick="thpAdmOpen('ext')" aria-label="ติดตั้งส่วนขยาย Chrome"><i class="fas fa-puzzle-piece"></i></button></div>
         <div class="adm-fi"><span>คู่มือ API / LINE Webhook</span><button type="button" role="menuitem" onclick="thpAdmOpen('api')" aria-label="คู่มือ API / LINE Webhook"><i class="fas fa-code"></i></button></div>
     </div>
     <button type="button" class="adm-fmain" id="admFabMain" onclick="thpAdmFab()" aria-expanded="false" aria-controls="admFabList" aria-label="เปิดเมนูการตั้งค่า" title="เมนูการตั้งค่า"><i class="fas fa-sliders"></i></button>
@@ -28512,6 +28513,12 @@
             </div>
 
             <!-- 5. ส่วนคู่มือ API (API Docs) -->
+            <!-- ติดตั้งส่วนขยาย Chrome (ผู้ใช้ขอ 2026-12-21) — เวอร์ชัน/ไฟล์ zip มาจากโฟลเดอร์ต้นฉบับใน Drive ทุกครั้ง (listExtensionPackages / getExtensionPackage) -->
+            <div data-adm="ext" data-adm-title="ติดตั้งส่วนขยาย Chrome" class="adm-ext">
+                <div class="adm-ext-note"><i class="fas fa-circle-info" aria-hidden="true"></i><div>ส่วนขยายทั้ง 2 ตัวไม่ได้อยู่ใน Chrome Web Store — ดาวน์โหลดไฟล์ติดตั้งแล้วทำตามขั้นตอน (ครั้งเดียวต่อเครื่อง) · เวอร์ชันและไฟล์ติดตั้งดึงจากโค้ดล่าสุดเสมอ<br><b>อัปเดตเวอร์ชัน:</b> ดาวน์โหลดใหม่ → แตกไฟล์ → ดับเบิลคลิก <b>INSTALL.bat</b> (เขียนทับโฟลเดอร์เดิม) → กดรีโหลด <i class="fas fa-rotate-right"></i> ที่การ์ดส่วนขยายในหน้า chrome://extensions</div></div>
+                <div id="admExtList" aria-live="polite"></div>
+            </div>
+
             <div data-adm="api" data-adm-title="คู่มือ API / LINE Webhook" class="bg-gray-50 p-6 rounded-2xl border border-gray-100 shadow-sm">
                 <div class="mb-5">
                     <h4 class="font-bold text-base text-gray-800 flex items-center gap-2">
@@ -29763,6 +29770,25 @@
     .adm-dr-hd .adm-btn { margin-left: auto; font-size: 15px; padding: 6px 11px; }
     .adm-dr-body { flex: 1; overflow: auto; padding: 18px; }
     .adm-dr-body [data-adm].adm-off { display: none !important; }
+    /* ติดตั้งส่วนขยาย Chrome (2026-12-21) */
+    .adm-ext-note { display: flex; gap: 10px; font-size: 13px; line-height: 1.6; background: #eff6ff; color: #1e3a8a; border: 1px solid #bfdbfe; border-radius: 12px; padding: 12px 14px; margin-bottom: 14px; }
+    .adm-ext-note > i { margin-top: 4px; color: #2563eb; }
+    .adm-ext-card { background: #fff; border: 1px solid #e5e7eb; border-radius: 14px; padding: 16px; margin-bottom: 14px; }
+    .adm-ext-hd { display: flex; align-items: center; gap: 12px; }
+    .adm-ext-lg { width: 44px; height: 44px; border-radius: 10px; display: grid; place-items: center; color: #fff; font-weight: 700; flex: none; }
+    .adm-ext-hd b { font-size: 16px; color: #111827; } .adm-ext-hd small { display: block; font-size: 12px; color: #64748b; line-height: 1.5; }
+    .adm-ext-ver { margin-left: auto; flex: none; text-align: right; font-size: 12px; color: #334155; }
+    .adm-ext-ver b { display: inline-block; font-size: 12.5px; background: #f1f5f9; border-radius: 999px; padding: 2px 10px; }
+    .adm-ext-ver small { display: block; color: #94a3b8; font-size: 11px; margin-top: 3px; }
+    .adm-ext-act { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 4px; }
+    .adm-ext-btn { display: inline-flex; align-items: center; gap: 8px; border: 0; border-radius: 10px; padding: 9px 14px; font-family: inherit; font-size: 13px; font-weight: 600; background: #ea580c; color: #fff; cursor: pointer; }
+    .adm-ext-btn:hover { background: #c2410c; } .adm-ext-btn:disabled { opacity: .6; cursor: wait; }
+    .adm-ext-btn.sec { background: #fff; color: #c2410c; border: 1.5px solid #fdba74; } .adm-ext-btn.sec:hover { background: #fff7ed; }
+    .adm-ext-btn:focus-visible { outline: 2px solid #c2410c; outline-offset: 2px; }
+    .adm-ext-card ol { margin: 8px 0 0; padding-left: 20px; font-size: 13px; color: #374151; line-height: 1.75; list-style: decimal; }
+    .adm-ext-card code { background: #f1f5f9; border-radius: 4px; padding: 0 5px; font-size: 12px; }
+    .adm-ext-warn { font-size: 12.5px; color: #92400e; background: #fef3c7; border-radius: 8px; padding: 8px 10px; margin-top: 10px; }
+    .adm-ext-err { font-size: 13px; color: #991b1b; background: #fee2e2; border-radius: 10px; padding: 10px 12px; }
     .adm-dr-body .space-y-10 > * { margin-top: 0 !important; margin-bottom: 18px; }
     .adm-drawer[hidden], .adm-fab[hidden], .adm-scrim[hidden] { display: none !important; }
     @media (max-width: 1100px) { .adm-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
@@ -29882,6 +29908,55 @@
             dr.focus();
             if (key === 'users' && typeof window.thpUmLoad === 'function') window.thpUmLoad();
             if (key === 'auto' && typeof window.checkAutoTriggerStatus === 'function') window.checkAutoTriggerStatus();
+            if (key === 'ext' && typeof window.thpExtLoad === 'function') window.thpExtLoad();
+        };
+        // ===== ติดตั้งส่วนขยาย Chrome (ผู้ใช้ขอ 2026-12-21) =====
+        var EXT_UI = {
+            salesreg10: { lg: 'SR', color: '#ea580c', what: 'ดาวน์โหลดรายงาน Tableau (thpbi2) ลง Google Drive + นำเข้าระบบรายได้',
+                steps: ['แตกไฟล์ zip แล้วดับเบิลคลิก <b>INSTALL.bat</b> (คัดลอกไปไว้ที่ <code>C:\\SalesReg10</code> และเปิดหน้า chrome://extensions ให้)', 'เปิด <b>โหมดนักพัฒนาซอฟต์แวร์</b> (Developer mode) มุมขวาบน', 'กด <b>โหลดส่วนขยายที่แตกไฟล์แล้ว</b> (Load unpacked) → คลิกช่องที่อยู่ด้านบน กด Ctrl+V → Enter → <b>เลือกโฟลเดอร์</b>', 'ปักหมุดไอคอน SR · ติดตั้งครั้งแรก: คลิกขวาที่ไอคอน → <b>ตัวเลือก</b> แล้วกรอกบัญชี thpbi2 + URL/รหัสลับของระบบ'] },
+            parcelflow: { lg: 'PF', color: '#16a34a', what: 'ดึงรายงาน TikTok Daily (ParcelFlow) + D-POST รายเดือน เป็นไฟล์ CSV ลง Google Drive',
+                steps: ['แตกไฟล์ zip แล้วดับเบิลคลิก <b>INSTALL.bat</b> (คัดลอกไปไว้ที่ <code>C:\\Users\\&lt;ชื่อผู้ใช้&gt;\\Parcelflow_\\extension</code>)', 'เปิด <b>โหมดนักพัฒนาซอฟต์แวร์</b> → <b>โหลดส่วนขยายที่แตกไฟล์แล้ว</b> → Ctrl+V → Enter → <b>เลือกโฟลเดอร์</b>', 'ปักหมุดไอคอน PF · ใช้งานได้ทันทีด้วยค่าเริ่มต้น (ดึง 08:00 / 12:00 / 18:00)'] }
+        };
+        var extEsc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+        window.thpExtLoad = function () {
+            var box = $('admExtList'); if (!box) return;
+            box.innerHTML = '<div style="text-align:center;color:#64748b;font-size:13px;padding:24px"><i class="fas fa-circle-notch fa-spin" style="color:#ea580c"></i> กำลังอ่านเวอร์ชันล่าสุดจากโฟลเดอร์ต้นฉบับ...</div>';
+            google.script.run.withSuccessHandler(function (res) {
+                if (!(res && res.status === 'success')) { box.innerHTML = '<div class="adm-ext-err"><i class="fas fa-circle-exclamation"></i> ' + extEsc((res && res.message) || 'โหลดไม่สำเร็จ') + '</div>'; return; }
+                box.innerHTML = (res.items || []).map(function (x) {
+                    var u = EXT_UI[x.key] || { lg: '?', color: '#64748b', what: '', steps: [] };
+                    if (x.error) return '<div class="adm-ext-card"><div class="adm-ext-hd"><div class="adm-ext-lg" style="background:' + u.color + '">' + u.lg + '</div><div><b>' + extEsc(x.name) + '</b></div></div><div class="adm-ext-err" style="margin-top:10px">อ่านโฟลเดอร์ต้นฉบับไม่ได้: ' + extEsc(x.error) + '</div></div>';
+                    return '<div class="adm-ext-card"><div class="adm-ext-hd"><div class="adm-ext-lg" style="background:' + u.color + '" aria-hidden="true">' + u.lg + '</div><div style="min-width:0"><b>' + extEsc(x.name) + '</b><small>' + extEsc(u.what || x.description) + '</small></div>' +
+                        '<div class="adm-ext-ver"><b>v' + extEsc(x.version) + '</b>' + (x.updated ? '<small>อัปเดต ' + extEsc(x.updated) + '</small>' : '') + '</div></div>' +
+                        '<div class="adm-ext-act"><button type="button" class="adm-ext-btn" data-ext="' + extEsc(x.key) + '" onclick="thpExtGet(this)"><i class="fas fa-download"></i> ดาวน์โหลดไฟล์ติดตั้ง (.zip)</button>' +
+                        '<button type="button" class="adm-ext-btn sec" onclick="thpExtCopy(this)"><i class="fas fa-copy"></i> คัดลอก chrome://extensions</button></div>' +
+                        '<ol>' + u.steps.map(function (t) { return '<li>' + t + '</li>'; }).join('') + '</ol>' +
+                        '<div class="adm-ext-warn"><i class="fas fa-triangle-exclamation"></i> ห้ามติดตั้งจากโฟลเดอร์ใน Google Drive (G:) — Chrome จะแจ้งข้อผิดพลาด desktop.ini · ใช้ INSTALL.bat คัดลอกออกไปไว้ในเครื่องก่อน</div></div>';
+                }).join('');
+            }).withFailureHandler(function (err) {
+                box.innerHTML = '<div class="adm-ext-err"><i class="fas fa-circle-exclamation"></i> ' + extEsc(err && err.message ? err.message : String(err)) + '</div>';
+            }).listExtensionPackages(currentUserInfo);
+        };
+        window.thpExtGet = function (btn) {
+            var key = btn.getAttribute('data-ext'), h = btn.innerHTML;
+            btn.disabled = true; btn.innerHTML = '<i class="fas fa-circle-notch fa-spin"></i> กำลังสร้างไฟล์ติดตั้ง...';
+            google.script.run.withSuccessHandler(function (res) {
+                btn.disabled = false; btn.innerHTML = h;
+                if (!(res && res.status === 'success')) { Swal.fire('ดาวน์โหลดไม่สำเร็จ', (res && res.message) || 'ไม่ทราบสาเหตุ', 'error'); return; }
+                var bin = atob(res.data), u8 = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+                var url = URL.createObjectURL(new Blob([u8], { type: 'application/zip' })), a = document.createElement('a');
+                a.href = url; a.download = res.name || (key + '.zip'); document.body.appendChild(a); a.click(); a.remove();
+                setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
+            }).withFailureHandler(function (err) {
+                btn.disabled = false; btn.innerHTML = h;
+                Swal.fire('ดาวน์โหลดไม่สำเร็จ', err && err.message ? err.message : String(err), 'error');
+            }).getExtensionPackage({ key: key }, currentUserInfo);
+        };
+        // หน้าเว็บเปิด chrome:// ไม่ได้ (Chrome ห้าม) → คัดลอกไปวางที่ช่องที่อยู่เอง
+        window.thpExtCopy = function (btn) {
+            var done = function () { var h = btn.innerHTML; btn.innerHTML = '<i class="fas fa-check"></i> คัดลอกแล้ว — วางในช่องที่อยู่ของ Chrome'; setTimeout(function () { btn.innerHTML = h; }, 2200); };
+            if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText('chrome://extensions').then(done, function () { window.prompt('คัดลอกข้อความนี้', 'chrome://extensions'); });
+            else window.prompt('คัดลอกข้อความนี้', 'chrome://extensions');
         };
         window.thpAdmClose = function () {
             var dr = $('admDrawer'); if (!dr) return;

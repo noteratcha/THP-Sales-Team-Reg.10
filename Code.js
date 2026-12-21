@@ -8998,7 +8998,7 @@ var API_ALLOWED_FUNCTIONS = [
   'getRenewalCustomers', 'getRenewalCustomer', 'setRenewalEnabled', 'createRenewalArchive',
   'findCustomerForSheet', 'saveCustomerToSheets', 'getRenewalBulk', 'generateContractBulk',
   'listContractFiles', 'getContractFileData', 'getSignedFileData', 'getContractCustomerInfo', 'getContractCustomerFile','moveSignedAttachment', 'setContractNoRenew', 'getContractPromoSummary', 'checkContractExisting', 'deleteContractFile', 'checkContractDuplicate', 'getPackageDashboard', 'uploadCustomerAttachment', 'deleteCustomerAttachment', 'moveCustomerAttachmentYear', 'renameCustomerAttachment',
-  'uploadSplitSource', 'getSplitSource', 'listSplitSources', 'uploadSplitSourceStart', 'uploadSplitSourceChunk', 'getSplitSourceChunk', 'closeSplitSource', 'uploadContractSigned',
+  'uploadSplitSource', 'getSplitSource', 'listSplitSources', 'uploadSplitSourceStart', 'uploadSplitSourceChunk', 'getSplitSourceChunk', 'closeSplitSource', 'uploadContractSigned', 'listExtensionPackages', 'getExtensionPackage',
   'listUsers', 'saveUser', 'deleteUser', 'bulkUpdateUsers', 'getAdminDashboard',
   'getMyRevisitAlerts', 'dismissRevisitAlert', 'getRevisitPlans'
 ];
@@ -9046,6 +9046,8 @@ var AUTH_SESSION_USER_ARG = {
   listSplitSources: 1,           // (payload, actor) — admin เท่านั้น (เลือกหน้าจากไฟล์รวม)
   closeSplitSource: 1,           // (payload, actor) — ปิด/เปิดไฟล์ต้นฉบับที่ไม่แบ่งหน้าต่อ (2026-12-15)
   uploadContractSigned: 1,       // (payload, actor) — admin: อัปโหลดไฟล์ลงนามรายบุคคลจากหน้าไฟล์สัญญา (2026-12-18)
+  listExtensionPackages: 0,      // (actor) — admin: ส่วนขยาย Chrome (2026-12-21)
+  getExtensionPackage: 1,        // (payload, actor) — admin: ดาวน์โหลด zip ติดตั้งส่วนขยาย
   getRenewalBulk: 1,             // (payload, actor) — admin เท่านั้น (สร้างสัญญาทั้งที่ทำการ)
   generateContractBulk: 1,       // (payload, actor) — admin เท่านั้น
   listContractFiles: 0,          // (actor) — admin ทั้งหมด / ปจ. ทั้งจังหวัด / ที่ทำการ เฉพาะของตน
@@ -10165,4 +10167,69 @@ function searchFuzeAgentContractPdf_(folderId, zipCode) {
     } catch (e) {
         return { success: false, error: e.message };
     }
+}
+
+// ==========================================
+// 🧩 ติดตั้งส่วนขยาย Chrome (FAB หน้าการตั้งค่า — ผู้ใช้ขอ 2026-12-21) — admin เท่านั้น
+// อ่านเวอร์ชันจาก manifest.json ของโฟลเดอร์ต้นฉบับใน Drive ทุกครั้ง + สร้าง zip ตอนกดดาวน์โหลด (แก้ส่วนขยาย + เพิ่ม version = หน้านี้อัปเดตเอง)
+// ไม่วางไฟล์บน Vercel เพราะโค้ด Parcelflow_ มีรหัสส่งไฟล์/รหัสผ่านเริ่มต้นฝังอยู่
+// ==========================================
+var EXT_PACKAGES = {
+  salesreg10: { folder: '1vekGfoW9rix2K0jdhWDyvtrUN_WIdDZb', dir: 'SalesReg10', dest: 'C:\\SalesReg10', label: 'SalesReg10' },
+  parcelflow: { folder: '1pEqcpom39aSc630S4tEJ996Cb2NdtSgK', dir: 'Parcelflow_', dest: '%USERPROFILE%\\Parcelflow_\\extension', label: 'Parcelflow_' }
+};
+// ไฟล์ทั้งหมดในโฟลเดอร์ (รวมโฟลเดอร์ย่อย) ยกเว้น desktop.ini / ไฟล์ซ่อน → [{ path, file }]
+function extCollect_(folder, prefix, out) {
+  var it = folder.getFiles();
+  while (it.hasNext()) { var f = it.next(), n = f.getName(); if (f.isTrashed() || /^desktop\.ini$/i.test(n) || n.charAt(0) === '.') continue; out.push({ path: prefix + n, file: f }); }
+  var fi = folder.getFolders();
+  while (fi.hasNext()) { var sub = fi.next(); if (!sub.isTrashed() && sub.getName().charAt(0) !== '.') extCollect_(sub, prefix + sub.getName() + '/', out); }
+  return out;
+}
+function extInfo_(key) {
+  var p = EXT_PACKAGES[key]; if (!p) throw new Error('ไม่รู้จักส่วนขยายนี้');
+  var files = extCollect_(DriveApp.getFolderById(p.folder), '', []);
+  var mf = files.filter(function (x) { return x.path === 'manifest.json'; })[0];
+  if (!mf) throw new Error('ไม่พบ manifest.json ในโฟลเดอร์ต้นฉบับของ ' + p.label);
+  var m = JSON.parse(mf.file.getBlob().getDataAsString('UTF-8').replace(/^\uFEFF/, ''));
+  var last = 0; files.forEach(function (x) { var t = x.file.getLastUpdated().getTime(); if (t > last) last = t; });
+  return { p: p, files: files, version: String(m.version || ''), name: String(m.name || p.label), description: String(m.description || ''), updated: last };
+}
+function listExtensionPackages_(actor) {
+  try {
+    if (!renewalIsAdmin_(actor)) return { status: 'error', message: 'เฉพาะผู้ดูแลระบบ (admin)' };
+    var items = Object.keys(EXT_PACKAGES).map(function (k) {
+      try {
+        var i = extInfo_(k), d = new Date(i.updated);
+        return { key: k, name: i.name, version: i.version, description: i.description, files: i.files.length, dest: i.p.dest,
+          updated: i.updated ? Utilities.formatDate(d, 'Asia/Bangkok', 'dd/MM/') + (Number(Utilities.formatDate(d, 'Asia/Bangkok', 'yyyy')) + 543) + Utilities.formatDate(d, 'Asia/Bangkok', ' HH:mm') : '' };
+      } catch (e1) { return { key: k, name: EXT_PACKAGES[k].label, error: String(e1 && e1.message || e1).slice(0, 200) }; }
+    });
+    return { status: 'success', items: items };
+  } catch (e) {
+    if (typeof sendErrorToLine_ === 'function') sendErrorToLine_(e, 'listExtensionPackages_');
+    return { status: 'error', message: e.toString() };
+  }
+}
+// zip = INSTALL.bat + <dir>/... (ชื่อไฟล์ใน zip เป็นอักษรอังกฤษ — ชื่อไทยใน zip ของ Apps Script อาจเพี้ยนบน Windows)
+function getExtensionPackage_(payload, actor) {
+  try {
+    if (!renewalIsAdmin_(actor)) return { status: 'error', message: 'เฉพาะผู้ดูแลระบบ (admin)' };
+    var key = String((payload && payload.key) || ''), i = extInfo_(key), p = i.p;
+    var bat = ['@echo off', 'chcp 65001 >nul', 'setlocal', 'set "DEST=' + p.dest + '"', '',
+      'echo ===== ติดตั้ง/อัปเดต ' + i.name + ' v' + i.version + ' =====', 'echo.',
+      'if not exist "%~dp0' + p.dir + '\\manifest.json" (', '  echo ไม่พบโฟลเดอร์ ' + p.dir + ' ข้างไฟล์นี้ กรุณาแตกไฟล์ zip ให้ครบก่อน แล้วดับเบิลคลิก INSTALL.bat ในโฟลเดอร์ที่แตกแล้ว', '  pause', '  exit /b 1', ')', '',
+      'if exist "%DEST%" rmdir /s /q "%DEST%"', 'xcopy "%~dp0' + p.dir + '" "%DEST%\\" /e /i /q /y >nul', 'del /s /q /a "%DEST%\\desktop.ini" >nul 2>&1', '',
+      'echo|set /p="%DEST%"| clip', 'echo คัดลอกส่วนขยายไว้ที่:', 'echo   %DEST%', 'echo (คัดลอก path นี้ไว้ในคลิปบอร์ดแล้ว)', 'echo.',
+      'echo ติดตั้งครั้งแรก — ใน Chrome (หน้า chrome://extensions จะเปิดให้):', 'echo   1. เปิด "โหมดนักพัฒนาซอฟต์แวร์" มุมขวาบน', 'echo   2. กด "โหลดส่วนขยายที่แตกไฟล์แล้ว"', 'echo   3. วาง path (Ctrl+V) ในช่องที่อยู่ด้านบน กด Enter แล้วกด "เลือกโฟลเดอร์"', 'echo.',
+      'echo อัปเดตเวอร์ชัน: ไม่ต้องโหลดใหม่ กดปุ่มรีโหลด (ลูกศรวน) ที่การ์ด ' + i.name + ' ได้เลย', 'echo.', 'start "" chrome "chrome://extensions"', 'pause', ''].join('\r\n');
+    var blobs = [Utilities.newBlob(bat, 'text/plain', 'INSTALL.bat')];
+    i.files.forEach(function (x) { var b = x.file.getBlob().copyBlob(); b.setName(p.dir + '/' + x.path); blobs.push(b); });
+    var zipName = p.label + '_v' + i.version + '_install.zip';
+    var zip = Utilities.zip(blobs, zipName);
+    return { status: 'success', name: zipName, version: i.version, data: Utilities.base64Encode(zip.getBytes()) };
+  } catch (e) {
+    if (typeof sendErrorToLine_ === 'function') sendErrorToLine_(e, 'getExtensionPackage_');
+    return { status: 'error', message: e.toString() };
+  }
 }
