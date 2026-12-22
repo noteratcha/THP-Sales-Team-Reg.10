@@ -1122,7 +1122,7 @@
     // ตัวอย่างเช่น วันที่ 5 มิ.ย. 2026 เวลา 14:30 น. -> Ver. 2026.06.05.1430
     // เวลาอัพเดตโค้ดครั้งใหญ่ ควรเปลี่ยนเลขเวอร์ชันนี้ด้วย เพื่อล้างแคชเก่าออก
     // ---------------------------------------------------------
-    var APP_VERSION = 'Ver. 2026.1221.1019';
+    var APP_VERSION = 'Ver. 2026.1222.1556';
 
     // ฟังก์ชันซ่อน/แสดงข้อมูลส่วนตัวและ Footer ใน Sidebar
     function toggleSidebarInfo() {
@@ -22681,6 +22681,29 @@
     #page-contract-customer .cc-multi span { color: #a16207; }
     #page-contract-customer .cc-office-chip { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; color: #1e40af; background: #eff6ff; border: 1px solid #bfdbfe; white-space: nowrap; }
     #page-contract-customer .cc-office-chip.is-multi { color: #92400e; background: #fef3c7; border-color: #fcd34d; font-size: 13px; }
+    /* ลูกค้าหลายที่ทำการ: การ์ดสรุป → เลือก → เปิดเต็มเฉพาะที่ทำการนั้น (2026-12-22) */
+    #page-contract-customer .cc-mz-sum, #page-contract-customer .cc-mz-mini, #page-contract-customer .cc-mz-back, #page-contract-customer .cc-mz-car { display: none; }
+    #page-contract-customer .cc-found.cc-mz { transition: border-color .15s, box-shadow .15s; }
+    #page-contract-customer .cc-found.is-closed { border-width: 1.5px; border-color: #e5e7eb; padding: 0; overflow: hidden; margin-bottom: 10px; }
+    #page-contract-customer .cc-found.is-closed:hover { border-color: #fdba74; box-shadow: 0 4px 14px rgba(234, 88, 12, .12); }
+    #page-contract-customer .cc-found.is-closed > :not(.cc-head):not(.cc-mz-sum) { display: none !important; }
+    #page-contract-customer .cc-found.is-closed > .cc-head { padding: 12px 14px 8px; margin: 0; cursor: pointer; }
+    #page-contract-customer .cc-found.is-closed > .cc-head .cc-note { display: none; }
+    #page-contract-customer .cc-found.is-closed .cc-mz-car { display: inline-block; margin-left: auto; color: #9ca3af; }
+    #page-contract-customer .cc-found.is-closed > .cc-mz-sum { display: block; cursor: pointer; }
+    #page-contract-customer .cc-mz-facts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px 14px; padding: 0 14px 12px; font-size: 12.5px; color: #6b7280; }
+    #page-contract-customer .cc-mz-facts b { display: block; color: #111827; font-weight: 600; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    #page-contract-customer .cc-mz-nil { color: #cbd5e1; }
+    #page-contract-customer .cc-mz-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; padding: 10px 14px; border-top: 1px dashed #e5e7eb; background: #fafafa; font-size: 12.5px; color: #6b7280; }
+    #page-contract-customer .cc-mz-warn { color: #b45309; }
+    #page-contract-customer .cc-mz-pick { margin-left: auto; height: 34px; padding: 0 14px; border-radius: 9px; background: #ea580c; color: #fff; border: 0; font-weight: 600; font-size: 13px; display: inline-flex; align-items: center; gap: 6px; }
+    #page-contract-customer .cc-found.is-open { border: 1.5px solid #ea580c; box-shadow: 0 0 0 3px rgba(234, 88, 12, .12); }
+    #page-contract-customer .cc-found.is-open .cc-mz-back { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; height: 30px; padding: 0 11px; border-radius: 8px; border: 1px solid #e5e7eb; background: #fff; font-size: 12px; font-weight: 600; color: #4b5563; }
+    #page-contract-customer .cc-found.is-mini { border: 1.5px dashed #d1d5db; background: #f9fafb; padding: 9px 14px; margin-bottom: 10px; }
+    #page-contract-customer .cc-found.is-mini > :not(.cc-mz-mini) { display: none !important; }
+    #page-contract-customer .cc-found.is-mini > .cc-mz-mini { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; font-size: 13px; color: #4b5563; }
+    #page-contract-customer .cc-mz-sw { margin-left: auto; height: 30px; padding: 0 12px; border-radius: 8px; border: 1px solid #fdba74; background: #fff7ed; color: #c2410c; font-weight: 600; font-size: 12.5px; display: inline-flex; align-items: center; gap: 6px; }
+    @media (max-width: 760px) { #page-contract-customer .cc-mz-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
     /* ===== แนบไฟล์สัญญารวมหลายราย (ผู้ใช้ขอ 2026-12-03) ===== */
     #page-contract-customer .cc-file-multi { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; padding: 5px 13px; border-radius: 999px; border: 1px solid #fed7aa; background: #fff7ed; color: #c2410c; cursor: pointer; position: relative; }
     #page-contract-customer .cc-file-multi:hover { background: #ffedd5; }
@@ -23121,6 +23144,7 @@
         // ใช้หน้านี้ได้: admin หรือผู้คีย์ข้อมูลลูกค้า (dataentry — ผู้ใช้ขอ 2026-12-11) · ลบไฟล์แนบได้เฉพาะ admin (หลังบ้านตรวจซ้ำ)
         var canUse = function () { return isAdmin() || !!(window.thpIsDataEntry && window.thpIsDataEntry()); };
         var last = { q: '', items: [] };
+        var mzSel = null; // ลูกค้าหลายที่ทำการ: การ์ดที่เลือกทำรายการ (null = ยังไม่เลือก แสดงการ์ดสรุปทุกที่ทำการ) — ผู้ใช้ขอ 2026-12-22
         // คอลัมน์ที่จะบันทึก (ตรงกับ CUSTOMER_LIST_MAP ใน Code.js)
         var LIST_COLS = [['H', 'รหัสบริการปัจจุบัน'], ['L', 'ค่าธรรมเนียม COD(%)'], ['M', 'วันที่เริ่มต้น'], ['O', 'วันที่สิ้นสุด'], ['Q', 'ชื่อโปรแกรมจ่าหน้าที่ใช้งาน'], ['R', 'ไฟล์สัญญา PDF'],
             ['T', 'เบอร์โทร'], ['U', 'เลขบัตรประชาชน'], ['Z', 'CUSTOMER_ADDRESS'], ['AA', 'CUSTOMER_SUBDISTRICT'], ['AB', 'CUSTOMER_DISTRICT'],
@@ -23483,6 +23507,52 @@
             if (inp) inp.classList.toggle('is-empty', !String(inp.value || '').trim());
         };
 
+        // ===== ลูกค้าหลายที่ทำการ: การ์ดสรุป/แถบย่อ (ผู้ใช้อนุมัติแบบ 2026-12-22) — ฟอร์มทุกการ์ดยังอยู่ใน DOM (ซ่อนด้วย CSS) ค่าที่แก้ไว้ไม่หาย =====
+        var mzFiles = function (it) { var n = (it.files || []).length; if (it.contract && it.contract.id && !(it.files || []).some(function (f) { return f.id === it.contract.id; })) n++; return n; };
+        var mzSum = function (it, i, blanks) {
+            var v = it.v, f = function (k) { return String(v[k] || '').trim(); };
+            var pkg = [f('รหัสบริการปัจจุบัน'), f('ค่าธรรมเนียม COD(%)') ? 'COD ' + f('ค่าธรรมเนียม COD(%)') : ''].filter(String).join(' · ');
+            var dt = [f('วันที่เริ่มต้น'), f('วันที่สิ้นสุด')].filter(String).join(' – ');
+            var addr = [f('CUSTOMER_ADDRESS'), f('อาคาร') ? 'อาคาร ' + f('อาคาร') : '', f('CUSTOMER_SUBDISTRICT')].filter(String).join(' ');
+            var cell = function (l, x) { return '<div>' + l + '<b>' + (x ? esc(x) : '<span class="cc-mz-nil">—</span>') + '</b></div>'; };
+            var nf = mzFiles(it);
+            return '<div class="cc-mz-sum" onclick="thpCcMz(' + i + ')"><div class="cc-mz-facts">' + cell('Package', pkg) + cell('สัญญา', dt) + cell('เบอร์โทร', f('เบอร์โทร')) + cell('ที่อยู่', addr) + '</div>' +
+                '<div class="cc-mz-foot"><span><i class="fas fa-paperclip"></i> ไฟล์แนบ ' + nf + ' ไฟล์</span>' + (blanks ? '<span class="cc-mz-warn"><i class="fas fa-pen"></i> ช่องว่าง ' + blanks + ' ช่อง</span>' : '') +
+                (v['บันทึกเมื่อ'] ? '<span>บันทึกล่าสุด ' + esc(String(v['บันทึกเมื่อ']).split(' ')[0]) + '</span>' : '') +
+                '<button type="button" class="cc-mz-pick">ทำรายการที่นี่ <i class="fas fa-arrow-right"></i></button></div></div>';
+        };
+        var mzMini = function (it, i, zz) {
+            return '<div class="cc-mz-mini"><span class="cc-office-chip is-multi"><i class="fas fa-building"></i> ' + offTag(zz, it.v['ที่ทำการรับฝาก']) + '</span>' +
+                '<span>' + (it.listRow > 0 ? 'แถว ' + it.listRow : 'ยังไม่มีแถวในชีต') + ' · ไฟล์แนบ ' + mzFiles(it) + ' ไฟล์</span>' +
+                '<button type="button" class="cc-mz-sw" onclick="thpCcMz(' + i + ')"><i class="fas fa-right-left"></i> สลับไปที่ทำการนี้</button></div>';
+        };
+        var mzApply = function () {
+            document.querySelectorAll('#ccResult .cc-found.cc-mz').forEach(function (c) {
+                var i = Number(c.getAttribute('data-i'));
+                c.classList.toggle('is-closed', mzSel === null); c.classList.toggle('is-open', mzSel === i); c.classList.toggle('is-mini', mzSel !== null && mzSel !== i);
+            });
+            setTimeout(function () { spFab(); }, 0);
+        };
+        window.thpCcMz = function (i) {
+            i = i < 0 ? null : i;
+            if (i === mzSel) return;
+            var cur = mzSel === null ? null : document.querySelector('#ccResult .cc-found[data-i="' + mzSel + '"]'), dt = cur && cur.querySelector('.cc-dirty');
+            var go = function () {
+                mzSel = i; mzApply();
+                var t = document.querySelector('#ccResult .cc-found[data-i="' + (i === null ? 0 : i) + '"]');
+                var top = i === null ? document.querySelector('#ccResult') : t;
+                if (top) top.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            };
+            if (dt && !dt.hidden) {
+                Swal.fire({ icon: 'warning', title: 'ยังไม่ได้บันทึก', html: 'ที่ทำการที่เปิดอยู่มีข้อมูลที่แก้ไว้แต่ยังไม่บันทึก<br><small>ค่าที่แก้ไว้ยังอยู่ กลับมาบันทึกภายหลังได้</small>', showCancelButton: true,
+                    confirmButtonText: i === null ? 'ย่อ / เลือกใหม่' : 'สลับที่ทำการ', cancelButtonText: 'อยู่ที่เดิม', confirmButtonColor: '#ea580c', returnFocus: false }).then(function (a) { if (a.isConfirmed) go(); });
+            } else go();
+        };
+        window.thpCcMzHead = function (e, i) {
+            if (mzSel === i || (e.target && e.target.closest && e.target.closest('button, a, input, select'))) return;
+            thpCcMz(i);
+        };
+
         var render = function () {
             var el = box(); if (!el) return;
             if (!last.items.length) { pending = []; el.innerHTML = manualForm(last.q); setupManual(el); var first = el.querySelector('.cc-fill[data-k="ชื่อลูกค้า"]'); if (first) setTimeout(function () { first.focus(); }, 50); return; }
@@ -23490,8 +23560,10 @@
             loadOffices(); // ชื่อที่ทำการบนป้ายอิงรหัสที่ทำการ ไม่ใช้ชื่อในชีตที่อาจกรอกผิด (ผู้ใช้แจ้ง 2026-12-03)
             var zipsAll = {}; last.items.forEach(function (it) { var z = String(it.v['รหัสที่ทำการ'] || '').trim(); if (z) zipsAll[z] = it.v['ที่ทำการรับฝาก'] || ''; });
             var nZip = Object.keys(zipsAll).length;
-            var warn = nZip > 1 ? '<div class="cc-multi" role="note"><i class="fas fa-triangle-exclamation"></i><div><b>ลูกค้ารายนี้มี ' + nZip + ' ที่ทำการ</b> — ' + Object.keys(zipsAll).map(function (z) { return offTag(z, zipsAll[z]); }).join(' · ') +
-                '<br><span>เลือกการ์ดให้ตรงที่ทำการก่อนบันทึกหรือแนบไฟล์ แต่ละการ์ดบันทึกลงแถวของที่ทำการนั้นเท่านั้น</span></div></div>' : '';
+            var mz = nZip > 1 && last.items.length > 1;
+            if (mz && !(mzSel >= 0 && mzSel < last.items.length)) mzSel = null;
+            var warn = nZip > 1 ? '<div class="cc-multi" role="note"><i class="fas fa-triangle-exclamation"></i><div><b>ลูกค้ารายนี้มี ' + nZip + ' ที่ทำการ</b> — ' + (mz ? 'เลือกที่ทำการที่จะทำรายการ' : Object.keys(zipsAll).map(function (z) { return offTag(z, zipsAll[z]); }).join(' · ')) +
+                '<br><span>' + (mz ? 'กดที่การ์ดหรือปุ่ม "ทำรายการที่นี่" เพื่อเปิดแบบฟอร์มเต็ม · ' : 'เลือกการ์ดให้ตรงที่ทำการก่อนบันทึกหรือแนบไฟล์ · ') + 'แต่ละการ์ดบันทึก/แนบไฟล์ลงแถวของที่ทำการนั้นเท่านั้น</span></div></div>' : '';
             el.innerHTML = warn + last.items.map(function (it, i) {
                 var v = it.v;
                 var zz = String(v['รหัสที่ทำการ'] || '').trim(), offChip = zz ? '<span class="cc-office-chip' + (nZip > 1 ? ' is-multi' : '') + '"><i class="fas fa-building"></i> ' + offTag(zz, v['ที่ทำการรับฝาก']) + '</span>' : '';
@@ -23504,9 +23576,11 @@
                 var otherNote = !(it.listRow > 0) && it.listOther ? '<div class="cc-multi" role="note" style="margin:8px 0 0"><i class="fas fa-circle-info"></i><div>ลูกค้ารายนี้มีแถวในชีตรายชื่อของ<b>ที่ทำการอื่น</b>: ' + offTag(it.listOther.zip, it.listOther.office) + ' (แถว ' + it.listOther.row + ') — ระบบไม่ใช้แถวนั้นแทนแล้ว' +
                     '<br><span>กด <b>"บันทึกลงชีต"</b> เพื่อสร้างแถวของ ' + esc(zz) + ' ก่อน จึงจะแนบไฟล์/เลือกหน้าให้ที่ทำการนี้ได้' + (it.formRow > 0 ? ' (มีในแบบฟอร์มแล้ว แถว ' + it.formRow + ')' : '') + '</span></div></div>' : '';
                 var blanks = GROUPS.reduce(function (n, g) { return n + g[2].filter(function (d) { return d[0] !== 'ไฟล์สัญญา PDF' && !String(v[d[0]] || '').trim(); }).length; }, 0);
-                return '<div class="cc-card cc-found" data-i="' + i + '"><div class="cc-head">' + offChip + '<b><i class="fas fa-user-check"></i> ' + esc(v['ชื่อลูกค้า'] || '-') + '</b>' +
+                var mzCls = !mz ? '' : mzSel === null ? ' cc-mz is-closed' : mzSel === i ? ' cc-mz is-open' : ' cc-mz is-mini';
+                return '<div class="cc-card cc-found' + mzCls + '" data-i="' + i + '">' + (mz ? mzMini(it, i, zz) : '') + '<div class="cc-head"' + (mz ? ' onclick="thpCcMzHead(event,' + i + ')"' : '') + '>' + offChip + '<b><i class="fas fa-user-check"></i> ' + esc(v['ชื่อลูกค้า'] || '-') + '</b>' +
                     (v['ประเภทสัญญา'] ? '<span class="cc-chip">' + esc(v['ประเภทสัญญา']) + '</span>' : '') + st +
-                    '<span class="cc-note">' + (it.src === 'list' ? 'ไม่อยู่ในทะเบียนสัญญาปี 2570 · ข้อมูลจากชีตรายชื่อ' : 'ดึงข้อมูลจากทะเบียนสัญญา') + ' แก้ไขได้ทุกช่องก่อนบันทึก' + (blanks ? ' · ช่องที่ว่าง ' + blanks + ' ช่อง' : '') + '</span></div>' + otherNote +
+                    (mz ? '<i class="fas fa-chevron-down cc-mz-car" aria-hidden="true"></i><button type="button" class="cc-mz-back" onclick="thpCcMz(-1)"><i class="fas fa-compress"></i> ย่อ / เลือกใหม่</button>' : '') +
+                    '<span class="cc-note">' + (it.src === 'list' ? 'ไม่อยู่ในทะเบียนสัญญาปี 2570 · ข้อมูลจากชีตรายชื่อ' : 'ดึงข้อมูลจากทะเบียนสัญญา') + ' แก้ไขได้ทุกช่องก่อนบันทึก' + (blanks ? ' · ช่องที่ว่าง ' + blanks + ' ช่อง' : '') + '</span></div>' + (mz ? mzSum(it, i, blanks) : '') + otherNote +
                     formGroups(v) + filesBox(it.files || [], it.listRow, it.filesErr, i) +
                     '<div class="cc-actions"><button type="button" class="cc-btn" data-i="' + i + '" onclick="thpCcSave(this)"><i class="fas fa-save"></i> บันทึกลงชีต</button>' +
                     '<span class="cc-dirty" hidden></span><span class="cc-note">' + (it.src === 'list' ? 'ชีตรายชื่อแถว ' + it.listRow : 'ทะเบียนแถว ' + it.rowNo) + ' · บันทึกเมื่อ ' + esc(v['บันทึกเมื่อ'] || '-') + ' · ช่องที่เว้นว่างไม่เขียนทับข้อมูลเดิมในชีต</span></div></div>';
@@ -23856,10 +23930,10 @@
                 // เวลาแต่ละขั้นของการค้นหา (ms) — ดูสาเหตุเมื่อช้า (2026-12-08) · round = เวลารวมรวมการรับส่ง
                 try { if (res && res.timing) console.info('[ค้นหาลูกค้า] เวลา', JSON.stringify(Object.assign({ round: Date.now() - t0 }, res.timing))); } catch (eT) { }
                 if (!(res && res.status === 'success')) { box().innerHTML = ''; Swal.fire('ค้นหาไม่สำเร็จ', (res && res.message) || 'ไม่ทราบสาเหตุ', 'error'); return; }
-                last = { q: q, items: res.items || [] }; render(); spFab();
+                last = { q: q, items: res.items || [] }; mzSel = null; render(); spFab();
                 if (typeof window.thpCcBell === 'function') window.thpCcBell(); // โหลดข้อมูลเสร็จ → กระดิ่ง (ผู้ใช้ขอ 2026-12-19) if (spNoRowGo) setTimeout(spNoRowAfter, 150);
                 // ค้นจากช่อง "ลูกค้ารายถัดไป" ในกล่องไฟล์ต้นฉบับ → เลื่อนไปที่กล่องไฟล์แนบของรายใหม่ (ผู้ใช้ขอ 2026-12-03)
-                if (spNextGo) { spNextGo = false; setTimeout(function () { var el = document.querySelector('#page-contract-customer .cc-files-group:not(.cc-pending)'); if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'start' }); el.classList.add('is-flash'); setTimeout(function () { el.classList.remove('is-flash'); }, 2400); } }, 200); }
+                if (spNextGo) { spNextGo = false; setTimeout(function () { var el = document.querySelector('#page-contract-customer .cc-files-group:not(.cc-pending)'); if (el && !el.offsetParent) el = document.getElementById('ccResult'); /* หลายที่ทำการ: ให้เลือกที่ทำการก่อน */ if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'start' }); el.classList.add('is-flash'); setTimeout(function () { el.classList.remove('is-flash'); }, 2400); } }, 200); }
             }).withFailureHandler(function (err) {
                 if (!done()) return;
                 box().innerHTML = '';

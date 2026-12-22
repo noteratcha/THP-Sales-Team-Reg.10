@@ -6975,11 +6975,18 @@ function uploadCustomerAttachment_(payload, actor) {
 function deleteCustomerAttachment_(payload, actor) {
   var lock = { releaseLock: function () { } }; // custLock_ (2026-12-09)
   try {
-    if (!renewalIsAdmin_(actor)) return { status: 'error', message: 'เฉพาะผู้ดูแลระบบ (admin)' };
+    // admin ลบได้ทุกไฟล์ · ผู้คีย์ข้อมูลลบได้เฉพาะไฟล์ที่ระบบแบ่งจากไฟล์ต้นฉบับ ([SPLIT]) — ผู้ใช้ขอ 2026-12-22 (ยกเลิกหน้าสัญญาจนหมดแล้วบันทึกไม่ได้)
+    var isAdm = renewalIsAdmin_(actor);
+    if (!isAdm && !custEntryOk_(actor)) return { status: 'error', message: 'เฉพาะผู้ดูแลระบบ (admin) หรือผู้คีย์ข้อมูลลูกค้า' };
     payload = payload || {};
     var listSh = renewalSheet_(); if (!listSh) return { status: 'error', message: 'ไม่พบชีตรายชื่อ' };
     var row = Number(payload.listRow), id = String(payload.id || '').trim();
     if (!/^[\w-]{10,}$/.test(id)) return { status: 'error', message: 'ไม่ทราบไฟล์ที่จะลบ' };
+    if (!isAdm) {
+      var isSplit = false;
+      try { isSplit = /\[SPLIT\]\{/.test(String(DriveApp.getFileById(id).getDescription() || '')); } catch (eSp) { }
+      if (!isSplit) return { status: 'error', message: 'ผู้คีย์ข้อมูลลบได้เฉพาะไฟล์ที่แบ่งจากไฟล์ต้นฉบับ — ไฟล์แนบอื่นให้ผู้ดูแลระบบ (admin) ลบ' };
+    }
     if (!(row > 1) || customerListRow_(listSh, payload.v || {}) !== row) return { status: 'error', message: 'แถวลูกค้าในชีตไม่ตรงกับข้อมูลที่ค้นได้ — กรุณาค้นหาใหม่' };
     var lk = custLock_(60000); if (!lk) return { status: 'error', code: 'LOCK', message: CUST_LOCK_MSG }; lock = { releaseLock: lk.release };
     var files = customerListAttachments_(listSh, row);
