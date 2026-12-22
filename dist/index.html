@@ -1122,7 +1122,7 @@
     // ตัวอย่างเช่น วันที่ 5 มิ.ย. 2026 เวลา 14:30 น. -> Ver. 2026.06.05.1430
     // เวลาอัพเดตโค้ดครั้งใหญ่ ควรเปลี่ยนเลขเวอร์ชันนี้ด้วย เพื่อล้างแคชเก่าออก
     // ---------------------------------------------------------
-    var APP_VERSION = 'Ver. 2026.1222.1556';
+    var APP_VERSION = 'Ver. 2026.1222.1954';
 
     // ฟังก์ชันซ่อน/แสดงข้อมูลส่วนตัวและ Footer ใน Sidebar
     function toggleSidebarInfo() {
@@ -23175,6 +23175,7 @@
                     op('', '— ไม่มี / ไม่ระบุ —') + LABELS.map(function (x) { return op(x, x); }).join('') + op('__other', 'อื่นๆ (ระบุเอง)') + '</select>' +
                     '<input class="cc-fill' + (other ? '' : ' hidden') + '" data-k="' + esc(key) + '" maxlength="100" placeholder="ระบุระบบจ่าหน้า" aria-label="ระบบจ่าหน้าอื่นๆ" value="' + esc(lv) + '"></div>';
             }
+            if ((key === 'เบอร์ Wallet@post' || key === 'เบอร์ Wallet@post 2') && /^[1-9]\d{8}$/.test(String(val || '').replace(/\D/g, ''))) val = fmtTel('0' + String(val).replace(/\D/g, ''));
             var h = HINT[key] || ['text', '', 200];
             return '<input class="cc-fill" data-k="' + esc(key) + '" inputmode="' + h[0] + '" maxlength="' + h[2] + '" placeholder="' + esc(h[1] || (manual ? '' : 'กรอกเพิ่ม (ไม่บังคับ)')) + '" aria-label="' + esc(key) + '"' + (key === 'รหัสบริการปัจจุบัน' ? ' list="ccPkgList"' : '') + ' value="' + esc(val || '') + '">';
         };
@@ -23204,6 +23205,7 @@
                 if (!k || !v) return;
                 if (el.type === 'date') { var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v); if (m) v = Number(m[3]) + '/' + Number(m[2]) + '/' + m[1]; }
                 if (k === 'หมายเลขสมาชิก THP-' || k === 'รหัสที่ทำการ' || k === 'CUSTOMER_POSTCODE' || k === 'เลขบัตรประชาชน' || k === 'เบอร์ Wallet@post' || k === 'เบอร์ Wallet@post 2') v = v.replace(/\D/g, '');
+                if ((k === 'เบอร์ Wallet@post' || k === 'เบอร์ Wallet@post 2') && /^[1-9]\d{8}$/.test(v)) v = '0' + v; // ชีตเก็บเป็นตัวเลข → 0 นำหน้าหาย (2026-12-22)
                 if (k === 'เลขบัตรประชาชน' && v.length === 13) v = v.charAt(0) + ' ' + v.substr(1, 4) + ' ' + v.substr(5, 5) + ' ' + v.substr(10, 2) + ' ' + v.charAt(12);
                 if (k === 'ค่าธรรมเนียม COD(%)' && /^\d+(\.\d+)?$/.test(v)) v = v + '%';
                 out[k] = v;
@@ -24027,7 +24029,7 @@
         var checkCard = function (card) {
             var ex0 = collectExtra(card);
             card.querySelectorAll('.cc-invalid').forEach(function (x) { x.classList.remove('cc-invalid'); });
-            var bad0 = function (k, msg) { var e = card.querySelector('.cc-fill[data-k="' + k + '"]'); if (e) e.classList.add('cc-invalid'); Swal.fire({ icon: 'warning', title: 'ข้อมูลไม่ถูกต้อง', text: msg, returnFocus: false }).then(function () { if (e) { e.scrollIntoView({ block: 'center', behavior: 'smooth' }); e.focus({ preventScroll: true }); } }); return null; };
+            var bad0 = function (k, msg) { var e = card.querySelector('.cc-fill[data-k="' + k + '"]'); if (e) e.classList.add('cc-invalid'); var cv = e ? String(e.value || '').trim() : '', oc = ex0['รหัสที่ทำการ'] || (String(card.textContent || '').match(/\b\d{5}\b/) || [''])[0]; if (cv) msg += ' (ที่กรอกไว้: ' + cv + ')'; if (document.querySelectorAll('#ccResult .cc-card').length > 1 && oc) msg += ' — การ์ดที่ทำการ ' + oc; Swal.fire({ icon: 'warning', title: 'ข้อมูลไม่ถูกต้อง', text: msg, returnFocus: false }).then(function () { if (e) { e.scrollIntoView({ block: 'center', behavior: 'smooth' }); e.focus({ preventScroll: true }); } }); return null; };
             if (ex0['หมายเลขสมาชิก THP-'] && !/^\d{8}$/.test(ex0['หมายเลขสมาชิก THP-'])) return bad0('หมายเลขสมาชิก THP-', 'หมายเลข Post Family ต้องเป็นตัวเลข 8 หลัก');
             if (ex0['รหัสที่ทำการ'] && !/^\d{5}$/.test(ex0['รหัสที่ทำการ'])) return bad0('รหัสที่ทำการ', 'รหัสไปรษณีย์ที่ทำการต้องเป็นตัวเลข 5 หลัก');
             if (ex0['Email'] && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(ex0['Email'])) return bad0('Email', 'Email ไม่ถูกต้อง');
