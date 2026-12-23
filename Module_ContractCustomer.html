@@ -2648,8 +2648,8 @@
         var spRaw = function (x) { return x.total ? Math.max(0, x.total - x.used - (x.blank || 0)) : -1; }; // -1 = ไม่ทราบจำนวนหน้ารวม · หน้าว่างไม่นับเป็นหน้าที่เหลือ
         var spLeft = function (x) { return x.closed ? 0 : spRaw(x); }; // ปิดไฟล์แล้ว (ไม่แบ่งต่อ) = ถือว่าครบ
         // ปุ่ม "ปิดไฟล์" แสดงเฉพาะไฟล์ที่ไม่ได้ทำวันนี้ (ผู้ใช้ขอ 2026-12-15) — x.at = "dd/MM/yyyy HH:mm" เวลาไทย
-        var spIsToday = function (x) { var d = new Date(Date.now() + 7 * 3600000), p = function (n) { return (n < 10 ? '0' : '') + n; }; return String(x.at || '').indexOf(p(d.getUTCDate()) + '/' + p(d.getUTCMonth() + 1) + '/' + d.getUTCFullYear()) === 0; };
-        var spCanClose = function (x) { return !x.closed && spRaw(x) !== 0 && !spIsToday(x); };
+        // ปิดไฟล์ได้ทุกไฟล์ที่ยังแบ่งไม่ครบ รวมไฟล์ที่อัปโหลดวันนี้ (ผู้ใช้ขอ 2026-12-23 — เดิมซ่อนกับไฟล์วันนี้)
+        var spCanClose = function (x) { return !x.closed && spRaw(x) !== 0; };
         // ยืนยัน → ปิด/เปิดไฟล์ → โหลดรายการใหม่ · resolve(true) เมื่อสำเร็จ
         var spCloseSrc = function (src, reopen) {
             var x = (spNow.items || []).filter(function (y) { return y.src === src; })[0]; if (!x) return Promise.resolve(false);
