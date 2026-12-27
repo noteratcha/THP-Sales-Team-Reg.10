@@ -919,6 +919,16 @@
     // ==========================================
     // REVENUE REPORT DATA & FILTER (MAIN TABLE)
     // ==========================================
+    // ขอบเขตข้อมูลรายได้ (ผู้ใช้กำหนด 2026-12-27) กติกาเดียวกับ revInScope_ ใน Code.js: ปจ. = ทุกที่ทำการในจังหวัด ยกเว้น ศป. 34010/47010 · อื่นๆ = เฉพาะของตน
+    var REV_HUBS = { '33000': 'ศรีสะเกษ', '34000': 'อุบลราชธานี', '35000': 'ยโสธร', '37000': 'อำนาจเจริญ', '47000': 'สกลนคร', '48000': 'นครพนม', '49000': 'มุกดาหาร' };
+    var REV_ZIP_PROV = { '00074': '34', '00086': '34', '00129': '34', '00320': '34', '00361': '34', '09096': '34', '09237': '34', '00166': '49', '00181': '49', '00343': '48' }; // ที่ทำการรหัสพิเศษ
+    window.thpRevHub = function () { try { return REV_HUBS[String(currentUserInfo.zipcode || '').trim()] || ''; } catch (e) { return ''; } };
+    window.thpRevInScope = function (office) {
+        var u = '', z = String(office || '').trim().substring(0, 5);
+        try { u = String(currentUserInfo.zipcode || '').trim(); } catch (e) {}
+        if (!u || !z) return false;
+        return REV_HUBS[u] ? (REV_ZIP_PROV[z] || z.substring(0, 2)) === u.substring(0, 2) && z !== '34010' && z !== '47010' : z === u;
+    };
     // แคชข้อมูลรายได้ในเครื่อง: ผูกกับผู้ใช้ (admin/viewer/ที่ทำการ ได้ข้อมูลไม่เท่ากัน) — คนละผู้ใช้หรือแคชเก่าที่ไม่มีเจ้าของ = ล้างทิ้ง
     var revCacheOwner = function () { try { return String(currentUserInfo.user || '').trim().toLowerCase() + '|' + String(currentUserInfo.zipcode || '').trim(); } catch (e) { return ''; } };
     window.thpRevCacheGet = function () {
@@ -982,12 +992,7 @@
 
             const currentUserLogin = (typeof currentUserInfo !== 'undefined' && currentUserInfo.user) ? String(currentUserInfo.user).trim().toLowerCase() : '';
             if (currentUserLogin !== 'admin' && currentUserLogin !== 'viewer') {
-                const userZipcode = (typeof currentUserInfo !== 'undefined' && currentUserInfo.zipcode) ? String(currentUserInfo.zipcode).trim() : '';
-                allRevenueRows = allRevenueRows.filter(row => {
-                    const officeStr = String(row[0] || '');
-                    const rowZip = officeStr.length >= 5 ? officeStr.substring(0, 5) : '';
-                    return rowZip === userZipcode;
-                });
+                allRevenueRows = allRevenueRows.filter(row => window.thpRevInScope(row[0]));
             }
 
             revenueFilteredRows = [...allRevenueRows];
@@ -2887,7 +2892,7 @@
                 var tTarget = window.thpTargetOf(r);
                 var tTeam = String(r[6]).trim() || zipToTeamMap[tZip] || 'ไม่ระบุทีม';
 
-                if (!isAdmin && tZip !== userZip) continue;
+                if (!isAdmin && !window.thpRevInScope(tZip)) continue;
                 if (fOffice && !window.thpOfficeMatch(fOffice, tOfficeName, tZip)) continue;
                 if (!allTeamChecked && (selectedTeams.length === 0 || !selectedTeams.includes(tTeam))) continue;
 
@@ -3066,7 +3071,7 @@
 
             var filterTeams = FIXED_TEAMS;
             if (!isAdminOrViewer) {
-                if (userTeam) {
+                if (userTeam && !window.thpRevHub()) { // ปจ. เห็นทุกทีมในจังหวัด
                     filterTeams = FIXED_TEAMS.filter(function (t) { return t === userTeam; });
                     if (filterTeams.length === 0) filterTeams = FIXED_TEAMS.filter(function (t) { return t.includes(userTeam); });
                 } else {
@@ -3214,7 +3219,7 @@
 
             var filterTeams = FIXED_TEAMS;
             if (!isAdminOrViewer) {
-                if (userTeam) {
+                if (userTeam && !window.thpRevHub()) { // ปจ. เห็นทุกทีมในจังหวัด
                     filterTeams = FIXED_TEAMS.filter(function (t) { return t === userTeam; });
                     if (filterTeams.length === 0) filterTeams = FIXED_TEAMS.filter(function (t) { return t.includes(userTeam); });
                 } else {
@@ -8080,7 +8085,7 @@
     };
     var inScope = function (scope, zip, prov) {
         if (scope.type === 'all') return true;
-        if (scope.type === 'province') return prov === scope.prov || String(zip).substring(0, 2) === scope.zip.substring(0, 2);
+        if (scope.type === 'province') return window.thpRevInScope(zip);
         return String(zip) === scope.zip;
     };
 

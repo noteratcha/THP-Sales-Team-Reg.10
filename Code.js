@@ -1533,7 +1533,7 @@ function getChunkedCache_(key) {
 // ==========================================
 // 📦 SECTION: สรุปการใช้บริการ (2026-12-27) — ขอบเขต/ปิดบังข้อมูลตามผู้ใช้ · ประเภทสินค้า · แผนเข้าพบ · สรุปติดตามรายเดือน
 // ==========================================
-// ข้อมูลรายได้ที่ส่งให้หน้าเว็บ: admin ทั้งหมด · viewer ทั้งหมดแต่ปิดบังชื่อ/เลขสมาชิก (PDPA) · ปจ. ทั้งจังหวัด · ที่ทำการ เฉพาะของตน
+// ข้อมูลรายได้ที่ส่งให้หน้าเว็บ: admin ทั้งหมด · viewer ทั้งหมดแต่ปิดบังชื่อ/เลขสมาชิก (PDPA) · ปจ. ทั้งจังหวัด (ไม่รวม ศป.) · ที่ทำการ เฉพาะของตน
 // requestingUser.view = 'offices' → ยอดรวมรายที่ทำการทุกแห่ง ไม่มีชื่อลูกค้า (หน้าวางแผนเป้าหมาย ทุกคนดูได้)
 function getRevenueReportData_(requestingUser) {
   var ru = requestingUser || {};
@@ -1543,8 +1543,7 @@ function getRevenueReportData_(requestingUser) {
   if (ru.view === 'offices') return { status: 'success', data: revOfficeTotals_(full.data) };
   var rows = full.data;
   if (login !== 'admin' && login !== 'viewer') {
-    var pre = !zip ? null : PROVINCIAL_HUBS[zip] ? PROVINCIAL_HUBS[zip].prefix : zip;
-    rows = rows.filter(function (r) { return pre && String(r[0] || '').trim().indexOf(pre) === 0; });
+    rows = rows.filter(function (r) { return revInScope_(zip, r[0]); });
   }
   var goods = {};
   try { goods = goodsForRows_(rows); } catch (e) { console.warn('goodsForRows_: ' + e); }
@@ -1670,7 +1669,7 @@ function saveRevenueVisitPlan_(payload, actor) {
     if (!revisitBellAllowed_(actor)) return { status: 'error', message: 'บัญชีนี้วางแผนเข้าพบไม่ได้' };
     var p = payload || {}, clean = function (s, n) { return String(s || '').replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, n); };
     var zip = clean(p.zip, 5), member = clean(p.member, 30), name = clean(p.name, 200), month = clean(p.month, 7);
-    if (!renewalIsAdmin_(actor) && zip !== String(actor.zipcode || '').trim()) return { status: 'error', message: 'วางแผนได้เฉพาะลูกค้าของที่ทำการตนเอง' };
+    if (!renewalIsAdmin_(actor) && !revInScope_(actor.zipcode, zip)) return { status: 'error', message: 'วางแผนได้เฉพาะลูกค้าในพื้นที่ของตนเอง' };
     if (!/^\d{5}$/.test(zip) || !name || !member) return { status: 'error', message: 'ข้อมูลลูกค้าไม่ครบ' };
     if (!/^20\d{2}-(0[1-9]|1[0-2])$/.test(month) || month < Utilities.formatDate(new Date(), 'Asia/Bangkok', 'yyyy-MM')) return { status: 'error', message: 'กรุณาเลือกเดือนที่จะเข้าพบ' };
     locked = lock.tryLock(20000);
@@ -1725,7 +1724,7 @@ function readRevenueVisitPlans_(opts) {
 
 // ---------- กล่องข้อความ: สรุปลูกค้าที่ควรติดตาม ทุกวันที่ 5 ของเดือน (ผู้ใช้ขอ 2026-12-27) ----------
 // ตั้งแต่วันที่ 5 คนแรกที่เข้าระบบทำให้ระบบคำนวณ 1 ครั้งแล้วเก็บลงชีต (ทุกคนเห็นตัวเลขชุดเดียวกันทั้งเดือน) ไม่ต้องตั้งทริกเกอร์
-// ขอบเขต: admin ทั้งหมด · viewer ทั้งหมดแต่ปิดบัง · ที่ทำการ เฉพาะของตน · prepost/dataentry ไม่ได้รับ
+// ขอบเขต: admin ทั้งหมด · viewer ทั้งหมดแต่ปิดบัง · ปจ. ทั้งจังหวัด (ไม่รวม ศป.) · ที่ทำการ เฉพาะของตน · prepost/dataentry ไม่ได้รับ
 var FU_SHEET = 'สรุปลูกค้าติดตามรายเดือน';
 var FU_HEADERS = ['เดือนที่สรุป', 'รหัสไปรษณีย์', 'ที่ทำการ', 'เลขสมาชิก', 'ชื่อลูกค้า', 'กลุ่ม', 'ส่งล่าสุด', 'ข้อมูลถึงเดือน', 'รายได้ปีก่อน', 'รายได้ปีนี้', 'รายได้ที่หายไป'];
 var FU_GROUPS = ['ผู้เริ่มขายออนไลน์', 'ส่งเป็นประจำ', 'ส่งตามฤดูกาล', 'ส่งไม่สม่ำเสมอ', 'หยุดส่ง'];
@@ -1797,7 +1796,7 @@ function getMyFollowupDigest_(actor) {
     }
     var all = login === 'admin' || login === 'viewer', by = {};
     rows.forEach(function (r) {
-      if (!all && String(r[1]) !== zip) return;
+      if (!all && !revInScope_(zip, r[1])) return;
       var d = by[r[0]] || (by[r[0]] = { ym: r[0], ref: r[7], total: 0, stopped: 0, lost: 0, rows: [] });
       d.total++; d.lost += Number(r[10]) || 0; if (r[5] === 'หยุดส่ง') d.stopped++;
       if (d.rows.length < 100) d.rows.push(login === 'viewer' ? [r[1], r[2], revMaskMember_(r[3]), revMaskName_(r[4])].concat(r.slice(5)) : r.slice(1));
@@ -1883,6 +1882,14 @@ function custFollowSort_(a, b) { return b.lost - a.lost || (b.cy + b.ly) - (a.cy
 // ต้องตั้ง Script Properties: GEMINI_API_KEY (และ GEMINI_MODEL ถ้าต้องการเปลี่ยนรุ่น)
 var AI_REPORT_CACHE_TTL = 1800; // 30 นาที
 
+// ขอบเขตข้อมูลรายได้ (ผู้ใช้กำหนด 2026-12-27): ปจ. เห็นทุกที่ทำการในจังหวัด ยกเว้น ศป.อุบลราชธานี (34010) / ศป.สกลนคร (47010) ซึ่งเห็นเฉพาะของตนเอง
+// office = รหัสไปรษณีย์ หรือชื่อที่ทำการที่ขึ้นต้นด้วยรหัส · หน้าเว็บใช้กติกาเดียวกันที่ thpRevInScope (Module_Revenue)
+var REV_SEPARATE_ZIPS = ['34010', '47010'];
+function revInScope_(userZip, office) {
+  var u = String(userZip || '').trim(), z = String(office || '').trim().substring(0, 5), hub = PROVINCIAL_HUBS[u];
+  if (!u || !z) return false;
+  return hub ? contractProvinceOfZip_(z) === hub.province && REV_SEPARATE_ZIPS.indexOf(z) === -1 : z === u; // รวมที่ทำการรหัสพิเศษ เช่น 00074
+}
 var PROVINCIAL_HUBS = {
   '33000': { prefix: '33', province: 'ศรีสะเกษ' },
   '34000': { prefix: '34', province: 'อุบลราชธานี' },
@@ -2103,7 +2110,7 @@ function getRevenueAnalysisReport_(requestingUser, options) {
 
     var sel = parseAnalysisPeriod_(options);
     var periodKeyPart = sel.kind === 'range' ? ('range_' + sel.year + '_' + sel.from + '_' + sel.to) : (sel.kind + '_' + sel.year + '_' + sel.index);
-    var cacheKey = 'ai_rev_v28_' + getHomeRevCacheVersion_() + '_' + scope + (login === 'viewer' ? '_v' : '') + '_' + periodKeyPart;
+    var cacheKey = 'ai_rev_v29_' + getHomeRevCacheVersion_() + '_' + scope + (login === 'viewer' ? '_v' : '') + '_' + periodKeyPart;
     var cached = getChunkedCache_(cacheKey);
     if (cached) {
       var cachedResult = JSON.parse(cached);
@@ -2129,7 +2136,7 @@ function getRevenueAnalysisReport_(requestingUser, options) {
     if (scope !== 'ALL') {
       if (PROVINCIAL_HUBS[scope]) {
         var hub = PROVINCIAL_HUBS[scope];
-        rows = rows.filter(function(r) { return String(r[0] || '').substring(0, 2) === hub.prefix; });
+        rows = rows.filter(function(r) { return revInScope_(scope, r[0]); });
       } else {
         rows = rows.filter(function(r) { return String(r[0] || '').substring(0, 5) === scope; });
       }
@@ -2320,7 +2327,7 @@ function buildRevenueAnalysisStats_(rows, scope, sel, memberToRealName) {
       inScope = true;
     } else if (PROVINCIAL_HUBS[scope]) {
       var hub = PROVINCIAL_HUBS[scope];
-      inScope = (zip.substring(0, 2) === hub.prefix || prov === hub.province);
+      inScope = revInScope_(scope, zip);
     } else {
       inScope = (zip === scope);
     }
@@ -2470,7 +2477,7 @@ function buildRevenueAnalysisStats_(rows, scope, sel, memberToRealName) {
       var hub = PROVINCIAL_HUBS[scope];
       var provTeams = {};
       Object.keys(zipTeam).forEach(function(z) {
-        if ((z.substring(0, 2) === hub.prefix || zipProvince[z] === hub.province) && zipTeam[z] && zipTeam[z] !== 'ไม่ระบุทีม') {
+        if (revInScope_(scope, z) && zipTeam[z] && zipTeam[z] !== 'ไม่ระบุทีม') {
           provTeams[zipTeam[z]] = true;
         }
       });
@@ -2622,7 +2629,7 @@ function buildRevenueAnalysisStats_(rows, scope, sel, memberToRealName) {
     if (PROVINCIAL_HUBS[scope]) {
       var hub = PROVINCIAL_HUBS[scope];
       targetZips = targetZips.filter(function(z) {
-        return z.substring(0, 2) === hub.prefix || zipProvince[z] === hub.province;
+        return revInScope_(scope, z);
       });
     } else {
       targetZips = targetZips.filter(function(z) { return z === scope; });

@@ -147,6 +147,8 @@
     var nowAbs = function () { var d = new Date(); return d.getFullYear() * 12 + d.getMonth(); };
     var user = function () { try { return String(currentUserInfo.user || '').trim().toLowerCase(); } catch (e) { return ''; } };
     var isAll = function () { return user() === 'admin' || user() === 'viewer'; };
+    var hub = function () { return !isAll() && window.thpRevHub ? window.thpRevHub() : ''; }; // ปจ. = ชื่อจังหวัด
+    var multi = function () { return isAll() || !!hub(); }; // เห็นหลายที่ทำการ
     var canPlan = function () { var u = user(); return !!u && u !== 'viewer' && u !== 'prepost' && !(window.thpIsDataEntry && window.thpIsDataEntry()); };
     var mem = function (m) { return String(m || '').replace(/ #\d+$/, ''); }; // ลำดับที่หลังบ้านต่อท้ายเลขที่ปิดบัง
     var offName = function (o) { return String(o || '').trim(); };
@@ -218,12 +220,12 @@
         }).join('');
     };
     function topHtml(D) {
-        var one = !isAll(), zips = Object.keys(D.offices).sort();
+        var one = !multi(), zips = Object.keys(D.offices).sort();
         var useAll = RS.mode === 'all' && !one;
         if (!D.offices[RS.office]) RS.office = zips[0] || '';
         var L = useAll ? D.all : D.off.filter(function (c) { return c.zip === RS.office; }), n = useAll ? 10 : 5;
         var head = one ? '<small>5 อันดับของที่ทำการ ' + esc(D.offices[RS.office] || '') + '</small>'
-            : '<div class="rs-seg"><button type="button" data-rs="mode" data-k="all" aria-pressed="' + useAll + '">10 อันดับรวมทั้งหมด</button><button type="button" data-rs="mode" data-k="off" aria-pressed="' + !useAll + '">5 อันดับแต่ละที่ทำการ</button></div>' +
+            : '<div class="rs-seg"><button type="button" data-rs="mode" data-k="all" aria-pressed="' + useAll + '">' + (hub() ? '10 อันดับรวมทั้งจังหวัด' : '10 อันดับรวมทั้งหมด') + '</button><button type="button" data-rs="mode" data-k="off" aria-pressed="' + !useAll + '">5 อันดับแต่ละที่ทำการ</button></div>' +
             (useAll ? '' : '<select id="rsOffice" aria-label="เลือกที่ทำการ">' + zips.map(function (z) { return '<option value="' + esc(z) + '"' + (z === RS.office ? ' selected' : '') + '>' + esc(D.offices[z]) + '</option>'; }).join('') + '</select>');
         return '<div class="rs-hd"><h3>ลูกค้าที่มีรายได้สูงสุด</h3>' + head + '<div class="r"><button type="button" class="rs-btn o" data-rs="xTop"><i class="fas fa-file-excel"></i> Excel</button></div></div>' +
             '<div class="rs-two"><div><div class="rs-lh"><span>ปีนี้ (' + be(D.cy) + ')</span><span>รายได้</span></div><div class="rs-ls">' + rankList(topOf(L, 'pc', n), 'pc', 'pl', D.ly) + '</div></div>' +
@@ -278,7 +280,7 @@
     function xTop() {
         var D = RS.D, S = [], zips = Object.keys(D.offices).sort();
         [['pc', D.cy], ['pl', D.ly]].forEach(function (y) {
-            if (isAll()) S.push(['10 อันดับรวม ' + be(y[1]), [xHead(D)].concat(topOf(D.all, y[0], 10).map(xRow))]);
+            if (multi()) S.push(['10 อันดับรวม ' + be(y[1]), [xHead(D)].concat(topOf(D.all, y[0], 10).map(xRow))]);
             S.push(['5 อันดับ ปณ. ' + be(y[1]), [xHead(D)].concat([].concat.apply([], zips.map(function (z) { return topOf(D.off.filter(function (c) { return c.zip === z; }), y[0], 5).map(xRow); })))]);
         });
         xlsx(S, 'ลูกค้าที่มีรายได้สูงสุด_' + stamp());
@@ -383,7 +385,7 @@
         return k;
     }
     function buildPdf(D, appendix) {
-        var one = !isAll(), who = one ? 'ที่ทำการ ' + (D.offices[Object.keys(D.offices)[0]] || '') : 'ปข.10', y = Math.floor(D.ref / 12);
+        var one = !multi(), who = hub() ? 'จังหวัด' + hub() : one ? 'ที่ทำการ ' + (D.offices[Object.keys(D.offices)[0]] || '') : 'ปข.10', y = Math.floor(D.ref / 12);
         var d = new Date(), at = d.getDate() + '/' + (d.getMonth() + 1) + '/' + be(d.getFullYear()) + ' ' + ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2) + ' น.';
         var F = '<div class="foot"><span>https://salesreg10.vercel.app · เอกสารภายใน มีข้อมูลลูกค้า โปรดใช้เท่าที่จำเป็น</span><span>พิมพ์เมื่อ ' + at + '</span></div>';
         var H = function (t, s) { return '<span class="pn"></span><div class="h"><b>' + t + '</b><span>' + s + '</span></div>'; };
@@ -420,7 +422,7 @@
         var th = function (Y, o) { return '<colgroup>' + [42, 134, 112, 94, 72, 98, 90, 72].map(function (w) { return '<col style="width:' + w + 'px">'; }).join('') + '</colgroup><thead><tr><th class="l">อันดับ</th><th class="l">ลูกค้า</th><th class="l">บริการที่ใช้</th><th class="l">ประเภทสินค้า</th><th class="l">ส่งล่าสุด</th><th class="l">กลุ่มลูกค้า</th><th>รายได้ปี ' + be(Y) + '</th><th>ปี ' + be(o) + '</th></tr></thead>'; };
         var tr = function (k, o, off) { return function (c, i) { return '<tr><td class="l">' + (i + 1) + '</td>' + nameTd(c, off) + '<td class="l">' + esc(svcOf(c, 3)) + '</td><td class="l">' + esc(goodsOf(c) || 'ยังไม่ระบุ') + '</td><td class="l nw">' + absL(c.last) + '</td><td class="l nw">' + G[c.group] + '</td><td><b>' + f(c[k]) + '</b></td><td>' + (c[o] > 0 ? f(c[o]) : '–') + '</td></tr>'; }; };
         [['pc', 'pl', D.cy, D.ly, 'ปีนี้'], ['pl', 'pc', D.ly, D.cy, 'ปีที่แล้ว']].forEach(function (a) {
-            var n = one ? 5 : 10, hd = H('ลูกค้าที่มีรายได้สูงสุด ' + n + ' อันดับ ' + a[4] + ' (' + be(a[2]) + ')', period(D, a[2], true) + ' · ' + (one ? esc(who) : 'รวมทุกที่ทำการ ปข.10') + ' · นับเฉพาะลูกค้าที่มีเลขสมาชิก Post Family');
+            var n = one ? 5 : 10, hd = H('ลูกค้าที่มีรายได้สูงสุด ' + n + ' อันดับ ' + a[4] + ' (' + be(a[2]) + ')', period(D, a[2], true) + ' · ' + (one ? esc(who) : 'รวมทุกที่ทำการ ' + esc(who)) + ' · นับเฉพาะลูกค้าที่มีเลขสมาชิก Post Family');
             flow(page(hd + '<div><table class="rk">' + th(a[2], a[3]) + '<tbody>' + (topOf(one ? D.off : D.all, a[0], n).map(tr(a[0], a[1], true)).join('') || '<tr><td class="l" colspan="8">ไม่มีข้อมูล</td></tr>') + '</tbody></table></div>'), hd);
         });
         if (appendix && !one) [['pc', 'pl', D.cy, D.ly], ['pl', 'pc', D.ly, D.cy]].forEach(function (a) {
@@ -442,7 +444,7 @@
     window.openRevenueSummaryPdf = async function () {
         if (!RS.D || !RS.D.ok) { Swal.fire('ยังไม่มีข้อมูล', 'รอให้หน้าสรุปโหลดข้อมูลเสร็จก่อน แล้วลองใหม่', 'info'); return; }
         var ap = false;
-        if (isAll()) {
+        if (multi()) {
             var q = await Swal.fire({ title: 'บันทึกรายงานเป็น PDF', width: 520, showCancelButton: true, confirmButtonText: '<i class="fas fa-file-pdf"></i> สร้าง PDF', cancelButtonText: 'ยกเลิก', confirmButtonColor: '#c2410c',
                 html: '<div class="rs-dg"><p>รายงาน A4 ตามตัวกรองที่เลือกอยู่ พร้อมสรุปสำคัญสำหรับผู้บริหาร</p><label style="display:flex;gap:8px;align-items:flex-start;margin-top:12px"><input type="checkbox" id="rsAp" style="margin-top:5px"> <span>แนบภาคผนวก 5 อันดับของแต่ละที่ทำการ (หลายหน้า ใช้เวลานานขึ้น)</span></label></div>', preConfirm: function () { return { ap: $('rsAp').checked }; } });
             if (!q.isConfirmed) return; ap = q.value.ap;
