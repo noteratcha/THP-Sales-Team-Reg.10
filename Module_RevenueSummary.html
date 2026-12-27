@@ -78,10 +78,10 @@
     // กลุ่ม: 0 ผู้เริ่มขายออนไลน์ (เริ่มไม่เกิน 6 เดือน) · 1 ส่งเป็นประจำ (>= 9 ใน 12 เดือน) · 2 ส่งตามฤดูกาล (เดือนเดิมทั้ง 2 ปี มีช่วงเว้น) · 3 ส่งไม่สม่ำเสมอ · 4 หยุดส่ง (ไม่ส่ง >= 3 เดือน)
     // follow = หยุดส่ง หรือรายได้ลดเกิน 30% เทียบช่วงเดือนเดียวกันของปีก่อน (ลูกค้าตามฤดูกาลดูเฉพาะเมื่ออยู่ในช่วงส่ง) และรายได้หายไปตั้งแต่ FU_MIN_LOST บาท
     var FU_MIN_LOST = 30000; // ต้องตรงกับ Code.js
-    function custAnalyze_(rows, curAbs, byOffice) {
+    function custAnalyze_(rows, curAbs, byOffice, lastAbs) { // lastAbs = เดือนล่าสุดของข้อมูลก่อนกรอง (กรองเฉพาะลูกค้าที่หยุดส่ง ต้องยังนับว่าหยุดส่ง)
       var TH = { 'มกราคม': 0, 'กุมภาพันธ์': 1, 'มีนาคม': 2, 'เมษายน': 3, 'พฤษภาคม': 4, 'มิถุนายน': 5, 'กรกฎาคม': 6, 'สิงหาคม': 7, 'กันยายน': 8, 'ตุลาคม': 9, 'พฤศจิกายน': 10, 'ธันวาคม': 11 };
       var MEM = /^THP-?\d|^\d{7,}$/i, BAD = /^(-|ไม่บันทึกบัตร|ไม่ระบุ|ไม่ทราบ|ไม่พกบัตร.*|THP-?\d.*|EVENT\b.*|.*ส่วนลด.*)?$/i;
-      var map = {}, maxAbs = -1, i, k, a;
+      var map = {}, maxAbs = lastAbs >= 0 ? Math.min(lastAbs, curAbs) : -1, i, k, a;
       for (i = 0; i < rows.length; i++) {
         var r = rows[i], mi = TH[String(r[5]).trim()], y = parseInt(r[6], 10);
         if (mi === undefined || isNaN(y)) continue;
@@ -164,15 +164,22 @@
     var sumM = function (c, a, b) { var t = 0; for (var i = a; i <= b; i++) t += c.m[i] || 0; return t; };
 
     // ---------- คำนวณ ----------
+    function lastAbs(rows, cur) { // เดือนล่าสุดที่มีรายได้
+        var max = -1;
+        rows.forEach(function (r) {
+            var mi = thaiMonthMap[String(r[5]).trim()], y = parseInt(r[6], 10), a = (y > 2400 ? y - 543 : y) * 12 + mi;
+            if (a > max && a <= cur && (parseFloat(String(r[8]).replace(/,/g, '')) || 0) > 0) max = a;
+        });
+        return max;
+    }
     function compute() {
-        var cur = nowAbs(), all = custAnalyze_(RS.rows, cur, false), off = custAnalyze_(RS.rows, cur, true);
-        var max = -1; // เดือนล่าสุดที่มีข้อมูล (รวมลูกค้าที่ไม่มีเลขสมาชิก)
+        var cur = nowAbs(), last = lastAbs(RS.allRows, cur), all = custAnalyze_(RS.rows, cur, false, last), off = custAnalyze_(RS.rows, cur, true, last);
+        var max = RS.rows.length ? last : -1; // เดือนล่าสุดที่มีข้อมูล (รวมลูกค้าที่ไม่มีเลขสมาชิก)
         var rows = [];
         RS.rows.forEach(function (r) {
             var mi = thaiMonthMap[String(r[5]).trim()], y = parseInt(r[6], 10), v = parseFloat(String(r[8]).replace(/,/g, '')) || 0;
             if (mi === undefined || isNaN(y)) return;
             var a = (y > 2400 ? y - 543 : y) * 12 + mi;
-            if (v > 0 && a > max && a <= cur) max = a;
             rows.push([a, r, v]);
         });
         var s = ymAbs(RS.from), e = ymAbs(RS.to), to = Math.min(isNaN(e) ? max : e, max), partial = false;
@@ -261,8 +268,8 @@
         root.innerHTML = h;
     }
     // ตัวกรองถูกเรียกซ้ำหลายครั้งตอนโหลด จึงรวมเป็นครั้งเดียว
-    window.thpRsUpdate = function (rows, from, to) {
-        RS.rows = rows; RS.from = from; RS.to = to;
+    window.thpRsUpdate = function (rows, from, to, allRows) {
+        RS.rows = rows; RS.allRows = allRows || rows; RS.from = from; RS.to = to;
         clearTimeout(RS.timer); RS.timer = setTimeout(render, 80);
     };
     window.thpRsClear = function () { clearTimeout(RS.timer); RS.rows = []; RS.D = null; RS.office = ''; window.__thpGoods = {}; var r = $('rsRoot'); if (r) r.innerHTML = ''; };

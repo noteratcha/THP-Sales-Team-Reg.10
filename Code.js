@@ -1832,10 +1832,10 @@ function markFollowupDigestRead_(payload, actor) {
 // curAbs = ปี ค.ศ. * 12 + เดือน (0-11) ของวันนี้ · เดือนปัจจุบันยังไม่ครบ จึงเทียบถึงเดือนก่อนหน้า (ref)
 // กลุ่ม: 0 ผู้เริ่มขายออนไลน์ (เริ่มไม่เกิน 6 เดือน) · 1 ส่งเป็นประจำ (>= 9 ใน 12 เดือน) · 2 ส่งตามฤดูกาล (เดือนเดิมทั้ง 2 ปี มีช่วงเว้น) · 3 ส่งไม่สม่ำเสมอ · 4 หยุดส่ง (ไม่ส่ง >= 3 เดือน)
 // follow = หยุดส่ง หรือรายได้ลดเกิน 30% เทียบช่วงเดือนเดียวกันของปีก่อน (ลูกค้าตามฤดูกาลดูเฉพาะเมื่ออยู่ในช่วงส่ง) และรายได้หายไปตั้งแต่ FU_MIN_LOST บาท
-function custAnalyze_(rows, curAbs, byOffice) {
+function custAnalyze_(rows, curAbs, byOffice, lastAbs) { // lastAbs = เดือนล่าสุดของข้อมูลก่อนกรอง (กรองเฉพาะลูกค้าที่หยุดส่ง ต้องยังนับว่าหยุดส่ง)
   var TH = { 'มกราคม': 0, 'กุมภาพันธ์': 1, 'มีนาคม': 2, 'เมษายน': 3, 'พฤษภาคม': 4, 'มิถุนายน': 5, 'กรกฎาคม': 6, 'สิงหาคม': 7, 'กันยายน': 8, 'ตุลาคม': 9, 'พฤศจิกายน': 10, 'ธันวาคม': 11 };
   var MEM = /^THP-?\d|^\d{7,}$/i, BAD = /^(-|ไม่บันทึกบัตร|ไม่ระบุ|ไม่ทราบ|ไม่พกบัตร.*|THP-?\d.*|EVENT\b.*|.*ส่วนลด.*)?$/i;
-  var map = {}, maxAbs = -1, i, k, a;
+  var map = {}, maxAbs = lastAbs >= 0 ? Math.min(lastAbs, curAbs) : -1, i, k, a;
   for (i = 0; i < rows.length; i++) {
     var r = rows[i], mi = TH[String(r[5]).trim()], y = parseInt(r[6], 10);
     if (mi === undefined || isNaN(y)) continue;
@@ -2125,6 +2125,7 @@ function revFilterText_(f) {
 }
 // คืน { rows, refRows, noTarget, tgtOk } · noTarget = กรองระดับลูกค้า/บริการ เทียบเป้าของทั้งที่ทำการไม่ได้
 function revApplyFilters_(rows, f, targets) {
+  f = f || { office: '', customer: '', member: '', teams: null, levels: null, services: null }; // ไม่ได้กรอง: ยังต้องตัดที่ทำการที่ไม่มีทีม เหมือนหน้าเว็บ
   var teamYm = {}, teamZip = {};
   targets.forEach(function (t) {
     var y = parseInt(t[0], 10); if (y > 2500) y -= 543;
@@ -2139,8 +2140,9 @@ function revApplyFilters_(rows, f, targets) {
   var offOk = function (s) { s = String(s || '').toLowerCase(); return !f.office || terms.some(function (t) { return s.indexOf(t) !== -1; }); };
   var has = function (a, v) { return !a || a.indexOf(v) !== -1; };
   var zips = {};
+  var teamOf = function (r) { var z = String(r[0] || '').trim().substring(0, 5); return teamYm[String(r[6]).trim() + '_' + String(r[5]).trim() + '_' + z] || teamZip[z] || ''; };
   var out = rows.filter(function (r) {
-    var z = String(r[0] || '').trim().substring(0, 5), tm = teamYm[String(r[6]).trim() + '_' + String(r[5]).trim() + '_' + z] || teamZip[z];
+    var z = String(r[0] || '').trim().substring(0, 5), tm = teamOf(r);
     if (!tm || !has(f.teams, tm) || !offOk(r[0])) return false;
     if (f.customer && String(r[1]).toLowerCase().indexOf(f.customer) === -1) return false;
     if (f.member && String(r[2]).toLowerCase().indexOf(f.member) === -1) return false;
@@ -2149,8 +2151,8 @@ function revApplyFilters_(rows, f, targets) {
     return true;
   });
   return {
-    rows: out, refRows: rows, noTarget: !!(f.customer || f.member || f.levels || f.services),
-    tgtOk: function (z, name, tm) { return has(f.teams, tm) && (!f.office || !!zips[z] || offOk(z + ' - ' + name)); }
+    rows: out, refRows: rows, teamOf: teamOf, noTarget: !!(f.customer || f.member || f.levels || f.services),
+    tgtOk: function (z, name, tm) { tm = tm || teamZip[z]; return !!tm && has(f.teams, tm) && (!f.office || !!zips[z] || offOk(z + ' - ' + name)); }
   };
 }
 
@@ -2167,7 +2169,7 @@ function getRevenueAnalysisReport_(requestingUser, options) {
     var periodKeyPart = sel.kind === 'range' ? ('range_' + sel.year + '_' + sel.from + '_' + sel.to) : (sel.kind + '_' + sel.year + '_' + sel.index);
     var filters = revCleanFilters_(options && options.filters), filterText = revFilterText_(filters);
     var filterKey = filters ? '_f' + Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, JSON.stringify(filters), Utilities.Charset.UTF_8).map(function (b) { return ('0' + (b & 255).toString(16)).slice(-2); }).join('') : '';
-    var cacheKey = 'ai_rev_v33_' + getHomeRevCacheVersion_() + '_' + scope + (login === 'viewer' ? '_v' : '') + '_' + periodKeyPart + filterKey;
+    var cacheKey = 'ai_rev_v34_' + getHomeRevCacheVersion_() + '_' + scope + (login === 'viewer' ? '_v' : '') + '_' + periodKeyPart + filterKey;
     var cached = getChunkedCache_(cacheKey);
     if (cached) {
       var cachedResult = JSON.parse(cached);
@@ -2200,17 +2202,14 @@ function getRevenueAnalysisReport_(requestingUser, options) {
       }
     }
 
-    var flt = null;
-    if (filters) {
-      var tg = getRevenueTargets_();
-      if (!tg || tg.status !== 'success') return { status: 'error', message: 'อ่านข้อมูลทีมจากชีตเป้าหมายไม่สำเร็จ กรุณาลองใหม่' };
-      flt = revApplyFilters_(rows, filters, tg.data.slice(1));
-      rows = flt.rows;
-    }
+    var tg = getRevenueTargets_();
+    if (!tg || tg.status !== 'success') return { status: 'error', message: 'อ่านข้อมูลทีมจากชีตเป้าหมายไม่สำเร็จ กรุณาลองใหม่' };
+    var flt = revApplyFilters_(rows, filters, tg.data.slice(1));
+    rows = flt.rows;
     var stats = buildRevenueAnalysisStats_(rows, scope, sel, memberToRealName, flt);
     stats.scope = scope;
     stats.filterText = filterText;
-    stats.noTarget = !!(flt && flt.noTarget);
+    stats.noTarget = flt.noTarget;
     if (filters && !stats.overall.ytd && !stats.overall.lastYear) return { status: 'error', message: 'ไม่พบข้อมูลรายได้ตามตัวกรองที่เลือก (' + filterText + ') ในช่วงเวลานี้ กรุณาปรับตัวกรองหรือช่วงเวลา' };
     var modelName = PropertiesService.getScriptProperties().getProperty('GEMINI_MODEL') || 'gemini-3.8-flash';
     var ai = callGeminiForRevenueReport_(stats, apiKey, startedAt + 270 * 1000);
@@ -2350,34 +2349,32 @@ function buildRevenueAnalysisStats_(rows, scope, sel, memberToRealName, flt) {
     else if (y === lyYear) monthLy[mi] += num(r[8]);
   });
 
-  // เดือนล่าสุดที่ข้อมูลครบ: ตัดเดือนท้ายที่ยอดต่ำกว่า 20% ของค่าเฉลี่ยเดือนก่อนหน้า (ยังอัปโหลดไม่ครบ)
-  // ใช้ข้อมูลก่อนกรอง: ลูกค้าที่กรองไว้อาจหยุดส่งไปแล้ว ไม่ได้แปลว่าข้อมูลเดือนนั้นยังไม่ครบ
-  var monthRef = monthCur;
-  if (flt) {
-    monthRef = MONTHS.map(function() { return 0; });
-    flt.refRows.forEach(function(r) { var mi = MONTHS.indexOf(String(r[5]).trim()); if (mi !== -1 && yearOf(r) === curYear) monthRef[mi] += num(r[8]); });
+  // เดือนล่าสุดที่นำมาเทียบ (กติกาเดียวกับหน้าสรุปการใช้บริการ): เดือนล่าสุดที่มีข้อมูล และไม่นับเดือนปัจจุบันเพราะยังไม่จบเดือน
+  // ใช้ข้อมูลก่อนกรอง: ลูกค้าที่กรองไว้อาจหยุดส่งไปแล้ว ไม่ได้แปลว่าข้อมูลเดือนนั้นยังไม่มา
+  var nowMi = parseInt(Utilities.formatDate(new Date(), "Asia/Bangkok", "MM"), 10) - 1, nowAbs = nowYear * 12 + nowMi;
+  var lastAbs = -1, lastIdx = -1, incompleteMonth = null;
+  (flt ? flt.refRows : rows).forEach(function(r) {
+    var mi = MONTHS.indexOf(String(r[5]).trim()), y = yearOf(r), a = y * 12 + mi;
+    if (mi === -1 || a > nowAbs || !(num(r[8]) > 0)) return;
+    if (a > lastAbs) lastAbs = a;
+    if (y === curYear && mi > lastIdx) lastIdx = mi;
+  });
+  if (curYear === nowYear && lastIdx === nowMi && nowMi > 0) { incompleteMonth = MONTHS[nowMi]; lastIdx--; }
+  // ต้นปีที่ยังไม่มีเดือนที่จบแล้ว: ใช้ข้อมูลทั้งปีก่อน
+  if (sel.kind === 'ytd' && curYear === nowYear && (lastIdx < 0 || nowMi === 0)) {
+    return buildRevenueAnalysisStats_(rows, scope, { kind: 'year', year: nowYear - 1, index: 0, from: 0, to: 11 }, memberToRealName, flt);
   }
-  var lastIdx = -1;
-  for (var i = 11; i >= 0; i--) { if (monthRef[i] > 0) { lastIdx = i; break; } }
-  var incompleteMonth = null;
-  if (curYear !== nowYear) lastIdx = 11; // ปีที่ผ่านมาแล้ว ข้อมูลครบทั้งปี
-  else if (lastIdx > 0) {
-    var prev = monthRef.slice(0, lastIdx).filter(function(v) { return v > 0; });
-    var avg = prev.reduce(function(a, b) { return a + b; }, 0) / (prev.length || 1);
-    if (monthRef[lastIdx] < avg * 0.2) { incompleteMonth = MONTHS[lastIdx]; lastIdx--; }
-  }
-  // ช่วงที่วิเคราะห์: สะสม ม.ค.–เดือนล่าสุดที่ครบ หรือเฉพาะเดือนที่เลือก
   var fromIdx = 0, toIdx = lastIdx, selectedIncomplete = false;
   if (sel.kind === 'month') { fromIdx = toIdx = sel.index; }
   else if (sel.kind === 'quarter') { fromIdx = (sel.index - 1) * 3; toIdx = fromIdx + 2; }
   else if (sel.kind === 'year') { fromIdx = 0; toIdx = 11; }
   else if (sel.kind === 'range') { fromIdx = sel.from; toIdx = sel.to; }
-  if (sel.kind !== 'ytd' && curYear === nowYear) {
-    var incIdx = incompleteMonth ? MONTHS.indexOf(incompleteMonth) : -1;
-    // ช่วงที่เลือกมีเดือนที่ข้อมูลไม่ครบ หรือเดือนที่ยังมาไม่ถึง
-    selectedIncomplete = (incIdx !== -1 && incIdx >= fromIdx && incIdx <= toIdx) || toIdx > lastIdx;
+  var droppedMonth = incompleteMonth && toIdx >= nowMi && fromIdx < nowMi ? incompleteMonth : null;
+  if (sel.kind === 'ytd') droppedMonth = incompleteMonth;
+  else if (toIdx > lastIdx) {
+    if (fromIdx <= lastIdx) toIdx = lastIdx;
+    else if (curYear === nowYear) selectedIncomplete = true; // เลือกเฉพาะเดือนที่ยังไม่จบหรือยังมาไม่ถึง
   }
-  var isMonthMode = sel.kind === 'month';
   var inPeriod = function(r, y) {
     var mi = MONTHS.indexOf(String(r[5]).trim());
     return yearOf(r) === y && mi !== -1 && mi >= fromIdx && mi <= toIdx;
@@ -2432,38 +2429,21 @@ function buildRevenueAnalysisStats_(rows, scope, sel, memberToRealName, flt) {
   var zipOf = function(r) { return String(r[0] || '').substring(0, 5); };
 
   // ข้อมูลระดับลูกค้านับเฉพาะสมาชิกที่มีรหัส THP- (ไม่รวม "ไม่เป็นสมาชิก" และลูกค้าที่ไม่มีรหัส)
-  var isMember = function(r) {
-    var m = String(r[2] || '').trim();
-    if (/^THP-\d+/i.test(m)) return true;
-    var c = String(r[1] || '').trim();
-    return /^THP-\d+/i.test(c);
-  };
   var NOT_CUSTOMER = /^(-|ไม่บันทึกบัตร|ไม่ระบุ|ไม่ทราบ|ไม่พกบัตร|ไม่พกบัตรประชาชน)$/;
   // หน่วยงานตำรวจทุกหน่วย (กองบังคับการ/สถานี/กองกำกับการ/สำนักงานตำรวจ) รวมเป็นลูกค้ารายเดียว และนับเป็นลูกค้าแม้ไม่มีรหัส THP-
   var POLICE = /^(กองบังคับการตำรวจ|สถานีตำรวจ|กองกำกับการ|สำนักงานตำรวจ)/;
+  var MEMBER = /^THP-?\d|^\d{7,}$/i, custName = {};
+  var nameOf = function(k) { return custName[k] || k; };
   var customerKey = function(r) {
     var rawName = String(r[1] || '').trim();
     if (/Tiktok/i.test(rawName)) return null; // ไม่จัดอันดับ Tiktok
     if (POLICE.test(rawName)) return 'สำนักงานตำรวจแห่งชาติ';
 
+    // แยกตามเลขสมาชิกเหมือนหน้าสรุป (คนละคนที่ชื่อเหมือนกันต้องไม่ถูกรวมยอด)
     var memId = String(r[2] || '').trim();
-    if (!/^THP-\d+/i.test(memId) && /^THP-\d+/i.test(rawName)) {
-      memId = rawName;
-    }
-
-    if (!isMember(r)) return null;
-
-    // ถ้ามีชื่อจริงที่แปลงจากรหัสสมาชิกได้ ให้ใช้ชื่อจริงเสมอ
-    if (memId && memberToRealName[memId]) {
-      return memberToRealName[memId];
-    }
-
-    // ถ้าไม่มีใน mapping แต่ชื่อในแถวเป็นชื่อคน/องค์กรจริง (ไม่ใช่คำระบบ)
-    if (rawName && !NOT_CUSTOMER.test(rawName)) {
-      return rawName;
-    }
-
-    return null;
+    if (!MEMBER.test(memId)) { if (!/^THP-?\d/i.test(rawName)) return null; memId = rawName; }
+    if (!custName[memId]) custName[memId] = String(memberToRealName[memId] || (NOT_CUSTOMER.test(rawName) ? memId : rawName)).replace(/ #\d+$/, '');
+    return memId;
   };
 
   // รวบรวมชื่อที่ทำการจากข้อมูลจริงใน Tableau
@@ -2510,7 +2490,7 @@ function buildRevenueAnalysisStats_(rows, scope, sel, memberToRealName, flt) {
     }
 
     // สะสมระดับทีม (Team-level)
-    var tm = zipTeam[z];
+    var tm = flt ? flt.teamOf(r) : zipTeam[z];
     if (tm && tm !== 'ไม่ระบุทีม') {
       if (!teamStats[tm]) teamStats[tm] = { cur: 0, ly: 0 };
       if (!teamSrv[tm]) teamSrv[tm] = {};
@@ -2560,13 +2540,11 @@ function buildRevenueAnalysisStats_(rows, scope, sel, memberToRealName, flt) {
     }
   }
 
-  // ลูกค้าที่ควรติดตามและกลุ่มลูกค้า: เกณฑ์เดียวกับหน้าสรุปการใช้บริการและกล่องข้อความ (custAnalyze_) เทียบ ม.ค. ถึงเดือนล่าสุดที่จบแล้ว
+  // ลูกค้าที่ควรติดตามและกลุ่มลูกค้า: เกณฑ์เดียวกับหน้าสรุปการใช้บริการและกล่องข้อความ (custAnalyze_) สถานะ ณ ปัจจุบันเสมอ (ม.ค. ถึงเดือนล่าสุดที่จบแล้ว) แม้เลือกช่วงอื่น
   // ไม่รวมหน่วยงานตำรวจ เพราะย้ายไปชำระที่ส่วนกลาง ไม่ได้หยุดส่งจริง
-  var nowAbs = nowYear * 12 + parseInt(Utilities.formatDate(new Date(), "Asia/Bangkok", "MM"), 10) - 1;
-  var curAbs = Math.min(nowAbs, curYear * 12 + toIdx + 1);
   var teamRows = rows.filter(function(r) { return zipTeam[zipOf(r)]; });
   var absText = function(a) { return MONTHS[a % 12] + ' ' + (Math.floor(a / 12) + 543); };
-  var custOff = custAnalyze_(teamRows, curAbs, true), custAll = custAnalyze_(teamRows, curAbs, false);
+  var custOff = custAnalyze_(teamRows, nowAbs, true, lastAbs), custAll = custAnalyze_(teamRows, nowAbs, false, lastAbs);
   var follow = custOff.list.filter(function(d) { return d.follow && !POLICE.test(d.name); }).sort(custFollowSort_).map(function(d) {
     var nm = /^THP-?\d/i.test(d.name) && memberToRealName[d.member] ? memberToRealName[d.member] : d.name;
     return {
@@ -2577,6 +2555,13 @@ function buildRevenueAnalysisStats_(rows, scope, sel, memberToRealName, flt) {
   });
   var stopped = follow.filter(function(c) { return c.group === FU_GROUPS[4]; });
   var declining = follow.filter(function(c) { return c.group !== FU_GROUPS[4]; });
+  // ลูกค้าทั้งหมดในช่วงนี้ รวมคนที่ไม่มีเลขสมาชิก (นับแบบเดียวกับหน้าสรุป)
+  var allCust = {};
+  rows.forEach(function(r) {
+    if (!inPeriod(r, curYear) || !(num(r[8]) > 0)) return;
+    var mm = String(r[2] || '').trim(), kk = mm && mm !== '-' && mm !== 'ไม่เป็นสมาชิก' ? mm : String(r[1] || '').trim();
+    if (kk) allCust[kk] = 1;
+  });
   var customerGroups = FU_GROUPS.map(function(n, g) {
     var L = custAll.list.filter(function(d) { return d.group === g; });
     return { name: n, count: L.length, ytd: round(L.reduce(function(t, d) { for (var a = curYear * 12 + fromIdx; a <= curYear * 12 + toIdx; a++) t += d.m[a] || 0; return t; }, 0)) };
@@ -2669,7 +2654,9 @@ function buildRevenueAnalysisStats_(rows, scope, sel, memberToRealName, flt) {
   var totalTarget = Object.keys(zipTarget).reduce(function(a, z) { return a + zipTarget[z]; }, 0);
   services.forEach(function(s) { s.sharePct = totalCur ? Math.round(s.ytd / totalCur * 1000) / 10 : null; });
 
-  // 4) ลูกค้า: อันดับสูงสุด โตมาก ลดมาก และหยุดใช้บริการ
+  customers.forEach(function(cu) { cu.name = nameOf(cu.name); });
+
+  // 4) ลูกค้า: อันดับสูงสุดและเพิ่มขึ้นมาก
   var byCur = customers.slice().sort(function(a, b) { return b.ytd - a.ytd; });
   var top10Sum = byCur.slice(0, 10).reduce(function(a, c) { return a + c.ytd; }, 0);
 
@@ -2723,7 +2710,7 @@ function buildRevenueAnalysisStats_(rows, scope, sel, memberToRealName, flt) {
 
     var offGrowingCust = Object.keys(custMap).map(function(cn) {
       var o = custMap[cn];
-      return { name: cn, cur: round(o.cur), lastYear: round(o.ly), diff: round(o.cur - o.ly) };
+      return { name: nameOf(cn), cur: round(o.cur), lastYear: round(o.ly), diff: round(o.cur - o.ly) };
     }).filter(function(c) { return c.diff > 0; }).sort(function(a, b) { return b.diff - a.diff; }).slice(0, 3);
 
     // 3. แนวทางว่าจะหารายได้จากไหน (Revenue Opportunities)
@@ -2858,12 +2845,13 @@ function buildRevenueAnalysisStats_(rows, scope, sel, memberToRealName, flt) {
       year: curYear, compareYear: lyYear, mode: sel.kind, quarter: sel.kind === 'quarter' ? sel.index : null,
       fromMonth: MONTHS[fromIdx] || '-', toMonth: MONTHS[toIdx] || '-',
       fromIdx: fromIdx, toIdx: toIdx,
-      incompleteMonth: incompleteMonth, selectedMonthIncomplete: selectedIncomplete
+      incompleteMonth: droppedMonth, selectedMonthIncomplete: selectedIncomplete
     },
     overall: {
       ytd: round(totalCur), lastYear: round(totalLy), growthPct: pct(totalCur, totalLy),
       target: round(totalTarget), achievementPct: totalTarget ? Math.round(totalCur / totalTarget * 1000) / 10 : null,
-      customerCount: byCur.filter(function(c) { return c.ytd > 0; }).length,
+      customerCount: custAll.list.filter(function(d) { var t = 0; for (var a = curYear * 12 + fromIdx; a <= curYear * 12 + toIdx; a++) if (d.m[a] > 0) t = 1; return t; }).length,
+      customerCountAll: Object.keys(allCust).length,
       top1SharePct: totalCur && byCur[0] ? Math.round(byCur[0].ytd / totalCur * 1000) / 10 : null,
       top10SharePct: totalCur ? Math.round(top10Sum / totalCur * 1000) / 10 : null
     },
@@ -2886,7 +2874,7 @@ function describeAnalysisPeriod_(pd) {
   var be = pd.year + 543, cbe = pd.compareYear + 543;
   if (pd.mode === 'month') return 'วิเคราะห์เฉพาะเดือน' + pd.fromMonth + ' พ.ศ. ' + be + ' เทียบเดือนเดียวกัน พ.ศ. ' + cbe;
   if (pd.mode === 'quarter') return 'วิเคราะห์ไตรมาส ' + pd.quarter + ' (' + pd.fromMonth + '–' + pd.toMonth + ') พ.ศ. ' + be + ' เทียบไตรมาสเดียวกัน พ.ศ. ' + cbe;
-  if (pd.mode === 'year') return 'วิเคราะห์ทั้งปี พ.ศ. ' + be + ' (มกราคม–ธันวาคม) เทียบทั้งปี พ.ศ. ' + cbe;
+  if (pd.mode === 'year') return 'วิเคราะห์ทั้งปี พ.ศ. ' + be + ' (' + pd.fromMonth + '–' + pd.toMonth + ') เทียบช่วงเดียวกัน พ.ศ. ' + cbe;
   if (pd.mode === 'range') {
     if (pd.fromMonth === pd.toMonth) return 'วิเคราะห์เฉพาะเดือน' + pd.fromMonth + ' พ.ศ. ' + be + ' เทียบเดือนเดียวกัน พ.ศ. ' + cbe;
     return 'วิเคราะห์ช่วงเดือน' + pd.fromMonth + ' ถึง ' + pd.toMonth + ' พ.ศ. ' + be + ' เทียบช่วงเดียวกัน พ.ศ. ' + cbe;
@@ -2957,7 +2945,7 @@ function callGeminiForRevenueReport_(stats, apiKey, deadline) {
     '- ใช้เฉพาะตัวเลขในข้อมูล JSON ด้านล่าง ห้ามคำนวณหรือแต่งตัวเลขใหม่ ถ้าอ้างตัวเลขให้คัดลอกจากข้อมูล',
     '- หน่วยเงินเป็นบาท เขียนแบบย่อได้ เช่น 33.8 ล้านบาท หากระบุจำนวนเต็มต้องใส่เครื่องหมายจุลภาค (,) คั่นหลักพันเสมอ เช่น 9,544,513 บาท',
     '- เมื่อกล่าวถึงลูกค้ารายใด ให้ระบุที่ทำการในวงเล็บต่อท้ายชื่อเสมอ จากฟิลด์ office และบอกบริการที่ใช้จากฟิลด์ services เช่น "ธนัญชญา รุ่งสิริฤทธิเวทย์ (34010 - ศป.อุบลราชธานี) ใช้บริการ e-Parcel"',
-    '- ข้อมูลรายลูกค้า (topCustomers, growingCustomers, decliningCustomers, inactiveCustomers, customerCount, top1SharePct, top10SharePct) นับเฉพาะลูกค้าสมาชิก THP และสำนักงานตำรวจแห่งชาติ (รวมทุกหน่วยตำรวจเป็นรายเดียว) ให้เรียกว่า "ลูกค้าสมาชิก"',
+    '- ข้อมูลรายลูกค้า (topCustomers, growingCustomers, decliningCustomers, inactiveCustomers, customerCount, top1SharePct, top10SharePct) นับเฉพาะลูกค้าที่มีเลขสมาชิก ส่วน customerCountAll คือลูกค้าทุกคนรวมที่ไม่มีเลขสมาชิก ข้อมูลรายลูกค้านับเฉพาะลูกค้าสมาชิก THP และสำนักงานตำรวจแห่งชาติ (รวมทุกหน่วยตำรวจเป็นรายเดียว) ให้เรียกว่า "ลูกค้าสมาชิก"',
     '- เกณฑ์ลูกค้าที่ควรติดตาม (followup): ลูกค้าที่หยุดส่งตั้งแต่ 3 เดือน (inactiveCustomers) หรือรายได้ลดลงเกิน 30% (decliningCustomers) และรายได้หายไปตั้งแต่ ' + FU_MIN_LOST.toLocaleString('en-US') + ' บาท เทียบเดือนมกราคมถึง' + (stats.followup || {}).refMonth + ' กับช่วงเดียวกันของปีก่อน ส่วน customerWatch และ recommendations ให้กล่าวถึงเฉพาะลูกค้าในสองรายการนี้ ห้ามบอกให้ติดตามลูกค้าที่ไม่เข้าเกณฑ์ (diff = รายได้ที่หายไป, lastActiveMonth = เดือนที่ส่งล่าสุด)',
     '- กลุ่มลูกค้า (customerGroups) แบ่งตามประวัติการส่ง: ผู้เริ่มขายออนไลน์ = เริ่มส่งไม่เกิน 6 เดือน, ส่งเป็นประจำ = ส่งอย่างน้อย 9 ใน 12 เดือน, ส่งตามฤดูกาล = ส่งช่วงเดือนเดิมทุกปี, หยุดส่ง = ไม่ส่งตั้งแต่ 3 เดือน, ส่งไม่สม่ำเสมอ = นอกเหนือจากนี้ ให้ใช้ชื่อกลุ่มตามนี้เท่านั้น และห้ามบอกว่าลูกค้าตามฤดูกาลหยุดส่ง',
     '- ข้อเท็จจริงสำคัญเกี่ยวกับ "สำนักงานตำรวจแห่งชาติ": ยอดรายได้ในระดับพื้นที่ที่ลดลง (เช่น บริการ e-Parcel, ลงทะเบียน PTM) เกิดจากการเปลี่ยนวิธีการชำระค่าบริการ จากเดิมที่ชำระในระดับพื้นที่ทุกที่ทำการ มาเป็นการชำระรวมจากส่วนกลาง (สำนักงานตำรวจแห่งชาติ) ไม่ใช่การหยุดใช้บริการหรือเลิกส่งเอกสารจริง ดังนั้น "ห้าม" เสนอแนะให้ทีมขายหรือที่ทำการระดับพื้นที่ไปติดตามงานกลับมา และให้ชี้แจงสาเหตุเรื่องการเปลี่ยนไปชำระที่ส่วนกลางนี้ในจุดที่ต้องระวัง/หมายเหตุ/ลูกค้าที่ต้องจับตาแทน',
@@ -2970,7 +2958,7 @@ function callGeminiForRevenueReport_(stats, apiKey, deadline) {
     '- ในส่วน recommendations: สิ่งที่ทีมขายควรทำต่อ 3-5 ข้อ แต่ละข้อเริ่มด้วยคำกริยา บอกให้ชัดว่าทำอะไร กับลูกค้าหรือบริการใด (เน้นลูกค้ารายอื่นที่มียอดตกจริงตามข้อมูล และ"ห้าม"เสนอแนะให้ระดับพื้นที่ไปติดตามสำนักงานตำรวจแห่งชาติ)',
     '- ' + describeAnalysisPeriod_(stats.period) + ' (ข้อมูล monthly เป็นแนวโน้มทั้งปีไว้ประกอบเท่านั้น)',
     stats.period.selectedMonthIncomplete ? '- ช่วงที่เลือกมีเดือนที่ข้อมูลยังไม่ครบหรือยังมาไม่ถึง ตัวเลขต่ำกว่าความจริง ให้ระบุเป็นข้อสังเกตและอย่าสรุปว่ารายได้ลดลงจริง' : '',
-    (stats.period.mode === 'ytd' && stats.period.incompleteMonth) ? '- เดือน' + stats.period.incompleteMonth + ' ข้อมูลยังไม่ครบ ไม่ได้นำมาเปรียบเทียบ ให้ระบุเป็นข้อสังเกต' : '',
+    stats.period.incompleteMonth ? '- เดือน' + stats.period.incompleteMonth + ' ยังไม่จบเดือน จึงไม่ได้นำมานับและเทียบ ให้ระบุเป็นข้อสังเกต' : '',
     'ตอบเป็น JSON ตามโครงสร้างนี้เท่านั้น:',
     '{"executiveSummary":["3-5 ข้อ"],"highlights":["เรื่องที่ทำได้ดีและเพราะอะไร 2-4 ข้อ"],"concerns":["เรื่องที่น่าห่วงและเพราะอะไร 2-4 ข้อ"],',
     '"customerWatch":["ลูกค้าสมาชิกที่ควรติดตาม 3-6 ข้อ ระบุชื่อลูกค้า"],"serviceMix":["รายได้มาจากบริการใดบ้าง บริการใดเพิ่มหรือลด 2-4 ข้อ"],',

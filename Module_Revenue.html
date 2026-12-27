@@ -1321,7 +1321,7 @@
         currentRevenuePage = 1; renderRevenuePage();
 
         if (typeof window.renderTopCustomers === 'function') window.renderTopCustomers(revenueFilteredRows); // ข้อมูลของกราฟลูกค้าสูงสุด
-        if (typeof window.thpRsUpdate === 'function') window.thpRsUpdate(baseRows, dateStartStr, dateEndStr);
+        if (typeof window.thpRsUpdate === 'function') window.thpRsUpdate(baseRows, dateStartStr, dateEndStr, allRevenueRows);
 
         // VISUAL ACTIVE HIGHLIGHTS FOR ACTIVE FILTERS
         // ----------------------------------------------------

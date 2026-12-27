@@ -432,7 +432,7 @@
     // ตัวอย่างเช่น วันที่ 5 มิ.ย. 2026 เวลา 14:30 น. -> Ver. 2026.06.05.1430
     // เวลาอัพเดตโค้ดครั้งใหญ่ ควรเปลี่ยนเลขเวอร์ชันนี้ด้วย เพื่อล้างแคชเก่าออก
     // ---------------------------------------------------------
-    var APP_VERSION = 'Ver. 2026.1227.2324';
+    var APP_VERSION = 'Ver. 2026.1228.0001';
 
     // ฟังก์ชันซ่อน/แสดงข้อมูลส่วนตัวและ Footer ใน Sidebar
     function toggleSidebarInfo() {
@@ -4628,7 +4628,7 @@
 
         let state = {
             selectedPeriod: 'ytd',
-            selectedLabel: `สะสมปีนี้ (ม.ค. – ล่าสุด ${beYear})`,
+            selectedLabel: `สะสมปีนี้ (ม.ค. – เดือนล่าสุดที่จบแล้ว ${beYear})`,
             activeTab: 'overview',
             quarterYear: ceYear,
             monthYear: ceYear,
@@ -4869,13 +4869,13 @@
                         <!-- TAB 1: ภาพรวม -->
                         <div id="aiTabPane-overview" class="space-y-2.5">
                             <!-- Card YTD -->
-                            <div class="ai-period-card p-4 rounded-2xl border-2 border-orange-500 bg-orange-50/70 cursor-pointer transition-all hover:shadow-md flex items-start gap-3.5 relative shadow-sm" data-period="ytd" data-label="สะสมปีนี้ (ม.ค. – ล่าสุด ${beYear})">
+                            <div class="ai-period-card p-4 rounded-2xl border-2 border-orange-500 bg-orange-50/70 cursor-pointer transition-all hover:shadow-md flex items-start gap-3.5 relative shadow-sm" data-period="ytd" data-label="สะสมปีนี้ (ม.ค. – เดือนล่าสุดที่จบแล้ว ${beYear})">
                                 <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-orange-500 to-amber-500 text-white flex items-center justify-center shrink-0 shadow-sm mt-0.5">
                                     <i class="fas fa-bolt text-base"></i>
                                 </div>
                                 <div class="flex-1 min-w-0">
                                     <div class="flex items-center gap-2">
-                                        <div class="font-bold text-sm text-gray-900">สะสมปีนี้ (ม.ค. – ล่าสุด ${beYear})</div>
+                                        <div class="font-bold text-sm text-gray-900">สะสมปีนี้ (ม.ค. – เดือนล่าสุดที่จบแล้ว ${beYear})</div>
                                         <span class="px-2 py-0.5 text-[9px] font-black bg-amber-400/20 text-amber-800 rounded-full border border-amber-300">แนะนำ ✨</span>
                                     </div>
                                     <p class="text-xs text-gray-500 mt-1">วิเคราะห์สะสมตั้งแต่ต้นปีจนถึงเดือนล่าสุดของปี ${beYear} เทียบกับช่วงเวลาเดียวกันของปี ${beYear - 1}</p>
@@ -4982,7 +4982,7 @@
                                 </div>
                                 <div class="text-xs truncate">
                                     <span class="text-gray-500 font-medium">ช่วงที่เลือก:</span>
-                                    <span id="aiSelectedLabel" class="font-black text-gray-900 ml-1">สะสมปีนี้ (ม.ค. – ล่าสุด ${beYear})</span>
+                                    <span id="aiSelectedLabel" class="font-black text-gray-900 ml-1">สะสมปีนี้ (ม.ค. – เดือนล่าสุดที่จบแล้ว ${beYear})</span>
                                 </div>
                             </div>
                             <span class="text-[10px] text-orange-700 font-bold bg-white px-2.5 py-1 rounded-full border border-orange-200/80 shrink-0 shadow-2xs">เทียบช่วงเดียวกันปีก่อน</span>
@@ -5909,7 +5909,7 @@
             : mode === 'range' ? ` ช่วงเดือน ${esc(s.period.fromMonth)} – ${esc(s.period.toMonth)} ${be}` : '';
         const periodLabel = mode === 'month' ? `ประจำเดือน${esc(s.period.fromMonth)} ${be} เทียบเดือนเดียวกันปี ${cbe}`
             : mode === 'quarter' ? `ไตรมาส ${s.period.quarter} (${esc(s.period.fromMonth)} – ${esc(s.period.toMonth)}) ${be} เทียบไตรมาสเดียวกันปี ${cbe}`
-            : mode === 'year' ? `ทั้งปี ${be} (มกราคม – ธันวาคม) เทียบทั้งปี ${cbe}`
+            : mode === 'year' ? `ปี ${be} (${esc(s.period.fromMonth)} – ${esc(s.period.toMonth)}) เทียบช่วงเดียวกันปี ${cbe}`
             : mode === 'range' ? `ช่วงเดือน ${esc(s.period.fromMonth)} – ${esc(s.period.toMonth)} ${be} เทียบช่วงเดียวกันปี ${cbe}`
             : `สะสม ${esc(s.period.fromMonth)} – ${esc(s.period.toMonth)} ${be} เทียบช่วงเดียวกันปี ${cbe}`;
 
@@ -6576,6 +6576,7 @@
       <div class="cat-subtitle">ตัวเลขสำคัญ เรื่องที่ทำได้ดี เรื่องที่น่าห่วง และสิ่งที่ควรทำต่อ</div>
     </div>
 
+    ${s.period.incompleteMonth ? '<p style="margin:0 0 8px;font-size:11px;color:#475569;">ไม่นับเดือน' + esc(s.period.incompleteMonth) + ' เพราะยังไม่จบเดือน</p>' : ''}
     ${s.period.selectedMonthIncomplete ? '<div class="box" style="background:#fef2f2;border-color:#fecaca;color:#991b1b;margin-bottom:10px">⚠️ <b>ข้อสังเกต:</b> ช่วงที่เลือกมีเดือนที่ข้อมูลยังไม่ครบหรือยังมาไม่ถึง ตัวเลขอาจต่ำกว่าความเป็นจริง</div>' : ''}
     
     <!-- 4 High Contrast KPI Cards -->
@@ -6583,7 +6584,7 @@
       ${kpi(mode === 'month' ? 'รายได้ประจำเดือน' : mode === 'quarter' ? 'รายได้ไตรมาสนี้' : mode === 'year' ? 'รายได้ทั้งปี' : 'รายได้สะสมตั้งแต่ต้นปี', money(o.ytd) + ' บาท', 'ปีก่อน: ' + money(o.lastYear) + ' บาท', '#064e3b')}
       ${kpi('เพิ่มหรือลดจากปีก่อน', growth(o.growthPct), 'เทียบช่วงเดียวกันของปีก่อน', o.growthPct >= 0 ? '#047857' : '#dc2626')}
       ${kpi('สูงหรือต่ำกว่าเป้า', achv(o.achievementPct), s.noTarget ? 'กรองเฉพาะบางส่วน ไม่เทียบเป้าหมาย' : 'ทำได้ ' + money(o.ytd) + ' / เป้า ' + money(o.target), (o.achievementPct - 100) >= 0 ? '#047857' : '#d97706')}
-      ${kpi('ลูกค้าสมาชิก (THP)', (o.customerCount || 0).toLocaleString('en-US') + ' ราย', 'รายใหญ่สุด ' + (o.top1SharePct ?? '-') + '% · 10 รายแรก ' + (o.top10SharePct ?? '-') + '% ของรายได้', '#7c3aed')}
+      ${kpi('ลูกค้าที่ใช้บริการ', (o.customerCountAll || 0).toLocaleString('en-US') + ' ราย', 'มีเลขสมาชิก ' + (o.customerCount || 0).toLocaleString('en-US') + ' ราย · รายใหญ่สุด ' + (o.top1SharePct ?? '-') + '% · 10 รายแรก ' + (o.top10SharePct ?? '-') + '% ของรายได้', '#7c3aed')}
     </div>
 
     <!-- Executive Summary Box -->
@@ -6805,7 +6806,7 @@
           <span class="cat-summary-tag">ฉบับย่อหมวด 5</span>
         </div>
         <div class="cat-summary-chips">
-          <span class="cat-chip"><span class="cat-chip-label">👥 ลูกค้าสมาชิก:</span> <b>${(o.customerCount || 0).toLocaleString('en-US')} ราย</b></span>
+          <span class="cat-chip"><span class="cat-chip-label">👥 ลูกค้าที่มีเลขสมาชิก:</span> <b>${(o.customerCount || 0).toLocaleString('en-US')} ราย</b></span>
           <span class="cat-chip"><span class="cat-chip-label">📊 รายได้จากลูกค้ารายใหญ่:</span> <b>รายใหญ่สุด ${(o.top1SharePct ?? '-')}% · 10 รายแรก ${(o.top10SharePct ?? '-')}%</b></span>
           <span class="cat-chip"><span class="cat-chip-label">⚠️ หยุดส่งเกิน 3 เดือน:</span> <b class="down">${money(fu.stopped)} ราย</b></span>
           <span class="cat-chip"><span class="cat-chip-label">📉 รายได้ลดลงเกิน 30%:</span> <b class="down">${money(fu.declining)} ราย</b></span>
