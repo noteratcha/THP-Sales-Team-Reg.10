@@ -1228,6 +1228,22 @@
         applyRevenueFilters();
     }
 
+    // ตัวกรองที่เลือกอยู่ (ไม่รวมช่วงเดือน) ส่งให้ "วิเคราะห์ด้วย AI" · ไม่ได้กรอง = null · หลังบ้านใช้กติกาเดียวกันที่ revApplyFilters_
+    window.thpRevFilters = function () {
+        var v = function (id) { return ((document.getElementById(id) || {}).value || '').trim(); };
+        var pick = function (dd, cls) {
+            var all = document.querySelector('#' + dd + ' input[value="ALL"]');
+            if (!all || all.checked) return null;
+            var cbs = Array.from(document.querySelectorAll(cls)), on = cbs.filter(function (c) { return c.checked; });
+            return on.length === cbs.length ? null : on.map(function (c) { return c.value; });
+        };
+        var o = { office: v('revFilterOffice'), customer: v('revFilterCustomer'), member: v('revFilterMemberID'), teams: pick('revFilterTeamDropdown', '.team-checkbox'), levels: pick('revFilterLevelDropdown', '.level-checkbox'), services: pick('revFilterServiceDropdown', '.service-checkbox') };
+        var list = function (a) { return a.length ? a.slice(0, 6).join(', ') + (a.length > 6 ? ' และอีก ' + (a.length - 6) + ' รายการ' : '') : 'ไม่ได้เลือก'; };
+        o.text = [['ที่ทำการ: ', o.office], ['ทีม: ', o.teams && list(o.teams)], ['บริการ: ', o.services && list(o.services)], ['ระดับลูกค้า: ', o.levels && list(o.levels)], ['ลูกค้า: ', o.customer], ['รหัสสมาชิก: ', o.member]]
+            .filter(function (x) { return x[1]; }).map(function (x) { return x[0] + x[1]; }).join(' · ');
+        o.empty = [o.teams, o.levels, o.services].some(function (a) { return a && !a.length; });
+        return o.text ? o : null;
+    };
     function applyRevenueFilters() {
         syncRevThaiMonthPickers();
         const fOffice = document.getElementById('revFilterOffice')?.value.toLowerCase().trim() || '';

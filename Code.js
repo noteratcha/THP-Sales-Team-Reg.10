@@ -2109,6 +2109,51 @@ function getAiUsageStats_() {
   }
 }
 
+// ตัวกรองจากหน้าสรุปการใช้บริการ (options.filters) — ใช้กติกาเดียวกับ applyRevenueFilters ใน Module_Revenue.html · ไม่ได้กรอง = null
+function revCleanFilters_(f) {
+  if (!f || typeof f !== 'object') return null;
+  var txt = function (v) { return String(v || '').trim().substring(0, 200); };
+  var arr = function (v) { return Array.isArray(v) ? v.slice(0, 200).map(txt).filter(function (x, i, a) { return x && a.indexOf(x) === i; }).sort() : null; };
+  var o = { office: txt(f.office).toLowerCase(), customer: txt(f.customer).toLowerCase(), member: txt(f.member).toLowerCase(), teams: arr(f.teams), levels: arr(f.levels), services: arr(f.services) };
+  return o.office || o.customer || o.member || o.teams || o.levels || o.services ? o : null;
+}
+function revFilterText_(f) {
+  if (!f) return '';
+  var list = function (a) { return a.slice(0, 6).join(', ') + (a.length > 6 ? ' และอีก ' + (a.length - 6) + ' รายการ' : ''); };
+  return [['ที่ทำการ: ', f.office], ['ทีม: ', f.teams && list(f.teams)], ['บริการ: ', f.services && list(f.services)], ['ระดับลูกค้า: ', f.levels && list(f.levels)], ['ลูกค้า: ', f.customer], ['รหัสสมาชิก: ', f.member]]
+    .filter(function (x) { return x[1]; }).map(function (x) { return x[0] + x[1]; }).join(' · ');
+}
+// คืน { rows, refRows, noTarget, tgtOk } · noTarget = กรองระดับลูกค้า/บริการ เทียบเป้าของทั้งที่ทำการไม่ได้
+function revApplyFilters_(rows, f, targets) {
+  var teamYm = {}, teamZip = {};
+  targets.forEach(function (t) {
+    var y = parseInt(t[0], 10); if (y > 2500) y -= 543;
+    var z = String(t[2]).trim(), tm = String(t[6]).trim();
+    if (!z || !tm) return;
+    teamZip[z] = tm; teamYm[y + '_' + String(t[1]).trim() + '_' + z] = tm;
+  });
+  var terms = [];
+  f.office.split(/[,;\n]+/).map(function (t) { return t.trim(); }).filter(Boolean).forEach(function (t) {
+    var w = t.split(/\s+/); terms = terms.concat(w.every(function (x) { return /^\d+$/.test(x); }) ? w : [t]);
+  });
+  var offOk = function (s) { s = String(s || '').toLowerCase(); return !f.office || terms.some(function (t) { return s.indexOf(t) !== -1; }); };
+  var has = function (a, v) { return !a || a.indexOf(v) !== -1; };
+  var zips = {};
+  var out = rows.filter(function (r) {
+    var z = String(r[0] || '').trim().substring(0, 5), tm = teamYm[String(r[6]).trim() + '_' + String(r[5]).trim() + '_' + z] || teamZip[z];
+    if (!tm || !has(f.teams, tm) || !offOk(r[0])) return false;
+    if (f.customer && String(r[1]).toLowerCase().indexOf(f.customer) === -1) return false;
+    if (f.member && String(r[2]).toLowerCase().indexOf(f.member) === -1) return false;
+    if (!has(f.levels, String(r[3])) || !has(f.services, String(r[4]).trim())) return false;
+    zips[z] = 1;
+    return true;
+  });
+  return {
+    rows: out, refRows: rows, noTarget: !!(f.customer || f.member || f.levels || f.services),
+    tgtOk: function (z, name, tm) { return has(f.teams, tm) && (!f.office || !!zips[z] || offOk(z + ' - ' + name)); }
+  };
+}
+
 // options.month: 0-11 = วิเคราะห์เฉพาะเดือนนั้น (เทียบเดือนเดียวกันปีก่อน), ไม่ระบุ/'all' = สะสมทั้งปี
 function getRevenueAnalysisReport_(requestingUser, options) {
   // Apps Script ตัดการทำงานที่ 6 นาที ถ้าถูกตัด เว็บจะได้แค่ "Failed to fetch" จึงกันเวลาไว้ให้ตอบกลับเป็นข้อความได้ทัน
@@ -2120,12 +2165,15 @@ function getRevenueAnalysisReport_(requestingUser, options) {
 
     var sel = parseAnalysisPeriod_(options);
     var periodKeyPart = sel.kind === 'range' ? ('range_' + sel.year + '_' + sel.from + '_' + sel.to) : (sel.kind + '_' + sel.year + '_' + sel.index);
-    var cacheKey = 'ai_rev_v31_' + getHomeRevCacheVersion_() + '_' + scope + (login === 'viewer' ? '_v' : '') + '_' + periodKeyPart;
+    var filters = revCleanFilters_(options && options.filters), filterText = revFilterText_(filters);
+    var filterKey = filters ? '_f' + Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, JSON.stringify(filters), Utilities.Charset.UTF_8).map(function (b) { return ('0' + (b & 255).toString(16)).slice(-2); }).join('') : '';
+    var cacheKey = 'ai_rev_v33_' + getHomeRevCacheVersion_() + '_' + scope + (login === 'viewer' ? '_v' : '') + '_' + periodKeyPart + filterKey;
     var cached = getChunkedCache_(cacheKey);
     if (cached) {
       var cachedResult = JSON.parse(cached);
       try {
         var periodDesc = (cachedResult.stats && cachedResult.stats.period) ? describeAnalysisPeriod_(cachedResult.stats.period) : ('ช่วง ' + periodKeyPart);
+        if (filters) periodDesc += ' · ตามตัวกรอง';
         var usage = recordAiUsage_(requestingUser, scope, periodDesc, false, '-', 'สำเร็จ (จากแคช)');
         if (usage) cachedResult.aiUsage = usage;
       } catch (logErr) {
@@ -2152,12 +2200,22 @@ function getRevenueAnalysisReport_(requestingUser, options) {
       }
     }
 
-    var stats = buildRevenueAnalysisStats_(rows, scope, sel, memberToRealName);
+    var flt = null;
+    if (filters) {
+      var tg = getRevenueTargets_();
+      if (!tg || tg.status !== 'success') return { status: 'error', message: 'อ่านข้อมูลทีมจากชีตเป้าหมายไม่สำเร็จ กรุณาลองใหม่' };
+      flt = revApplyFilters_(rows, filters, tg.data.slice(1));
+      rows = flt.rows;
+    }
+    var stats = buildRevenueAnalysisStats_(rows, scope, sel, memberToRealName, flt);
     stats.scope = scope;
+    stats.filterText = filterText;
+    stats.noTarget = !!(flt && flt.noTarget);
+    if (filters && !stats.overall.ytd && !stats.overall.lastYear) return { status: 'error', message: 'ไม่พบข้อมูลรายได้ตามตัวกรองที่เลือก (' + filterText + ') ในช่วงเวลานี้ กรุณาปรับตัวกรองหรือช่วงเวลา' };
     var modelName = PropertiesService.getScriptProperties().getProperty('GEMINI_MODEL') || 'gemini-3.8-flash';
     var ai = callGeminiForRevenueReport_(stats, apiKey, startedAt + 270 * 1000);
 
-    var periodDesc = describeAnalysisPeriod_(stats.period);
+    var periodDesc = describeAnalysisPeriod_(stats.period) + (filters ? ' · ตามตัวกรอง' : '');
     var usageStats = null;
     try {
       usageStats = recordAiUsage_(requestingUser, scope, periodDesc, true, lastGeminiModelUsed_ || modelName, 'สำเร็จ');
@@ -2269,7 +2327,8 @@ function buildMemberToRealNameMap_(rows) {
   return memberToRealName;
 }
 
-function buildRevenueAnalysisStats_(rows, scope, sel, memberToRealName) {
+// flt = ผลจาก revApplyFilters_ (ไม่ระบุ = ไม่ได้กรอง)
+function buildRevenueAnalysisStats_(rows, scope, sel, memberToRealName, flt) {
   sel = sel || { kind: 'ytd' };
   memberToRealName = memberToRealName || buildMemberToRealNameMap_(rows);
   var MONTHS = ["มกราคม", "กุมภาพันธ์", "มีนาคม", "เมษายน", "พฤษภาคม", "มิถุนายน", "กรกฎาคม", "สิงหาคม", "กันยายน", "ตุลาคม", "พฤศจิกายน", "ธันวาคม"];
@@ -2292,14 +2351,20 @@ function buildRevenueAnalysisStats_(rows, scope, sel, memberToRealName) {
   });
 
   // เดือนล่าสุดที่ข้อมูลครบ: ตัดเดือนท้ายที่ยอดต่ำกว่า 20% ของค่าเฉลี่ยเดือนก่อนหน้า (ยังอัปโหลดไม่ครบ)
+  // ใช้ข้อมูลก่อนกรอง: ลูกค้าที่กรองไว้อาจหยุดส่งไปแล้ว ไม่ได้แปลว่าข้อมูลเดือนนั้นยังไม่ครบ
+  var monthRef = monthCur;
+  if (flt) {
+    monthRef = MONTHS.map(function() { return 0; });
+    flt.refRows.forEach(function(r) { var mi = MONTHS.indexOf(String(r[5]).trim()); if (mi !== -1 && yearOf(r) === curYear) monthRef[mi] += num(r[8]); });
+  }
   var lastIdx = -1;
-  for (var i = 11; i >= 0; i--) { if (monthCur[i] > 0) { lastIdx = i; break; } }
+  for (var i = 11; i >= 0; i--) { if (monthRef[i] > 0) { lastIdx = i; break; } }
   var incompleteMonth = null;
   if (curYear !== nowYear) lastIdx = 11; // ปีที่ผ่านมาแล้ว ข้อมูลครบทั้งปี
   else if (lastIdx > 0) {
-    var prev = monthCur.slice(0, lastIdx).filter(function(v) { return v > 0; });
+    var prev = monthRef.slice(0, lastIdx).filter(function(v) { return v > 0; });
     var avg = prev.reduce(function(a, b) { return a + b; }, 0) / (prev.length || 1);
-    if (monthCur[lastIdx] < avg * 0.2) { incompleteMonth = MONTHS[lastIdx]; lastIdx--; }
+    if (monthRef[lastIdx] < avg * 0.2) { incompleteMonth = MONTHS[lastIdx]; lastIdx--; }
   }
   // ช่วงที่วิเคราะห์: สะสม ม.ค.–เดือนล่าสุดที่ครบ หรือเฉพาะเดือนที่เลือก
   var fromIdx = 0, toIdx = lastIdx, selectedIncomplete = false;
@@ -2325,6 +2390,7 @@ function buildRevenueAnalysisStats_(rows, scope, sel, memberToRealName) {
   targets.forEach(function(t) {
     var ty = parseInt(t[0], 10); if (ty > 2500) ty -= 543;
     var zip = String(t[2]).trim(); var team = String(t[6]).trim();
+    if (flt && !flt.tgtOk(zip, String(t[3] || ''), team)) return;
     if (zip && team) zipTeam[zip] = team;
     // จังหวัดตามชีตเป้าหมาย (ศป.อุบลราชธานี / ศป.สกลนคร แยกเป็นหน่วยของตัวเองอยู่แล้ว)
     var prov = String(t[7] || '').trim();
@@ -2341,7 +2407,7 @@ function buildRevenueAnalysisStats_(rows, scope, sel, memberToRealName) {
     } else {
       inScope = (zip === scope);
     }
-    if (ty === curYear && mi !== -1 && mi >= fromIdx && mi <= toIdx && inScope) {
+    if (ty === curYear && mi !== -1 && mi >= fromIdx && mi <= toIdx && inScope && !(flt && flt.noTarget)) {
       zipTarget[zip] = (zipTarget[zip] || 0) + num(t[4]);
       if (team) teamTarget[team] = (teamTarget[team] || 0) + num(t[4]);
       if (prov) provinceTarget[prov] = (provinceTarget[prov] || 0) + num(t[4]);
@@ -2377,6 +2443,7 @@ function buildRevenueAnalysisStats_(rows, scope, sel, memberToRealName) {
   var POLICE = /^(กองบังคับการตำรวจ|สถานีตำรวจ|กองกำกับการ|สำนักงานตำรวจ)/;
   var customerKey = function(r) {
     var rawName = String(r[1] || '').trim();
+    if (/Tiktok/i.test(rawName)) return null; // ไม่จัดอันดับ Tiktok
     if (POLICE.test(rawName)) return 'สำนักงานตำรวจแห่งชาติ';
 
     var memId = String(r[2] || '').trim();
@@ -2404,7 +2471,7 @@ function buildRevenueAnalysisStats_(rows, scope, sel, memberToRealName) {
   var zipNamesInRows = {};
   var zipStats = {};
   var officeSrv = {}, officeCust = {}, officeCustSrv = {};
-  var teamStats = {}, teamSrv = {}, teamCust = {};
+  var teamStats = {}, teamSrv = {};
 
   rows.forEach(function(r) {
     var z = zipOf(r);
@@ -2447,16 +2514,11 @@ function buildRevenueAnalysisStats_(rows, scope, sel, memberToRealName) {
     if (tm && tm !== 'ไม่ระบุทีม') {
       if (!teamStats[tm]) teamStats[tm] = { cur: 0, ly: 0 };
       if (!teamSrv[tm]) teamSrv[tm] = {};
-      if (!teamCust[tm]) teamCust[tm] = {};
       if (cur) teamStats[tm].cur += val; else teamStats[tm].ly += val;
 
       if (!teamSrv[tm][srv]) teamSrv[tm][srv] = { cur: 0, ly: 0 };
       if (cur) teamSrv[tm][srv].cur += val; else teamSrv[tm][srv].ly += val;
 
-      if (c) {
-        if (!teamCust[tm][c]) teamCust[tm][c] = { cur: 0, ly: 0 };
-        if (cur) teamCust[tm][c].cur += val; else teamCust[tm][c].ly += val;
-      }
     }
   });
 
@@ -2498,6 +2560,28 @@ function buildRevenueAnalysisStats_(rows, scope, sel, memberToRealName) {
     }
   }
 
+  // ลูกค้าที่ควรติดตามและกลุ่มลูกค้า: เกณฑ์เดียวกับหน้าสรุปการใช้บริการและกล่องข้อความ (custAnalyze_) เทียบ ม.ค. ถึงเดือนล่าสุดที่จบแล้ว
+  // ไม่รวมหน่วยงานตำรวจ เพราะย้ายไปชำระที่ส่วนกลาง ไม่ได้หยุดส่งจริง
+  var nowAbs = nowYear * 12 + parseInt(Utilities.formatDate(new Date(), "Asia/Bangkok", "MM"), 10) - 1;
+  var curAbs = Math.min(nowAbs, curYear * 12 + toIdx + 1);
+  var teamRows = rows.filter(function(r) { return zipTeam[zipOf(r)]; });
+  var absText = function(a) { return MONTHS[a % 12] + ' ' + (Math.floor(a / 12) + 543); };
+  var custOff = custAnalyze_(teamRows, curAbs, true), custAll = custAnalyze_(teamRows, curAbs, false);
+  var follow = custOff.list.filter(function(d) { return d.follow && !POLICE.test(d.name); }).sort(custFollowSort_).map(function(d) {
+    var nm = /^THP-?\d/i.test(d.name) && memberToRealName[d.member] ? memberToRealName[d.member] : d.name;
+    return {
+      name: nm.replace(/ #\d+$/, ''), zip: d.zip, office: pickPrimaryOfficeName(d.zip), group: FU_GROUPS[d.group],
+      services: Object.keys(d.svc).filter(function(s) { return d.svc[s] > 0; }).sort(function(a, b) { return d.svc[b] - d.svc[a]; }).slice(0, 2).join(', ') || '-',
+      ytd: round(d.cy), lastYear: round(d.ly), diff: -round(d.lost), lostPct: d.ly ? Math.round(d.lost / d.ly * 1000) / 10 : null, lastActiveMonth: absText(d.last)
+    };
+  });
+  var stopped = follow.filter(function(c) { return c.group === FU_GROUPS[4]; });
+  var declining = follow.filter(function(c) { return c.group !== FU_GROUPS[4]; });
+  var customerGroups = FU_GROUPS.map(function(n, g) {
+    var L = custAll.list.filter(function(d) { return d.group === g; });
+    return { name: n, count: L.length, ytd: round(L.reduce(function(t, d) { for (var a = curYear * 12 + fromIdx; a <= curYear * 12 + toIdx; a++) t += d.m[a] || 0; return t; }, 0)) };
+  });
+
   var teams = targetTeams.map(function(tm) {
     var stat = teamStats[tm] || { cur: 0, ly: 0 };
     var t = teamTarget[tm] || 0;
@@ -2508,10 +2592,9 @@ function buildRevenueAnalysisStats_(rows, scope, sel, memberToRealName) {
       return { service: s, cur: round(o.cur), ly: round(o.ly), diff: round(o.cur - o.ly), growthPct: pct(o.cur, o.ly) };
     }).filter(function(s) { return s.diff < 0; }).sort(function(a, b) { return a.diff - b.diff; }).slice(0, 3);
 
-    var custList = Object.keys(teamCust[tm] || {}).map(function(c) {
-      var o = teamCust[tm][c];
-      return { customer: c, cur: round(o.cur), ly: round(o.ly), diff: round(o.cur - o.ly) };
-    }).filter(function(c) { return c.diff < 0; }).sort(function(a, b) { return a.diff - b.diff; }).slice(0, 3);
+    var custList = follow.filter(function(c) { return zipTeam[c.zip] === tm; }).slice(0, 3).map(function(c) {
+      return { customer: c.name, cur: c.ytd, ly: c.lastYear, diff: c.diff, group: c.group };
+    });
 
     return {
       name: tm,
@@ -2589,49 +2672,6 @@ function buildRevenueAnalysisStats_(rows, scope, sel, memberToRealName) {
   // 4) ลูกค้า: อันดับสูงสุด โตมาก ลดมาก และหยุดใช้บริการ
   var byCur = customers.slice().sort(function(a, b) { return b.ytd - a.ytd; });
   var top10Sum = byCur.slice(0, 10).reduce(function(a, c) { return a + c.ytd; }, 0);
-  var lastMonthByCustomer = {};
-  rows.forEach(function(r) {
-    if (yearOf(r) !== curYear) return;
-    var c = customerKey(r); if (!c) return;
-    var mi = MONTHS.indexOf(String(r[5]).trim());
-    if (num(r[8]) > 0 && (lastMonthByCustomer[c] === undefined || mi > lastMonthByCustomer[c])) lastMonthByCustomer[c] = mi;
-  });
-  // ที่ทำการ/บริการของเดือนล่าสุดที่ลูกค้าใช้บริการ (ใช้กับลูกค้าที่หยุดใช้)
-  var latestUse = {};
-  rows.forEach(function(r) {
-    var k = customerKey(r); if (!k || num(r[8]) <= 0) return;
-    var mi = MONTHS.indexOf(String(r[5]).trim()); if (mi === -1) return;
-    var sk = yearOf(r) * 100 + mi;
-    var cur = latestUse[k];
-    if (!cur || sk > cur.sk) latestUse[k] = cur = { sk: sk, offices: {}, services: {} };
-    if (sk === cur.sk) {
-      var z = zipOf(r);
-      var off = (z && zipTeam[z]) ? pickPrimaryOfficeName(z) : String(r[0]).trim();
-      var sv = String(r[4]).trim();
-      if (off) cur.offices[off] = (cur.offices[off] || 0) + num(r[8]);
-      if (sv) cur.services[sv] = (cur.services[sv] || 0) + num(r[8]);
-    }
-  });
-  var topKeys = function(obj, max, unit) {
-    var ks = Object.keys(obj).sort(function(a, b) { return obj[b] - obj[a]; });
-    if (!ks.length) return '-';
-    return ks.slice(0, max).join(', ') + (ks.length > max ? ' และอีก ' + (ks.length - max) + ' ' + unit : '');
-  };
-
-  var inactive = customers.filter(function(c) {
-    var lm = lastMonthByCustomer[c.name];
-    return c.lastYear >= 200000 && (lm === undefined || lm <= toIdx - 3);
-  }).sort(function(a, b) { return b.lastYear - a.lastYear; }).map(function(c) {
-    var lm = lastMonthByCustomer[c.name];
-    c.lastActiveMonth = lm === undefined ? 'ไม่ใช้บริการปีนี้' : MONTHS[lm];
-    var lu = latestUse[c.name];
-    if (lu) {
-      if (lm === undefined) c.lastActiveMonth = 'ไม่ใช้บริการปีนี้ (ล่าสุด ' + MONTHS[lu.sk % 100] + ' ' + (Math.floor(lu.sk / 100) + 543) + ')';
-      c.lastOffice = topKeys(lu.offices, 1, 'แห่ง');
-      c.lastServices = Object.keys(lu.services).sort(function(a, b) { return lu.services[b] - lu.services[a]; }).slice(0, 2).join(', ') || '-';
-    }
-    return c;
-  });
 
   // 5) ประมวลผลข้อมูลรายที่ทำการอย่างละเอียด (ครบ 4 ด้าน: รายได้เด่น/ด้อย, ลูกค้าที่หายไป, แนวทางหารายได้, อัตราส่วนบริการ)
   var targetZips = Object.keys(zipTeam);
@@ -2645,6 +2685,8 @@ function buildRevenueAnalysisStats_(rows, scope, sel, memberToRealName) {
       targetZips = targetZips.filter(function(z) { return z === scope; });
     }
   }
+
+  if (flt && flt.noTarget) targetZips = targetZips.filter(function(z) { return zipStats[z]; }); // กรองลูกค้า/บริการ: แสดงเฉพาะที่ทำการที่มีข้อมูล
 
   var offices = targetZips.map(function(z) {
     var stat = zipStats[z] || { cur: 0, ly: 0 };
@@ -2672,32 +2714,12 @@ function buildRevenueAnalysisStats_(rows, scope, sel, memberToRealName) {
     var weaknesses = srvList.filter(function(s) { return s.diff < 0; })
       .sort(function(a, b) { return a.diff - b.diff; }).slice(0, 3);
 
-    // 2. ลูกค้าที่หายไป (Inactive Customers ในระดับที่ทำการ)
-    var custMap = officeCust[z] || {};
-    var offInactive = Object.keys(custMap).filter(function(cn) {
-      var o = custMap[cn];
-      var lm = lastMonthByCustomer[cn];
-      // เคยส่งปีก่อนตั้งแต่ 10,000 บาทขึ้นไป และปีนี้หยุดส่ง 3 เดือนขึ้นไป หรือปีนี้ยอดเป็น 0
-      return o.ly >= 10000 && (o.cur === 0 || (lm === undefined || lm <= toIdx - 3));
-    }).map(function(cn) {
-      var o = custMap[cn];
-      var lm = lastMonthByCustomer[cn];
-      var svcs = custServiceRevLy[cn] ? Object.keys(custServiceRevLy[cn]).slice(0, 2).join(', ') : '-';
-      return {
-        name: cn,
-        lastYear: round(o.ly),
-        cur: round(o.cur),
-        diff: round(o.cur - o.ly),
-        lastActiveMonth: lm === undefined ? 'ไม่ใช้บริการปีนี้' : MONTHS[lm],
-        services: svcs
-      };
-    }).sort(function(a, b) { return b.lastYear - a.lastYear; });
+    // 2. ลูกค้าที่หยุดส่ง (เกณฑ์เดียวกับหน้าสรุปการใช้บริการ)
+    var offInactive = stopped.filter(function(c) { return c.zip === z; });
 
     // ลูกค้าที่ยอดลดลงมากสุดและเพิ่มขึ้นมากสุดในที่ทำการ
-    var offDecliningCust = Object.keys(custMap).map(function(cn) {
-      var o = custMap[cn];
-      return { name: cn, cur: round(o.cur), lastYear: round(o.ly), diff: round(o.cur - o.ly) };
-    }).filter(function(c) { return c.diff < 0 && c.cur > 0; }).sort(function(a, b) { return a.diff - b.diff; }).slice(0, 3);
+    var custMap = officeCust[z] || {};
+    var offDecliningCust = declining.filter(function(c) { return c.zip === z; }).slice(0, 3);
 
     var offGrowingCust = Object.keys(custMap).map(function(cn) {
       var o = custMap[cn];
@@ -2707,23 +2729,23 @@ function buildRevenueAnalysisStats_(rows, scope, sel, memberToRealName) {
     // 3. แนวทางว่าจะหารายได้จากไหน (Revenue Opportunities)
     var opps = [];
     if (offInactive.length > 0) {
-      var sumLost = offInactive.reduce(function(acc, c) { return acc + c.lastYear; }, 0);
+      var sumLost = offInactive.reduce(function(acc, c) { return acc - c.diff; }, 0);
       var sumStr = sumLost >= 1000000 ? ((Math.round(sumLost / 10000) / 100).toLocaleString('en-US') + ' ล้านบาท') : (Math.round(sumLost).toLocaleString('en-US') + ' บาท');
-      opps.push('ทวงคืนลูกค้าสมาชิกที่หยุดส่ง ' + offInactive.length + ' ราย คาดการณ์โอกาสฟื้นฟูรายได้รวม ' + sumStr);
+      opps.push('ติดต่อลูกค้าสมาชิกที่หยุดส่ง ' + offInactive.length + ' ราย รายได้หายไปรวม ' + sumStr);
     }
     if (weaknesses.length > 0) {
-      opps.push('ฟื้นฟูบริการ ' + weaknesses[0].name + ' ที่ยอดลดลง ' + Math.abs(weaknesses[0].diff).toLocaleString('en-US') + ' บาท โดยเข้าพบบัญชีลูกค้าเดิมที่เคยส่งสม่ำเสมอ');
+      opps.push('บริการ ' + weaknesses[0].name + ' รายได้ลดลง ' + Math.abs(weaknesses[0].diff).toLocaleString('en-US') + ' บาท ควรเข้าพบลูกค้าเดิมที่เคยส่งประจำ');
     }
     // หาบริการที่มีส่วนแบ่งในภาพรวมภาคสูง แต่ที่ทำการนี้ยังมีสัดส่วนน้อย (Underpenetrated)
     services.slice(0, 4).forEach(function(topS) {
       var myS = srvList.find(function(s) { return s.name === topS.name; });
       var myShare = myS ? myS.sharePct : 0;
       if (topS.sharePct && topS.sharePct >= 10 && myShare < topS.sharePct * 0.5) {
-        opps.push('ผลักดันบริการ ' + topS.name + ' ซึ่งที่ทำการนี้มีสัดส่วนเพียง ' + myShare + '% (เทียบกับภาพรวมภาค ' + topS.sharePct + '%)');
+        opps.push('แนะนำบริการ ' + topS.name + ' ให้ลูกค้ามากขึ้น ที่ทำการนี้มีรายได้จากบริการนี้ ' + myShare + '% ขณะที่ภาพรวมอยู่ที่ ' + topS.sharePct + '%');
       }
     });
     if (opps.length < 3) {
-      opps.push('ขยายตลาดลูกค้า e-Commerce ในพื้นที่ และประสานงานหน่วยงานท้องถิ่น (อปท.) ใช้บริการส่งเอกสารและพัสดุ');
+      opps.push('หาลูกค้าขายออนไลน์รายใหม่ในพื้นที่ และชวน อบต. เทศบาล หรือหน่วยงานใกล้เคียงมาส่งเอกสารและพัสดุ');
     }
 
     // 5. ภาพรวมแนวโน้มการเปลี่ยนกลุ่มบริการของลูกค้า (Service Migration Analysis)
@@ -2853,8 +2875,10 @@ function buildRevenueAnalysisStats_(rows, scope, sel, memberToRealName) {
     serviceMigrations: regionalMigrations,
     topCustomers: byCur.slice(0, 15),
     growingCustomers: customers.filter(function(c) { return c.diff > 0; }).sort(function(a, b) { return b.diff - a.diff; }).slice(0, 10),
-    decliningCustomers: customers.filter(function(c) { return c.diff < 0 && c.ytd > 0; }).sort(function(a, b) { return a.diff - b.diff; }).slice(0, 10),
-    inactiveCustomers: inactive
+    decliningCustomers: declining.slice(0, 10),
+    inactiveCustomers: stopped.slice(0, 50),
+    customerGroups: customerGroups,
+    followup: { total: follow.length, stopped: stopped.length, declining: declining.length, lost: follow.reduce(function(t, c) { return t - c.diff; }, 0), minLost: FU_MIN_LOST, refMonth: custOff.ref >= 0 ? absText(custOff.ref) : '-' }
   };
 }
 
@@ -2890,6 +2914,8 @@ function callGeminiForRevenueReport_(stats, apiKey, deadline) {
     growingCustomers: stats.growingCustomers,
     decliningCustomers: stats.decliningCustomers,
     inactiveCustomers: (stats.inactiveCustomers || []).slice(0, 12),
+    customerGroups: stats.customerGroups,
+    followup: stats.followup,
     keyOffices: {
       top5ByTarget: (stats.offices || []).filter(function(o) { return o.achievementPct != null; }).slice().sort(function(a, b) { return b.achievementPct - a.achievementPct; }).slice(0, 5),
       bottom5ByTarget: (stats.offices || []).filter(function(o) { return o.achievementPct != null; }).slice().sort(function(a, b) { return a.achievementPct - b.achievementPct; }).slice(0, 5)
@@ -2907,40 +2933,49 @@ function callGeminiForRevenueReport_(stats, apiKey, deadline) {
 
   var hub = PROVINCIAL_HUBS[stats.scope];
   var rolePrompt = hub
-    ? ('คุณคือนักวิเคราะห์นโยบายและแผนธุรกิจอาวุโสของทีมขาย ไปรษณีย์ไทย ปข.10 จัดทำรายงานการวิเคราะห์ผลการดำเนินงานและรายได้เชิงบริหาร (Executive Business Performance Report) ของทั้งจังหวัด' + hub.province + ' เพื่อนำเสนอหัวหน้าไปรษณีย์จังหวัดและผู้บริหารระดับสูง')
-    : 'คุณคือนักวิเคราะห์นโยบายและแผนธุรกิจอาวุโสของทีมขาย ไปรษณีย์ไทย ปข.10 จัดทำรายงานการวิเคราะห์ผลการดำเนินงานและรายได้เชิงบริหาร (Executive Business Performance Report) เพื่อนำเสนอผู้บริหารระดับสูง';
+    ? ('คุณคือผู้ช่วยวิเคราะห์รายได้ของทีมขาย ไปรษณีย์ไทย ปข.10 เขียนรายงานสรุปรายได้ของจังหวัด' + hub.province + ' ให้หัวหน้าไปรษณีย์จังหวัดและผู้บริหารอ่านแล้วเข้าใจทันที')
+    : 'คุณคือผู้ช่วยวิเคราะห์รายได้ของทีมขาย ไปรษณีย์ไทย ปข.10 เขียนรายงานสรุปรายได้ให้ผู้บริหารและทีมขายอ่านแล้วเข้าใจทันที';
   var scopePrompt = hub
     ? ('- ขอบเขตข้อมูล: ผลการดำเนินงานและข้อมูลเชิงสถิติทั้งหมดของทุกที่ทำการใน "จังหวัด' + hub.province + '" สังกัด ปข.10')
     : (stats.scope === 'ALL'
         ? '- ขอบเขตข้อมูล: ภาพรวมผลการดำเนินงานทั้ง ปข.10 ครอบคลุม 7 จังหวัด (96 ที่ทำการ)'
         : ('- ขอบเขตข้อมูล: เฉพาะพื้นที่รหัสไปรษณีย์ ' + stats.scope));
 
+  if (stats.filterText) {
+    scopePrompt = '- ขอบเขตข้อมูล: เฉพาะข้อมูลตามตัวกรองที่ผู้ใช้เลือกใน' + (hub ? 'จังหวัด' + hub.province : stats.scope === 'ALL' ? ' ปข.10' : 'พื้นที่รหัสไปรษณีย์ ' + stats.scope) + ' (' + stats.filterText + ') ให้ระบุขอบเขตนี้ในข้อแรกของ executiveSummary ห้ามสรุปว่าเป็นผลของทั้ง ปข.10 ห้ามกล่าวถึงจังหวัด ทีม หรือที่ทำการที่ไม่อยู่ในข้อมูล และถ้าข้อมูลมีน้อยให้เขียนน้อยข้อกว่าที่กำหนดได้';
+    if (stats.noTarget) scopePrompt += '\n- ข้อมูลชุดนี้กรองเฉพาะลูกค้าหรือบริการบางส่วน จึงไม่มีเป้าหมายให้เทียบ ห้ามประเมินว่าบรรลุหรือต่ำกว่าเป้าหมาย ให้วิเคราะห์จากการเติบโตเทียบปีก่อนแทน';
+  }
+
   var prompt = [
     rolePrompt,
     'ข้อกำหนดและมาตรฐานการจัดทำรายงาน:',
     scopePrompt,
     '- เรียกชื่อสังกัด/พื้นที่นี้ว่า "ปข.10" เสมอ (ห้ามใช้คำว่า "ภาค 10" หรือ "ภาค10")',
-    '- ระดับภาษา: ใช้ภาษาไทยทางการระดับรายงานผู้บริหาร (Formal Executive Register) มีความสุภาพ หนักแน่น รัดกุม ชัดเจนตามหลักการวิเคราะห์ธุรกิจและการบริหารภาครัฐ/รัฐวิสาหกิจ หลีกเลี่ยงภาษาพูดหรือสำนวนสนทนาทั่วไป',
+    '- ภาษา: ใช้ภาษาไทยที่อ่านง่าย สุภาพ เหมือนอธิบายให้เพื่อนร่วมงานที่ไม่เคยเห็นข้อมูลนี้ฟัง ใช้คำสั้นที่พูดกันทั่วไป เช่น "รายได้เพิ่มขึ้น" "ทำได้ต่ำกว่าเป้า" "ลูกค้าหยุดส่ง" "ควรโทรหาหรือเข้าพบลูกค้า"',
+    '- ห้ามใช้ศัพท์วิชาการ คำราชการ หรือคำอังกฤษที่มีคำไทยใช้อยู่แล้ว เช่น "เชิงประจักษ์" "เชิงยุทธศาสตร์" "เชิงกลยุทธ์" "บูรณาการ" "ขับเคลื่อน" "ผลิตภาพ" "พอร์ตโฟลิโอ" "มิติ" "ศักยภาพ" "อย่างมีนัยสำคัญ" "สะท้อนให้เห็นถึง" "ชะลอตัว" "YTD" "Top" "Key Drivers"',
+    '- วิธีเขียนแต่ละข้อ: บอกก่อนว่าเกิดอะไรขึ้น ตามด้วยตัวเลขสำคัญไม่เกิน 2-3 ตัว แล้วบอกสาเหตุหรือสิ่งที่ควรทำถ้ามีในข้อมูล เช่น "รายได้ EMS ในฯ Package A11 ลดลง 5.6 ล้านบาท เพราะลูกค้ารายใหญ่หยุดส่ง ควรเข้าพบเพื่อถามสาเหตุ"',
     '- ใช้เฉพาะตัวเลขในข้อมูล JSON ด้านล่าง ห้ามคำนวณหรือแต่งตัวเลขใหม่ ถ้าอ้างตัวเลขให้คัดลอกจากข้อมูล',
     '- หน่วยเงินเป็นบาท เขียนแบบย่อได้ เช่น 33.8 ล้านบาท หากระบุจำนวนเต็มต้องใส่เครื่องหมายจุลภาค (,) คั่นหลักพันเสมอ เช่น 9,544,513 บาท',
     '- เมื่อกล่าวถึงลูกค้ารายใด ให้ระบุที่ทำการในวงเล็บต่อท้ายชื่อเสมอ จากฟิลด์ office และบอกบริการที่ใช้จากฟิลด์ services เช่น "ธนัญชญา รุ่งสิริฤทธิเวทย์ (34010 - ศป.อุบลราชธานี) ใช้บริการ e-Parcel"',
     '- ข้อมูลรายลูกค้า (topCustomers, growingCustomers, decliningCustomers, inactiveCustomers, customerCount, top1SharePct, top10SharePct) นับเฉพาะลูกค้าสมาชิก THP และสำนักงานตำรวจแห่งชาติ (รวมทุกหน่วยตำรวจเป็นรายเดียว) ให้เรียกว่า "ลูกค้าสมาชิก"',
+    '- เกณฑ์ลูกค้าที่ควรติดตาม (followup): ลูกค้าที่หยุดส่งตั้งแต่ 3 เดือน (inactiveCustomers) หรือรายได้ลดลงเกิน 30% (decliningCustomers) และรายได้หายไปตั้งแต่ ' + FU_MIN_LOST.toLocaleString('en-US') + ' บาท เทียบเดือนมกราคมถึง' + (stats.followup || {}).refMonth + ' กับช่วงเดียวกันของปีก่อน ส่วน customerWatch และ recommendations ให้กล่าวถึงเฉพาะลูกค้าในสองรายการนี้ ห้ามบอกให้ติดตามลูกค้าที่ไม่เข้าเกณฑ์ (diff = รายได้ที่หายไป, lastActiveMonth = เดือนที่ส่งล่าสุด)',
+    '- กลุ่มลูกค้า (customerGroups) แบ่งตามประวัติการส่ง: ผู้เริ่มขายออนไลน์ = เริ่มส่งไม่เกิน 6 เดือน, ส่งเป็นประจำ = ส่งอย่างน้อย 9 ใน 12 เดือน, ส่งตามฤดูกาล = ส่งช่วงเดือนเดิมทุกปี, หยุดส่ง = ไม่ส่งตั้งแต่ 3 เดือน, ส่งไม่สม่ำเสมอ = นอกเหนือจากนี้ ให้ใช้ชื่อกลุ่มตามนี้เท่านั้น และห้ามบอกว่าลูกค้าตามฤดูกาลหยุดส่ง',
     '- ข้อเท็จจริงสำคัญเกี่ยวกับ "สำนักงานตำรวจแห่งชาติ": ยอดรายได้ในระดับพื้นที่ที่ลดลง (เช่น บริการ e-Parcel, ลงทะเบียน PTM) เกิดจากการเปลี่ยนวิธีการชำระค่าบริการ จากเดิมที่ชำระในระดับพื้นที่ทุกที่ทำการ มาเป็นการชำระรวมจากส่วนกลาง (สำนักงานตำรวจแห่งชาติ) ไม่ใช่การหยุดใช้บริการหรือเลิกส่งเอกสารจริง ดังนั้น "ห้าม" เสนอแนะให้ทีมขายหรือที่ทำการระดับพื้นที่ไปติดตามงานกลับมา และให้ชี้แจงสาเหตุเรื่องการเปลี่ยนไปชำระที่ส่วนกลางนี้ในจุดที่ต้องระวัง/หมายเหตุ/ลูกค้าที่ต้องจับตาแทน',
-    '- ห้ามใช้ชื่อฟิลด์ภาษาอังกฤษจาก JSON (เช่น growthPct, diff, achievementPct, sharePct, ytd) ให้ใช้คำไทยทางการแทน เช่น "มีอัตราการเติบโต 61%", "มีรายได้เพิ่มขึ้น 15.0 ล้านบาท", "บรรลุเป้าหมายคิดเป็น 84.1% ของเป้าหมายตามแผนงาน", "สัดส่วนรายได้คิดเป็น 35.4%"',
+    '- ห้ามใช้ชื่อฟิลด์ภาษาอังกฤษจาก JSON (เช่น growthPct, diff, achievementPct, sharePct, ytd) ให้ใช้คำไทยง่ายๆ แทน เช่น "รายได้เพิ่มขึ้น 61% จากปีก่อน", "รายได้เพิ่มขึ้น 15.0 ล้านบาท", "ทำได้ 84.1% ของเป้า", "คิดเป็น 35.4% ของรายได้ทั้งหมด"',
     '- ใช้ปีพุทธศักราช (พ.ศ.) โดยบวก 543 จากปีในข้อมูล เช่น 2026 = พ.ศ. 2569',
-    '- โครงสร้างประโยค: กระชับ เป็นทางการ ชัดเจน นำเสนอเป็นประเด็นตรงเป้าหมาย แต่ละข้อไม่เกิน 2-3 ประโยค',
-    '- ในส่วน serviceMix หรือ executiveSummary: หากพบข้อมูลการเปลี่ยนกลุ่มบริการของลูกค้า (serviceMigrations) ให้ระบุแนวโน้มว่าลูกค้าส่วนใหญ่เปลี่ยนจากบริการเดิมใดไปสู่บริการใหม่ใด พร้อมมูลค่าการสับเปลี่ยน เพื่อสะท้อนการปรับพฤติกรรมของลูกค้าในพื้นที่',
-    '- ในส่วน teamPerformance: ให้วิเคราะห์ผลงานรายทีม 3-5 ข้อ โดย"ต้อง"มีข้อที่วิเคราะห์เจาะลึกทีมที่ทำผลงานต่ำกว่าเป้าหมายมากที่สุด 2-3 อันดับล่าง ว่าไม่เข้าเป้าเพราะเหตุใด รายได้จากกลุ่มบริการใดลดลงมากที่สุด (ดูจากฟิลด์ decliningServices ของทีมนั้น เช่น EMS ในฯ Package ต่างๆ, e-Parcel, EMS VRich ฯลฯ พร้อมระบุจำนวนเงินที่ลดลง) และเกิดจากลูกค้ารายใดที่มียอดลดลงหรือหยุดส่ง (ดูจากฟิลด์ decliningCustomers) เพื่อให้ผู้บริหารทราบสาเหตุที่แท้จริง',
+    '- แต่ละข้อพูดเรื่องเดียว ไม่เกิน 2 ประโยคสั้นๆ',
+    '- ในส่วน serviceMix หรือ executiveSummary: หากพบข้อมูลการเปลี่ยนกลุ่มบริการของลูกค้า (serviceMigrations) ให้บอกว่าลูกค้าส่วนใหญ่เปลี่ยนจากบริการใดไปใช้บริการใด และคิดเป็นเงินเท่าไร',
+    '- ในส่วน teamPerformance: ให้วิเคราะห์ผลงานรายทีม 3-5 ข้อ โดย"ต้อง"มีข้อที่วิเคราะห์เจาะลึกทีมที่ทำผลงานต่ำกว่าเป้าหมายมากที่สุด 2-3 อันดับล่าง ว่าไม่เข้าเป้าเพราะเหตุใด รายได้จากกลุ่มบริการใดลดลงมากที่สุด (ดูจากฟิลด์ decliningServices ของทีมนั้น เช่น EMS ในฯ Package ต่างๆ, e-Parcel ฯลฯ พร้อมระบุจำนวนเงินที่ลดลง) และเกิดจากลูกค้ารายใดที่มียอดลดลงหรือหยุดส่ง (ดูจากฟิลด์ decliningCustomers) เพื่อให้ผู้บริหารทราบสาเหตุที่แท้จริง',
     '- ในส่วน officeGrowth: วิเคราะห์ภาพรวมรายที่ทำการ 3-5 ข้อ โดยครอบคลุม 4 ประเด็นสำคัญ: 1) ที่ทำการที่มีรายได้เด่นและรายได้ด้อย 2) ที่ทำการที่ได้รับผลกระทบจากลูกค้าที่หายไป (inactive customers) 3) แนวทางว่าจะหารายได้จากไหนมาเติมเป้าหมาย (เช่น การดึงลูกค้าเดิมกลับมา และผลักดันบริการที่มีศักยภาพ) 4) อัตราส่วนบริการของที่ทำการสำคัญ เพื่อให้ที่ทำการนำไปปฏิบัติได้จริง',
-    '- ในส่วน recommendations: ข้อเสนอแนะเชิงยุทธศาสตร์ที่สามารถนำไปปฏิบัติได้จริง 3-5 ข้อ (เน้นลูกค้ารายอื่นที่มียอดตกจริง เช่น พงศกร กายราช, ลลียา นามวงศ์ และ"ห้าม"เสนอแนะให้ระดับพื้นที่ไปติดตามสำนักงานตำรวจแห่งชาติ)',
+    '- ในส่วน recommendations: สิ่งที่ทีมขายควรทำต่อ 3-5 ข้อ แต่ละข้อเริ่มด้วยคำกริยา บอกให้ชัดว่าทำอะไร กับลูกค้าหรือบริการใด (เน้นลูกค้ารายอื่นที่มียอดตกจริงตามข้อมูล และ"ห้าม"เสนอแนะให้ระดับพื้นที่ไปติดตามสำนักงานตำรวจแห่งชาติ)',
     '- ' + describeAnalysisPeriod_(stats.period) + ' (ข้อมูล monthly เป็นแนวโน้มทั้งปีไว้ประกอบเท่านั้น)',
     stats.period.selectedMonthIncomplete ? '- ช่วงที่เลือกมีเดือนที่ข้อมูลยังไม่ครบหรือยังมาไม่ถึง ตัวเลขต่ำกว่าความจริง ให้ระบุเป็นข้อสังเกตและอย่าสรุปว่ารายได้ลดลงจริง' : '',
     (stats.period.mode === 'ytd' && stats.period.incompleteMonth) ? '- เดือน' + stats.period.incompleteMonth + ' ข้อมูลยังไม่ครบ ไม่ได้นำมาเปรียบเทียบ ให้ระบุเป็นข้อสังเกต' : '',
     'ตอบเป็น JSON ตามโครงสร้างนี้เท่านั้น:',
-    '{"executiveSummary":["3-5 ข้อ"],"highlights":["จุดเด่นและปัจจัยขับเคลื่อน 2-4 ข้อ"],"concerns":["ประเด็นความเสี่ยงและจุดที่ต้องเฝ้าระวัง 2-4 ข้อ"],',
-    '"customerWatch":["พอร์ตลูกค้าสมาชิกที่ต้องเฝ้าระวัง 3-6 ข้อ ระบุชื่อลูกค้า"],"serviceMix":["การวิเคราะห์โครงสร้างสัดส่วนบริการ 2-4 ข้อ"],',
-    '"provinceOverview":["การวิเคราะห์ภาพรวมผลการดำเนินงานระดับจังหวัด 3-6 ข้อ (ศป.อุบลราชธานี และ ศป.สกลนคร เป็นหน่วยแยกจากจังหวัด)"],"teamPerformance":["การประเมินประสิทธิภาพรายทีมขาย 2-5 ข้อ"],"officeGrowth":["การวิเคราะห์เจาะลึกผลการดำเนินงานรายที่ทำการ 3-5 ข้อ (ครอบคลุมรายได้เด่น/ด้อย, ลูกค้าที่หายไป, แนวทางสร้างรายได้, และอัตราส่วนบริการ)"],',
-    '"recommendations":["ข้อเสนอแนะเชิงยุทธศาสตร์และการบริหารจัดการ 3-5 ข้อ"]}',
+    '{"executiveSummary":["3-5 ข้อ"],"highlights":["เรื่องที่ทำได้ดีและเพราะอะไร 2-4 ข้อ"],"concerns":["เรื่องที่น่าห่วงและเพราะอะไร 2-4 ข้อ"],',
+    '"customerWatch":["ลูกค้าสมาชิกที่ควรติดตาม 3-6 ข้อ ระบุชื่อลูกค้า"],"serviceMix":["รายได้มาจากบริการใดบ้าง บริการใดเพิ่มหรือลด 2-4 ข้อ"],',
+    '"provinceOverview":["ผลงานแต่ละจังหวัด 3-6 ข้อ (ศป.อุบลราชธานี และ ศป.สกลนคร เป็นหน่วยแยกจากจังหวัด)"],"teamPerformance":["ผลงานแต่ละทีมขาย 2-5 ข้อ"],"officeGrowth":["ผลงานแต่ละที่ทำการ 3-5 ข้อ (ครอบคลุมรายได้เด่น/ด้อย, ลูกค้าที่หายไป, แนวทางสร้างรายได้, และอัตราส่วนบริการ)"],',
+    '"recommendations":["สิ่งที่ควรทำต่อ 3-5 ข้อ"]}',
     'ข้อมูล:',
     JSON.stringify(statsForAi)
   ].filter(Boolean).join('\n');
