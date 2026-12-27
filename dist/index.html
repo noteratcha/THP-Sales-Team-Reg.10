@@ -1122,7 +1122,7 @@
     // ตัวอย่างเช่น วันที่ 5 มิ.ย. 2026 เวลา 14:30 น. -> Ver. 2026.06.05.1430
     // เวลาอัพเดตโค้ดครั้งใหญ่ ควรเปลี่ยนเลขเวอร์ชันนี้ด้วย เพื่อล้างแคชเก่าออก
     // ---------------------------------------------------------
-    var APP_VERSION = 'Ver. 2026.1227.2219';
+    var APP_VERSION = 'Ver. 2026.1227.2227';
 
     // ฟังก์ชันซ่อน/แสดงข้อมูลส่วนตัวและ Footer ใน Sidebar
     function toggleSidebarInfo() {
@@ -11715,7 +11715,7 @@
         toggleHighlight('revFilterTeamBtn', isTeamActive, true);
 
         const serviceCbs = Array.from(document.querySelectorAll('.service-checkbox'));
-        const isServiceActive = serviceCbs.some(cb => (cb.value.toLowerCase().includes('e-parcel') ? cb.checked : !cb.checked));
+        const isServiceActive = serviceCbs.some(cb => !cb.checked);
         toggleHighlight('revFilterServiceBtn', isServiceActive, true);
         if (typeof window.thpUpdateFilterBadge === 'function') window.thpUpdateFilterBadge('revenueFiltersContainer');
     }
@@ -11745,7 +11745,7 @@
 
         const ddService = document.getElementById('revFilterServiceDropdown');
         if (ddService) {
-            ddService.querySelectorAll('.service-checkbox').forEach(cb => { cb.checked = !cb.value.toLowerCase().includes('e-parcel'); });
+            ddService.querySelectorAll('.service-checkbox').forEach(cb => { cb.checked = true; }); // ค่าเริ่มต้น = ทุกบริการ รวม e-Parcel
             updateServiceFilter();
         }
         applyRevenueFilters();

@@ -1354,7 +1354,7 @@
         toggleHighlight('revFilterTeamBtn', isTeamActive, true);
 
         const serviceCbs = Array.from(document.querySelectorAll('.service-checkbox'));
-        const isServiceActive = serviceCbs.some(cb => (cb.value.toLowerCase().includes('e-parcel') ? cb.checked : !cb.checked));
+        const isServiceActive = serviceCbs.some(cb => !cb.checked);
         toggleHighlight('revFilterServiceBtn', isServiceActive, true);
         if (typeof window.thpUpdateFilterBadge === 'function') window.thpUpdateFilterBadge('revenueFiltersContainer');
     }
@@ -1384,7 +1384,7 @@
 
         const ddService = document.getElementById('revFilterServiceDropdown');
         if (ddService) {
-            ddService.querySelectorAll('.service-checkbox').forEach(cb => { cb.checked = !cb.value.toLowerCase().includes('e-parcel'); });
+            ddService.querySelectorAll('.service-checkbox').forEach(cb => { cb.checked = true; }); // ค่าเริ่มต้น = ทุกบริการ รวม e-Parcel
             updateServiceFilter();
         }
         applyRevenueFilters();

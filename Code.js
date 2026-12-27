@@ -1320,6 +1320,7 @@ function retroactiveUpdateTableauType() {
 // กลุ่มเดียวกันแต่ชีตเขียนชื่อต่างกัน (มี "(เพิ่มเติม)" / เลขนำหน้า / สะกด "โลจีติกส์") — รวมเป็นชื่อเดียวตอนอ่าน ไม่แก้ชีต (ผู้ใช้กำหนด 2026-12-27)
 function revServiceName_(name) {
   var s = String(name || '').trim();
+  if (/^((5\.\s*)?e-?parcel|EMS\s*V\s*-?Rich|EMS\s*Page\s*365)$/i.test(s)) return 'e-Parcel'; // EMS VRich / EMS Page365 อยู่กลุ่ม e-Parcel
   return /^(2\.\s*)?กลุ่มบริการขนส่งและโลจ[^\s(]*\s*(\(เพิ่มเติม\))?$/.test(s) ? 'กลุ่มบริการขนส่งและโลจิสติกส์' : s;
 }
 function revenueReportFull_() {
