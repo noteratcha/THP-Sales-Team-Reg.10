@@ -1727,6 +1727,7 @@ function readRevenueVisitPlans_(opts) {
 // ขอบเขต: admin ทั้งหมด · viewer ทั้งหมดแต่ปิดบัง · ปจ. ทั้งจังหวัด (ไม่รวม ศป.) · ที่ทำการ เฉพาะของตน · prepost/dataentry ไม่ได้รับ
 var FU_SHEET = 'สรุปลูกค้าติดตามรายเดือน';
 var FU_HEADERS = ['เดือนที่สรุป', 'รหัสไปรษณีย์', 'ที่ทำการ', 'เลขสมาชิก', 'ชื่อลูกค้า', 'กลุ่ม', 'ส่งล่าสุด', 'ข้อมูลถึงเดือน', 'รายได้ปีก่อน', 'รายได้ปีนี้', 'รายได้ที่หายไป'];
+var FU_MIN_LOST = 30000; // รายได้หายไปขั้นต่ำ (บาท) ที่นับเป็นลูกค้าที่ควรติดตาม — ผู้ใช้กำหนด 2026-12-27 · ต้องตรงกับ Module_RevenueSummary.html
 var FU_GROUPS = ['ผู้เริ่มขายออนไลน์', 'ส่งเป็นประจำ', 'ส่งตามฤดูกาล', 'ส่งไม่สม่ำเสมอ', 'หยุดส่ง'];
 function absToYm_(a) { return Math.floor(a / 12) + '-' + ('0' + (a % 12 + 1)).slice(-2); }
 function followupDigestYm_(now) {
@@ -1797,6 +1798,7 @@ function getMyFollowupDigest_(actor, fullYm) {
     }
     var all = login === 'admin' || login === 'viewer', by = {};
     rows.forEach(function (r) {
+      if ((Number(r[10]) || 0) < FU_MIN_LOST) return; // สรุปที่เก็บไว้ก่อนมีเกณฑ์ขั้นต่ำ
       if ((fullYm && String(r[0]) !== String(fullYm)) || (!all && !revInScope_(zip, r[1]))) return;
       var d = by[r[0]] || (by[r[0]] = { ym: r[0], ref: r[7], total: 0, stopped: 0, lost: 0, rows: [] });
       d.total++; d.lost += Number(r[10]) || 0; if (r[5] === 'หยุดส่ง') d.stopped++;
@@ -1822,7 +1824,7 @@ function markFollowupDigestRead_(payload, actor) {
 // วิเคราะห์ลูกค้ารายคนจากแถวรายได้ (สูตรเดียวกัน 2 ที่: Code.js custAnalyze_ และ Module_RevenueSummary.html — แก้แล้วต้องแก้ให้ตรงกัน)
 // curAbs = ปี ค.ศ. * 12 + เดือน (0-11) ของวันนี้ · เดือนปัจจุบันยังไม่ครบ จึงเทียบถึงเดือนก่อนหน้า (ref)
 // กลุ่ม: 0 ผู้เริ่มขายออนไลน์ (เริ่มไม่เกิน 6 เดือน) · 1 ส่งเป็นประจำ (>= 9 ใน 12 เดือน) · 2 ส่งตามฤดูกาล (เดือนเดิมทั้ง 2 ปี มีช่วงเว้น) · 3 ส่งไม่สม่ำเสมอ · 4 หยุดส่ง (ไม่ส่ง >= 3 เดือน)
-// follow = หยุดส่ง หรือรายได้ลดเกิน 30% เทียบช่วงเดือนเดียวกันของปีก่อน (ลูกค้าตามฤดูกาลดูเฉพาะเมื่ออยู่ในช่วงส่ง)
+// follow = หยุดส่ง หรือรายได้ลดเกิน 30% เทียบช่วงเดือนเดียวกันของปีก่อน (ลูกค้าตามฤดูกาลดูเฉพาะเมื่ออยู่ในช่วงส่ง) และรายได้หายไปตั้งแต่ FU_MIN_LOST บาท
 function custAnalyze_(rows, curAbs, byOffice) {
   var TH = { 'มกราคม': 0, 'กุมภาพันธ์': 1, 'มีนาคม': 2, 'เมษายน': 3, 'พฤษภาคม': 4, 'มิถุนายน': 5, 'กรกฎาคม': 6, 'สิงหาคม': 7, 'กันยายน': 8, 'ตุลาคม': 9, 'พฤศจิกายน': 10, 'ธันวาคม': 11 };
   var MEM = /^THP-?\d|^\d{7,}$/i, BAD = /^(-|ไม่บันทึกบัตร|ไม่ระบุ|ไม่ทราบ|ไม่พกบัตร.*|THP-?\d.*|EVENT\b.*|.*ส่วนลด.*)?$/i;
@@ -1862,7 +1864,7 @@ function custAnalyze_(rows, curAbs, byOffice) {
     for (a = jan; a <= ref; a++) { d.cy += d.m[a] || 0; d.ly += d.m[a - 12] || 0; }
     d.lost = Math.max(0, d.ly - d.cy);
     var drop = d.ly > 0 && d.cy < d.ly * 0.7;
-    d.follow = d.group === 4 ? d.cy + d.ly > 0 : d.group === 2 ? drop && !!S[ref % 12] : drop;
+    d.follow = Math.round(d.lost) >= FU_MIN_LOST && (d.group === 4 || (d.group === 2 ? drop && !!S[ref % 12] : drop));
     d.first = first; d.last = last;
     d.name = top(d.nm) || d.member;
     if (!byOffice) { d.office = top(d.offs); d.zip = d.office.substring(0, 5); }

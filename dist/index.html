@@ -1122,7 +1122,7 @@
     // ตัวอย่างเช่น วันที่ 5 มิ.ย. 2026 เวลา 14:30 น. -> Ver. 2026.06.05.1430
     // เวลาอัพเดตโค้ดครั้งใหญ่ ควรเปลี่ยนเลขเวอร์ชันนี้ด้วย เพื่อล้างแคชเก่าออก
     // ---------------------------------------------------------
-    var APP_VERSION = 'Ver. 2026.1227.2208';
+    var APP_VERSION = 'Ver. 2026.1227.2214';
 
     // ฟังก์ชันซ่อน/แสดงข้อมูลส่วนตัวและ Footer ใน Sidebar
     function toggleSidebarInfo() {
@@ -19105,7 +19105,8 @@
     // วิเคราะห์ลูกค้ารายคนจากแถวรายได้ (สูตรเดียวกัน 2 ที่: Code.js custAnalyze_ และ Module_RevenueSummary.html — แก้แล้วต้องแก้ให้ตรงกัน)
     // curAbs = ปี ค.ศ. * 12 + เดือน (0-11) ของวันนี้ · เดือนปัจจุบันยังไม่ครบ จึงเทียบถึงเดือนก่อนหน้า (ref)
     // กลุ่ม: 0 ผู้เริ่มขายออนไลน์ (เริ่มไม่เกิน 6 เดือน) · 1 ส่งเป็นประจำ (>= 9 ใน 12 เดือน) · 2 ส่งตามฤดูกาล (เดือนเดิมทั้ง 2 ปี มีช่วงเว้น) · 3 ส่งไม่สม่ำเสมอ · 4 หยุดส่ง (ไม่ส่ง >= 3 เดือน)
-    // follow = หยุดส่ง หรือรายได้ลดเกิน 30% เทียบช่วงเดือนเดียวกันของปีก่อน (ลูกค้าตามฤดูกาลดูเฉพาะเมื่ออยู่ในช่วงส่ง)
+    // follow = หยุดส่ง หรือรายได้ลดเกิน 30% เทียบช่วงเดือนเดียวกันของปีก่อน (ลูกค้าตามฤดูกาลดูเฉพาะเมื่ออยู่ในช่วงส่ง) และรายได้หายไปตั้งแต่ FU_MIN_LOST บาท
+    var FU_MIN_LOST = 30000; // ต้องตรงกับ Code.js
     function custAnalyze_(rows, curAbs, byOffice) {
       var TH = { 'มกราคม': 0, 'กุมภาพันธ์': 1, 'มีนาคม': 2, 'เมษายน': 3, 'พฤษภาคม': 4, 'มิถุนายน': 5, 'กรกฎาคม': 6, 'สิงหาคม': 7, 'กันยายน': 8, 'ตุลาคม': 9, 'พฤศจิกายน': 10, 'ธันวาคม': 11 };
       var MEM = /^THP-?\d|^\d{7,}$/i, BAD = /^(-|ไม่บันทึกบัตร|ไม่ระบุ|ไม่ทราบ|ไม่พกบัตร.*|THP-?\d.*|EVENT\b.*|.*ส่วนลด.*)?$/i;
@@ -19145,7 +19146,7 @@
         for (a = jan; a <= ref; a++) { d.cy += d.m[a] || 0; d.ly += d.m[a - 12] || 0; }
         d.lost = Math.max(0, d.ly - d.cy);
         var drop = d.ly > 0 && d.cy < d.ly * 0.7;
-        d.follow = d.group === 4 ? d.cy + d.ly > 0 : d.group === 2 ? drop && !!S[ref % 12] : drop;
+        d.follow = Math.round(d.lost) >= FU_MIN_LOST && (d.group === 4 || (d.group === 2 ? drop && !!S[ref % 12] : drop));
         d.first = first; d.last = last;
         d.name = top(d.nm) || d.member;
         if (!byOffice) { d.office = top(d.offs); d.zip = d.office.substring(0, 5); }
@@ -19281,7 +19282,7 @@
             '</tbody><tfoot><tr><td class="l">รวมทุกบริการ</td><td>' + f(D.tc) + '</td><td>' + (D.tc ? '100.0%' : '–') + '</td><td>' + f(D.tl) + '</td><td>' + (D.tl ? '100.0%' : '–') + '</td><td>' + grow(D.tc, D.tl) + '</td><td>' + f(D.custC) + ' ราย</td></tr></tfoot></table></div></div>';
         h += '<div class="rs-card"><div class="rs-hd"><h3>กลุ่มลูกค้า</h3><small>ดูจากประวัติการส่งทั้งหมดถึง ' + absL(D.ref) + ' กดที่กลุ่มเพื่อดูรายชื่อ</small></div><div class="rs-gs">' +
             D.groups.map(function (g, i) { return '<button type="button" class="rs-g" data-rs="group" data-k="' + i + '">' + tag(i) + '<span class="n">' + f(g.list.length) + ' <small>ราย</small></span><span class="d">รายได้ปี ' + be(D.cy) + ' ' + f(g.rev) + '</span><span class="d">' + GD[i] + '</span></button>'; }).join('') + '</div></div>';
-        h += '<div class="rs-card"><div class="rs-hd"><h3>ลูกค้าที่ควรติดตามก่อน</h3><small>หยุดส่ง หรือรายได้ลดลงเกิน 30% เทียบ ' + refText(D) + ' กับช่วงเดียวกันของปีก่อน เรียงตามรายได้ที่หายไป</small><div class="r">' + (D.follow.length > 10 ? '<button type="button" class="rs-btn" data-rs="followAll">ดูทั้งหมด ' + f(D.follow.length) + ' ราย</button>' : '') + '<button type="button" class="rs-btn o" data-rs="xFollow"><i class="fas fa-file-excel"></i> Excel</button></div></div>' +
+        h += '<div class="rs-card"><div class="rs-hd"><h3>ลูกค้าที่ควรติดตามก่อน</h3><small>หยุดส่ง หรือรายได้ลดลงเกิน 30% และรายได้หายไปตั้งแต่ ' + f(FU_MIN_LOST) + ' บาท เทียบ ' + refText(D) + ' กับช่วงเดียวกันของปีก่อน เรียงตามรายได้ที่หายไป</small><div class="r">' + (D.follow.length > 10 ? '<button type="button" class="rs-btn" data-rs="followAll">ดูทั้งหมด ' + f(D.follow.length) + ' ราย</button>' : '') + '<button type="button" class="rs-btn o" data-rs="xFollow"><i class="fas fa-file-excel"></i> Excel</button></div></div>' +
             (D.follow.length ? '<div class="rs-tw"><table class="rs-t">' + followHead(D, act) + '<tbody>' + followRows(D.follow.slice(0, 10), act) + '</tbody></table></div>' : '<div class="rs-em">ไม่มีลูกค้าที่เข้าเกณฑ์ต้องติดตาม</div>') + '</div>';
         h += '<div class="rs-card"><div class="rs-hd"><h3>ลูกค้าตามฤดูกาลที่ใกล้ถึงช่วงส่ง</h3><small>คาดว่าจะเริ่มส่งเดือน ' + absL(nowAbs() + 1) + ' ดูจากเดือนที่เคยส่งในปีก่อน</small></div>' +
             (D.season.length ? '<div class="rs-sea">' + D.season.slice(0, 9).map(function (c) { return '<div>' + nameBtn(c) + ' <span class="rs-sb">' + esc(mem(c.member)) + '</span><p>' + esc(offName(c.office)) + '</p><p>' + goodsHtml(c) + '</p><p>เคยส่งช่วง ' + seasonTxt(c) + ' รายได้ช่วงเดียวกันครั้งก่อน ' + f(c.season.est) + '</p>' + (act ? '<p style="margin-top:8px"><button type="button" class="rs-btn" data-rs="plan" data-k="' + esc(c.key) + '">วางแผนเข้าพบ</button></p>' : '') + '</div>'; }).join('') + '</div>' + (D.season.length > 9 ? '<p class="rs-nt">แสดง 9 จาก ' + f(D.season.length) + ' ราย เรียงตามรายได้ครั้งก่อน</p>' : '') : '<div class="rs-em">ไม่มีลูกค้าตามฤดูกาลที่จะเริ่มส่งเดือนหน้า</div>') + '</div>';
@@ -19444,7 +19445,7 @@
             '<div class="gp"><p class="ct">กลุ่มลูกค้า<small>ดูจากประวัติการส่งทั้งหมด เฉพาะลูกค้าที่มีเลขสมาชิก Post Family</small></p><table><thead><tr><th class="l">กลุ่ม</th><th class="l">เกณฑ์</th><th>จำนวน (ราย)</th><th>รายได้ปี ' + yr + '</th><th>สัดส่วนรายได้</th></tr></thead><tbody>' + D.groups.map(function (g, i) { return '<tr><td class="l"><b>' + G[i] + '</b></td><td class="l">' + GD[i] + '</td><td>' + f(g.list.length) + '</td><td>' + f(g.rev) + '</td><td>' + bar(share(g.rev, D.gt)) + '</td></tr>'; }).join('') + '</tbody></table></div>' +
             '<div><p class="ct">รายได้แต่ละบริการ</p><table><thead><tr><th class="l">บริการ</th><th>รายได้ปี ' + yr + '</th><th>สัดส่วน</th><th>รายได้ปี ' + pY + '</th><th>สัดส่วน</th><th>การเติบโต</th><th>ลูกค้า (ราย)</th></tr></thead><tbody>' + D.svc.map(function (s) { return '<tr><td class="l">' + esc(s.n) + '</td><td><b>' + f(s.c) + '</b></td><td>' + bar(share(s.c, D.tc)) + '</td><td>' + f(s.l) + '</td><td>' + share(s.l, D.tl).toFixed(1) + '%</td><td>' + g2(s.c, s.l) + '</td><td>' + f(s.cust) + '</td></tr>'; }).join('') + '</tbody><tfoot><tr><td class="l">รวมทุกบริการ</td><td>' + f(D.tc) + '</td><td></td><td>' + f(D.tl) + '</td><td></td><td>' + g2(D.tc, D.tl) + '</td><td>' + f(D.custC) + '</td></tr></tfoot></table></div>');
         flow(s1, H('รายได้แต่ละบริการ (ต่อ)', period(D, D.cy, true)));
-        var T2 = H('ลูกค้าที่ควรติดตาม', 'หยุดส่ง หรือรายได้ลดลงเกิน 30% · เทียบ ' + refText(D) + ' กับช่วงเดียวกันของปีก่อน');
+        var T2 = H('ลูกค้าที่ควรติดตาม', 'หยุดส่ง หรือรายได้ลดลงเกิน 30% และรายได้หายไปตั้งแต่ ' + f(FU_MIN_LOST) + ' บาท · เทียบ ' + refText(D) + ' กับช่วงเดียวกันของปีก่อน');
         var season = '<div><p class="ct">ลูกค้าตามฤดูกาลที่ใกล้ถึงช่วงส่ง<small>คาดว่าจะเริ่มส่งเดือน ' + absL(nowAbs() + 1) + '</small></p>' + (D.season.length ? '<table><thead><tr><th class="l">ลูกค้า</th><th class="l">ที่ทำการ</th><th class="l">ประเภทสินค้า</th><th class="l">ช่วงที่เคยส่ง</th><th>รายได้ครั้งก่อน</th></tr></thead><tbody>' + D.season.slice(0, 8).map(function (c) { return '<tr>' + nameTd(c) + '<td class="l">' + esc(offName(c.office)) + '</td><td class="l">' + esc(goodsOf(c) || 'ยังไม่ระบุ') + '</td><td class="l nw">' + seasonTxt(c) + '</td><td>' + f(c.season.est) + '</td></tr>'; }).join('') + '</tbody></table>' : '<div class="nt">ไม่มีลูกค้าตามฤดูกาลที่จะเริ่มส่งเดือนหน้า</div>') + '</div>';
         var s2 = page(T2 + '<div><p class="ct">10 อันดับแรกตามรายได้ที่หายไป<small>จากทั้งหมด ' + f(D.follow.length) + ' ราย</small></p>' + (D.follow.length ? '<table><thead><tr><th class="l">ลูกค้า</th><th class="l">ที่ทำการ</th><th class="l">กลุ่มลูกค้า</th><th class="l">ส่งล่าสุด</th><th>ปี ' + be(y - 1) + '</th><th>ปี ' + be(y) + '</th><th>รายได้ที่หายไป</th></tr></thead><tbody>' + D.follow.slice(0, 10).map(function (c) { return '<tr>' + nameTd(c) + '<td class="l">' + esc(offName(c.office)) + '</td><td class="l nw">' + G[c.group] + '</td><td class="l nw">' + absL(c.last) + '</td><td>' + f(c.ly) + '</td><td>' + f(c.cy) + '</td><td><b class="rs-dn">' + f(c.lost) + '</b><small>' + dropTxt(c) + '</small></td></tr>'; }).join('') + '</tbody></table>' : '<div class="nt">ไม่มีลูกค้าที่เข้าเกณฑ์ต้องติดตาม</div>') + '</div>' + season);
         flow(s2, H('ลูกค้าตามฤดูกาลที่ใกล้ถึงช่วงส่ง (ต่อ)', 'คาดว่าจะเริ่มส่งเดือน ' + absL(nowAbs() + 1)));
@@ -28638,7 +28639,7 @@
             Swal.fire({
                 title: 'สรุปลูกค้าที่ควรติดตาม ' + esc(label(d.ym)), width: 'min(1000px, 96vw)', showCloseButton: true, showCancelButton: true, cancelButtonText: 'ปิด', confirmButtonText: 'ไปหน้าสรุปการใช้บริการ', confirmButtonColor: '#c2410c',
                 didOpen: function () { var b = $('rvDgX'); if (b) b.onclick = function () { exportDigest(d, b); }; },
-                html: '<div class="rs"><div style="display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;margin:0 0 10px"><p class="rs-nt" style="margin:0;text-align:left">' + baht(d.total) + ' ราย หยุดส่ง ' + baht(d.stopped) + ' ราย รายได้หายไปรวม ' + baht(d.lost) + ' บาท · ข้อมูลถึง ' + esc(label(d.ref)) + (d.total > d.rows.length ? ' · แสดง ' + d.rows.length + ' รายแรก (Excel มีครบทุกราย)' : '') + '</p><button type="button" class="rs-btn o" id="rvDgX"><i class="fas fa-file-excel"></i> Excel</button></div>'
+                html: '<div class="rs"><div style="display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;margin:0 0 10px"><p class="rs-nt" style="margin:0;text-align:left">' + baht(d.total) + ' ราย หยุดส่ง ' + baht(d.stopped) + ' ราย รายได้หายไปรวม ' + baht(d.lost) + ' บาท · เฉพาะรายที่รายได้หายไปตั้งแต่ 30,000 บาท · ข้อมูลถึง ' + esc(label(d.ref)) + (d.total > d.rows.length ? ' · แสดง ' + d.rows.length + ' รายแรก (Excel มีครบทุกราย)' : '') + '</p><button type="button" class="rs-btn o" id="rvDgX"><i class="fas fa-file-excel"></i> Excel</button></div>'
                     + '<div class="rs-tw" style="max-height:60vh;overflow:auto"><table class="rs-t"><thead><tr><th class="l">ลูกค้า</th><th class="l">ที่ทำการ</th><th class="l">กลุ่ม</th><th class="l">ส่งล่าสุด</th><th>ปี ' + (y - 1) + '</th><th>ปี ' + y + '</th><th>รายได้ที่หายไป</th></tr></thead><tbody>'
                     + d.rows.map(function (r) { return '<tr><td class="l w"><b>' + esc(r[3]) + '</b><small>' + esc(r[2]) + '</small></td><td class="l">' + esc(r[0] + ' ' + r[1]) + '</td><td class="l">' + esc(r[4]) + '</td><td class="l">' + esc(label(r[5])) + '</td><td>' + baht(r[7]) + '</td><td>' + baht(r[8]) + '</td><td><b class="rs-dn">' + baht(r[9]) + '</b></td></tr>'; }).join('')
                     + '</tbody></table></div></div>'
