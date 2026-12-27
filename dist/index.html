@@ -548,7 +548,7 @@
     .thp-hmenu-trigger > i:first-child { color: #c2410c; }
     .thp-hmenu-caret { font-size: 10px; transition: transform .15s; }
     .thp-hmenu.is-open .thp-hmenu-caret { transform: rotate(180deg); }
-    .thp-hmenu-panel { display: none; position: absolute; right: 0; top: calc(100% + 6px); min-width: 230px; flex-direction: column; gap: 2px; padding: 6px; background: #fff; border: 1px solid #e5e7eb; border-radius: 12px; box-shadow: 0 12px 28px -8px rgba(0, 0, 0, .18); z-index: 70; }
+    .thp-hmenu-panel { display: none; position: absolute; right: 0; top: calc(100% + 6px); min-width: 265px; flex-direction: column; gap: 2px; padding: 6px; background: #fff; border: 1px solid #e5e7eb; border-radius: 12px; box-shadow: 0 12px 28px -8px rgba(0, 0, 0, .18); z-index: 70; }
     .thp-hmenu.is-open .thp-hmenu-panel { display: flex; }
     /*     สีตัวหนังสือรายการเป็นสีกลางเสมอ (!important ชนะกฎปรับสีเขียว/แดง/ส้มข้อ 3, 8 ที่มี #id ในตัวเลือก) — สีบอกกลุ่มอยู่ที่ไอคอน */
     #headerActions .thp-hmenu-panel > button:not(.hidden) { display: flex !important; align-items: center; gap: 10px; width: 100%; justify-content: flex-start; text-align: left; background: transparent; border: 0; box-shadow: none; transform: none; color: #1f2937 !important; padding: 9px 12px; border-radius: 8px; font-size: 14px; font-weight: 500; }
@@ -1122,7 +1122,7 @@
     // ตัวอย่างเช่น วันที่ 5 มิ.ย. 2026 เวลา 14:30 น. -> Ver. 2026.06.05.1430
     // เวลาอัพเดตโค้ดครั้งใหญ่ ควรเปลี่ยนเลขเวอร์ชันนี้ด้วย เพื่อล้างแคชเก่าออก
     // ---------------------------------------------------------
-    var APP_VERSION = 'Ver. 2026.1227.2240';
+    var APP_VERSION = 'Ver. 2026.1227.2245';
 
     // ฟังก์ชันซ่อน/แสดงข้อมูลส่วนตัวและ Footer ใน Sidebar
     function toggleSidebarInfo() {
@@ -1979,9 +1979,6 @@
                 <button type="button" id="headerAiReportBtn" onclick="openAiRevenueReport()" title="วิเคราะห์ข้อมูลรายได้ด้วย AI แล้วสร้างรายงาน A4 (PDF)"
                     class="hidden text-[10px] sm:text-xs bg-[#c2410c] hover:bg-[#9a3412] text-white px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-full font-semibold transition transform hover:scale-105 items-center gap-1 shadow-sm shrink-0"><i
                         class="fas fa-robot"></i> วิเคราะห์ด้วย AI</button>
-                <button type="button" id="headerRevSummaryPdfBtn" onclick="openRevenueSummaryPdf()" title="บันทึกรายงานสรุปการใช้บริการเป็น PDF ขนาด A4"
-                    class="hidden text-[10px] sm:text-xs bg-white text-gray-800 border border-gray-300 hover:bg-gray-50 px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-full font-semibold items-center gap-1 shadow-sm shrink-0"><i
-                        class="fas fa-file-pdf text-red-700"></i> บันทึก PDF</button>
                 <!-- ข้อมูลการใช้บริการ: ปุ่มรอง 6 ปุ่มรวมเป็น 2 เมนู (Style.html ข้อ 17, สคริปต์ thpSyncHeaderMenus) — ปุ่มเดิมยังอยู่ครบในเมนู -->
                 <div id="headerMenuReports" class="thp-hmenu hidden">
                     <button type="button" class="thp-hmenu-trigger" aria-haspopup="true" aria-expanded="false" onclick="thpToggleHeaderMenu(this)"><i class="fas fa-chart-pie"></i> กราฟและรายงาน <i class="fas fa-chevron-down thp-hmenu-caret"></i></button>
@@ -1992,6 +1989,9 @@
                         <button type="button" role="menuitem" id="headerTopCustomersBtn" onclick="openTopCustomersChartModal()"
                             class="hidden text-[10px] sm:text-xs bg-white text-yellow-600 border border-yellow-200 hover:bg-yellow-600 hover:text-white px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-full font-medium transition transform hover:scale-105 items-center gap-1 shadow-sm shrink-0"><i
                             class="fas fa-trophy"></i> กราฟลูกค้าสูงสุด</button>
+                        <button type="button" role="menuitem" id="headerRevSummaryPdfBtn" onclick="openRevenueSummaryPdf()" title="รายได้แต่ละบริการ กลุ่มลูกค้า ลูกค้าที่ควรติดตาม และลูกค้ารายได้สูงสุด เป็นไฟล์ PDF ขนาด A4"
+                            class="hidden text-[10px] sm:text-xs bg-white text-gray-800 border border-gray-300 px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-full font-medium transition items-center gap-1 shadow-sm shrink-0"><i
+                            class="fas fa-file-pdf"></i> รายงานรายได้และลูกค้า (PDF)</button>
                         <button type="button" role="menuitem" id="headerAnnualMonthlyReportBtn" onclick="openAnnualMonthlyReportModal()"
                             class="hidden text-[10px] sm:text-xs bg-white text-orange-700 border border-orange-200 hover:bg-orange-700 hover:text-white px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-full font-medium transition transform hover:scale-105 items-center gap-1 shadow-sm shrink-0"><i
                             class="fas fa-calendar-alt"></i> รายงานประจำปี (รายเดือน)</button>
@@ -19436,7 +19436,7 @@
             }
         };
         var xc = D.tc - D.tk.c, xl = D.tl - D.tk.l, yr = be(D.cy), pY = be(D.ly);
-        var T1 = H('รายงานสรุปการใช้บริการ ' + esc(who), period(D, D.cy, true) + ' เทียบกับช่วงเดียวกันของปี ' + pY + (filterTxt() ? '<br>เฉพาะ ' + esc(filterTxt()) : ''));
+        var T1 = H('รายงานรายได้และลูกค้า ' + esc(who), period(D, D.cy, true) + ' เทียบกับช่วงเดียวกันของปี ' + pY + (filterTxt() ? '<br>เฉพาะ ' + esc(filterTxt()) : ''));
         var box = function (l, b, n) { return '<div class="bx"><div class="lb">' + l + '</div><div class="big">' + b + '</div><div class="nt">' + n + '</div></div>'; };
         var s1 = page(T1 + '<div class="sum">' + box('รายได้รวมปี ' + yr, mb(D.tc), g2(D.tc, D.tl) + ' จาก ' + mb(D.tl)) +
             (D.tk.c || D.tk.l ? box('ไม่รวม e-Parcel (Tiktok)', mb(xc), g2(xc, xl) + ' จาก ' + mb(xl)) : box('รายได้เฉลี่ยต่อเดือน', mb(D.tc / (D.to - D.from + 1)), 'ปีก่อน ' + mb(D.tl / (D.to - D.from + 1)))) +
@@ -19475,7 +19475,7 @@
         if (!RS.D || !RS.D.ok) { Swal.fire('ยังไม่มีข้อมูล', 'รอให้หน้าสรุปโหลดข้อมูลเสร็จก่อน แล้วลองใหม่', 'info'); return; }
         var ap = false;
         if (multi()) {
-            var q = await Swal.fire({ title: 'บันทึกรายงานเป็น PDF', width: 520, showCancelButton: true, confirmButtonText: '<i class="fas fa-file-pdf"></i> สร้าง PDF', cancelButtonText: 'ยกเลิก', confirmButtonColor: '#c2410c',
+            var q = await Swal.fire({ title: 'รายงานรายได้และลูกค้า (PDF)', width: 520, showCancelButton: true, confirmButtonText: '<i class="fas fa-file-pdf"></i> สร้าง PDF', cancelButtonText: 'ยกเลิก', confirmButtonColor: '#c2410c',
                 html: '<div class="rs-dg"><p>รายงาน A4 ตามตัวกรองที่เลือกอยู่ พร้อมสรุปสำคัญสำหรับผู้บริหาร</p><label style="display:flex;gap:8px;align-items:flex-start;margin-top:12px"><input type="checkbox" id="rsAp" style="margin-top:5px"> <span>แนบภาคผนวก 5 อันดับของแต่ละที่ทำการ (หลายหน้า ใช้เวลานานขึ้น)</span></label></div>', preConfirm: function () { return { ap: $('rsAp').checked }; } });
             if (!q.isConfirmed) return; ap = q.value.ap;
         }
@@ -19493,7 +19493,7 @@
                 if (i) pdf.addPage('a4', 'p');
                 pdf.addImage(cv.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, W, Hh);
             }
-            pdf.save('รายงานสรุปการใช้บริการ_' + stamp() + '.pdf');
+            pdf.save('รายงานรายได้และลูกค้า_' + stamp() + '.pdf');
             Swal.close(); done('ดาวน์โหลด PDF แล้ว');
         } catch (e) { console.error(e); Swal.fire('สร้าง PDF ไม่สำเร็จ', String((e && e.message) || e), 'error'); }
         finally { if (B) B.root.remove(); }

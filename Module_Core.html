@@ -432,7 +432,7 @@
     // ตัวอย่างเช่น วันที่ 5 มิ.ย. 2026 เวลา 14:30 น. -> Ver. 2026.06.05.1430
     // เวลาอัพเดตโค้ดครั้งใหญ่ ควรเปลี่ยนเลขเวอร์ชันนี้ด้วย เพื่อล้างแคชเก่าออก
     // ---------------------------------------------------------
-    var APP_VERSION = 'Ver. 2026.1227.2240';
+    var APP_VERSION = 'Ver. 2026.1227.2245';
 
     // ฟังก์ชันซ่อน/แสดงข้อมูลส่วนตัวและ Footer ใน Sidebar
     function toggleSidebarInfo() {
@@ -1289,9 +1289,6 @@
                 <button type="button" id="headerAiReportBtn" onclick="openAiRevenueReport()" title="วิเคราะห์ข้อมูลรายได้ด้วย AI แล้วสร้างรายงาน A4 (PDF)"
                     class="hidden text-[10px] sm:text-xs bg-[#c2410c] hover:bg-[#9a3412] text-white px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-full font-semibold transition transform hover:scale-105 items-center gap-1 shadow-sm shrink-0"><i
                         class="fas fa-robot"></i> วิเคราะห์ด้วย AI</button>
-                <button type="button" id="headerRevSummaryPdfBtn" onclick="openRevenueSummaryPdf()" title="บันทึกรายงานสรุปการใช้บริการเป็น PDF ขนาด A4"
-                    class="hidden text-[10px] sm:text-xs bg-white text-gray-800 border border-gray-300 hover:bg-gray-50 px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-full font-semibold items-center gap-1 shadow-sm shrink-0"><i
-                        class="fas fa-file-pdf text-red-700"></i> บันทึก PDF</button>
                 <!-- ข้อมูลการใช้บริการ: ปุ่มรอง 6 ปุ่มรวมเป็น 2 เมนู (Style.html ข้อ 17, สคริปต์ thpSyncHeaderMenus) — ปุ่มเดิมยังอยู่ครบในเมนู -->
                 <div id="headerMenuReports" class="thp-hmenu hidden">
                     <button type="button" class="thp-hmenu-trigger" aria-haspopup="true" aria-expanded="false" onclick="thpToggleHeaderMenu(this)"><i class="fas fa-chart-pie"></i> กราฟและรายงาน <i class="fas fa-chevron-down thp-hmenu-caret"></i></button>
@@ -1302,6 +1299,9 @@
                         <button type="button" role="menuitem" id="headerTopCustomersBtn" onclick="openTopCustomersChartModal()"
                             class="hidden text-[10px] sm:text-xs bg-white text-yellow-600 border border-yellow-200 hover:bg-yellow-600 hover:text-white px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-full font-medium transition transform hover:scale-105 items-center gap-1 shadow-sm shrink-0"><i
                             class="fas fa-trophy"></i> กราฟลูกค้าสูงสุด</button>
+                        <button type="button" role="menuitem" id="headerRevSummaryPdfBtn" onclick="openRevenueSummaryPdf()" title="รายได้แต่ละบริการ กลุ่มลูกค้า ลูกค้าที่ควรติดตาม และลูกค้ารายได้สูงสุด เป็นไฟล์ PDF ขนาด A4"
+                            class="hidden text-[10px] sm:text-xs bg-white text-gray-800 border border-gray-300 px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-full font-medium transition items-center gap-1 shadow-sm shrink-0"><i
+                            class="fas fa-file-pdf"></i> รายงานรายได้และลูกค้า (PDF)</button>
                         <button type="button" role="menuitem" id="headerAnnualMonthlyReportBtn" onclick="openAnnualMonthlyReportModal()"
                             class="hidden text-[10px] sm:text-xs bg-white text-orange-700 border border-orange-200 hover:bg-orange-700 hover:text-white px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-full font-medium transition transform hover:scale-105 items-center gap-1 shadow-sm shrink-0"><i
                             class="fas fa-calendar-alt"></i> รายงานประจำปี (รายเดือน)</button>
