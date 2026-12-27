@@ -1778,7 +1778,8 @@ function followupDigestEnsure_(ym) {
   cache.remove('fu_digest_busy');
   return true;
 }
-function getMyFollowupDigest_(actor) {
+// fullYm = 'yyyy-MM' ส่งทุกรายการของเดือนนั้น (ส่งออก Excel) · ไม่ระบุ = ทุกเดือน เดือนละ 100 รายแรก
+function getMyFollowupDigest_(actor, fullYm) {
   try {
     var login = String((actor && actor.user) || '').trim().toLowerCase(), zip = String((actor && actor.zipcode) || '').trim();
     if (login !== 'viewer' && !revisitBellAllowed_(actor)) return { status: 'success', items: [] };
@@ -1796,10 +1797,10 @@ function getMyFollowupDigest_(actor) {
     }
     var all = login === 'admin' || login === 'viewer', by = {};
     rows.forEach(function (r) {
-      if (!all && !revInScope_(zip, r[1])) return;
+      if ((fullYm && String(r[0]) !== String(fullYm)) || (!all && !revInScope_(zip, r[1]))) return;
       var d = by[r[0]] || (by[r[0]] = { ym: r[0], ref: r[7], total: 0, stopped: 0, lost: 0, rows: [] });
       d.total++; d.lost += Number(r[10]) || 0; if (r[5] === 'หยุดส่ง') d.stopped++;
-      if (d.rows.length < 100) d.rows.push(login === 'viewer' ? [r[1], r[2], revMaskMember_(r[3]), revMaskName_(r[4])].concat(r.slice(5)) : r.slice(1));
+      if (fullYm || d.rows.length < 100) d.rows.push(login === 'viewer' ? [r[1], r[2], revMaskMember_(r[3]), revMaskName_(r[4])].concat(r.slice(5)) : r.slice(1));
     });
     return {
       status: 'success', pending: !ready, read: props.getProperty('FU_READ_' + login) || '',
@@ -9445,7 +9446,7 @@ var AUTH_SESSION_USER_ARG = {
   getRevisitPlans: 1,            // (payload, actor) — admin เท่านั้น
   saveCustomerGoods: 1,          // (payload, actor) — admin เท่านั้น (เติมประเภทสินค้า 2026-12-27)
   saveRevenueVisitPlan: 1,       // (payload, actor) — admin หรือที่ทำการของลูกค้า
-  getMyFollowupDigest: 0,        // (actor) — สรุปลูกค้าติดตามทุกวันที่ 5 ตามสิทธิ์
+  getMyFollowupDigest: 0,        // (actor, fullYm) — สรุปลูกค้าติดตามทุกวันที่ 5 ตามสิทธิ์
   markFollowupDigestRead: 1      // (payload, actor)
 };
 // ฟังก์ชันที่ใช้ผู้ใช้จาก session ถ้ามี แต่ไม่บังคับ (ไม่มี session ก็ทำงานต่อแบบเดิม) — saveData: บันทึกผู้บันทึกแผนเข้าพบอีกครั้ง

@@ -1122,7 +1122,7 @@
     // ตัวอย่างเช่น วันที่ 5 มิ.ย. 2026 เวลา 14:30 น. -> Ver. 2026.06.05.1430
     // เวลาอัพเดตโค้ดครั้งใหญ่ ควรเปลี่ยนเลขเวอร์ชันนี้ด้วย เพื่อล้างแคชเก่าออก
     // ---------------------------------------------------------
-    var APP_VERSION = 'Ver. 2026.1227.2158';
+    var APP_VERSION = 'Ver. 2026.1227.2202';
 
     // ฟังก์ชันซ่อน/แสดงข้อมูลส่วนตัวและ Footer ใน Sidebar
     function toggleSidebarInfo() {
@@ -28603,6 +28603,33 @@
                 if (res.pending) { clearTimeout(RV.retry); RV.retry = setTimeout(fetchDigest, 60 * 1000); }
             }).withFailureHandler(function () { RV.dgBusy = false; }).getMyFollowupDigest();
         }
+        // ส่งออกครบทุกราย (หน้าต่างแสดงแค่ 100 รายแรก) ถ้ายังไม่ครบให้ดึงจากหลังบ้านก่อน
+        function exportDigest(d, btn) {
+            var fail = function (m) { btn.disabled = false; btn.innerHTML = old; Swal.showValidationMessage(esc(m)); }, old = btn.innerHTML;
+            var save = function (rows) {
+                if (typeof XLSX === 'undefined') { fail('ตัวสร้างไฟล์ Excel ยังโหลดไม่เสร็จ กรุณาลองใหม่'); return; }
+                var y = Number(String(d.ref).slice(0, 4)) + 543;
+                var ws = XLSX.utils.aoa_to_sheet([['ลำดับ', 'รหัสไปรษณีย์', 'ที่ทำการ', 'เลขสมาชิก', 'ชื่อลูกค้า', 'กลุ่ม', 'ส่งล่าสุด', 'รายได้ปี ' + (y - 1), 'รายได้ปี ' + y, 'รายได้ที่หายไป']].concat(rows.map(function (r, i) {
+                    return [i + 1, String(r[0]), String(r[1]).replace(/^\s*-\s*/, ''), r[2], r[3], r[4], label(r[5]), Number(r[7]) || 0, Number(r[8]) || 0, Number(r[9]) || 0];
+                })));
+                ws['!cols'] = [8, 13, 26, 16, 34, 18, 12, 16, 16, 16].map(function (w) { return { wch: w }; });
+                ws['!autofilter'] = { ref: 'A1:J' + (rows.length + 1) };
+                for (var i = 2; i <= rows.length + 1; i++) ['H', 'I', 'J'].forEach(function (c) { ws[c + i].z = '#,##0'; });
+                var wb = XLSX.utils.book_new();
+                XLSX.utils.book_append_sheet(wb, ws, 'ลูกค้าที่ควรติดตาม');
+                XLSX.writeFile(wb, 'สรุปลูกค้าที่ควรติดตาม_' + (Number(d.ym.slice(0, 4)) + 543) + '-' + d.ym.slice(5) + '.xlsx');
+                btn.disabled = false; btn.innerHTML = old;
+            };
+            Swal.resetValidationMessage();
+            btn.disabled = true; btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> กำลังเตรียมไฟล์';
+            var have = d.all || (d.total <= d.rows.length ? d.rows : null);
+            if (have) { save(have); return; }
+            google.script.run.withSuccessHandler(function (res) {
+                var it = res && res.status === 'success' && res.items && res.items[0];
+                if (!it || it.rows.length !== it.total) { fail('ดึงข้อมูลไม่สำเร็จ กรุณาลองใหม่'); return; }
+                d.all = it.rows; save(it.rows);
+            }).withFailureHandler(function () { fail('ดึงข้อมูลไม่สำเร็จ กรุณาลองใหม่'); }).getMyFollowupDigest(null, d.ym);
+        }
         function showDigest(d) {
             if (!d) return;
             closePop();
@@ -28610,7 +28637,8 @@
             var y = Number(String(d.ref).slice(0, 4)) + 543;
             Swal.fire({
                 title: 'สรุปลูกค้าที่ควรติดตาม ' + esc(label(d.ym)), width: 'min(1000px, 96vw)', showCloseButton: true, showCancelButton: true, cancelButtonText: 'ปิด', confirmButtonText: 'ไปหน้าสรุปการใช้บริการ', confirmButtonColor: '#c2410c',
-                html: '<div class="rs"><p class="rs-nt" style="margin:0 0 10px">' + baht(d.total) + ' ราย หยุดส่ง ' + baht(d.stopped) + ' ราย รายได้หายไปรวม ' + baht(d.lost) + ' บาท · ข้อมูลถึง ' + esc(label(d.ref)) + (d.total > d.rows.length ? ' · แสดง ' + d.rows.length + ' รายแรก' : '') + '</p>'
+                didOpen: function () { var b = $('rvDgX'); if (b) b.onclick = function () { exportDigest(d, b); }; },
+                html: '<div class="rs"><div style="display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;margin:0 0 10px"><p class="rs-nt" style="margin:0;text-align:left">' + baht(d.total) + ' ราย หยุดส่ง ' + baht(d.stopped) + ' ราย รายได้หายไปรวม ' + baht(d.lost) + ' บาท · ข้อมูลถึง ' + esc(label(d.ref)) + (d.total > d.rows.length ? ' · แสดง ' + d.rows.length + ' รายแรก (Excel มีครบทุกราย)' : '') + '</p><button type="button" class="rs-btn o" id="rvDgX"><i class="fas fa-file-excel"></i> Excel</button></div>'
                     + '<div class="rs-tw" style="max-height:60vh;overflow:auto"><table class="rs-t"><thead><tr><th class="l">ลูกค้า</th><th class="l">ที่ทำการ</th><th class="l">กลุ่ม</th><th class="l">ส่งล่าสุด</th><th>ปี ' + (y - 1) + '</th><th>ปี ' + y + '</th><th>รายได้ที่หายไป</th></tr></thead><tbody>'
                     + d.rows.map(function (r) { return '<tr><td class="l w"><b>' + esc(r[3]) + '</b><small>' + esc(r[2]) + '</small></td><td class="l">' + esc(r[0] + ' ' + r[1]) + '</td><td class="l">' + esc(r[4]) + '</td><td class="l">' + esc(label(r[5])) + '</td><td>' + baht(r[7]) + '</td><td>' + baht(r[8]) + '</td><td><b class="rs-dn">' + baht(r[9]) + '</b></td></tr>'; }).join('')
                     + '</tbody></table></div></div>'
