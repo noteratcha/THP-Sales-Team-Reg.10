@@ -687,8 +687,10 @@ function ensureRevisitHeaders_(sheet) {
 function revisitNormName_(s) { return String(s || '').replace(/^'/, '').replace(/\s+/g, '').toLowerCase(); }
 function revisitNormPhone_(s) { return String(s || '').replace(/\D/g, ''); }
 
-// อ่านแผนทั้งหมดในชีต พร้อมสถานะ — opts.user = เฉพาะแผนของผู้ใช้นี้
-function readRevisitPlans_(opts) {
+// แผนทั้งหมด = แผนจากการบันทึกเข้าพบ + แผนจากหน้าสรุปการใช้บริการ (opts.user = ของผู้ใช้นี้, opts.zip = แผนจากสรุปของที่ทำการนี้ด้วย)
+function readRevisitPlans_(opts) { return readVisitRowPlans_(opts).concat(readRevenueVisitPlans_(opts)); }
+// อ่านแผนในชีตการเข้าพบ พร้อมสถานะ — opts.user = เฉพาะแผนของผู้ใช้นี้
+function readVisitRowPlans_(opts) {
   opts = opts || {};
   var sheet = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName('ข้อมูลการเข้าพบ');
   if (!sheet) return [];
@@ -745,12 +747,12 @@ function revisitBellAllowed_(actor) {
 function getMyRevisitAlerts_(actor) {
   try {
     if (!revisitBellAllowed_(actor)) return { status: 'success', items: [] };
-    var items = readRevisitPlans_({ user: actor.user }).filter(function (p) { return p.status === 'due'; });
+    var items = readRevisitPlans_({ user: actor.user, zip: actor.zipcode }).filter(function (p) { return p.status === 'due'; });
     items.sort(function (a, b) { return a.month < b.month ? -1 : a.month > b.month ? 1 : a.row - b.row; });
     return {
       status: 'success', items: items.map(function (p) {
         return { row: p.row, month: p.month, late: p.late, date: p.date, name: p.name, phone: p.phone, group: p.group,
-          subject: p.subject, needs: p.needs, problems: p.problems, service: p.service };
+          subject: p.subject, needs: p.needs, problems: p.problems, service: p.service, src: p.src || '', reason: p.reason || '' };
       })
     };
   } catch (e) {
@@ -765,6 +767,15 @@ function dismissRevisitAlert_(payload, actor) {
     var login = String((actor && actor.user) || '').trim().toLowerCase();
     if (!login) throw new Error('SESSION_EXPIRED');
     var row = parseInt(payload.row, 10);
+    if (row < 0) { // แผนจากหน้าสรุปการใช้บริการ: ผู้วางแผน ที่ทำการของลูกค้า หรือ admin
+      var ps = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName(REV_PLAN_SHEET);
+      if (!ps || -row < 2 || -row > ps.getLastRow()) return { status: 'error', message: VISIT_ROW_CHANGED_MSG };
+      var pv = ps.getRange(-row, 1, 1, 9).getDisplayValues()[0];
+      if (pv[6] !== String(payload.month || '') || revisitNormName_(pv[4]) !== revisitNormName_(payload.name)) return { status: 'error', message: VISIT_ROW_CHANGED_MSG };
+      if (login !== 'admin' && (!revisitBellAllowed_(actor) || (pv[1].trim().toLowerCase() !== login && pv[2] !== String(actor.zipcode || '').trim()))) return { status: 'error', message: 'ปิดได้เฉพาะแผนของที่ทำการตนเอง' };
+      ps.getRange(-row, 9).setValue('ปิด ' + Utilities.formatDate(new Date(), 'Asia/Bangkok', 'dd/MM/yyyy HH:mm') + ' โดย ' + login);
+      return { status: 'success' };
+    }
     var sheet = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName('ข้อมูลการเข้าพบ');
     if (!sheet || !(row >= 2) || row > sheet.getLastRow() || sheet.getMaxColumns() < 25) return { status: 'error', message: VISIT_ROW_CHANGED_MSG };
     var v = sheet.getRange(row, 1, 1, 25).getDisplayValues()[0];
@@ -1305,7 +1316,8 @@ function retroactiveUpdateTableauType() {
 /**
  * ฟังก์ชัน: ดึงรายงานข้อมูลรายได้ลูกค้าเพื่อนำไปแสดงผลบน Dashboard
  */
-function getRevenueReportData_(requestingUser) {
+// ข้อมูลเต็มทุกที่ทำการ ใช้ภายในหลังบ้านเท่านั้น — หน้าเว็บใช้ getRevenueReportData_ (ตัดตามสิทธิ์)
+function revenueReportFull_() {
   try {
     var TARGET_TABLEAU_SS_ID = '1k_YWc5TYbeiviinIJCJt4Aj94jAbuf4MB9qYMKsuVLs';
     var TARGET_SHEET_NAME = 'Tableau(2.ประมาณการรายได้ แยกรายลูกค้า)';
@@ -1409,7 +1421,7 @@ function getHomeRevenueSummary_(requestingUser) {
     var cached = getChunkedCache_(cacheKey);
     if (cached) return { status: 'success', data: JSON.parse(cached), cached: true };
 
-    var full = getRevenueReportData_(requestingUser);
+    var full = revenueReportFull_();
     if (!full || full.status !== 'success') return full;
 
     var allRows = full.data;
@@ -1517,6 +1529,352 @@ function getChunkedCache_(key) {
     return str;
   } catch (e) { return null; }
 }
+
+// ==========================================
+// 📦 SECTION: สรุปการใช้บริการ (2026-12-27) — ขอบเขต/ปิดบังข้อมูลตามผู้ใช้ · ประเภทสินค้า · แผนเข้าพบ · สรุปติดตามรายเดือน
+// ==========================================
+// ข้อมูลรายได้ที่ส่งให้หน้าเว็บ: admin ทั้งหมด · viewer ทั้งหมดแต่ปิดบังชื่อ/เลขสมาชิก (PDPA) · ปจ. ทั้งจังหวัด · ที่ทำการ เฉพาะของตน
+// requestingUser.view = 'offices' → ยอดรวมรายที่ทำการทุกแห่ง ไม่มีชื่อลูกค้า (หน้าวางแผนเป้าหมาย ทุกคนดูได้)
+function getRevenueReportData_(requestingUser) {
+  var ru = requestingUser || {};
+  var login = String(ru.user || '').trim().toLowerCase(), zip = String(ru.zipcode || '').trim();
+  var full = revenueReportFull_();
+  if (full.status !== 'success') return full;
+  if (ru.view === 'offices') return { status: 'success', data: revOfficeTotals_(full.data) };
+  var rows = full.data;
+  if (login !== 'admin' && login !== 'viewer') {
+    var pre = !zip ? null : PROVINCIAL_HUBS[zip] ? PROVINCIAL_HUBS[zip].prefix : zip;
+    rows = rows.filter(function (r) { return pre && String(r[0] || '').trim().indexOf(pre) === 0; });
+  }
+  var goods = {};
+  try { goods = goodsForRows_(rows); } catch (e) { console.warn('goodsForRows_: ' + e); }
+  if (login === 'viewer') return revMaskRows_(rows, goods);
+  return { status: 'success', data: rows, goods: goods };
+}
+
+function revOfficeTotals_(rows) {
+  var m = {};
+  rows.forEach(function (r) {
+    var k = [r[0], r[4], r[5], r[6], r[9]].join('|');
+    var o = m[k] || (m[k] = [r[0], '', '', '', r[4], r[5], r[6], 0, 0, r[9]]);
+    o[7] += Number(r[7]) || 0; o[8] += Number(r[8]) || 0;
+  });
+  return Object.keys(m).map(function (k) { return m[k]; });
+}
+
+// ---------- ปิดบังข้อมูลส่วนบุคคลสำหรับ viewer ----------
+var REV_ORG_RE = /บริษัท|บจก|บมจ|หจก|ห้างหุ้นส่วน|จำกัด|\bCo\b|Ltd|Inc\b|Tiktok|Thai Happy|สำนักงาน|กรม|กระทรวง|โรงเรียน|วิทยาลัย|มหาวิทยาลัย|โรงพยาบาล|เทศบาล|องค์การ|ธนาคาร|สหกรณ์/i;
+function revMaskName_(n) {
+  n = String(n || '').trim();
+  if (!n || n === '-' || REV_ORG_RE.test(n)) return n;
+  if (/^THP-?\d/i.test(n)) return revMaskMember_(n);
+  if (/^ไม่(ระบุ|ทราบ|บันทึกบัตร|พกบัตร)/.test(n)) return n;
+  var p = n.split(/\s+/);
+  return p[0].slice(0, 2) + '***' + (p.length > 1 ? ' ' + p[p.length - 1].slice(0, 1) + '*****' : '');
+}
+function revMaskMember_(m) { return String(m || '').trim().replace(/^(THP-?)?(\d{4})\d+/i, '$1$2****'); }
+// ลูกค้าคนละรายที่ปิดบังแล้วหน้าตาเหมือนกันต้องไม่ถูกรวมยอด จึงต่อท้ายลำดับ " #n"
+function revMaskRows_(rows, goods) {
+  var codes = {}, n = 0, outGoods = {};
+  var code = function (k) { return codes[k] || (codes[k] = ' #' + (++n)); };
+  var isMem = function (s) { return /^THP-?\d|^\d{7,}$/i.test(s); };
+  var data = rows.map(function (r) {
+    var o = r.slice(), mem = String(r[2] || '').trim(), nm = String(r[1] || '').trim(), mk = revMaskName_(nm);
+    if (isMem(mem)) {
+      o[2] = revMaskMember_(mem) + code(mem);
+      o[1] = /^THP-?\d/i.test(nm) ? o[2] : mk;
+      if (goods && goods[mem]) outGoods[o[2]] = goods[mem];
+    } else {
+      o[1] = mk === nm ? nm : mk + code(nm);
+      if (isMem(nm) && goods && goods[nm]) outGoods[o[1]] = goods[nm];
+    }
+    return o;
+  });
+  return { status: 'success', data: data, goods: outGoods, masked: true };
+}
+
+// ---------- ประเภทสินค้าจากชีตรายชื่อ/สัญญา (คอลัมน์ "ประเภทสิ่งของที่ฝากส่ง") ----------
+var GOODS_CACHE_KEY = 'rev_goods_v1';
+function goodsSheet_() {
+  var sh = renewalSheet_();
+  if (!sh || sh.getLastRow() < 2) return null;
+  var header = sh.getRange(1, 1, 1, sh.getLastColumn()).getDisplayValues()[0], col = -1;
+  header.forEach(function (h, i) { if (col < 0 && String(h).trim() === 'ประเภทสิ่งของที่ฝากส่ง') col = i; });
+  var thp = renewalCols_(header).thp;
+  return thp < 0 || col < 0 ? null : { sh: sh, thp: thp, col: col, n: sh.getLastRow() - 1 };
+}
+function goodsMap_() {
+  var hit = getChunkedCache_(GOODS_CACHE_KEY);
+  if (hit) return JSON.parse(hit);
+  var g = goodsSheet_(), out = {};
+  if (g) {
+    var ids = g.sh.getRange(2, g.thp + 1, g.n, 1).getDisplayValues(), v = g.sh.getRange(2, g.col + 1, g.n, 1).getDisplayValues();
+    for (var i = 0; i < g.n; i++) {
+      var d = String(ids[i][0]).replace(/\D/g, ''), t = String(v[i][0]).trim();
+      if (d.length >= 7 && t && t !== '-') out[d] = t;
+    }
+  }
+  putChunkedCache_(GOODS_CACHE_KEY, JSON.stringify(out), 1800);
+  return out;
+}
+function goodsForRows_(rows) {
+  var map = goodsMap_(), out = {};
+  rows.forEach(function (r) {
+    [r[2], r[1]].forEach(function (m) {
+      m = String(m || '').trim();
+      if (!/^THP-?\d|^\d{7,}$/i.test(m) || out[m]) return;
+      var t = map[m.replace(/\D/g, '')]; if (t) out[m] = t;
+    });
+  });
+  return out;
+}
+var GOODS_CATS = ['เสื้อผ้า', 'เครื่องสำอาง', 'ผลไม้และสินค้าเกษตร', 'อาหารและขนม', 'ต้นไม้และพันธุ์พืช', 'พระเครื่องและวัตถุมงคล', 'เครื่องจักสาน', 'อะไหล่และอุปกรณ์รถ', 'อื่นๆ'];
+// เติมประเภทสินค้า (admin เท่านั้น — ผู้ใช้กำหนด 2026-12-27): เขียนเฉพาะช่องที่ยังว่าง ไม่ทับของเดิม
+function saveCustomerGoods_(payload, actor) {
+  if (!renewalIsAdmin_(actor)) return { status: 'error', message: 'เฉพาะผู้ดูแลระบบ (admin)' };
+  var p = payload || {}, id = String(p.member || '').replace(/\D/g, ''), cat = String(p.category || '').trim();
+  var detail = String(p.detail || '').replace(/[\u0000-\u001f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 100);
+  if (id.length < 7) return { status: 'error', message: 'เลขสมาชิกไม่ถูกต้อง' };
+  if (GOODS_CATS.indexOf(cat) === -1) return { status: 'error', message: 'กรุณาเลือกหมวดสินค้า' };
+  if (cat === 'อื่นๆ' && !detail) return { status: 'error', message: 'เลือก "อื่นๆ" กรุณาระบุรายละเอียด' };
+  var text = detail ? cat + ' (' + detail + ')' : cat;
+  var lock = custLock_(60000);
+  if (!lock) return { status: 'error', code: 'LOCK', message: CUST_LOCK_MSG };
+  try {
+    var g = goodsSheet_();
+    if (!g) return { status: 'error', message: 'ไม่พบคอลัมน์ประเภทสิ่งของที่ฝากส่งในชีตรายชื่อ' };
+    var ids = g.sh.getRange(2, g.thp + 1, g.n, 1).getDisplayValues(), v = g.sh.getRange(2, g.col + 1, g.n, 1).getDisplayValues();
+    var found = 0, wrote = 0, old = '';
+    for (var i = 0; i < g.n; i++) {
+      if (String(ids[i][0]).replace(/\D/g, '') !== id) continue;
+      found++;
+      var cur = String(v[i][0]).trim();
+      if (cur && cur !== '-') { old = cur; continue; }
+      g.sh.getRange(i + 2, g.col + 1).setValue(text); wrote++;
+    }
+    if (!found) return { status: 'error', message: 'ไม่พบลูกค้ารายนี้ในชีตรายชื่อ/สัญญา ต้องเพิ่มข้อมูลลูกค้าก่อน' };
+    CacheService.getScriptCache().remove(GOODS_CACHE_KEY + '_n');
+    if (!wrote) return { status: 'success', goods: old, message: 'มีข้อมูลอยู่แล้ว ไม่ได้เขียนทับ' };
+    return { status: 'success', goods: old || text };
+  } catch (e) {
+    return { status: 'error', message: e.toString() };
+  } finally { lock.release(); }
+}
+
+// ---------- แผนเข้าพบที่วางจากหน้าสรุปการใช้บริการ (ชีตแยก) ----------
+var REV_PLAN_SHEET = 'แผนเข้าพบจากสรุปบริการ';
+var REV_PLAN_HEADERS = ['วันที่วางแผน', 'ผู้บันทึกแผน', 'รหัสไปรษณีย์', 'ที่ทำการ', 'ชื่อลูกค้า', 'เลขสมาชิก', 'เดือนที่จะเข้าพบ', 'เหตุผล', 'ปิดแจ้งเตือน'];
+function saveRevenueVisitPlan_(payload, actor) {
+  var lock = LockService.getScriptLock(), locked = false;
+  try {
+    if (!revisitBellAllowed_(actor)) return { status: 'error', message: 'บัญชีนี้วางแผนเข้าพบไม่ได้' };
+    var p = payload || {}, clean = function (s, n) { return String(s || '').replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, n); };
+    var zip = clean(p.zip, 5), member = clean(p.member, 30), name = clean(p.name, 200), month = clean(p.month, 7);
+    if (!renewalIsAdmin_(actor) && zip !== String(actor.zipcode || '').trim()) return { status: 'error', message: 'วางแผนได้เฉพาะลูกค้าของที่ทำการตนเอง' };
+    if (!/^\d{5}$/.test(zip) || !name || !member) return { status: 'error', message: 'ข้อมูลลูกค้าไม่ครบ' };
+    if (!/^20\d{2}-(0[1-9]|1[0-2])$/.test(month) || month < Utilities.formatDate(new Date(), 'Asia/Bangkok', 'yyyy-MM')) return { status: 'error', message: 'กรุณาเลือกเดือนที่จะเข้าพบ' };
+    locked = lock.tryLock(20000);
+    if (!locked) return { status: 'error', message: 'ระบบกำลังทำงานอื่นอยู่ กรุณาลองใหม่' };
+    var ss = SpreadsheetApp.openById(SPREADSHEET_ID), sh = ss.getSheetByName(REV_PLAN_SHEET);
+    if (!sh) {
+      sh = ss.insertSheet(REV_PLAN_SHEET);
+      sh.getRange(1, 2, sh.getMaxRows(), 8).setNumberFormat('@'); // เก็บเป็นข้อความ (กันเดือน/รหัสถูกแปลง และกันสูตร)
+      sh.getRange(1, 1, 1, REV_PLAN_HEADERS.length).setValues([REV_PLAN_HEADERS]).setFontWeight('bold');
+      sh.setFrozenRows(1);
+    }
+    var last = sh.getLastRow();
+    var dup = last > 1 && sh.getRange(2, 1, last - 1, 9).getDisplayValues().some(function (v) { return v[2] === zip && v[5] === member && v[6] === month && !v[8]; });
+    if (dup) return { status: 'error', message: 'มีแผนเข้าพบลูกค้ารายนี้ในเดือนที่เลือกแล้ว' };
+    var row = last + 1;
+    if (row > sh.getMaxRows()) sh.insertRowsAfter(sh.getMaxRows(), 100);
+    sh.getRange(row, 2, 1, 8).setNumberFormat('@');
+    sh.getRange(row, 1, 1, 9).setValues([[new Date(), String(actor.user), zip, clean(p.office, 120), name, member, month, clean(p.reason, 300), '']]);
+    return { status: 'success' };
+  } catch (e) {
+    return { status: 'error', message: e.toString() };
+  } finally { if (locked) lock.releaseLock(); }
+}
+// รูปแบบรายการเดียวกับแผนจากการเข้าพบ · row เป็นเลขลบ = แถวในชีตแผนจากสรุปบริการ · "เข้าพบแล้ว" = มีการเข้าพบหลังวันที่วางแผน
+function readRevenueVisitPlans_(opts) {
+  var ss = SpreadsheetApp.openById(SPREADSHEET_ID), sh = ss.getSheetByName(REV_PLAN_SHEET);
+  if (!sh || sh.getLastRow() < 2) return [];
+  var rng = sh.getRange(2, 1, sh.getLastRow() - 1, 9), vals = rng.getDisplayValues(), at = rng.getValues();
+  var user = String((opts && opts.user) || '').trim().toLowerCase(), zip = String((opts && opts.zip) || '').trim();
+  var now = Utilities.formatDate(new Date(), 'Asia/Bangkok', 'yyyy-MM').split('-'), out = [], visits = null;
+  vals.forEach(function (v, i) {
+    if (!/^20\d{2}-\d{2}$/.test(v[6]) || (user && v[1].trim().toLowerCase() !== user && v[2] !== zip)) return;
+    if (!visits) {
+      var vs = ss.getSheetByName('ข้อมูลการเข้าพบ'), n = vs ? vs.getLastRow() - 1 : 0;
+      visits = n > 0 ? vs.getRange(2, 1, n, 9).getValues() : [];
+    }
+    var made = at[i][0] instanceof Date ? at[i][0].getTime() : 0, nm = revisitNormName_(v[4]), done = '', ph = '';
+    visits.forEach(function (x) {
+      if (normVisitCell_(x[5]) !== v[2] || revisitNormName_(x[7]) !== nm) return;
+      ph = normVisitCell_(x[8]) || ph;
+      if (!done && x[0] instanceof Date && x[0].getTime() > made) done = Utilities.formatDate(x[0], 'Asia/Bangkok', 'dd/MM/yyyy');
+    });
+    var ym = v[6].split('-'), late = (now[0] - ym[0]) * 12 + (now[1] - ym[1]);
+    out.push({
+      row: -(i + 2), src: 'rev', month: v[6], by: v[1], late: late, doneAt: done, dismissed: v[8], reason: v[7], member: v[5],
+      status: done ? 'done' : v[8] ? 'off' : late >= 0 ? 'due' : 'wait',
+      date: '', subject: 'ติดตามจากหน้าสรุปการใช้บริการ' + (v[7] ? ': ' + v[7] : ''), group: '', office: v[3].replace(/^\d{5}\s*/, ''), zip: v[2], team: '', name: v[4], phone: ph, needs: '', problems: '', service: ''
+    });
+  });
+  return out;
+}
+
+// ---------- กล่องข้อความ: สรุปลูกค้าที่ควรติดตาม ทุกวันที่ 5 ของเดือน (ผู้ใช้ขอ 2026-12-27) ----------
+// ตั้งแต่วันที่ 5 คนแรกที่เข้าระบบทำให้ระบบคำนวณ 1 ครั้งแล้วเก็บลงชีต (ทุกคนเห็นตัวเลขชุดเดียวกันทั้งเดือน) ไม่ต้องตั้งทริกเกอร์
+// ขอบเขต: admin ทั้งหมด · viewer ทั้งหมดแต่ปิดบัง · ที่ทำการ เฉพาะของตน · prepost/dataentry ไม่ได้รับ
+var FU_SHEET = 'สรุปลูกค้าติดตามรายเดือน';
+var FU_HEADERS = ['เดือนที่สรุป', 'รหัสไปรษณีย์', 'ที่ทำการ', 'เลขสมาชิก', 'ชื่อลูกค้า', 'กลุ่ม', 'ส่งล่าสุด', 'ข้อมูลถึงเดือน', 'รายได้ปีก่อน', 'รายได้ปีนี้', 'รายได้ที่หายไป'];
+var FU_GROUPS = ['ผู้เริ่มขายออนไลน์', 'ส่งเป็นประจำ', 'ส่งตามฤดูกาล', 'ส่งไม่สม่ำเสมอ', 'หยุดส่ง'];
+function absToYm_(a) { return Math.floor(a / 12) + '-' + ('0' + (a % 12 + 1)).slice(-2); }
+function followupDigestYm_(now) {
+  var p = Utilities.formatDate(now || new Date(), 'Asia/Bangkok', 'yyyy-MM-dd').split('-');
+  return Number(p[2]) >= 5 ? p[0] + '-' + p[1] : '';
+}
+// คืน true = มีสรุปของเดือนนี้แล้ว · false = คนอื่นกำลังสร้าง
+function followupDigestEnsure_(ym) {
+  var props = PropertiesService.getScriptProperties(), cache = CacheService.getScriptCache();
+  if (!ym || (props.getProperty('FU_DIGEST_YM') || '') >= ym) return true;
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(3000)) return false;
+  try {
+    if (cache.get('fu_digest_busy')) return false;
+    cache.put('fu_digest_busy', '1', 600); // ล้มเหลวกลางทาง = ลองใหม่ได้หลัง 10 นาที
+  } finally { lock.releaseLock(); }
+  var full = revenueReportFull_();
+  if (full.status !== 'success') throw new Error(full.message);
+  var teams = {}, tg = getRevenueTargets_();
+  if (tg.status !== 'success') throw new Error(tg.message);
+  tg.data.slice(1).forEach(function (t) { if (String(t[6]).trim()) teams[String(t[2]).trim()] = 1; }); // หน้าเว็บไม่แสดงที่ทำการที่ไม่มีทีม
+  var rows = full.data.filter(function (r) { return teams[String(r[0] || '').trim().substring(0, 5)]; });
+  var cur = Number(ym.slice(0, 4)) * 12 + Number(ym.slice(5)) - 1;
+  var an = custAnalyze_(rows, cur, true), ref = absToYm_(an.ref);
+  if (!an.list.length) throw new Error('ไม่มีข้อมูลรายได้สำหรับสรุปลูกค้าติดตาม');
+  var out = an.list.filter(function (c) { return c.follow; }).sort(custFollowSort_).map(function (c) {
+    return [ym, c.zip, c.office.replace(/^\d{5}\s*/, ''), c.member, c.name, FU_GROUPS[c.group], absToYm_(c.last), ref, Math.round(c.ly), Math.round(c.cy), Math.round(c.lost)];
+  });
+  var ss = SpreadsheetApp.openById(SPREADSHEET_ID), sh = ss.getSheetByName(FU_SHEET);
+  if (!sh) {
+    sh = ss.insertSheet(FU_SHEET);
+    sh.getRange(1, 1, 1, FU_HEADERS.length).setValues([FU_HEADERS]).setFontWeight('bold');
+    sh.setFrozenRows(1);
+  }
+  var last = sh.getLastRow(); // ล้างของเดือนเดียวกันที่ค้างจากครั้งก่อนที่ล้มเหลว (อยู่ท้ายชีตเสมอ)
+  if (last > 1) {
+    var k = sh.getRange(2, 1, last - 1, 1).getDisplayValues(), keep = k.length;
+    while (keep > 0 && k[keep - 1][0] === ym) keep--;
+    if (keep < k.length) { sh.getRange(keep + 2, 1, k.length - keep, FU_HEADERS.length).clearContent(); last = keep + 1; }
+  }
+  if (out.length) {
+    var need = last + out.length - sh.getMaxRows();
+    if (need > 0) sh.insertRowsAfter(sh.getMaxRows(), need);
+    sh.getRange(last + 1, 1, out.length, 8).setNumberFormat('@');
+    sh.getRange(last + 1, 1, out.length, FU_HEADERS.length).setValues(out);
+    SpreadsheetApp.flush();
+  }
+  props.setProperty('FU_DIGEST_YM', ym);
+  cache.remove('fu_digest_busy');
+  return true;
+}
+function getMyFollowupDigest_(actor) {
+  try {
+    var login = String((actor && actor.user) || '').trim().toLowerCase(), zip = String((actor && actor.zipcode) || '').trim();
+    if (login !== 'viewer' && !revisitBellAllowed_(actor)) return { status: 'success', items: [] };
+    var ready = followupDigestEnsure_(followupDigestYm_());
+    var props = PropertiesService.getScriptProperties(), ck = 'fu_digest_rows_' + (props.getProperty('FU_DIGEST_YM') || '');
+    var hit = getChunkedCache_(ck), rows;
+    if (hit) rows = JSON.parse(hit);
+    else {
+      var sh = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName(FU_SHEET);
+      rows = sh && sh.getLastRow() > 1 ? sh.getRange(2, 1, sh.getLastRow() - 1, FU_HEADERS.length).getValues() : [];
+      var yms = {}; rows.forEach(function (r) { yms[r[0]] = 1; });
+      var keep = Object.keys(yms).sort().slice(-3); // 3 เดือนล่าสุด
+      rows = rows.filter(function (r) { return keep.indexOf(String(r[0])) !== -1; });
+      if (ready) putChunkedCache_(ck, JSON.stringify(rows), 21600);
+    }
+    var all = login === 'admin' || login === 'viewer', by = {};
+    rows.forEach(function (r) {
+      if (!all && String(r[1]) !== zip) return;
+      var d = by[r[0]] || (by[r[0]] = { ym: r[0], ref: r[7], total: 0, stopped: 0, lost: 0, rows: [] });
+      d.total++; d.lost += Number(r[10]) || 0; if (r[5] === 'หยุดส่ง') d.stopped++;
+      if (d.rows.length < 100) d.rows.push(login === 'viewer' ? [r[1], r[2], revMaskMember_(r[3]), revMaskName_(r[4])].concat(r.slice(5)) : r.slice(1));
+    });
+    return {
+      status: 'success', pending: !ready, read: props.getProperty('FU_READ_' + login) || '',
+      items: Object.keys(by).sort().reverse().map(function (k) { return by[k]; })
+    };
+  } catch (e) {
+    if (typeof sendErrorToLine_ === 'function') sendErrorToLine_(e, 'getMyFollowupDigest_');
+    return { status: 'error', message: e.toString() };
+  }
+}
+function markFollowupDigestRead_(payload, actor) {
+  var ym = String((payload && payload.ym) || ''), login = String((actor && actor.user) || '').trim().toLowerCase();
+  if (!login || !/^20\d{2}-\d{2}$/.test(ym)) return { status: 'error', message: 'ข้อมูลไม่ถูกต้อง' };
+  var props = PropertiesService.getScriptProperties(), k = 'FU_READ_' + login;
+  if ((props.getProperty(k) || '') < ym) props.setProperty(k, ym);
+  return { status: 'success' };
+}
+
+// วิเคราะห์ลูกค้ารายคนจากแถวรายได้ (สูตรเดียวกัน 2 ที่: Code.js custAnalyze_ และ Module_RevenueSummary.html — แก้แล้วต้องแก้ให้ตรงกัน)
+// curAbs = ปี ค.ศ. * 12 + เดือน (0-11) ของวันนี้ · เดือนปัจจุบันยังไม่ครบ จึงเทียบถึงเดือนก่อนหน้า (ref)
+// กลุ่ม: 0 ผู้เริ่มขายออนไลน์ (เริ่มไม่เกิน 6 เดือน) · 1 ส่งเป็นประจำ (>= 9 ใน 12 เดือน) · 2 ส่งตามฤดูกาล (เดือนเดิมทั้ง 2 ปี มีช่วงเว้น) · 3 ส่งไม่สม่ำเสมอ · 4 หยุดส่ง (ไม่ส่ง >= 3 เดือน)
+// follow = หยุดส่ง หรือรายได้ลดเกิน 30% เทียบช่วงเดือนเดียวกันของปีก่อน (ลูกค้าตามฤดูกาลดูเฉพาะเมื่ออยู่ในช่วงส่ง)
+function custAnalyze_(rows, curAbs, byOffice) {
+  var TH = { 'มกราคม': 0, 'กุมภาพันธ์': 1, 'มีนาคม': 2, 'เมษายน': 3, 'พฤษภาคม': 4, 'มิถุนายน': 5, 'กรกฎาคม': 6, 'สิงหาคม': 7, 'กันยายน': 8, 'ตุลาคม': 9, 'พฤศจิกายน': 10, 'ธันวาคม': 11 };
+  var MEM = /^THP-?\d|^\d{7,}$/i, BAD = /^(-|ไม่บันทึกบัตร|ไม่ระบุ|ไม่ทราบ|ไม่พกบัตร.*|THP-?\d.*|EVENT\b.*|.*ส่วนลด.*)?$/i;
+  var map = {}, maxAbs = -1, i, k, a;
+  for (i = 0; i < rows.length; i++) {
+    var r = rows[i], mi = TH[String(r[5]).trim()], y = parseInt(r[6], 10);
+    if (mi === undefined || isNaN(y)) continue;
+    if (y > 2400) y -= 543;
+    var rev = typeof r[8] === 'number' ? r[8] : (parseFloat(String(r[8]).replace(/,/g, '')) || 0);
+    var mem = String(r[2] || '').trim(), nm = String(r[1] || '').trim();
+    if (!MEM.test(mem)) { if (/^THP-?\d/i.test(nm)) mem = nm; else continue; }
+    var off = String(r[0] || '').trim(), zip = off.substring(0, 5), key = byOffice ? mem + '|' + zip : mem;
+    a = y * 12 + mi;
+    if (rev > 0 && a > maxAbs && a <= curAbs) maxAbs = a;
+    var c = map[key] || (map[key] = { key: key, member: mem, zip: zip, office: off, team: String(r[10] || ''), nm: {}, offs: {}, svc: {}, m: {} });
+    c.m[a] = (c.m[a] || 0) + rev;
+    c.offs[off] = (c.offs[off] || 0) + rev;
+    c.svc[r[4]] = (c.svc[r[4]] || 0) + rev;
+    if (!BAD.test(nm)) c.nm[nm] = (c.nm[nm] || 0) + Math.max(rev, 1);
+  }
+  var ref = Math.min(maxAbs, curAbs - 1), jan = ref - (ref % 12), next = (curAbs + 1) % 12, list = [];
+  var top = function (o) { var b = '', v = -Infinity; for (var x in o) if (o[x] > v) { v = o[x]; b = x; } return b; };
+  for (k in map) {
+    var d = map[k], first = Infinity, last = -1, S = [], inA = 0, inB = 0, both = 0, any = 0;
+    for (a in d.m) if (d.m[a] > 0) { a = Number(a); if (a < first) first = a; if (a > last) last = a; }
+    if (last < 0) continue;
+    for (i = 0; i < 12; i++) {
+      var A = d.m[ref - i] > 0, B = d.m[ref - i - 12] > 0;
+      if (A) inA++; if (B) inB++; if (A && B) both++; if (A || B) { any++; S[(ref - i) % 12] = true; }
+    }
+    var gap = 0, run = 0;
+    for (i = 0; i < 24; i++) { run = S[i % 12] ? 0 : run + 1; if (run > gap) gap = run; }
+    var idle = last <= ref - 3;
+    var seasonal = inA > 0 && inA <= 8 && inB > 0 && inB <= 8 && both / any >= 0.5 && gap >= 3;
+    d.group = !idle && first > ref - 6 ? 0 : !idle && inA >= 9 ? 1 : seasonal ? 2 : idle ? 4 : 3;
+    d.cy = 0; d.ly = 0;
+    for (a = jan; a <= ref; a++) { d.cy += d.m[a] || 0; d.ly += d.m[a - 12] || 0; }
+    d.lost = Math.max(0, d.ly - d.cy);
+    var drop = d.ly > 0 && d.cy < d.ly * 0.7;
+    d.follow = d.group === 4 ? d.cy + d.ly > 0 : d.group === 2 ? drop && !!S[ref % 12] : drop;
+    d.first = first; d.last = last;
+    d.name = top(d.nm) || d.member;
+    if (!byOffice) { d.office = top(d.offs); d.zip = d.office.substring(0, 5); }
+    if (d.group === 2 && S[next] && !S[(next + 11) % 12]) { // จะเริ่มช่วงส่งเดือนหน้า
+      d.season = { from: next, to: next, est: 0 };
+      for (i = 0; i < 12 && S[(next + i) % 12]; i++) { d.season.to = (next + i) % 12; d.season.est += d.m[curAbs + 1 + i - 12] || d.m[curAbs + 1 + i - 24] || 0; }
+    }
+    list.push(d);
+  }
+  return { ref: ref, list: list };
+}
+function custFollowSort_(a, b) { return b.lost - a.lost || (b.cy + b.ly) - (a.cy + a.ly); }
 
 // ==========================================
 // 📦 SECTION: AI Revenue Analysis (รายงานวิเคราะห์รายได้ด้วย Gemini สำหรับนำเสนอหัวหน้า)
@@ -1745,7 +2103,7 @@ function getRevenueAnalysisReport_(requestingUser, options) {
 
     var sel = parseAnalysisPeriod_(options);
     var periodKeyPart = sel.kind === 'range' ? ('range_' + sel.year + '_' + sel.from + '_' + sel.to) : (sel.kind + '_' + sel.year + '_' + sel.index);
-    var cacheKey = 'ai_rev_v28_' + getHomeRevCacheVersion_() + '_' + scope + '_' + periodKeyPart;
+    var cacheKey = 'ai_rev_v28_' + getHomeRevCacheVersion_() + '_' + scope + (login === 'viewer' ? '_v' : '') + '_' + periodKeyPart;
     var cached = getChunkedCache_(cacheKey);
     if (cached) {
       var cachedResult = JSON.parse(cached);
@@ -1762,9 +2120,9 @@ function getRevenueAnalysisReport_(requestingUser, options) {
     var apiKey = PropertiesService.getScriptProperties().getProperty('GEMINI_API_KEY');
     if (!apiKey) return { status: 'error', message: 'ยังไม่ได้ตั้งค่า GEMINI_API_KEY ใน Script Properties' };
 
-    var full = getRevenueReportData_(requestingUser);
+    var full = revenueReportFull_();
     if (!full || full.status !== 'success') return full;
-    var allRows = full.data;
+    var allRows = login === 'viewer' ? revMaskRows_(full.data).data : full.data; // viewer: ปิดบังชื่อลูกค้า (PDPA)
     var memberToRealName = buildMemberToRealNameMap_(allRows);
 
     var rows = allRows;
@@ -9007,7 +9365,8 @@ var API_ALLOWED_FUNCTIONS = [
   'listContractFiles', 'getContractFileData', 'getSignedFileData', 'getContractCustomerInfo', 'getContractCustomerFile','moveSignedAttachment', 'setContractNoRenew', 'getContractPromoSummary', 'checkContractExisting', 'deleteContractFile', 'checkContractDuplicate', 'getPackageDashboard', 'uploadCustomerAttachment', 'deleteCustomerAttachment', 'moveCustomerAttachmentYear', 'renameCustomerAttachment',
   'uploadSplitSource', 'getSplitSource', 'listSplitSources', 'uploadSplitSourceStart', 'uploadSplitSourceChunk', 'getSplitSourceChunk', 'closeSplitSource', 'uploadContractSigned', 'listExtensionPackages', 'getExtensionPackage',
   'listUsers', 'saveUser', 'deleteUser', 'bulkUpdateUsers', 'getAdminDashboard',
-  'getMyRevisitAlerts', 'dismissRevisitAlert', 'getRevisitPlans'
+  'getMyRevisitAlerts', 'dismissRevisitAlert', 'getRevisitPlans',
+  'saveCustomerGoods', 'saveRevenueVisitPlan', 'getMyFollowupDigest', 'markFollowupDigestRead'
 ];
 
 
@@ -9076,7 +9435,11 @@ var AUTH_SESSION_USER_ARG = {
   getAdminDashboard: 1,          // (payload, actor) — admin เท่านั้น (Dashboard หน้าตั้งค่า 2026-12-08)
   getMyRevisitAlerts: 0,         // (actor) — กระดิ่งแผนเข้าพบอีกครั้ง เฉพาะแผนของผู้ใช้เอง (2026-12-15)
   dismissRevisitAlert: 1,        // (payload, actor) — เจ้าของแผนหรือ admin
-  getRevisitPlans: 1             // (payload, actor) — admin เท่านั้น
+  getRevisitPlans: 1,            // (payload, actor) — admin เท่านั้น
+  saveCustomerGoods: 1,          // (payload, actor) — admin เท่านั้น (เติมประเภทสินค้า 2026-12-27)
+  saveRevenueVisitPlan: 1,       // (payload, actor) — admin หรือที่ทำการของลูกค้า
+  getMyFollowupDigest: 0,        // (actor) — สรุปลูกค้าติดตามทุกวันที่ 5 ตามสิทธิ์
+  markFollowupDigestRead: 1      // (payload, actor)
 };
 // ฟังก์ชันที่ใช้ผู้ใช้จาก session ถ้ามี แต่ไม่บังคับ (ไม่มี session ก็ทำงานต่อแบบเดิม) — saveData: บันทึกผู้บันทึกแผนเข้าพบอีกครั้ง
 var AUTH_OPTIONAL_ACTOR_ARG = { saveData: 1 };
@@ -9346,7 +9709,7 @@ function syncTargetReportActuals_(sourceYearBE) {
     var sheet = ss.getSheetByName(TARGET_REPORT_SHEET);
     if (!sheet) return { status: 'error', message: 'ไม่พบชีต ' + TARGET_REPORT_SHEET };
 
-    var full = getRevenueReportData_({ user: 'admin' });
+    var full = revenueReportFull_();
     if (!full || full.status !== 'success') return full || { status: 'error', message: 'อ่านข้อมูลรายได้ไม่สำเร็จ' };
     var MONTHS = ['มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน', 'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'];
     var SHORT = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];

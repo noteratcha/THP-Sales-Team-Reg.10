@@ -432,7 +432,7 @@
     // ตัวอย่างเช่น วันที่ 5 มิ.ย. 2026 เวลา 14:30 น. -> Ver. 2026.06.05.1430
     // เวลาอัพเดตโค้ดครั้งใหญ่ ควรเปลี่ยนเลขเวอร์ชันนี้ด้วย เพื่อล้างแคชเก่าออก
     // ---------------------------------------------------------
-    var APP_VERSION = 'Ver. 2026.1223.1929';
+    var APP_VERSION = 'Ver. 2026.1227.2131';
 
     // ฟังก์ชันซ่อน/แสดงข้อมูลส่วนตัวและ Footer ใน Sidebar
     function toggleSidebarInfo() {
@@ -1289,6 +1289,9 @@
                 <button type="button" id="headerAiReportBtn" onclick="openAiRevenueReport()" title="วิเคราะห์ข้อมูลรายได้ด้วย AI แล้วสร้างรายงาน A4 (PDF)"
                     class="hidden text-[10px] sm:text-xs bg-[#c2410c] hover:bg-[#9a3412] text-white px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-full font-semibold transition transform hover:scale-105 items-center gap-1 shadow-sm shrink-0"><i
                         class="fas fa-robot"></i> วิเคราะห์ด้วย AI</button>
+                <button type="button" id="headerRevSummaryPdfBtn" onclick="openRevenueSummaryPdf()" title="บันทึกรายงานสรุปการใช้บริการเป็น PDF ขนาด A4"
+                    class="hidden text-[10px] sm:text-xs bg-white text-gray-800 border border-gray-300 hover:bg-gray-50 px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-full font-semibold items-center gap-1 shadow-sm shrink-0"><i
+                        class="fas fa-file-pdf text-red-700"></i> บันทึก PDF</button>
                 <!-- ข้อมูลการใช้บริการ: ปุ่มรอง 6 ปุ่มรวมเป็น 2 เมนู (Style.html ข้อ 17, สคริปต์ thpSyncHeaderMenus) — ปุ่มเดิมยังอยู่ครบในเมนู -->
                 <div id="headerMenuReports" class="thp-hmenu hidden">
                     <button type="button" class="thp-hmenu-trigger" aria-haspopup="true" aria-expanded="false" onclick="thpToggleHeaderMenu(this)"><i class="fas fa-chart-pie"></i> กราฟและรายงาน <i class="fas fa-chevron-down thp-hmenu-caret"></i></button>
@@ -1370,16 +1373,16 @@
                     class="md:hidden w-10 h-10 mr-2 rounded-full bg-gray-50 border border-gray-200 text-gray-600 flex items-center justify-center hover:bg-gray-100 active:scale-95 transition">
                     <i class="fas fa-ellipsis-h text-base"></i>
                 </button>
-                <!-- 🔔 แจ้งเตือนแผนเข้าพบอีกครั้ง (2026-12-15) — เฉพาะแผนของผู้ใช้เอง · สคริปต์ใน Module_Revisit -->
+                <!-- 🔔 กล่องข้อความ: สรุปลูกค้าที่ควรติดตามทุกวันที่ 5 (2026-12-27) + แผนเข้าพบที่ถึงกำหนด (2026-12-15) · สคริปต์ใน Module_Revisit -->
                 <div id="rvBellWrap" class="hidden relative mr-2">
                     <button type="button" id="rvBellBtn" onclick="window.thpRevisitToggleBell && thpRevisitToggleBell()"
-                        aria-haspopup="true" aria-expanded="false" aria-controls="rvBellPop" aria-label="แจ้งเตือนการเข้าพบลูกค้าอีกครั้ง"
-                        title="แจ้งเตือนการเข้าพบลูกค้าอีกครั้ง"
+                        aria-haspopup="true" aria-expanded="false" aria-controls="rvBellPop" aria-label="กล่องข้อความ"
+                        title="กล่องข้อความ"
                         class="w-8 h-8 rounded-full bg-gray-50 border border-gray-200 text-theme-orange flex items-center justify-center hover:bg-orange-50 active:scale-95 shadow-sm transition relative">
                         <i class="fas fa-bell text-[13px]"></i>
                         <b id="rvBellCount" class="rv-bell-n hidden">0</b>
                     </button>
-                    <div id="rvBellPop" class="rv-pop hidden" role="dialog" aria-label="ถึงกำหนดเข้าพบอีกครั้ง"></div>
+                    <div id="rvBellPop" class="rv-pop hidden" role="dialog" aria-label="กล่องข้อความ"></div>
                 </div>
                 <!-- ปุ่มเพลง (2026-11-23): เปิดฟังในแท็บ YouTube แยก ให้ YouTube นับยอดวิว/เวลารับชมได้ — ไม่ฝังเครื่องเล่นซ่อนในหน้าเว็บแล้ว -->
                 <button type="button" onclick="openMusicOnYouTube('selected')" oncontextmenu="handleMusicContextMenu(event); return false;"
@@ -2386,6 +2389,7 @@
             </div>
 
             <?!= include('Module_Revenue'); ?>
+            <?!= include('Module_RevenueSummary'); ?>
 
             <!-- 🎯 PAGE: วางแผนเป้าหมายรายได้ (เฉพาะ admin) -->
             <div id="page-target-plan" class="hidden animate-fade-in w-full pb-10">
@@ -3477,13 +3481,13 @@
                 if (target.action) target.action();
             }
 
-            const headerBtns = ['headerCustomerNameBadge', 'headerCustomerSheetBtn', 'headerContractDlWrap', 'headerContractResetBtn', 'headerAiReportBtn', 'headerRevenueReportBtn', 'headerTopCustomersBtn', 'headerAnnualMonthlyReportBtn', 'headerNewCustomerBtn', 'headerInactiveBtn', 'headerVolumeAlertBtn', 'headerKhorLorReportBtn', 'headerPostNewsResetBtn', 'headerMergeImageBtn', 'headerPostNewsDownloadBtn', 'headerDbVisitBtn', 'headerDbRevenueBtn', 'headerExtractA1A14Container', 'headerYearSelectorContainer', 'headerPKChartBtn', 'headerVisitSummaryBtn', 'headerFuzeAgentReloadBtn', 'headerFuzeAgentDownloadBtn'];
+            const headerBtns = ['headerCustomerNameBadge', 'headerCustomerSheetBtn', 'headerContractDlWrap', 'headerContractResetBtn', 'headerRevSummaryPdfBtn', 'headerAiReportBtn', 'headerRevenueReportBtn', 'headerTopCustomersBtn', 'headerAnnualMonthlyReportBtn', 'headerNewCustomerBtn', 'headerInactiveBtn', 'headerVolumeAlertBtn', 'headerKhorLorReportBtn', 'headerPostNewsResetBtn', 'headerMergeImageBtn', 'headerPostNewsDownloadBtn', 'headerDbVisitBtn', 'headerDbRevenueBtn', 'headerExtractA1A14Container', 'headerYearSelectorContainer', 'headerPKChartBtn', 'headerVisitSummaryBtn', 'headerFuzeAgentReloadBtn', 'headerFuzeAgentDownloadBtn'];
             headerBtns.forEach(id => { const el = document.getElementById(id); if (el) el.classList.add('hidden'); });
             // หน้า สร้างสัญญา: เวลาอัปเดตไปอยู่ท้ายต่อจากปุ่ม ล้างฟอร์ม (ผู้ใช้ขอ 2026-11-18)
             (function () { const si = document.getElementById('headerSyncInfo'); if (si) si.style.order = (pageId === 'contract' || pageId === 'contract-customer') ? '99' : ''; })();
 
             if (pageId === 'revenue-report') {
-                ['headerAiReportBtn', 'headerRevenueReportBtn', 'headerTopCustomersBtn', 'headerAnnualMonthlyReportBtn', 'headerNewCustomerBtn', 'headerInactiveBtn', 'headerVolumeAlertBtn'].forEach(id => { const el = document.getElementById(id); if (el) el.classList.remove('hidden'); });
+                ['headerRevSummaryPdfBtn', 'headerAiReportBtn', 'headerRevenueReportBtn', 'headerTopCustomersBtn', 'headerAnnualMonthlyReportBtn', 'headerNewCustomerBtn', 'headerInactiveBtn', 'headerVolumeAlertBtn'].forEach(id => { const el = document.getElementById(id); if (el) el.classList.remove('hidden'); });
                 if (typeof currentUserInfo !== 'undefined' && currentUserInfo && currentUserInfo.user && String(currentUserInfo.user).trim().toLowerCase() === 'admin') {
                     const el = document.getElementById('headerKhorLorReportBtn'); if (el) el.classList.remove('hidden');
                 }
@@ -3778,6 +3782,7 @@
         SafeStorage.removeItem('thp_user_session');
         currentUserInfo = { user: '', zipcode: '', name: '', team: '' };
         document.body.classList.remove('thp-de');
+        if (typeof window.thpRsClear === 'function') window.thpRsClear(); // ล้างสรุปการใช้บริการของผู้ใช้ก่อน
         if (typeof window.thpRevisitStop === 'function') window.thpRevisitStop(); // ล้างกระดิ่ง/ตารางแผนเข้าพบ (มีชื่อลูกค้า)
         { const elRv = document.getElementById('menu-revisit-plan'); if (elRv) elRv.classList.add('hidden'); }
         window.postNewsInitialized = false;

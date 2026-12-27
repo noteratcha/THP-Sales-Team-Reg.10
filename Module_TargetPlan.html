@@ -1278,7 +1278,7 @@
             var hasCache = false;
             if (!force && typeof SafeStorage !== 'undefined') {
                 try {
-                    var cd = JSON.parse(SafeStorage.getItem('thp_cache_rev_data') || 'null');
+                    var cd = JSON.parse(SafeStorage.getItem('thp_cache_rev_offices') || 'null');
                     var ct = JSON.parse(SafeStorage.getItem('thp_cache_rev_targets') || 'null');
                     if (Array.isArray(cd) && cd.length) {
                         window.__tpRows = cd; window.__tpTargets = Array.isArray(ct) ? ct : (window.globalRevenueTargets || []);
@@ -1310,11 +1310,11 @@
                     state.loading = false;
                     if (!(res && res.status === 'success' && Array.isArray(res.data))) { fail((res && res.message) || 'ไม่ทราบสาเหตุ'); return; }
                     window.__tpRows = res.data;
-                    try { SafeStorage.setItem('thp_cache_rev_data', JSON.stringify(res.data)); } catch (e) {}
+                    try { SafeStorage.setItem('thp_cache_rev_offices', JSON.stringify(res.data)); } catch (e) {}
                     setupYearOptions(res.data);
                     recompute();
                 }).withFailureHandler(function (err) { fail(err && err.message ? err.message : String(err)); })
-                  .getRevenueReportData(currentUserInfo);
+                  .getRevenueReportData(Object.assign({}, currentUserInfo, { view: 'offices' })); // ยอดรวมรายที่ทำการ ไม่มีชื่อลูกค้า
             }).withFailureHandler(function (err) { fail(err && err.message ? err.message : String(err)); })
               .getRevenueTargets();
         };

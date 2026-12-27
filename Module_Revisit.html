@@ -10,6 +10,7 @@
     .rv-box .rv-t { font-size: 13px; font-weight: 600; color: #9a3412; display: flex; gap: 6px; align-items: center; margin-bottom: 6px; }
     .rv-box .rv-hint { display: block; font-size: 12px; color: #9a3412; opacity: .85; margin-top: 6px; }
     .rv-bell-n { position: absolute; top: -6px; right: -7px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 99px; background: #dc2626; color: #fff; font-size: 10.5px; font-weight: 700; line-height: 14px; display: flex; align-items: center; justify-content: center; border: 2px solid #fff; }
+    .rv-bell-n.hidden { display: none; }
     .rv-pop { position: fixed; z-index: 140; width: 380px; max-width: calc(100vw - 16px); max-height: min(70vh, 560px); display: flex; flex-direction: column; background: #fff; border-radius: 16px; box-shadow: 0 18px 40px rgba(0,0,0,.18); border: 1px solid #e5e7eb; overflow: hidden; text-align: left; }
     .rv-pop.hidden { display: none; }
     .rv-pop-h { padding: 12px 16px; border-bottom: 1px solid #f3f4f6; display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 14px; color: #111827; }
@@ -140,33 +141,42 @@
         document.addEventListener('DOMContentLoaded', function () { fill(document.getElementById('revisitMonth'), ''); fill(document.getElementById('editRevisitMonth'), ''); hint(''); hint('edit'); });
 
         // ---------- กระดิ่ง ----------
-        var RV = { items: [], timer: null, busy: false };
-        var bellOk = function () {
+        var RV = { items: [], timer: null, busy: false, digest: [], read: '', dgBusy: false, retry: null };
+        var bellOk = function () { // viewer ได้เฉพาะสรุปลูกค้าติดตาม (ปิดบังข้อมูลจากหลังบ้าน) ไม่มีแผนเข้าพบ
             var u = me();
-            if (!u || u === 'viewer' || u === 'prepost') return false;
+            if (!u || u === 'prepost') return false;
             return !(window.thpIsDataEntry && window.thpIsDataEntry());
         };
         var $ = function (id) { return document.getElementById(id); };
 
+        var unread = function () { return RV.digest.filter(function (d) { return d.ym > RV.read; }); };
+        var baht = function (n) { return Math.round(n || 0).toLocaleString('en-US'); };
         function badge() {
-            var n = RV.items.length, b = $('rvBellCount'), btn = $('rvBellBtn');
+            var n = RV.items.length + unread().length, b = $('rvBellCount'), btn = $('rvBellBtn');
             if (b) { b.textContent = n > 99 ? '99+' : String(n); b.classList.toggle('hidden', !n); }
-            if (btn) btn.setAttribute('aria-label', n ? 'แจ้งเตือนการเข้าพบลูกค้าอีกครั้ง ' + n + ' ราย' : 'แจ้งเตือนการเข้าพบลูกค้าอีกครั้ง (ไม่มีรายการ)');
+            if (btn) btn.setAttribute('aria-label', n ? 'กล่องข้อความ มี ' + n + ' รายการใหม่' : 'กล่องข้อความ (ไม่มีรายการใหม่)');
         }
         function popHtml() {
             var n = RV.items.length;
-            var h = '<div class="rv-pop-h"><i class="fas fa-bell" style="color:#ea580c"></i> ถึงกำหนดเข้าพบอีกครั้ง <small>' + n + ' ราย</small></div><div class="rv-pop-b">';
+            var h = '<div class="rv-pop-h"><i class="fas fa-bell" style="color:#ea580c"></i> กล่องข้อความ</div><div class="rv-pop-b">';
+            RV.digest.forEach(function (d, i) {
+                h += '<div class="rv-it"><div class="n">สรุปลูกค้าที่ควรติดตาม ' + esc(label(d.ym)) + (d.ym > RV.read ? ' <span class="rv-due now">ใหม่</span>' : '') + '</div>'
+                    + '<div class="m">' + baht(d.total) + ' ราย หยุดส่ง ' + baht(d.stopped) + ' ราย · รายได้หายไป ' + baht(d.lost) + ' บาท<br>ข้อมูลถึง ' + esc(label(d.ref)) + ' เทียบช่วงเดียวกันของปีก่อน</div>'
+                    + '<div class="b"><button type="button" class="rv-btn pri" data-rv-dg="' + i + '"><i class="fas fa-list"></i> ดูรายชื่อ</button></div></div>';
+            });
+            if (me() === 'viewer') return h + (RV.digest.length ? '' : '<div class="rv-empty">ยังไม่มีข้อความ</div>') + '</div><div class="rv-pop-f">สรุปลูกค้าที่ควรติดตามจะมาทุกวันที่ 5 ของเดือน</div>';
+            h += '<div class="rv-pop-h" style="border-top:1px solid #f3f4f6">ถึงกำหนดเข้าพบ <small>' + n + ' ราย</small></div>';
             if (!n) h += '<div class="rv-empty"><i class="far fa-bell-slash text-2xl mb-2 block text-gray-300"></i>ยังไม่มีลูกค้าที่ถึงกำหนดเข้าพบอีกครั้ง</div>';
             RV.items.forEach(function (it, i) {
                 var prev = [it.needs, it.problems].filter(function (x) { return String(x || '').trim() && String(x).trim() !== '-'; }).join(' / ');
                 h += '<div class="rv-it"><div class="n">' + esc(it.name || '-') + ' <span class="rv-due ' + (it.late > 0 ? 'late">เลยมา ' + it.late + ' เดือน' : 'now">เดือนนี้') + '</span></div>'
-                    + '<div class="m">วางแผนไว้ ' + esc(label(it.month)) + ' · เข้าพบครั้งก่อน ' + esc(dateOnly(it.date)) + ' (ปิดไม่ได้)'
+                    + '<div class="m">วางแผนไว้ ' + esc(label(it.month)) + (it.src === 'rev' ? ' จากหน้าสรุปการใช้บริการ' : ' · เข้าพบครั้งก่อน ' + esc(dateOnly(it.date)) + ' (ปิดไม่ได้)')
                     + (it.service ? '<br>บริการที่แนะนำ: ' + esc(it.service) : '')
-                    + (prev ? '<br>ครั้งก่อน: ' + esc(prev) : '') + '</div>'
+                    + (it.src === 'rev' ? (it.reason ? '<br>เหตุผล: ' + esc(it.reason) : '') : prev ? '<br>ครั้งก่อน: ' + esc(prev) : '') + '</div>'
                     + '<div class="b"><button type="button" class="rv-btn pri" data-rv-rec="' + i + '"><i class="fas fa-user-plus"></i> บันทึกการเข้าพบ</button>'
                     + '<button type="button" class="rv-btn" data-rv-off="' + i + '"><i class="fas fa-bell-slash"></i> ปิดแจ้งเตือน</button></div></div>';
             });
-            h += '</div><div class="rv-pop-f">บันทึกการเข้าพบลูกค้ารายนี้แล้ว การแจ้งเตือนจะปิดเอง</div>';
+            h += '</div><div class="rv-pop-f">บันทึกการเข้าพบแล้ว รายการนั้นจะปิดเอง · สรุปลูกค้าที่ควรติดตามมาทุกวันที่ 5 ของเดือน</div>';
             return h;
         }
         function place() {
@@ -181,8 +191,32 @@
             var b = $('rvBellBtn'); if (b) b.setAttribute('aria-expanded', 'false');
         }
         function render() { badge(); if (isOpen()) $('rvBellPop').innerHTML = popHtml(); }
+        // สรุปลูกค้าที่ควรติดตาม: ตั้งแต่วันที่ 5 ของเดือน (คนแรกของเดือนระบบใช้เวลาคำนวณ คนอื่นลองใหม่ใน 1 นาที)
+        function fetchDigest() {
+            if (!bellOk() || RV.dgBusy || typeof google === 'undefined' || !google.script) return;
+            var who = me(); RV.dgBusy = true;
+            google.script.run.withSuccessHandler(function (res) {
+                RV.dgBusy = false;
+                if (me() !== who || !res || res.status !== 'success') return;
+                RV.digest = res.items || []; RV.read = res.read > RV.read ? res.read : RV.read; render();
+                if (res.pending) { clearTimeout(RV.retry); RV.retry = setTimeout(fetchDigest, 60 * 1000); }
+            }).withFailureHandler(function () { RV.dgBusy = false; }).getMyFollowupDigest();
+        }
+        function showDigest(d) {
+            if (!d) return;
+            closePop();
+            if (d.ym > RV.read) { RV.read = d.ym; badge(); google.script.run.withFailureHandler(function () { }).markFollowupDigestRead({ ym: d.ym }); }
+            var y = Number(String(d.ref).slice(0, 4)) + 543;
+            Swal.fire({
+                title: 'สรุปลูกค้าที่ควรติดตาม ' + esc(label(d.ym)), width: 'min(1000px, 96vw)', showCloseButton: true, showCancelButton: true, cancelButtonText: 'ปิด', confirmButtonText: 'ไปหน้าสรุปการใช้บริการ', confirmButtonColor: '#c2410c',
+                html: '<div class="rs"><p class="rs-nt" style="margin:0 0 10px">' + baht(d.total) + ' ราย หยุดส่ง ' + baht(d.stopped) + ' ราย รายได้หายไปรวม ' + baht(d.lost) + ' บาท · ข้อมูลถึง ' + esc(label(d.ref)) + (d.total > d.rows.length ? ' · แสดง ' + d.rows.length + ' รายแรก' : '') + '</p>'
+                    + '<div class="rs-tw" style="max-height:60vh;overflow:auto"><table class="rs-t"><thead><tr><th class="l">ลูกค้า</th><th class="l">ที่ทำการ</th><th class="l">กลุ่ม</th><th class="l">ส่งล่าสุด</th><th>ปี ' + (y - 1) + '</th><th>ปี ' + y + '</th><th>รายได้ที่หายไป</th></tr></thead><tbody>'
+                    + d.rows.map(function (r) { return '<tr><td class="l w"><b>' + esc(r[3]) + '</b><small>' + esc(r[2]) + '</small></td><td class="l">' + esc(r[0] + ' ' + r[1]) + '</td><td class="l">' + esc(r[4]) + '</td><td class="l">' + esc(label(r[5])) + '</td><td>' + baht(r[7]) + '</td><td>' + baht(r[8]) + '</td><td><b class="rs-dn">' + baht(r[9]) + '</b></td></tr>'; }).join('')
+                    + '</tbody></table></div></div>'
+            }).then(function (r) { if (r.isConfirmed && typeof switchPage === 'function') switchPage('revenue-report'); });
+        }
         function fetchAlerts() {
-            if (!bellOk() || RV.busy || typeof google === 'undefined' || !google.script) return;
+            if (me() === 'viewer' || !bellOk() || RV.busy || typeof google === 'undefined' || !google.script) return;
             RV.busy = true;
             google.script.run.withSuccessHandler(function (res) {
                 RV.busy = false;
@@ -195,12 +229,12 @@
             window.thpRevisitStop();
             if (!bellOk()) return;
             var w = $('rvBellWrap'); if (w) w.classList.remove('hidden');
-            fetchAlerts();
-            RV.timer = setInterval(fetchAlerts, 30 * 60 * 1000); // ตรวจซ้ำทุก 30 นาที
+            fetchAlerts(); fetchDigest();
+            RV.timer = setInterval(function () { fetchAlerts(); fetchDigest(); }, 30 * 60 * 1000); // ตรวจซ้ำทุก 30 นาที
         };
         window.thpRevisitStop = function () {
             if (RV.timer) clearInterval(RV.timer);
-            RV.timer = null; RV.items = [];
+            clearTimeout(RV.retry); RV.timer = null; RV.items = []; RV.digest = []; RV.read = ''; RV.dgBusy = false;
             closePop(); badge();
             var w = $('rvBellWrap'); if (w) w.classList.add('hidden');
             var p = $('rvBellPop'); if (p) p.innerHTML = '';
@@ -217,6 +251,8 @@
             if (!isOpen()) return;
             var t = e.target;
             var rec = t.closest && t.closest('[data-rv-rec]'), off = t.closest && t.closest('[data-rv-off]');
+            var dg = t.closest && t.closest('[data-rv-dg]');
+            if (dg) { showDigest(RV.digest[+dg.getAttribute('data-rv-dg')]); return; }
             if (rec) { record(RV.items[+rec.getAttribute('data-rv-rec')]); return; }
             if (off) { dismiss(+off.getAttribute('data-rv-off'), off); return; }
             if (!t.closest('#rvBellWrap')) closePop();

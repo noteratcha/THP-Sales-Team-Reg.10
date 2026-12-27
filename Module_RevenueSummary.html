@@ -1,0 +1,470 @@
+<!-- ==========================================================================
+     📊 สรุปการใช้บริการ แบบใหม่ (ผู้ใช้ขอ 2026-12-27)
+     รายได้แต่ละบริการ · กลุ่มลูกค้า · ลูกค้าที่ควรติดตาม · ลูกค้าตามฤดูกาล · อันดับลูกค้าปีนี้/ปีที่แล้ว · รายงาน PDF · กล่องข้อความวันที่ 5
+     แสดงใน #rsRoot (Module_Revenue) เรียกจาก applyRevenueFilters → thpRsUpdate(แถวที่กรองทุกอย่างยกเว้นช่วงเดือน, เริ่ม, ถึง)
+     ========================================================================== -->
+<style>
+    .rs { font-size: 14px; color: #1f2937; }
+    .rs-card { background: #fff; border-radius: 16px; box-shadow: 0 2px 8px rgba(0,0,0,.07); padding: 18px 20px; margin-bottom: 24px; }
+    .rs-hd { display: flex; align-items: center; gap: 6px 10px; flex-wrap: wrap; margin-bottom: 12px; }
+    .rs-hd h3 { margin: 0; font-size: 17px; font-weight: 600; color: #111827; }
+    .rs-hd small { color: #4b5563; font-size: 12.5px; }
+    .rs-hd .r { margin-left: auto; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .rs-btn { border: 1px solid #d1d5db; background: #fff; color: #1f2937; border-radius: 999px; padding: 6px 14px; font-size: 12.5px; white-space: nowrap; min-height: 32px; cursor: pointer; }
+    .rs-btn:hover { background: #f8fafc; }
+    .rs-btn.o { background: #c2410c; border-color: #c2410c; color: #fff; }
+    .rs-btn.o:hover { background: #9a3412; }
+    .rs-seg { display: inline-flex; border: 1px solid #d1d5db; border-radius: 10px; overflow: hidden; }
+    .rs-seg button { padding: 7px 14px; font-size: 13px; background: #fff; color: #1f2937; }
+    .rs-seg button[aria-pressed="true"] { background: #c2410c; color: #fff; }
+    .rs select { border: 1px solid #d1d5db; border-radius: 10px; padding: 6px 10px; font-size: 13px; background: #fff; max-width: 260px; }
+    .rs button:focus-visible, .rs select:focus-visible, .rs-dg :focus-visible { outline: 2px solid #c2410c; outline-offset: 2px; }
+    .rs-tw { overflow-x: auto; }
+    .rs-t { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+    .rs-t th { position: static; z-index: auto; background: #0b3d2e; color: #fff; font-weight: 600; font-size: 12px; padding: 9px 10px; text-align: right; white-space: nowrap; text-transform: none; letter-spacing: 0; }
+    .rs-t td { padding: 9px 10px; text-align: right; border-bottom: 1px solid #f1f5f9; font-size: 13.5px; white-space: nowrap; vertical-align: middle; }
+    .rs-t tfoot td { font-weight: 600; background: #f8fafc; }
+    .rs-t th.l, .rs-t td.l { text-align: left; }
+    .rs-t td.w { white-space: normal; min-width: 170px; }
+    .rs-t td small { display: block; color: #4b5563; font-size: 12px; }
+    .rs-t td b { font-weight: 600; }
+    .rs-bar { display: flex; align-items: center; gap: 8px; justify-content: flex-end; }
+    .rs-bar i { display: block; width: 110px; height: 8px; border-radius: 4px; background: #f1f5f9; overflow: hidden; }
+    .rs-bar i > i { width: auto; border-radius: 4px; background: #e27d3d; }
+    .rs-bar b { width: 50px; }
+    .rs-up { color: #15803d; } .rs-dn { color: #b91c1c; } .rs-mut { color: #4b5563; }
+    .rs-gs { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; }
+    .rs-g { border: 1px solid #e5e7eb; border-radius: 12px; padding: 12px 14px; text-align: left; background: #fff; cursor: pointer; }
+    .rs-g:hover { border-color: #c2410c; background: #fffaf5; }
+    .rs-g .n { font-size: 22px; font-weight: 600; line-height: 1.35; display: block; }
+    .rs-g .n small { font-size: 12.5px; font-weight: 400; color: #4b5563; }
+    .rs-g span.d { display: block; margin-top: 2px; font-size: 12px; color: #4b5563; }
+    .rs-tag { display: inline-block; border-radius: 999px; font-size: 11.5px; font-weight: 500; padding: 1px 9px; white-space: nowrap; }
+    .rs-tag.k0 { background: #dbeafe; color: #1e40af; } .rs-tag.k1 { background: #dcfce7; color: #166534; } .rs-tag.k2 { background: #fef3c7; color: #92400e; } .rs-tag.k3 { background: #f1f5f9; color: #475569; } .rs-tag.k4 { background: #fee2e2; color: #991b1b; }
+    .rs-two { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .rs-two > div { min-width: 0; }
+    .rs-lh { display: flex; justify-content: space-between; background: #0b3d2e; color: #fff; border-radius: 10px 10px 0 0; padding: 9px 14px; font-weight: 600; font-size: 13.5px; }
+    .rs-ls { border: 1px solid #e5e7eb; border-top: 0; border-radius: 0 0 10px 10px; }
+    .rs-c { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; gap: 10px; padding: 11px 14px; border-bottom: 1px solid #f1f5f9; }
+    .rs-c:last-child { border: 0; }
+    .rs-rk { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-size: 12.5px; font-weight: 600; background: #f1f5f9; color: #4b5563; }
+    .rs-rk.t { background: #fde68a; color: #713f12; }
+    .rs-nm { font-weight: 600; text-align: left; color: #111827; }
+    button.rs-nm:hover { color: #c2410c; text-decoration: underline; }
+    .rs-sb { font-size: 12px; color: #4b5563; }
+    .rs-mt { font-size: 12.5px; color: #374151; margin-top: 3px; }
+    .rs-mt > i { color: #6b7280; width: 16px; font-size: 11px; }
+    .rs-rv { text-align: right; font-weight: 600; color: #c2410c; font-variant-numeric: tabular-nums; font-size: 15px; }
+    .rs-rv small { display: block; font-weight: 400; color: #4b5563; font-size: 11.5px; margin-bottom: 4px; }
+    .rs-fill { border: 1px solid #c2410c; color: #c2410c; background: #fff; border-radius: 999px; font-size: 11.5px; padding: 1px 9px; margin-left: 4px; white-space: nowrap; }
+    .rs-sea { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; }
+    .rs-sea > div { border: 1px solid #e5e7eb; border-radius: 12px; padding: 12px 14px; }
+    .rs-sea p { margin: 2px 0 0; font-size: 12.5px; color: #374151; }
+    .rs-nt { font-size: 12.5px; color: #4b5563; margin: 12px 0 0; }
+    .rs-em { padding: 18px; text-align: center; color: #4b5563; font-size: 13.5px; }
+    .rs-dg { text-align: left; font-size: 14px; color: #1f2937; }
+    .rs-dg label.q, .rs-dg .q { display: block; font-size: 13px; font-weight: 500; margin: 14px 0 5px; }
+    .rs-dg input[type="text"], .rs-dg select, .rs-dg textarea { width: 100%; border: 1px solid #cbd5e1; border-radius: 9px; padding: 9px 12px; font-size: 14px; background: #fff; }
+    .rs-ch { display: flex; flex-wrap: wrap; gap: 6px; }
+    .rs-ch button { border: 1px solid #d1d5db; border-radius: 999px; padding: 5px 12px; font-size: 13px; background: #fff; }
+    .rs-ch button[aria-pressed="true"] { background: #c2410c; border-color: #c2410c; color: #fff; }
+    @media (max-width: 1023px) { .rs-two { grid-template-columns: 1fr; } }
+    @media (max-width: 639px) { .rs-card { padding: 14px; } .rs-hd .r { margin-left: 0; } .rs-c { grid-template-columns: 28px minmax(0, 1fr); } .rs-rv { grid-column: 2; text-align: left; } }
+</style>
+<script>
+;(function () {
+    // วิเคราะห์ลูกค้ารายคนจากแถวรายได้ (สูตรเดียวกัน 2 ที่: Code.js custAnalyze_ และ Module_RevenueSummary.html — แก้แล้วต้องแก้ให้ตรงกัน)
+    // curAbs = ปี ค.ศ. * 12 + เดือน (0-11) ของวันนี้ · เดือนปัจจุบันยังไม่ครบ จึงเทียบถึงเดือนก่อนหน้า (ref)
+    // กลุ่ม: 0 ผู้เริ่มขายออนไลน์ (เริ่มไม่เกิน 6 เดือน) · 1 ส่งเป็นประจำ (>= 9 ใน 12 เดือน) · 2 ส่งตามฤดูกาล (เดือนเดิมทั้ง 2 ปี มีช่วงเว้น) · 3 ส่งไม่สม่ำเสมอ · 4 หยุดส่ง (ไม่ส่ง >= 3 เดือน)
+    // follow = หยุดส่ง หรือรายได้ลดเกิน 30% เทียบช่วงเดือนเดียวกันของปีก่อน (ลูกค้าตามฤดูกาลดูเฉพาะเมื่ออยู่ในช่วงส่ง)
+    function custAnalyze_(rows, curAbs, byOffice) {
+      var TH = { 'มกราคม': 0, 'กุมภาพันธ์': 1, 'มีนาคม': 2, 'เมษายน': 3, 'พฤษภาคม': 4, 'มิถุนายน': 5, 'กรกฎาคม': 6, 'สิงหาคม': 7, 'กันยายน': 8, 'ตุลาคม': 9, 'พฤศจิกายน': 10, 'ธันวาคม': 11 };
+      var MEM = /^THP-?\d|^\d{7,}$/i, BAD = /^(-|ไม่บันทึกบัตร|ไม่ระบุ|ไม่ทราบ|ไม่พกบัตร.*|THP-?\d.*|EVENT\b.*|.*ส่วนลด.*)?$/i;
+      var map = {}, maxAbs = -1, i, k, a;
+      for (i = 0; i < rows.length; i++) {
+        var r = rows[i], mi = TH[String(r[5]).trim()], y = parseInt(r[6], 10);
+        if (mi === undefined || isNaN(y)) continue;
+        if (y > 2400) y -= 543;
+        var rev = typeof r[8] === 'number' ? r[8] : (parseFloat(String(r[8]).replace(/,/g, '')) || 0);
+        var mem = String(r[2] || '').trim(), nm = String(r[1] || '').trim();
+        if (!MEM.test(mem)) { if (/^THP-?\d/i.test(nm)) mem = nm; else continue; }
+        var off = String(r[0] || '').trim(), zip = off.substring(0, 5), key = byOffice ? mem + '|' + zip : mem;
+        a = y * 12 + mi;
+        if (rev > 0 && a > maxAbs && a <= curAbs) maxAbs = a;
+        var c = map[key] || (map[key] = { key: key, member: mem, zip: zip, office: off, team: String(r[10] || ''), nm: {}, offs: {}, svc: {}, m: {} });
+        c.m[a] = (c.m[a] || 0) + rev;
+        c.offs[off] = (c.offs[off] || 0) + rev;
+        c.svc[r[4]] = (c.svc[r[4]] || 0) + rev;
+        if (!BAD.test(nm)) c.nm[nm] = (c.nm[nm] || 0) + Math.max(rev, 1);
+      }
+      var ref = Math.min(maxAbs, curAbs - 1), jan = ref - (ref % 12), next = (curAbs + 1) % 12, list = [];
+      var top = function (o) { var b = '', v = -Infinity; for (var x in o) if (o[x] > v) { v = o[x]; b = x; } return b; };
+      for (k in map) {
+        var d = map[k], first = Infinity, last = -1, S = [], inA = 0, inB = 0, both = 0, any = 0;
+        for (a in d.m) if (d.m[a] > 0) { a = Number(a); if (a < first) first = a; if (a > last) last = a; }
+        if (last < 0) continue;
+        for (i = 0; i < 12; i++) {
+          var A = d.m[ref - i] > 0, B = d.m[ref - i - 12] > 0;
+          if (A) inA++; if (B) inB++; if (A && B) both++; if (A || B) { any++; S[(ref - i) % 12] = true; }
+        }
+        var gap = 0, run = 0;
+        for (i = 0; i < 24; i++) { run = S[i % 12] ? 0 : run + 1; if (run > gap) gap = run; }
+        var idle = last <= ref - 3;
+        var seasonal = inA > 0 && inA <= 8 && inB > 0 && inB <= 8 && both / any >= 0.5 && gap >= 3;
+        d.group = !idle && first > ref - 6 ? 0 : !idle && inA >= 9 ? 1 : seasonal ? 2 : idle ? 4 : 3;
+        d.cy = 0; d.ly = 0;
+        for (a = jan; a <= ref; a++) { d.cy += d.m[a] || 0; d.ly += d.m[a - 12] || 0; }
+        d.lost = Math.max(0, d.ly - d.cy);
+        var drop = d.ly > 0 && d.cy < d.ly * 0.7;
+        d.follow = d.group === 4 ? d.cy + d.ly > 0 : d.group === 2 ? drop && !!S[ref % 12] : drop;
+        d.first = first; d.last = last;
+        d.name = top(d.nm) || d.member;
+        if (!byOffice) { d.office = top(d.offs); d.zip = d.office.substring(0, 5); }
+        if (d.group === 2 && S[next] && !S[(next + 11) % 12]) { // จะเริ่มช่วงส่งเดือนหน้า
+          d.season = { from: next, to: next, est: 0 };
+          for (i = 0; i < 12 && S[(next + i) % 12]; i++) { d.season.to = (next + i) % 12; d.season.est += d.m[curAbs + 1 + i - 12] || d.m[curAbs + 1 + i - 24] || 0; }
+        }
+        list.push(d);
+      }
+      return { ref: ref, list: list };
+    }
+    function custFollowSort_(a, b) { return b.lost - a.lost || (b.cy + b.ly) - (a.cy + a.ly); }
+    window.thpCustAnalyze = custAnalyze_; // ให้ชุดทดสอบเทียบกับหลังบ้าน
+
+    var MS = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+    var ML = ['มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน', 'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'];
+    var G = ['ผู้เริ่มขายออนไลน์', 'ส่งเป็นประจำ', 'ส่งตามฤดูกาล', 'ส่งไม่สม่ำเสมอ', 'หยุดส่ง'];
+    var GD = ['เริ่มส่งไม่เกิน 6 เดือน', 'ส่ง 9 ใน 12 เดือนขึ้นไป', 'ส่งช่วงเดือนเดิมทั้ง 2 ปี', 'ไม่เข้าเกณฑ์อื่น', 'ไม่ส่ง 3 เดือนขึ้นไป'];
+    var CATS = [['เสื้อผ้า', /เสื้อ|ผ้า|กางเกง|แฟชั่น|ชุด/], ['เครื่องสำอาง', /สำอาง|ครีม|สบู่|น้ำหอม/], ['ต้นไม้และพันธุ์พืช', /ต้นไม้|พันธุ์|กล้า|ดอกไม้|เมล็ด/], ['ผลไม้และสินค้าเกษตร', /ผลไม้|เกษตร|ทุเรียน|มะม่วง|ลำไย|ข้าว|ผัก|หอม|กระเทียม/],
+        ['อาหารและขนม', /อาหาร|ขนม|น้ำพริก|กาแฟ|หมู|ปลา/], ['พระเครื่องและวัตถุมงคล', /พระ|มงคล/], ['เครื่องจักสาน', /จัก[รส]*สา/], ['อะไหล่และอุปกรณ์รถ', /อะไ?หล|อะไหร่|รถ/]];
+    var RS = { rows: [], from: '', to: '', D: null, mode: 'all', office: '', timer: null };
+    var $ = function (id) { return document.getElementById(id); };
+    var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+    var f = function (n) { return Math.round(n || 0).toLocaleString('en-US'); };
+    var be = function (y) { return Number(y) + 543; };
+    var absL = function (a, long) { return (long ? ML : MS)[a % 12] + ' ' + be(Math.floor(a / 12)); };
+    var ymAbs = function (s) { var p = String(s || '').split('-'); return p.length === 2 ? Number(p[0]) * 12 + Number(p[1]) - 1 : NaN; };
+    var nowAbs = function () { var d = new Date(); return d.getFullYear() * 12 + d.getMonth(); };
+    var user = function () { try { return String(currentUserInfo.user || '').trim().toLowerCase(); } catch (e) { return ''; } };
+    var isAll = function () { return user() === 'admin' || user() === 'viewer'; };
+    var canPlan = function () { var u = user(); return !!u && u !== 'viewer' && u !== 'prepost' && !(window.thpIsDataEntry && window.thpIsDataEntry()); };
+    var mem = function (m) { return String(m || '').replace(/ #\d+$/, ''); }; // ลำดับที่หลังบ้านต่อท้ายเลขที่ปิดบัง
+    var offName = function (o) { return String(o || '').trim(); };
+    var goodsRaw = function (c) { return (window.__thpGoods || {})[c.member] || ''; };
+    var goodsOf = function (c) { var t = goodsRaw(c); for (var i = 0; t && i < CATS.length; i++) if (CATS[i][1].test(t)) return CATS[i][0]; return t; };
+    var svcOf = function (c, n) { var k = Object.keys(c.svc).filter(function (x) { return c.svc[x] > 0; }).sort(function (a, b) { return c.svc[b] - c.svc[a]; }); return n && k.length > n ? k.slice(0, n).join(', ') + ' และอีก ' + (k.length - n) : k.join(', '); };
+    var pct = function (a, b) { return b ? (a - b) / Math.abs(b) * 100 : null; };
+    var share = function (a, t) { return t ? a / t * 100 : 0; };
+    var grow = function (a, b) { var p = pct(a, b); return p === null ? '<span class="rs-mut">' + (a > 0 ? 'ใหม่' : '–') + '</span>' : '<span class="' + (p >= 0 ? 'rs-up' : 'rs-dn') + '"><i class="fas fa-arrow-' + (p >= 0 ? 'up' : 'down') + '"></i> ' + Math.abs(p).toFixed(1) + '%</span>'; };
+    var bar = function (p) { return '<div class="rs-bar"><i><i style="height:100%;width:' + Math.max(0, Math.min(100, p)).toFixed(1) + '%"></i></i><b>' + p.toFixed(1) + '%</b></div>'; };
+    var tag = function (g) { return '<span class="rs-tag k' + g + '">' + G[g] + '</span>'; };
+    var sumM = function (c, a, b) { var t = 0; for (var i = a; i <= b; i++) t += c.m[i] || 0; return t; };
+
+    // ---------- คำนวณ ----------
+    function compute() {
+        var cur = nowAbs(), all = custAnalyze_(RS.rows, cur, false), off = custAnalyze_(RS.rows, cur, true);
+        var max = -1; // เดือนล่าสุดที่มีข้อมูล (รวมลูกค้าที่ไม่มีเลขสมาชิก)
+        var rows = [];
+        RS.rows.forEach(function (r) {
+            var mi = thaiMonthMap[String(r[5]).trim()], y = parseInt(r[6], 10), v = parseFloat(String(r[8]).replace(/,/g, '')) || 0;
+            if (mi === undefined || isNaN(y)) return;
+            var a = (y > 2400 ? y - 543 : y) * 12 + mi;
+            if (v > 0 && a > max && a <= cur) max = a;
+            rows.push([a, r, v]);
+        });
+        var s = ymAbs(RS.from), e = ymAbs(RS.to), to = Math.min(isNaN(e) ? max : e, max), partial = false;
+        if (to === cur && (isNaN(s) || s < cur)) { to = cur - 1; partial = true; } // เดือนนี้ยังไม่ครบ ไม่นำมาเทียบกับเดือนเต็มของปีก่อน
+        var jan = to - to % 12, from = !isNaN(s) && s > jan ? Math.min(s, to) : jan, cy = Math.floor(to / 12);
+        var D = { ok: max >= 0, from: from, to: to, cy: cy, ly: cy - 1, partial: partial, ref: all.ref, all: all.list, off: off.list, svc: [], tc: 0, tl: 0, custC: 0, custL: 0, tk: { c: 0, l: 0 } };
+        var svc = {}, cs = {}, ls = {}, pr = [];
+        rows.forEach(function (x) {
+            var c = x[0] >= from && x[0] <= to, l = x[0] >= from - 12 && x[0] <= to - 12; if (!c && !l) return;
+            pr.push(x[1]);
+            var r = x[1], v = x[2], k = String(r[4] || '').trim() || 'ไม่ระบุบริการ', m = String(r[2] || '').trim();
+            var key = m && m !== '-' && m !== 'ไม่เป็นสมาชิก' ? m : String(r[1] || '').trim();
+            var o = svc[k] || (svc[k] = { n: k, c: 0, l: 0, cs: {} });
+            var tk = /Tiktok/i.test(r[1]);
+            if (c) { o.c += v; D.tc += v; if (tk) D.tk.c += v; if (key && v > 0) { o.cs[key] = 1; cs[key] = 1; } }
+            else { o.l += v; D.tl += v; if (tk) D.tk.l += v; if (key && v > 0) ls[key] = 1; }
+        });
+        D.svc = Object.keys(svc).map(function (k) { svc[k].cust = Object.keys(svc[k].cs).length; return svc[k]; }).sort(function (a, b) { return b.c - a.c || b.l - a.l; });
+        D.custC = Object.keys(cs).length; D.custL = Object.keys(ls).length; D.periodRows = pr;
+        [D.all, D.off].forEach(function (L) { L.forEach(function (c) { c.pc = sumM(c, from, to); c.pl = sumM(c, from - 12, to - 12); }); });
+        D.groups = G.map(function (n, i) { var L = D.all.filter(function (c) { return c.group === i; }); return { list: L.sort(function (a, b) { return b.pc - a.pc || b.pl - a.pl; }), rev: L.reduce(function (t, c) { return t + c.pc; }, 0) }; });
+        D.gt = D.groups.reduce(function (t, g) { return t + g.rev; }, 0);
+        D.follow = D.off.filter(function (c) { return c.follow; }).sort(custFollowSort_);
+        D.season = D.off.filter(function (c) { return c.season; }).sort(function (a, b) { return b.season.est - a.season.est; });
+        D.offices = {}; D.off.forEach(function (c) { if (c.pc > 0 || c.pl > 0) D.offices[c.zip] = c.office; });
+        return D;
+    }
+    var topOf = function (L, k, n) { return L.filter(function (c) { return c[k] > 0; }).sort(function (a, b) { return b[k] - a[k]; }).slice(0, n); };
+    var period = function (D, y, long) { var A = long ? ML : MS, a = A[D.from % 12], b = A[D.to % 12]; return (a === b ? a : a + ' – ' + b) + ' ' + be(y); };
+    var refText = function (D) { return (D.ref % 12 ? MS[0] + ' – ' : '') + absL(D.ref); };
+    var dropTxt = function (c) { return c.ly > 0 && c.lost > 0 ? '-' + (c.lost / c.ly * 100).toFixed(0) + '%' : ''; };
+
+    // ---------- แสดงบนหน้า ----------
+    var fillBtn = function (c) { return user() === 'admin' ? ' <button type="button" class="rs-fill" data-rs="fill" data-k="' + esc(c.key) + '">เติมข้อมูล</button>' : ''; };
+    var goodsHtml = function (c) { var g = goodsOf(c); return g ? '<span title="' + esc(goodsRaw(c)) + '">' + esc(g) + '</span>' : '<span class="rs-mut">ยังไม่ระบุประเภทสินค้า</span>' + fillBtn(c); };
+    var nameBtn = function (c) { return '<button type="button" class="rs-nm" data-rs="chart" data-k="' + esc(c.key) + '" title="ดูรายได้รายเดือน">' + esc(mem(c.name)) + '</button>'; };
+    var rankList = function (L, k, o, oy) {
+        if (!L.length) return '<div class="rs-em">ไม่มีข้อมูลในช่วงนี้</div>';
+        return L.map(function (c, i) {
+            return '<div class="rs-c"><span class="rs-rk ' + (i < 3 ? 't' : '') + '">' + (i + 1) + '</span><div>' + nameBtn(c) + ' <span class="rs-sb">' + esc(mem(c.member)) + '</span>' +
+                '<div class="rs-sb">' + esc(offName(c.office)) + '</div>' +
+                '<div class="rs-mt" title="' + esc(svcOf(c)) + '"><i class="fas fa-truck"></i> ' + esc(svcOf(c, 3)) + '</div>' +
+                '<div class="rs-mt"><i class="fas fa-box"></i> ' + goodsHtml(c) + '</div>' +
+                '<div class="rs-mt"><i class="fas fa-calendar"></i> ส่งล่าสุด ' + absL(c.last) + '</div></div>' +
+                '<div class="rs-rv">' + f(c[k]) + '<small>ปี ' + be(oy) + ' ' + (c[o] > 0 ? f(c[o]) : '–') + '</small>' + tag(c.group) + '</div></div>';
+        }).join('');
+    };
+    function topHtml(D) {
+        var one = !isAll(), zips = Object.keys(D.offices).sort();
+        var useAll = RS.mode === 'all' && !one;
+        if (!D.offices[RS.office]) RS.office = zips[0] || '';
+        var L = useAll ? D.all : D.off.filter(function (c) { return c.zip === RS.office; }), n = useAll ? 10 : 5;
+        var head = one ? '<small>5 อันดับของที่ทำการ ' + esc(D.offices[RS.office] || '') + '</small>'
+            : '<div class="rs-seg"><button type="button" data-rs="mode" data-k="all" aria-pressed="' + useAll + '">10 อันดับรวมทั้งหมด</button><button type="button" data-rs="mode" data-k="off" aria-pressed="' + !useAll + '">5 อันดับแต่ละที่ทำการ</button></div>' +
+            (useAll ? '' : '<select id="rsOffice" aria-label="เลือกที่ทำการ">' + zips.map(function (z) { return '<option value="' + esc(z) + '"' + (z === RS.office ? ' selected' : '') + '>' + esc(D.offices[z]) + '</option>'; }).join('') + '</select>');
+        return '<div class="rs-hd"><h3>ลูกค้าที่มีรายได้สูงสุด</h3>' + head + '<div class="r"><button type="button" class="rs-btn o" data-rs="xTop"><i class="fas fa-file-excel"></i> Excel</button></div></div>' +
+            '<div class="rs-two"><div><div class="rs-lh"><span>ปีนี้ (' + be(D.cy) + ')</span><span>รายได้</span></div><div class="rs-ls">' + rankList(topOf(L, 'pc', n), 'pc', 'pl', D.ly) + '</div></div>' +
+            '<div><div class="rs-lh"><span>ปีที่แล้ว (' + be(D.ly) + ')</span><span>รายได้</span></div><div class="rs-ls">' + rankList(topOf(L, 'pl', n), 'pl', 'pc', D.cy) + '</div></div></div>' +
+            '<p class="rs-nt">รายได้ช่วง ' + period(D, D.cy) + ' และ ' + period(D, D.ly) + ' · นับอันดับเฉพาะลูกค้าที่มีเลขสมาชิก Post Family</p>';
+    }
+    var followRows = function (L, act) {
+        return L.map(function (c) {
+            return '<tr><td class="l w">' + nameBtn(c) + '<small>' + esc(mem(c.member)) + '</small></td><td class="l">' + esc(offName(c.office)) + '</td><td class="l">' + tag(c.group) + '</td><td class="l">' + absL(c.last) + '</td><td>' + f(c.ly) + '</td><td>' + f(c.cy) + '</td>' +
+                '<td><b class="rs-dn">' + f(c.lost) + '</b><small>' + dropTxt(c) + '</small></td>' + (act ? '<td><button type="button" class="rs-btn" data-rs="plan" data-k="' + esc(c.key) + '">วางแผนเข้าพบ</button></td>' : '') + '</tr>';
+        }).join('');
+    };
+    var followHead = function (D, act) { var y = Math.floor(D.ref / 12); return '<thead><tr><th class="l">ลูกค้า</th><th class="l">ที่ทำการ</th><th class="l">กลุ่ม</th><th class="l">ส่งล่าสุด</th><th>ปี ' + be(y - 1) + '</th><th>ปี ' + be(y) + '</th><th>รายได้ที่หายไป</th>' + (act ? '<th><span class="sr-only">คำสั่ง</span></th>' : '') + '</tr></thead>'; };
+    var seasonTxt = function (c) { return MS[c.season.from] + (c.season.to !== c.season.from ? ' – ' + MS[c.season.to] : ''); };
+    function render() {
+        var root = $('rsRoot'); if (!root) return;
+        if (!RS.rows.length) { RS.D = null; root.innerHTML = ''; return; }
+        var D = RS.D = compute(), act = canPlan();
+        if (!D.ok) { root.innerHTML = ''; return; }
+        try { window.renderServiceSummary(D.periodRows); } catch (e) { console.error(e); } // ข้อมูลสำหรับ Excel รายบริการ/รายที่ทำการ
+        var h = '<div class="rs-card"><div class="rs-hd"><h3>รายได้แต่ละบริการ</h3><small>' + period(D, D.cy) + ' เทียบกับช่วงเดือนเดียวกันของปี ' + be(D.ly) + (D.partial ? ' (ไม่รวม ' + absL(nowAbs()) + ' ที่ยังไม่ครบเดือน)' : '') + '</small><div class="r"><button type="button" class="rs-btn o" data-rs="xSvc"><i class="fas fa-file-excel"></i> Excel</button></div></div>' +
+            '<div class="rs-tw"><table class="rs-t"><thead><tr><th class="l">บริการ</th><th>รายได้ปี ' + be(D.cy) + '</th><th>สัดส่วนปี ' + be(D.cy) + '</th><th>รายได้ปี ' + be(D.ly) + '</th><th>สัดส่วนปี ' + be(D.ly) + '</th><th>การเติบโต</th><th>ลูกค้าปี ' + be(D.cy) + '</th></tr></thead><tbody>' +
+            D.svc.map(function (s) { return '<tr><td class="l">' + esc(s.n) + '</td><td><b style="color:#c2410c">' + f(s.c) + '</b></td><td>' + bar(share(s.c, D.tc)) + '</td><td>' + f(s.l) + '</td><td>' + share(s.l, D.tl).toFixed(1) + '%</td><td>' + grow(s.c, s.l) + '</td><td>' + f(s.cust) + ' ราย</td></tr>'; }).join('') +
+            '</tbody><tfoot><tr><td class="l">รวมทุกบริการ</td><td>' + f(D.tc) + '</td><td>' + (D.tc ? '100.0%' : '–') + '</td><td>' + f(D.tl) + '</td><td>' + (D.tl ? '100.0%' : '–') + '</td><td>' + grow(D.tc, D.tl) + '</td><td>' + f(D.custC) + ' ราย</td></tr></tfoot></table></div></div>';
+        h += '<div class="rs-card"><div class="rs-hd"><h3>กลุ่มลูกค้า</h3><small>ดูจากประวัติการส่งทั้งหมดถึง ' + absL(D.ref) + ' กดที่กลุ่มเพื่อดูรายชื่อ</small></div><div class="rs-gs">' +
+            D.groups.map(function (g, i) { return '<button type="button" class="rs-g" data-rs="group" data-k="' + i + '">' + tag(i) + '<span class="n">' + f(g.list.length) + ' <small>ราย</small></span><span class="d">รายได้ปี ' + be(D.cy) + ' ' + f(g.rev) + '</span><span class="d">' + GD[i] + '</span></button>'; }).join('') + '</div></div>';
+        h += '<div class="rs-card"><div class="rs-hd"><h3>ลูกค้าที่ควรติดตามก่อน</h3><small>หยุดส่ง หรือรายได้ลดลงเกิน 30% เทียบ ' + refText(D) + ' กับช่วงเดียวกันของปีก่อน เรียงตามรายได้ที่หายไป</small><div class="r">' + (D.follow.length > 10 ? '<button type="button" class="rs-btn" data-rs="followAll">ดูทั้งหมด ' + f(D.follow.length) + ' ราย</button>' : '') + '<button type="button" class="rs-btn o" data-rs="xFollow"><i class="fas fa-file-excel"></i> Excel</button></div></div>' +
+            (D.follow.length ? '<div class="rs-tw"><table class="rs-t">' + followHead(D, act) + '<tbody>' + followRows(D.follow.slice(0, 10), act) + '</tbody></table></div>' : '<div class="rs-em">ไม่มีลูกค้าที่เข้าเกณฑ์ต้องติดตาม</div>') + '</div>';
+        h += '<div class="rs-card"><div class="rs-hd"><h3>ลูกค้าตามฤดูกาลที่ใกล้ถึงช่วงส่ง</h3><small>คาดว่าจะเริ่มส่งเดือน ' + absL(nowAbs() + 1) + ' ดูจากเดือนที่เคยส่งในปีก่อน</small></div>' +
+            (D.season.length ? '<div class="rs-sea">' + D.season.slice(0, 9).map(function (c) { return '<div>' + nameBtn(c) + ' <span class="rs-sb">' + esc(mem(c.member)) + '</span><p>' + esc(offName(c.office)) + '</p><p>' + goodsHtml(c) + '</p><p>เคยส่งช่วง ' + seasonTxt(c) + ' รายได้ช่วงเดียวกันครั้งก่อน ' + f(c.season.est) + '</p>' + (act ? '<p style="margin-top:8px"><button type="button" class="rs-btn" data-rs="plan" data-k="' + esc(c.key) + '">วางแผนเข้าพบ</button></p>' : '') + '</div>'; }).join('') + '</div>' + (D.season.length > 9 ? '<p class="rs-nt">แสดง 9 จาก ' + f(D.season.length) + ' ราย เรียงตามรายได้ครั้งก่อน</p>' : '') : '<div class="rs-em">ไม่มีลูกค้าตามฤดูกาลที่จะเริ่มส่งเดือนหน้า</div>') + '</div>';
+        h += '<div class="rs-card" id="rsTop">' + topHtml(D) + '</div>';
+        root.innerHTML = h;
+    }
+    // ตัวกรองถูกเรียกซ้ำหลายครั้งตอนโหลด จึงรวมเป็นครั้งเดียว
+    window.thpRsUpdate = function (rows, from, to) {
+        RS.rows = rows; RS.from = from; RS.to = to;
+        clearTimeout(RS.timer); RS.timer = setTimeout(render, 80);
+    };
+    window.thpRsClear = function () { clearTimeout(RS.timer); RS.rows = []; RS.D = null; RS.office = ''; window.__thpGoods = {}; var r = $('rsRoot'); if (r) r.innerHTML = ''; };
+    var find = function (k) { var D = RS.D; if (!D) return null; var p = function (c) { return c.key === k; }; return D.off.filter(p)[0] || D.all.filter(p)[0] || null; };
+
+    // ---------- Excel ----------
+    function xlsx(sheets, name) {
+        if (typeof XLSX === 'undefined') { Swal.fire('ดาวน์โหลดไม่ได้', 'ตัวสร้างไฟล์ Excel ยังโหลดไม่เสร็จ กรุณาลองใหม่', 'warning'); return; }
+        var wb = XLSX.utils.book_new();
+        sheets.forEach(function (s) { var ws = XLSX.utils.aoa_to_sheet(s[1]); ws['!cols'] = s[1][0].map(function (h) { return { wch: /ลูกค้า|ที่ทำการ|บริการ/.test(h) ? 32 : 16 }; }); XLSX.utils.book_append_sheet(wb, ws, s[0]); });
+        XLSX.writeFile(wb, name + '.xlsx');
+    }
+    var stamp = function () { var d = new Date(); return d.getFullYear() + ('0' + (d.getMonth() + 1)).slice(-2) + ('0' + d.getDate()).slice(-2); };
+    var xHead = function (D) { return ['อันดับ', 'ชื่อลูกค้า', 'เลขสมาชิก', 'ที่ทำการ', 'บริการที่ใช้', 'ประเภทสินค้า', 'ส่งล่าสุด', 'กลุ่ม', 'รายได้ปี ' + be(D.cy), 'รายได้ปี ' + be(D.ly)]; };
+    var xRow = function (c, i) { return [i + 1, mem(c.name), mem(c.member), offName(c.office), svcOf(c), goodsRaw(c), absL(c.last), G[c.group], Math.round(c.pc), Math.round(c.pl)]; };
+    function xTop() {
+        var D = RS.D, S = [], zips = Object.keys(D.offices).sort();
+        [['pc', D.cy], ['pl', D.ly]].forEach(function (y) {
+            if (isAll()) S.push(['10 อันดับรวม ' + be(y[1]), [xHead(D)].concat(topOf(D.all, y[0], 10).map(xRow))]);
+            S.push(['5 อันดับ ปณ. ' + be(y[1]), [xHead(D)].concat([].concat.apply([], zips.map(function (z) { return topOf(D.off.filter(function (c) { return c.zip === z; }), y[0], 5).map(xRow); })))]);
+        });
+        xlsx(S, 'ลูกค้าที่มีรายได้สูงสุด_' + stamp());
+    }
+    function xFollow() {
+        var D = RS.D, y = Math.floor(D.ref / 12);
+        xlsx([['ลูกค้าที่ควรติดตาม', [['ชื่อลูกค้า', 'เลขสมาชิก', 'ที่ทำการ', 'กลุ่ม', 'บริการที่ใช้', 'ประเภทสินค้า', 'ส่งล่าสุด', 'รายได้ปี ' + be(y - 1), 'รายได้ปี ' + be(y), 'รายได้ที่หายไป']].concat(D.follow.map(function (c) {
+            return [mem(c.name), mem(c.member), offName(c.office), G[c.group], svcOf(c), goodsRaw(c), absL(c.last), Math.round(c.ly), Math.round(c.cy), Math.round(c.lost)];
+        }))]], 'ลูกค้าที่ควรติดตาม_' + stamp());
+    }
+
+    // ---------- หน้าต่าง ----------
+    function groupPop(i) {
+        var D = RS.D, L = D.groups[i].list, n = 200;
+        Swal.fire({
+            title: G[i] + ' ' + f(L.length) + ' ราย', width: 'min(1000px, 96vw)', showCloseButton: true, showConfirmButton: L.length > 0, showCancelButton: true, cancelButtonText: 'ปิด', confirmButtonText: '<i class="fas fa-file-excel"></i> ดาวน์โหลด Excel', confirmButtonColor: '#c2410c',
+            html: '<div class="rs"><p class="rs-nt" style="margin:0 0 10px">' + GD[i] + (L.length > n ? ' · แสดง ' + n + ' รายแรก ดาวน์โหลด Excel เพื่อดูครบทุกราย' : '') + '</p><div class="rs-tw" style="max-height:60vh;overflow:auto"><table class="rs-t"><thead><tr><th class="l">ลูกค้า</th><th class="l">ที่ทำการ</th><th class="l">ประเภทสินค้า</th><th class="l">ส่งล่าสุด</th><th>รายได้ปี ' + be(D.cy) + '</th><th>รายได้ปี ' + be(D.ly) + '</th></tr></thead><tbody>' +
+                (L.slice(0, n).map(function (c) { return '<tr><td class="l w"><b>' + esc(mem(c.name)) + '</b><small>' + esc(mem(c.member)) + '</small></td><td class="l">' + esc(offName(c.office)) + '</td><td class="l">' + esc(goodsOf(c) || 'ยังไม่ระบุ') + '</td><td class="l">' + absL(c.last) + '</td><td>' + f(c.pc) + '</td><td>' + f(c.pl) + '</td></tr>'; }).join('') || '<tr><td colspan="6" class="rs-em">ไม่มีลูกค้าในกลุ่มนี้</td></tr>') + '</tbody></table></div></div>'
+        }).then(function (r) { if (r.isConfirmed) xlsx([[G[i], [xHead(D)].concat(L.map(xRow))]], 'กลุ่มลูกค้า_' + G[i] + '_' + stamp()); });
+    }
+    function followPop() {
+        var D = RS.D, n = 300;
+        Swal.fire({ title: 'ลูกค้าที่ควรติดตาม ' + f(D.follow.length) + ' ราย', width: 'min(1100px, 96vw)', showCloseButton: true, showConfirmButton: false, showCancelButton: true, cancelButtonText: 'ปิด',
+            html: '<div class="rs">' + (D.follow.length > n ? '<p class="rs-nt" style="margin:0 0 10px">แสดง ' + n + ' รายแรก ดาวน์โหลด Excel เพื่อดูครบทุกราย</p>' : '') + '<div class="rs-tw" style="max-height:65vh;overflow:auto"><table class="rs-t">' + followHead(D, canPlan()) + '<tbody>' + followRows(D.follow.slice(0, n), canPlan()) + '</tbody></table></div></div>' });
+    }
+    var run = function (fn, arg) { return new Promise(function (ok, no) { google.script.run.withSuccessHandler(function (r) { r && r.status === 'success' ? ok(r) : no(new Error((r && r.message) || 'ไม่ได้รับคำตอบจากระบบ')); }).withFailureHandler(function (e) { no(e instanceof Error ? e : new Error(String((e && e.message) || e))); })[fn](arg); }); };
+    var done = function (t, x) { Swal.fire({ toast: true, position: 'top-end', icon: 'success', title: t, text: x || '', timer: 3500, showConfirmButton: false }); };
+    function fillPop(c) {
+        var names = ['เสื้อผ้า', 'เครื่องสำอาง', 'ผลไม้และสินค้าเกษตร', 'อาหารและขนม', 'ต้นไม้และพันธุ์พืช', 'พระเครื่องและวัตถุมงคล', 'เครื่องจักสาน', 'อะไหล่และอุปกรณ์รถ', 'อื่นๆ'], pick = '';
+        Swal.fire({
+            title: 'เติมประเภทสินค้า', width: 560, showCancelButton: true, confirmButtonText: 'บันทึก', cancelButtonText: 'ยกเลิก', confirmButtonColor: '#c2410c', showLoaderOnConfirm: true, allowOutsideClick: function () { return !Swal.isLoading(); },
+            html: '<div class="rs-dg"><span class="rs-sb">' + esc(c.name) + ' · ' + esc(c.member) + '</span><span class="q">หมวดสินค้า</span><div class="rs-ch" id="rsCats">' + names.map(function (x) { return '<button type="button" aria-pressed="false">' + x + '</button>'; }).join('') + '</div><label class="q" for="rsDetail">รายละเอียดเพิ่มเติม (ไม่บังคับ)</label><input type="text" id="rsDetail" maxlength="100"><p class="rs-nt">บันทึกลงชีตรายชื่อ/สัญญา เฉพาะช่องประเภทสิ่งของที่ฝากส่งที่ยังว่าง</p></div>',
+            didOpen: function () { $('rsCats').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; pick = b.textContent; $('rsCats').querySelectorAll('button').forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); }); Swal.resetValidationMessage(); }); },
+            preConfirm: function () {
+                var d = $('rsDetail').value.trim();
+                if (!pick) { Swal.showValidationMessage('กรุณาเลือกหมวดสินค้า'); return false; }
+                if (pick === 'อื่นๆ' && !d) { Swal.showValidationMessage('กรุณาระบุรายละเอียดสินค้า'); return false; }
+                return run('saveCustomerGoods', { member: c.member, category: pick, detail: d }).catch(function (e) { Swal.showValidationMessage(esc(e.message)); return false; });
+            }
+        }).then(function (r) {
+            if (!r.isConfirmed || !r.value) return;
+            (window.__thpGoods = window.__thpGoods || {})[c.member] = r.value.goods;
+            if (window.thpRevCacheGoods) window.thpRevCacheGoods();
+            render(); done(r.value.message || 'บันทึกประเภทสินค้าแล้ว');
+        });
+    }
+    function planPop(c) {
+        var n = nowAbs(), y = Math.floor(RS.D.ref / 12);
+        var why = c.season ? 'ใกล้ถึงช่วงส่งตามฤดูกาล (' + seasonTxt(c) + ') รายได้ครั้งก่อน ' + f(c.season.est) + ' บาท'
+            : (c.group === 4 ? 'ไม่ได้ส่งตั้งแต่หลัง ' + absL(c.last) : 'รายได้ลดลง ' + dropTxt(c).slice(1)) + (c.lost ? ' รายได้หายไป ' + f(c.lost) + ' บาท เทียบช่วงเดียวกันของปี ' + be(y - 1) : '');
+        var opt = ''; for (var i = 0; i < 12; i++) { var a = n + i; opt += '<option value="' + Math.floor(a / 12) + '-' + ('0' + (a % 12 + 1)).slice(-2) + '"' + (i === 1 ? ' selected' : '') + '>' + absL(a, true) + '</option>'; }
+        Swal.fire({
+            title: 'วางแผนเข้าพบลูกค้า', width: 560, showCancelButton: true, confirmButtonText: 'บันทึกแผน', cancelButtonText: 'ยกเลิก', confirmButtonColor: '#c2410c', showLoaderOnConfirm: true, allowOutsideClick: function () { return !Swal.isLoading(); },
+            html: '<div class="rs-dg"><span class="rs-sb">' + esc(c.name) + ' · ' + esc(c.member) + ' · ' + esc(offName(c.office)) + '</span><label class="q" for="rsMonth">เดือนที่จะเข้าพบ</label><select id="rsMonth">' + opt + '</select><label class="q" for="rsWhy">เหตุผล</label><textarea id="rsWhy" rows="3" maxlength="300">' + esc(why) + '</textarea><p class="rs-nt">รายการจะไปอยู่ในหน้าแผนเข้าพบ และกล่องข้อความจะแจ้งเตือนที่ทำการเมื่อถึงเดือนที่เลือก</p></div>',
+            preConfirm: function () { return run('saveRevenueVisitPlan', { member: c.member, name: c.name, zip: c.zip, office: c.office, month: $('rsMonth').value, reason: $('rsWhy').value.trim() }).catch(function (e) { Swal.showValidationMessage(esc(e.message)); return false; }); }
+        }).then(function (r) { if (r.isConfirmed && r.value) { done('บันทึกแผนเข้าพบแล้ว'); if (window.thpRevisitRefresh) window.thpRevisitRefresh(); } });
+    }
+    document.addEventListener('click', function (e) {
+        var b = e.target.closest && e.target.closest('[data-rs]'); if (!b || !RS.D) return;
+        var a = b.getAttribute('data-rs'), k = b.getAttribute('data-k'), c;
+        if (a === 'mode') { RS.mode = k; $('rsTop').innerHTML = topHtml(RS.D); }
+        else if (a === 'group') groupPop(+k);
+        else if (a === 'followAll') followPop();
+        else if (a === 'xSvc') window.exportServiceSummaryToExcel();
+        else if (a === 'xTop') xTop();
+        else if (a === 'xFollow') xFollow();
+        else if ((c = find(k))) {
+            if (a === 'fill') fillPop(c);
+            else if (a === 'plan') planPop(c);
+            else if (a === 'chart') { if (Swal.isVisible()) Swal.close(); openCustomerMonthChart(c.member, mem(c.name)); }
+        }
+    });
+    document.addEventListener('change', function (e) { if (e.target.id === 'rsOffice') { RS.office = e.target.value; $('rsTop').innerHTML = topHtml(RS.D); $('rsOffice').focus(); } });
+
+    // ---------- รายงาน PDF (รูปแบบเดียวกับรายงานอื่น: .sheet 794×1123 → html2canvas → jsPDF) ----------
+    var CSS = '.rsp{position:absolute;left:-10000px;top:0;width:794px;font-family:Prompt,sans-serif;color:#1f2937}.rsp *{box-sizing:border-box}' +
+        '.rsp .sheet{position:relative;width:794px;height:1123px;background:#fff;padding:34px 40px;display:flex;flex-direction:column;gap:14px;font-size:13px;line-height:1.45;overflow:hidden}' +
+        '.rsp .pn{position:absolute;top:14px;right:24px;font-size:11px;color:#6b7280}.rsp .h{text-align:center;border-bottom:2px solid #e27d3d;padding-bottom:10px}.rsp .h b{display:block;font-size:21px;color:#0b3d2e}.rsp .h span{font-size:12.5px;color:#4b5563}' +
+        '.rsp .sum{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}.rsp .bx{border:1px solid #e5e7eb;border-radius:10px;padding:8px 12px 12px}.rsp .lb,.rsp .nt{font-size:11.5px;color:#4b5563}.rsp .big{font-size:22px;font-weight:700;color:#0b3d2e;line-height:1.45}' +
+        '.rsp .ct{font-size:14.5px;font-weight:600;margin:0 0 8px}.rsp .ct small{font-weight:400;color:#4b5563;font-size:11.5px;margin-left:6px}' +
+        '.rsp .key{border:1px solid #cbd5d1;background:#f1f5f4;border-radius:10px;padding:9px 16px 13px}.rsp .key p{margin:0 0 4px}.rsp .key div{margin:2px 0;padding-left:14px;text-indent:-10px}' +
+        '.rsp table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}.rsp th{position:static;background:#0b3d2e;color:#fff;font-weight:600;font-size:11px;padding:4px 7px 10px;text-align:right;white-space:nowrap;line-height:1.3}.rsp table.rk{table-layout:fixed}.rsp td{white-space:normal;overflow-wrap:anywhere;padding:3px 7px 9px;border-bottom:1px solid #e5e7eb;text-align:right;font-size:11.5px;vertical-align:top}.rsp .l{text-align:left}.rsp td small{display:block;color:#4b5563;font-size:10.5px}.rsp td b{font-weight:600}.rsp tfoot td{font-weight:600;background:#f1f5f4}.rsp tr.of td{background:#f0f7f4;font-weight:600;color:#0b3d2e}' +
+        '.rsp .rs-bar i{width:64px;height:7px;background:#eef1f4;position:relative;top:4px}.rsp .rs-bar i>i{top:0;width:auto;background:#e27d3d}.rsp .rs-bar b{width:42px}.rsp .nw{white-space:nowrap}' +
+        '.rsp .foot{margin-top:auto;font-size:10.5px;color:#6b7280;display:flex;justify-content:space-between;border-top:1px solid #e5e7eb;padding-top:5px}';
+    var mb = function (n) { return Math.abs(n) >= 1e6 ? (n / 1e6).toFixed(2) + ' ล้านบาท' : f(n) + ' บาท'; };
+    var g2 = function (a, b) { var p = pct(a, b); return p === null ? '–' : '<span class="nw ' + (p >= 0 ? 'rs-up' : 'rs-dn') + '">' + (p >= 0 ? '+' : '-') + Math.abs(p).toFixed(1) + '%</span>'; };
+    var word = function (a, b) { var p = pct(a, b); return p === null ? '' : (p >= 0 ? 'เพิ่ม ' : 'ลด ') + Math.abs(p).toFixed(1) + '%'; };
+    var nameTd = function (c, o) { return '<td class="l"><b>' + esc(mem(c.name)) + '</b><small>' + esc(mem(c.member)) + '</small>' + (o ? '<small>' + esc(offName(c.office)) + '</small>' : '') + '</td>'; };
+    // ตัวกรองที่ใช้อยู่ (ไม่รวมช่วงเดือน) — พิมพ์กำกับไว้ให้ผู้อ่านรู้ว่าเป็นยอดบางส่วน
+    function filterTxt() {
+        var v = function (id) { return (($(id) || {}).value || '').trim(); }, t = function (id) { var x = (($(id) || {}).textContent || '').trim(); return x === 'ทั้งหมด' ? '' : x; };
+        return [['ที่ทำการ ', v('revFilterOffice')], ['ลูกค้า ', v('revFilterCustomer')], ['สมาชิก ', v('revFilterMemberID')], ['บริการ ', t('revFilterServiceText')], ['ระดับ ', t('revFilterLevelText')], ['ทีม ', t('revFilterTeamText')]].filter(function (x) { return x[1]; }).map(function (x) { return x[0] + x[1]; }).join(' · ');
+    }
+    function keyPoints(D) {
+        var k = [], xc = D.tc - D.tk.c, xl = D.tl - D.tk.l;
+        if (D.tl) k.push('รายได้รวม' + word(D.tc, D.tl) + (D.tk.c && xl ? ' ถ้าไม่รวม e-Parcel (Tiktok) ' + word(xc, xl) : '') + ' เทียบช่วงเดียวกันของปีก่อน');
+        var s = D.svc.filter(function (x) { return !(D.tk.c && /e-?parcel/i.test(x.n)); }).map(function (x) { return [x.n, x.c - x.l]; }).sort(function (a, b) { return b[1] - a[1]; });
+        if (s.length && s[0][1] > 0) k.push(esc(s[0][0]) + ' เพิ่มมากที่สุด' + (D.tk.c ? ' (ไม่นับ e-Parcel)' : '') + ' +' + mb(s[0][1]));
+        if (s.length && s[s.length - 1][1] < 0) k.push(esc(s[s.length - 1][0]) + ' ลดลงมากที่สุด ' + mb(s[s.length - 1][1]));
+        if (D.follow.length) k.push('ลูกค้าที่ควรติดตาม ' + f(D.follow.length) + ' ราย รายได้หายไปรวม ' + mb(D.follow.reduce(function (t, c) { return t + c.lost; }, 0)));
+        if (D.season.length) k.push('ลูกค้าตามฤดูกาล ' + f(D.season.length) + ' ราย คาดว่าจะเริ่มส่งเดือน ' + absL(nowAbs() + 1));
+        return k;
+    }
+    function buildPdf(D, appendix) {
+        var one = !isAll(), who = one ? 'ที่ทำการ ' + (D.offices[Object.keys(D.offices)[0]] || '') : 'ปข.10', y = Math.floor(D.ref / 12);
+        var d = new Date(), at = d.getDate() + '/' + (d.getMonth() + 1) + '/' + be(d.getFullYear()) + ' ' + ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2) + ' น.';
+        var F = '<div class="foot"><span>https://salesreg10.vercel.app · เอกสารภายใน มีข้อมูลลูกค้า โปรดใช้เท่าที่จำเป็น</span><span>พิมพ์เมื่อ ' + at + '</span></div>';
+        var H = function (t, s) { return '<span class="pn"></span><div class="h"><b>' + t + '</b><span>' + s + '</span></div>'; };
+        var root = document.createElement('div'); root.className = 'rsp'; root.innerHTML = '<' + 'style>' + CSS + '</' + 'style>'; document.body.appendChild(root);
+        var page = function (h) { var s = document.createElement('div'); s.className = 'sheet'; s.innerHTML = h + F; root.appendChild(s); return s; };
+        var over = function (s) { return s.scrollHeight > s.clientHeight + 1; };
+        // ตารางล้นหน้า: ย้ายแถวท้ายไปหน้าใหม่ (หัวตารางซ้ำ)
+        var flow = function (s, head) {
+            while (over(s)) {
+                var ts = s.querySelectorAll('table'), t = ts[ts.length - 1], tb = t && t.tBodies[0], mv = []; if (!tb) return;
+                var ft = t.tFoot; if (ft) ft.remove();
+                while (over(s) && tb.rows.length > 1) mv.unshift(tb.removeChild(tb.rows[tb.rows.length - 1]));
+                while (tb.rows.length > 1 && tb.rows[tb.rows.length - 1].className === 'of') mv.unshift(tb.removeChild(tb.rows[tb.rows.length - 1]));
+                if (!mv.length) { if (ft) t.appendChild(ft); return; }
+                var n = page(head + '<div><table class="' + t.className + '">' + (t.querySelector('colgroup') || { outerHTML: '' }).outerHTML + t.tHead.outerHTML + '<tbody></tbody></table></div>');
+                var nt = n.querySelector('table'); mv.forEach(function (r) { nt.tBodies[0].appendChild(r); }); if (ft) nt.appendChild(ft);
+                s = n;
+            }
+        };
+        var xc = D.tc - D.tk.c, xl = D.tl - D.tk.l, yr = be(D.cy), pY = be(D.ly);
+        var T1 = H('รายงานสรุปการใช้บริการ ' + esc(who), period(D, D.cy, true) + ' เทียบกับช่วงเดียวกันของปี ' + pY + (filterTxt() ? '<br>เฉพาะ ' + esc(filterTxt()) : ''));
+        var box = function (l, b, n) { return '<div class="bx"><div class="lb">' + l + '</div><div class="big">' + b + '</div><div class="nt">' + n + '</div></div>'; };
+        var s1 = page(T1 + '<div class="sum">' + box('รายได้รวมปี ' + yr, mb(D.tc), g2(D.tc, D.tl) + ' จาก ' + mb(D.tl)) +
+            (D.tk.c || D.tk.l ? box('ไม่รวม e-Parcel (Tiktok)', mb(xc), g2(xc, xl) + ' จาก ' + mb(xl)) : box('รายได้เฉลี่ยต่อเดือน', mb(D.tc / (D.to - D.from + 1)), 'ปีก่อน ' + mb(D.tl / (D.to - D.from + 1)))) +
+            box('ลูกค้าที่ใช้บริการปี ' + yr, f(D.custC) + ' ราย', 'เริ่มใหม่ ' + f(D.groups[0].list.length) + ' ราย · หยุดส่ง ' + f(D.groups[4].list.length) + ' ราย') + '</div>' +
+            '<div class="key"><p class="ct">สรุปสำคัญ</p>' + keyPoints(D).map(function (x) { return '<div>• ' + x + '</div>'; }).join('') + '</div>' +
+            '<div class="gp"><p class="ct">กลุ่มลูกค้า<small>ดูจากประวัติการส่งทั้งหมด เฉพาะลูกค้าที่มีเลขสมาชิก Post Family</small></p><table><thead><tr><th class="l">กลุ่ม</th><th class="l">เกณฑ์</th><th>จำนวน (ราย)</th><th>รายได้ปี ' + yr + '</th><th>สัดส่วนรายได้</th></tr></thead><tbody>' + D.groups.map(function (g, i) { return '<tr><td class="l"><b>' + G[i] + '</b></td><td class="l">' + GD[i] + '</td><td>' + f(g.list.length) + '</td><td>' + f(g.rev) + '</td><td>' + bar(share(g.rev, D.gt)) + '</td></tr>'; }).join('') + '</tbody></table></div>' +
+            '<div><p class="ct">รายได้แต่ละบริการ</p><table><thead><tr><th class="l">บริการ</th><th>รายได้ปี ' + yr + '</th><th>สัดส่วน</th><th>รายได้ปี ' + pY + '</th><th>สัดส่วน</th><th>การเติบโต</th><th>ลูกค้า (ราย)</th></tr></thead><tbody>' + D.svc.map(function (s) { return '<tr><td class="l">' + esc(s.n) + '</td><td><b>' + f(s.c) + '</b></td><td>' + bar(share(s.c, D.tc)) + '</td><td>' + f(s.l) + '</td><td>' + share(s.l, D.tl).toFixed(1) + '%</td><td>' + g2(s.c, s.l) + '</td><td>' + f(s.cust) + '</td></tr>'; }).join('') + '</tbody><tfoot><tr><td class="l">รวมทุกบริการ</td><td>' + f(D.tc) + '</td><td></td><td>' + f(D.tl) + '</td><td></td><td>' + g2(D.tc, D.tl) + '</td><td>' + f(D.custC) + '</td></tr></tfoot></table></div>');
+        flow(s1, H('รายได้แต่ละบริการ (ต่อ)', period(D, D.cy, true)));
+        var T2 = H('ลูกค้าที่ควรติดตาม', 'หยุดส่ง หรือรายได้ลดลงเกิน 30% · เทียบ ' + refText(D) + ' กับช่วงเดียวกันของปีก่อน');
+        var season = '<div><p class="ct">ลูกค้าตามฤดูกาลที่ใกล้ถึงช่วงส่ง<small>คาดว่าจะเริ่มส่งเดือน ' + absL(nowAbs() + 1) + '</small></p>' + (D.season.length ? '<table><thead><tr><th class="l">ลูกค้า</th><th class="l">ที่ทำการ</th><th class="l">ประเภทสินค้า</th><th class="l">ช่วงที่เคยส่ง</th><th>รายได้ครั้งก่อน</th></tr></thead><tbody>' + D.season.slice(0, 8).map(function (c) { return '<tr>' + nameTd(c) + '<td class="l">' + esc(offName(c.office)) + '</td><td class="l">' + esc(goodsOf(c) || 'ยังไม่ระบุ') + '</td><td class="l nw">' + seasonTxt(c) + '</td><td>' + f(c.season.est) + '</td></tr>'; }).join('') + '</tbody></table>' : '<div class="nt">ไม่มีลูกค้าตามฤดูกาลที่จะเริ่มส่งเดือนหน้า</div>') + '</div>';
+        var s2 = page(T2 + '<div><p class="ct">10 อันดับแรกตามรายได้ที่หายไป<small>จากทั้งหมด ' + f(D.follow.length) + ' ราย</small></p>' + (D.follow.length ? '<table><thead><tr><th class="l">ลูกค้า</th><th class="l">ที่ทำการ</th><th class="l">กลุ่มลูกค้า</th><th class="l">ส่งล่าสุด</th><th>ปี ' + be(y - 1) + '</th><th>ปี ' + be(y) + '</th><th>รายได้ที่หายไป</th></tr></thead><tbody>' + D.follow.slice(0, 10).map(function (c) { return '<tr>' + nameTd(c) + '<td class="l">' + esc(offName(c.office)) + '</td><td class="l nw">' + G[c.group] + '</td><td class="l nw">' + absL(c.last) + '</td><td>' + f(c.ly) + '</td><td>' + f(c.cy) + '</td><td><b class="rs-dn">' + f(c.lost) + '</b><small>' + dropTxt(c) + '</small></td></tr>'; }).join('') + '</tbody></table>' : '<div class="nt">ไม่มีลูกค้าที่เข้าเกณฑ์ต้องติดตาม</div>') + '</div>' + season);
+        flow(s2, H('ลูกค้าตามฤดูกาลที่ใกล้ถึงช่วงส่ง (ต่อ)', 'คาดว่าจะเริ่มส่งเดือน ' + absL(nowAbs() + 1)));
+        var th = function (Y, o) { return '<colgroup>' + [42, 134, 112, 94, 72, 98, 90, 72].map(function (w) { return '<col style="width:' + w + 'px">'; }).join('') + '</colgroup><thead><tr><th class="l">อันดับ</th><th class="l">ลูกค้า</th><th class="l">บริการที่ใช้</th><th class="l">ประเภทสินค้า</th><th class="l">ส่งล่าสุด</th><th class="l">กลุ่มลูกค้า</th><th>รายได้ปี ' + be(Y) + '</th><th>ปี ' + be(o) + '</th></tr></thead>'; };
+        var tr = function (k, o, off) { return function (c, i) { return '<tr><td class="l">' + (i + 1) + '</td>' + nameTd(c, off) + '<td class="l">' + esc(svcOf(c, 3)) + '</td><td class="l">' + esc(goodsOf(c) || 'ยังไม่ระบุ') + '</td><td class="l nw">' + absL(c.last) + '</td><td class="l nw">' + G[c.group] + '</td><td><b>' + f(c[k]) + '</b></td><td>' + (c[o] > 0 ? f(c[o]) : '–') + '</td></tr>'; }; };
+        [['pc', 'pl', D.cy, D.ly, 'ปีนี้'], ['pl', 'pc', D.ly, D.cy, 'ปีที่แล้ว']].forEach(function (a) {
+            var n = one ? 5 : 10, hd = H('ลูกค้าที่มีรายได้สูงสุด ' + n + ' อันดับ ' + a[4] + ' (' + be(a[2]) + ')', period(D, a[2], true) + ' · ' + (one ? esc(who) : 'รวมทุกที่ทำการ ปข.10') + ' · นับเฉพาะลูกค้าที่มีเลขสมาชิก Post Family');
+            flow(page(hd + '<div><table class="rk">' + th(a[2], a[3]) + '<tbody>' + (topOf(one ? D.off : D.all, a[0], n).map(tr(a[0], a[1], true)).join('') || '<tr><td class="l" colspan="8">ไม่มีข้อมูล</td></tr>') + '</tbody></table></div>'), hd);
+        });
+        if (appendix && !one) [['pc', 'pl', D.cy, D.ly], ['pl', 'pc', D.ly, D.cy]].forEach(function (a) {
+            var hd = H('ภาคผนวก: ลูกค้าสูงสุด 5 อันดับแต่ละที่ทำการ ปี ' + be(a[2]), period(D, a[2], true));
+            var body = Object.keys(D.offices).sort().map(function (z) { var L = topOf(D.off.filter(function (c) { return c.zip === z; }), a[0], 5); return L.length ? '<tr class="of"><td class="l" colspan="8">' + esc(D.offices[z]) + '</td></tr>' + L.map(tr(a[0], a[1], false)).join('') : ''; }).join('');
+            if (body) flow(page(hd + '<div><table class="rk">' + th(a[2], a[3]) + '<tbody>' + body + '</tbody></table></div>'), hd);
+        });
+        var L = Array.prototype.slice.call(root.querySelectorAll('.sheet')); L.forEach(function (s, i) { s.querySelector('.pn').textContent = String(i + 1); });
+        return { root: root, sheets: L };
+    }
+    window.thpRsBuildPdf = function (ap) { return buildPdf(RS.D, ap); };
+    var lib = function () { return window.jspdf && window.jspdf.jsPDF ? Promise.resolve() : new Promise(function (ok, no) { var s = document.createElement('script'); s.src = 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js'; s.onload = ok; s.onerror = function () { no(new Error('โหลดตัวสร้าง PDF ไม่สำเร็จ')); }; document.head.appendChild(s); }); };
+    // ฟอนต์ Prompt ของรายงาน (หน้าเว็บปกติไม่ได้โหลดไว้) โหลดไม่ได้ก็สร้างต่อด้วยฟอนต์สำรอง
+    var promptFont = function () {
+        if ($('thpRsFont')) return Promise.resolve();
+        return new Promise(function (ok) { var l = document.createElement('link'); l.id = 'thpRsFont'; l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=Prompt:wght@400;600;700&display=swap'; l.onload = l.onerror = ok; setTimeout(ok, 5000); document.head.appendChild(l); });
+    };
+    window.thpRsFont = promptFont;
+    window.openRevenueSummaryPdf = async function () {
+        if (!RS.D || !RS.D.ok) { Swal.fire('ยังไม่มีข้อมูล', 'รอให้หน้าสรุปโหลดข้อมูลเสร็จก่อน แล้วลองใหม่', 'info'); return; }
+        var ap = false;
+        if (isAll()) {
+            var q = await Swal.fire({ title: 'บันทึกรายงานเป็น PDF', width: 520, showCancelButton: true, confirmButtonText: '<i class="fas fa-file-pdf"></i> สร้าง PDF', cancelButtonText: 'ยกเลิก', confirmButtonColor: '#c2410c',
+                html: '<div class="rs-dg"><p>รายงาน A4 ตามตัวกรองที่เลือกอยู่ พร้อมสรุปสำคัญสำหรับผู้บริหาร</p><label style="display:flex;gap:8px;align-items:flex-start;margin-top:12px"><input type="checkbox" id="rsAp" style="margin-top:5px"> <span>แนบภาคผนวก 5 อันดับของแต่ละที่ทำการ (หลายหน้า ใช้เวลานานขึ้น)</span></label></div>', preConfirm: function () { return { ap: $('rsAp').checked }; } });
+            if (!q.isConfirmed) return; ap = q.value.ap;
+        }
+        var B = null;
+        Swal.fire({ title: 'กำลังสร้าง PDF', html: '<span id="rsPg">กำลังจัดหน้า</span>', allowOutsideClick: false, allowEscapeKey: false, showConfirmButton: false, didOpen: function () { Swal.showLoading(); } });
+        try {
+            await lib();
+            await promptFont();
+            try { await Promise.all(['400', '600', '700'].map(function (w) { return document.fonts.load(w + ' 14px Prompt', 'กA'); })); } catch (e) { }
+            B = buildPdf(RS.D, ap);
+            var pdf = new window.jspdf.jsPDF('p', 'mm', 'a4'), W = pdf.internal.pageSize.getWidth(), Hh = pdf.internal.pageSize.getHeight();
+            for (var i = 0; i < B.sheets.length; i++) {
+                var pg = $('rsPg'); if (pg) pg.textContent = 'หน้า ' + (i + 1) + ' จาก ' + B.sheets.length;
+                var cv = await html2canvas(B.sheets[i], { scale: 2, useCORS: true, backgroundColor: '#ffffff', logging: false });
+                if (i) pdf.addPage('a4', 'p');
+                pdf.addImage(cv.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, W, Hh);
+            }
+            pdf.save('รายงานสรุปการใช้บริการ_' + stamp() + '.pdf');
+            Swal.close(); done('ดาวน์โหลด PDF แล้ว');
+        } catch (e) { console.error(e); Swal.fire('สร้าง PDF ไม่สำเร็จ', String((e && e.message) || e), 'error'); }
+        finally { if (B) B.root.remove(); }
+    };
+})();
+</script>

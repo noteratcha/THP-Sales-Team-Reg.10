@@ -695,50 +695,8 @@
         </div>
     </div>
 
-    <div id="topCustomersSection"
-        class="bg-white custom-radius shadow-md w-full mb-6 hidden hover:shadow-lg transition-shadow duration-300">
-        <div class="p-6">
-            <div
-                class="flex flex-col md:flex-row justify-between items-center mb-4 border-b border-gray-100 pb-3 gap-3">
-                <h3
-                    class="text-lg font-bold text-theme-black flex items-center gap-2 w-full md:w-auto border-b md:border-b-0 pb-2 md:pb-0">
-                    <span class="bg-theme-black text-white p-1.5 rounded-lg text-xs shadow-sm"><i
-                            class="fas fa-trophy text-yellow-400"></i></span><span
-                        class="text-theme-black">ลูกค้าที่มีรายได้สูงสุด</span>
-                </h3>
-                <div class="flex items-center gap-3 self-end md:self-auto">
-                    <select id="topCustomersSortSelect" onchange="sortAndRenderTopCustomers()"
-                        class="text-xs border border-gray-300 rounded-lg px-2 py-1.5 outline-none focus:border-theme-orange cursor-pointer bg-gray-50 shadow-sm font-sans">
-                        <option value="thisYear" selected>เรียงจาก: รายได้ปีปัจจุบัน</option>
-                        <option value="lastYear">เรียงจาก: รายได้ปีก่อน</option>
-                    </select>
-                    <button type="button" onclick="openServiceSummaryPopup()"
-                        class="text-xs bg-theme-black text-white hover:bg-gray-800 px-4 py-1.5 rounded-full font-normal shadow-sm flex items-center gap-1 transition transform hover:scale-105"><i
-                            class="fas fa-layer-group text-yellow-400"></i> สรุปรายบริการ</button>
-                    <button type="button" onclick="exportTopCustomersToExcel()"
-                        class="text-xs bg-theme-orange text-white hover:bg-orange-600 px-4 py-1.5 rounded-full font-normal shadow-sm flex items-center gap-1 transition transform hover:scale-105"><i
-                            class="fas fa-file-excel"></i> Excel</button>
-                </div>
-            </div>
-            <div class="overflow-x-auto rounded-xl transition-all duration-300">
-                <table class="w-full text-sm">
-                    <thead
-                        class="bg-theme-black text-white border-b border-gray-200 uppercase tracking-wider text-[11px] md:text-xs">
-                        <tr></tr>
-                    </thead>
-                    <tbody id="topCustomersBody" class="bg-white divide-y divide-gray-50"></tbody>
-                </table>
-                <div id="topCustomerExpandBtnContainer"
-                    class="hidden bg-gray-50 border-t border-gray-100 p-2 text-center cursor-pointer hover:bg-gray-100 transition"
-                    onclick="toggleTop10()">
-                    <span id="topCustomerExpandText"
-                        class="text-xs font-bold text-theme-orange flex items-center justify-center gap-2"><i
-                            class="fas fa-chevron-down transition-transform duration-300"
-                            id="topCustomerExpandIcon"></i> ดูเพิ่มเติม (10 อันดับ)</span>
-                </div>
-            </div>
-        </div>
-    </div>
+    <!-- สรุปแบบใหม่ (2026-12-27): เนื้อหาสร้างโดย Module_RevenueSummary.html -->
+    <div id="rsRoot" class="rs"></div>
 
     <div
         class="bg-white custom-radius shadow-md w-full hover:shadow-lg transition-shadow duration-300">
@@ -961,6 +919,21 @@
     // ==========================================
     // REVENUE REPORT DATA & FILTER (MAIN TABLE)
     // ==========================================
+    // แคชข้อมูลรายได้ในเครื่อง: ผูกกับผู้ใช้ (admin/viewer/ที่ทำการ ได้ข้อมูลไม่เท่ากัน) — คนละผู้ใช้หรือแคชเก่าที่ไม่มีเจ้าของ = ล้างทิ้ง
+    var revCacheOwner = function () { try { return String(currentUserInfo.user || '').trim().toLowerCase() + '|' + String(currentUserInfo.zipcode || '').trim(); } catch (e) { return ''; } };
+    window.thpRevCacheGet = function () {
+        if (typeof SafeStorage === 'undefined') return null;
+        try {
+            var meta = JSON.parse(SafeStorage.getItem('thp_cache_rev_owner') || 'null');
+            if (meta && meta.o && meta.o === revCacheOwner()) { window.__thpGoods = meta.goods || {}; return SafeStorage.getItem('thp_cache_rev_data'); }
+            SafeStorage.removeItem('thp_cache_rev_data'); SafeStorage.removeItem('thp_cache_rev_owner');
+        } catch (e) {}
+        return null;
+    };
+    window.thpRevCacheGoods = function () { try { SafeStorage.setItem('thp_cache_rev_owner', JSON.stringify({ o: revCacheOwner(), goods: window.__thpGoods || {} })); } catch (e) {} };
+    window.thpRevCacheSet = function (data) {
+        try { SafeStorage.setItem('thp_cache_rev_data', JSON.stringify(data)); window.thpRevCacheGoods(); } catch (e) {}
+    };
     function loadRevenueReport() {
         const tbody = document.getElementById('revenueReportBody');
         const noDataEl = document.getElementById('revenueNoData'); const pagEl = document.getElementById('revenuePaginationControls'); const topSec = document.getElementById('topCustomersSection');
@@ -1035,7 +1008,7 @@
         let hasCache = false;
         if (typeof SafeStorage !== 'undefined') {
             try {
-                const cachedRevData = SafeStorage.getItem('thp_cache_rev_data');
+                const cachedRevData = window.thpRevCacheGet();
                 const cachedRevTgts = SafeStorage.getItem('thp_cache_rev_targets');
                 if (cachedRevTgts) {
                     const parsedTgts = JSON.parse(cachedRevTgts);
@@ -1055,6 +1028,9 @@
 
         // ยังไม่มีแคช: แสดงโครงร่าง (skeleton) ของตารางแทนหน้าจอโหลดเต็มจอ
         if (!hasCache) {
+            allRevenueRows = []; revenueFilteredRows = []; window.__thpAnnualRawRows = []; // ข้อมูลของผู้ใช้ก่อนหน้า (ถ้ามี) ต้องไม่ค้าง
+            if (window.thpRsClear) window.thpRsClear();
+            if (typeof window.thpSkeletonCards === 'function') window.thpSkeletonCards(document.getElementById('rsRoot'), 3, 'card');
             if (typeof window.thpSkeletonRows === 'function') window.thpSkeletonRows(tbody, 11, 10);
             else if (tbody) tbody.innerHTML = '';
         }
@@ -1062,9 +1038,8 @@
         const fetchMainData = function () {
             google.script.run.withSuccessHandler(function (res) {
                 if (res && res.status === 'success' && Array.isArray(res.data) && res.data.length > 0) {
-                    if (typeof SafeStorage !== 'undefined') {
-                        try { SafeStorage.setItem('thp_cache_rev_data', JSON.stringify(res.data)); } catch(e) {}
-                    }
+                    window.__thpGoods = res.goods || {};
+                    window.thpRevCacheSet(res.data);
                 }
                 processAndRenderRevenueData(res || { status: 'error', message: 'ไม่ได้รับข้อมูลจากเซิร์ฟเวอร์' });
             }).withFailureHandler(err => {
@@ -1142,7 +1117,7 @@
             </div>
         `;
         uniqueServices.forEach(service => {
-            const checkedAttr = service.toLowerCase().includes('e-parcel') ? '' : 'checked';
+            const checkedAttr = 'checked'; // ค่าเริ่มต้น = ทั้งหมดเสมอ (เดิมเข้าหน้าครั้งที่ 2 แล้ว e-Parcel หลุดออก)
             html += `<label class="service-item flex items-center px-3 py-2 hover:bg-gray-50 cursor-pointer border-b border-gray-50 last:border-0"><input type="checkbox" value="${service}" ${checkedAttr} onchange="updateServiceFilter()" class="service-checkbox mr-2 accent-theme-orange"><span class="text-xs text-gray-600 service-label">${service}</span></label>`;
         });
         dropdown.innerHTML = html; updateServiceFilter();
@@ -1254,7 +1229,7 @@
         // ตัวกรอง ปณ. หลายที่ทำการ: คั่นด้วย , ; หรือขึ้นบรรทัด และถ้าทุกคำเป็นตัวเลข คั่นด้วยเว้นวรรคได้ด้วย → ตรงคำใดคำหนึ่ง
         if (!window.thpOfficeMatch) window.thpOfficeMatch = function (q) {
             var terms = String(q).split(/[,;\n]+/).map(function (t) { return t.trim(); }).filter(Boolean);
-            terms = [].concat.apply([], terms.map(function (t) { var w = t.split(/s+/); return w.every(function (x) { return /^d+$/.test(x); }) ? w : [t]; }));
+            terms = [].concat.apply([], terms.map(function (t) { var w = t.split(/\s+/); return w.every(function (x) { return /^\d+$/.test(x); }) ? w : [t]; }));
             var hay = Array.prototype.slice.call(arguments, 1).map(function (x) { return String(x || '').toLowerCase(); });
             return terms.some(function (t) { return hay.some(function (h) { return h.indexOf(t) !== -1; }); });
         };
@@ -1274,9 +1249,9 @@
         if (dateStartStr) { const [sy, sm] = dateStartStr.split('-').map(Number); startMonthValue = sy * 12 + (sm - 1); }
         if (dateEndStr) { const [ey, em] = dateEndStr.split('-').map(Number); endMonthValue = ey * 12 + (em - 1); }
 
-        revenueFilteredRows = allRevenueRows.filter(row => {
+        const baseRows = allRevenueRows.filter(row => { // ทุกตัวกรองยกเว้นช่วงเดือน (สรุปต้องใช้ประวัติทั้งหมด)
             const rOffice = String(row[0]).toLowerCase(); const rCustomer = String(row[1]).toLowerCase(); const rMember = String(row[2]).toLowerCase();
-            const rLevel = String(row[3]); const rService = String(row[4]); const rMonthName = String(row[5]); const rYearStr = String(row[6]);
+            const rLevel = String(row[3]); const rService = String(row[4]);
             const rTeam = String(row[10] || 'ไม่ระบุทีม').trim();
 
             // ผู้ใช้ไม่ต้องการแสดงข้อมูลที่ไม่ระบุทีม (ตัดออกเสมอ แม้เลือกทั้งหมด)
@@ -1287,7 +1262,10 @@
             if (!allLvlChecked && (selectedLevels.length === 0 || !selectedLevels.includes(rLevel))) return false;
             if (!allSrvChecked && (selectedServices.length === 0 || !selectedServices.includes(rService))) return false;
             if (!allTeamChecked && (selectedTeams.length === 0 || !selectedTeams.includes(rTeam))) return false;
-
+            return true;
+        });
+        revenueFilteredRows = baseRows.filter(row => {
+            const rMonthName = String(row[5]); const rYearStr = String(row[6]);
             if (startMonthValue !== null || endMonthValue !== null) {
                 const monthIndex = thaiMonthMap[rMonthName]; const yearNum = parseInt(rYearStr);
                 if (monthIndex !== undefined && !isNaN(yearNum)) {
@@ -1321,7 +1299,8 @@
 
         currentRevenuePage = 1; renderRevenuePage();
 
-        if (typeof window.renderTopCustomers === 'function') window.renderTopCustomers(revenueFilteredRows);
+        if (typeof window.renderTopCustomers === 'function') window.renderTopCustomers(revenueFilteredRows); // ข้อมูลของกราฟลูกค้าสูงสุด
+        if (typeof window.thpRsUpdate === 'function') window.thpRsUpdate(baseRows, dateStartStr, dateEndStr);
 
         // VISUAL ACTIVE HIGHLIGHTS FOR ACTIVE FILTERS
         // ----------------------------------------------------
@@ -1907,7 +1886,7 @@
     // สรุปรายบริการ: นับลูกค้าไม่ซ้ำ (รหัสสมาชิก หรือชื่อ) + รายได้รวม ปีปัจจุบัน/ปีก่อน ตามข้อมูลที่กรองแล้ว
     if (!window.thpOfficeMatch) window.thpOfficeMatch = function (q) {
         var terms = String(q).split(/[,;\n]+/).map(function (t) { return t.trim(); }).filter(Boolean);
-        terms = [].concat.apply([], terms.map(function (t) { var w = t.split(/s+/); return w.every(function (x) { return /^d+$/.test(x); }) ? w : [t]; }));
+        terms = [].concat.apply([], terms.map(function (t) { var w = t.split(/\s+/); return w.every(function (x) { return /^\d+$/.test(x); }) ? w : [t]; }));
         var hay = Array.prototype.slice.call(arguments, 1).map(function (x) { return String(x || '').toLowerCase(); });
         return terms.some(function (t) { return hay.some(function (h) { return h.indexOf(t) !== -1; }); });
     };
@@ -2004,7 +1983,6 @@
     };
 
     window.renderTopCustomers = function (data) {
-        try { window.renderServiceSummary(data); } catch (e) { console.error(e); }
         var topSec = document.getElementById('topCustomersSection');
         if (!data || data.length === 0) {
             if (topSec) topSec.classList.add('hidden');
@@ -8112,7 +8090,7 @@
         if (Array.isArray(window.__thpAnnualRawRows) && window.__thpAnnualRawRows.length) return window.__thpAnnualRawRows;
         try {
             if (typeof SafeStorage !== 'undefined') {
-                var c = SafeStorage.getItem('thp_cache_rev_data');
+                var c = window.thpRevCacheGet();
                 if (c) { var p = JSON.parse(c); if (Array.isArray(p) && p.length) return p; }
             }
         } catch (e) {}
