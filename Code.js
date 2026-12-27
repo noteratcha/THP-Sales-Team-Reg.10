@@ -1319,9 +1319,10 @@ function retroactiveUpdateTableauType() {
 // ข้อมูลเต็มทุกที่ทำการ ใช้ภายในหลังบ้านเท่านั้น — หน้าเว็บใช้ getRevenueReportData_ (ตัดตามสิทธิ์)
 // กลุ่มเดียวกันแต่ชีตเขียนชื่อต่างกัน (มี "(เพิ่มเติม)" / เลขนำหน้า / สะกด "โลจีติกส์") — รวมเป็นชื่อเดียวตอนอ่าน ไม่แก้ชีต (ผู้ใช้กำหนด 2026-12-27)
 function revServiceName_(name) {
-  var s = String(name || '').trim();
+  var s = String(name || '').replace(/[\u200B-\u200D\uFEFF]/g, '').replace(/\s+/g, ' ').trim();
   if (/^((5\.\s*)?e-?parcel|EMS\s*V\s*-?Rich|EMS\s*Page\s*365)$/i.test(s)) return 'e-Parcel'; // EMS VRich / EMS Page365 อยู่กลุ่ม e-Parcel
-  return /^(2\.\s*)?กลุ่มบริการขนส่งและโลจ[^\s(]*\s*(\(เพิ่มเติม\))?$/.test(s) ? 'กลุ่มบริการขนส่งและโลจิสติกส์' : s;
+  // EMS (จัดส่งยา) อยู่กลุ่มขนส่งและโลจิสติกส์
+  return /^((2\.\s*)?กลุ่มบริการขนส่งและโลจ[^\s(]*\s*(\(เพิ่มเติม\))?|EMS\s*\(จัดส่งยาฯ?\))$/.test(s) ? 'กลุ่มบริการขนส่งและโลจิสติกส์' : s;
 }
 function revenueReportFull_() {
   try {
@@ -1423,7 +1424,7 @@ function getHomeRevenueSummary_(requestingUser) {
     var scope = (login === 'admin' || login === 'viewer') ? 'ALL' : String((requestingUser && requestingUser.zipcode) || '').trim();
     if (!scope) return { status: 'success', data: [] };
 
-    var cacheKey = 'home_rev2_' + getHomeRevCacheVersion_() + '_' + scope;
+    var cacheKey = 'home_rev3_' + getHomeRevCacheVersion_() + '_' + scope;
     var cached = getChunkedCache_(cacheKey);
     if (cached) return { status: 'success', data: JSON.parse(cached), cached: true };
 
@@ -2119,7 +2120,7 @@ function getRevenueAnalysisReport_(requestingUser, options) {
 
     var sel = parseAnalysisPeriod_(options);
     var periodKeyPart = sel.kind === 'range' ? ('range_' + sel.year + '_' + sel.from + '_' + sel.to) : (sel.kind + '_' + sel.year + '_' + sel.index);
-    var cacheKey = 'ai_rev_v30_' + getHomeRevCacheVersion_() + '_' + scope + (login === 'viewer' ? '_v' : '') + '_' + periodKeyPart;
+    var cacheKey = 'ai_rev_v31_' + getHomeRevCacheVersion_() + '_' + scope + (login === 'viewer' ? '_v' : '') + '_' + periodKeyPart;
     var cached = getChunkedCache_(cacheKey);
     if (cached) {
       var cachedResult = JSON.parse(cached);

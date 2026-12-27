@@ -930,7 +930,7 @@
         return REV_HUBS[u] ? (REV_ZIP_PROV[z] || z.substring(0, 2)) === u.substring(0, 2) && z !== '34010' && z !== '47010' : z === u;
     };
     // แคชข้อมูลรายได้ในเครื่อง: ผูกกับผู้ใช้ (admin/viewer/ที่ทำการ ได้ข้อมูลไม่เท่ากัน) — คนละผู้ใช้หรือแคชเก่าที่ไม่มีเจ้าของ = ล้างทิ้ง
-    var revCacheOwner = function () { try { return String(currentUserInfo.user || '').trim().toLowerCase() + '|' + String(currentUserInfo.zipcode || '').trim(); } catch (e) { return ''; } };
+    var revCacheOwner = function () { try { return String(currentUserInfo.user || '').trim().toLowerCase() + '|' + String(currentUserInfo.zipcode || '').trim() + '|v2'; } catch (e) { return ''; } }; // v2 = หลังรวมชื่อกลุ่มบริการ (เปลี่ยนเลขเมื่อต้องทิ้งแคชเก่า)
     window.thpRevCacheGet = function () {
         if (typeof SafeStorage === 'undefined') return null;
         try {
