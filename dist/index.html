@@ -1122,7 +1122,7 @@
     // ตัวอย่างเช่น วันที่ 5 มิ.ย. 2026 เวลา 14:30 น. -> Ver. 2026.06.05.1430
     // เวลาอัพเดตโค้ดครั้งใหญ่ ควรเปลี่ยนเลขเวอร์ชันนี้ด้วย เพื่อล้างแคชเก่าออก
     // ---------------------------------------------------------
-    var APP_VERSION = 'Ver. 2026.1227.2227';
+    var APP_VERSION = 'Ver. 2026.1227.2231';
 
     // ฟังก์ชันซ่อน/แสดงข้อมูลส่วนตัวและ Footer ใน Sidebar
     function toggleSidebarInfo() {
@@ -19417,7 +19417,7 @@
     function buildPdf(D, appendix) {
         var one = !multi(), who = hub() ? 'จังหวัด' + hub() : one ? 'ที่ทำการ ' + (D.offices[Object.keys(D.offices)[0]] || '') : 'ปข.10', y = Math.floor(D.ref / 12);
         var d = new Date(), at = d.getDate() + '/' + (d.getMonth() + 1) + '/' + be(d.getFullYear()) + ' ' + ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2) + ' น.';
-        var F = '<div class="foot"><span>https://salesreg10.vercel.app · เอกสารภายใน มีข้อมูลลูกค้า โปรดใช้เท่าที่จำเป็น</span><span>พิมพ์เมื่อ ' + at + '</span></div>';
+        var F = '<div class="foot"><span>ส่วนทีมขายและดูแลลูกค้า ปข.10 · เอกสารใช้ภายใน ห้ามเผยแพร่ข้อมูลลูกค้า</span><span>พิมพ์เมื่อ ' + at + '</span></div>';
         var H = function (t, s) { return '<span class="pn"></span><div class="h"><b>' + t + '</b><span>' + s + '</span></div>'; };
         var root = document.createElement('div'); root.className = 'rsp'; root.innerHTML = '<' + 'style>' + CSS + '</' + 'style>'; document.body.appendChild(root);
         var page = function (h) { var s = document.createElement('div'); s.className = 'sheet'; s.innerHTML = h + F; root.appendChild(s); return s; };
