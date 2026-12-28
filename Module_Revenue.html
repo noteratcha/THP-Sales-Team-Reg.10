@@ -7505,10 +7505,11 @@
         offices.forEach(function (o) {
             if (o.actual === 0 && o.target === 0) return; // skip inactive offices like in table render
 
-            var name = o.name || "";
-            if (name.indexOf('อุบลราชธานี') > -1) {
+            // แยกด้วยรหัสไปรษณีย์ ห้ามหาจากชื่อจังหวัด (ปจ. กับ ศป. ชื่อจังหวัดเดียวกัน จะทับกันจนยอด ปจ. หาย)
+            var zip = String(o.zip || '').trim();
+            if (zip === '34010') {
                 ubonOffice = o;
-            } else if (name.indexOf('สกลนคร') > -1) {
+            } else if (zip === '47010') {
                 sakonOffice = o;
             } else {
                 regularOffices.push(o);
@@ -7532,7 +7533,7 @@
         var totalActual = 0;
 
         finalExportOffices.forEach(function (o) {
-            var pct = o.target > 0 ? Math.round((o.actual / o.target) * 100) : (o.actual > 0 ? 100 : 0);
+            var pct = (o.target > 0 ? (o.actual / o.target) * 100 : (o.actual > 0 ? 100 : 0)).toFixed(2);
             var pctText = o.target > 0 || o.actual > 0 ? pct + '%' : '-';
 
             totalTarget += o.target || 0;
@@ -7560,7 +7561,7 @@
         });
 
         // คำนวณความสำเร็จรวม
-        var totalPct = totalTarget > 0 ? Math.round((totalActual / totalTarget) * 100) : (totalActual > 0 ? 100 : 0);
+        var totalPct = (totalTarget > 0 ? (totalActual / totalTarget) * 100 : (totalActual > 0 ? 100 : 0)).toFixed(2);
         var totalPctText = totalTarget > 0 || totalActual > 0 ? totalPct + '%' : '-';
 
         if (isRev) {

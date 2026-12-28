@@ -228,6 +228,7 @@
             for (r = 0; r <= R.e.r; r++) {
                 var firstV = null; for (c = 0; c <= R.e.c && firstV === null; c++) { x = at(r, c); if (has(x)) firstV = String(x.v); }
                 var total = r > h1 && firstV !== null && /^\s*(รวม|ยอดรวม)/.test(firstV);
+                for (c = 1; c <= Math.min(3, R.e.c) && r > h1 && !total; c++) { x = at(r, c); total = !!x && x.t === 's' && /^\s*รวม(ทั้งหมด|ทุก|\s|$)/.test(x.v); } // แถวรวมย่อยที่คำว่า "รวม" ไม่ได้อยู่ช่องแรก
                 if (total && r === R.e.r) last = r - 1;
                 for (c = 0; c <= R.e.c; c++) {
                     var k = X.utils.encode_cell({ r: r, c: c }); x = ws[k];

@@ -383,11 +383,13 @@
             Swal.fire({
                 title: esc(p.name || '-'), width: 560, confirmButtonColor: '#ea580c', confirmButtonText: 'ปิด',
                 html: '<table style="font-size:13.5px;text-align:left;width:100%">' + line('เบอร์โทร', p.phone) + line('ที่ทำการ', p.zip + ' ' + (p.office || '')) + line('ทีม', p.teamName)
-                    + line('เข้าพบครั้งก่อน', p.date) + line('หัวข้อ', p.subject) + line('กลุ่มลูกค้า', p.group) + line('สิ่งที่ต้องการ', p.needs) + line('ปัญหา', p.problems)
+                    + line('เข้าพบครั้งก่อน', beDate(p.date)) + line('หัวข้อ', p.subject) + line('กลุ่มลูกค้า', p.group) + line('สิ่งที่ต้องการ', p.needs) + line('ปัญหา', p.problems)
                     + line('บริการที่แนะนำ', p.service) + line('วางแผนเข้าพบ', label(p.month)) + line('ผู้บันทึก', p.by) + line('สถานะ', statusText(p))
-                    + (p.dismissed ? line('ปิดแจ้งเตือน', p.dismissed) : '') + '</table>'
+                    + (p.dismissed ? line('ปิดแจ้งเตือน', beDate(p.dismissed)) : '') + '</table>'
             });
         }
+        // วันที่ในชีตเป็น ค.ศ. แสดงเป็น พ.ศ.
+        function beDate(s) { return String(s == null ? '' : s).replace(/(\d{1,2}\/\d{1,2}\/)(\d{4})/g, function (m, a, y) { return a + window.thpBE(y); }); }
         window.loadRevisitPlanPage = function (force) {
             var tb = $('rvpBody'); if (!tb) return;
             if (me() !== 'admin') { tb.innerHTML = '<tr><td colspan="7" class="rv-empty">หน้านี้สำหรับผู้ดูแลระบบ (admin)</td></tr>'; $('rvpStats').innerHTML = ''; return; }
@@ -416,7 +418,7 @@
             if (!rows.length) { Swal.fire('ไม่มีข้อมูล', 'ไม่มีรายการสำหรับดาวน์โหลด', 'info'); return; }
             if (typeof XLSX === 'undefined') { Swal.fire('ดาวน์โหลดไม่ได้', 'ตัวสร้างไฟล์ Excel ยังโหลดไม่เสร็จ กรุณาลองใหม่', 'warning'); return; }
             var aoa = [['เดือนที่วางแผน', 'ลูกค้า', 'เบอร์โทร', 'รหัสไปรษณีย์', 'ที่ทำการ', 'ทีม', 'ผู้บันทึก', 'เข้าพบครั้งก่อน', 'หัวข้อ', 'กลุ่มลูกค้า', 'สิ่งที่ต้องการ', 'ปัญหา', 'บริการที่แนะนำ', 'สถานะ', 'ปิดแจ้งเตือน']];
-            rows.forEach(function (p) { aoa.push([label(p.month), p.name, p.phone, p.zip, p.office, p.teamName, p.by, p.date, p.subject, p.group, p.needs, p.problems, p.service, statusText(p), p.dismissed]); });
+            rows.forEach(function (p) { aoa.push([label(p.month), p.name, p.phone, p.zip, p.office, p.teamName, p.by, beDate(p.date), p.subject, p.group, p.needs, p.problems, p.service, statusText(p), beDate(p.dismissed)]); });
             var wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(aoa), 'แผนเข้าพบอีกครั้ง');
             var d = new Date();
             window.thpXlsx(wb, 'แผนเข้าพบอีกครั้ง_' + d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0') + '.xlsx');
