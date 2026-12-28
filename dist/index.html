@@ -959,6 +959,7 @@
             for (r = 0; r <= R.e.r; r++) {
                 var firstV = null; for (c = 0; c <= R.e.c && firstV === null; c++) { x = at(r, c); if (has(x)) firstV = String(x.v); }
                 var total = r > h1 && firstV !== null && /^\s*(รวม|ยอดรวม)/.test(firstV);
+                for (c = 1; c <= Math.min(3, R.e.c) && r > h1 && !total; c++) { x = at(r, c); total = !!x && x.t === 's' && /^\s*รวม(ทั้งหมด|ทุก|\s|$)/.test(x.v); } // แถวรวมย่อยที่คำว่า "รวม" ไม่ได้อยู่ช่องแรก
                 if (total && r === R.e.r) last = r - 1;
                 for (c = 0; c <= R.e.c; c++) {
                     var k = X.utils.encode_cell({ r: r, c: c }); x = ws[k];
@@ -1309,7 +1310,7 @@
     // ตัวอย่างเช่น วันที่ 5 มิ.ย. 2026 เวลา 14:30 น. -> Ver. 2026.06.05.1430
     // เวลาอัพเดตโค้ดครั้งใหญ่ ควรเปลี่ยนเลขเวอร์ชันนี้ด้วย เพื่อล้างแคชเก่าออก
     // ---------------------------------------------------------
-    var APP_VERSION = 'Ver. 2026.1228.0817';
+    var APP_VERSION = 'Ver. 2026.1228.1849';
 
     // ฟังก์ชันซ่อน/แสดงข้อมูลส่วนตัวและ Footer ใน Sidebar
     function toggleSidebarInfo() {
@@ -18073,10 +18074,11 @@
         offices.forEach(function (o) {
             if (o.actual === 0 && o.target === 0) return; // skip inactive offices like in table render
 
-            var name = o.name || "";
-            if (name.indexOf('อุบลราชธานี') > -1) {
+            // แยกด้วยรหัสไปรษณีย์ ห้ามหาจากชื่อจังหวัด (ปจ. กับ ศป. ชื่อจังหวัดเดียวกัน จะทับกันจนยอด ปจ. หาย)
+            var zip = String(o.zip || '').trim();
+            if (zip === '34010') {
                 ubonOffice = o;
-            } else if (name.indexOf('สกลนคร') > -1) {
+            } else if (zip === '47010') {
                 sakonOffice = o;
             } else {
                 regularOffices.push(o);
@@ -18100,7 +18102,7 @@
         var totalActual = 0;
 
         finalExportOffices.forEach(function (o) {
-            var pct = o.target > 0 ? Math.round((o.actual / o.target) * 100) : (o.actual > 0 ? 100 : 0);
+            var pct = (o.target > 0 ? (o.actual / o.target) * 100 : (o.actual > 0 ? 100 : 0)).toFixed(2);
             var pctText = o.target > 0 || o.actual > 0 ? pct + '%' : '-';
 
             totalTarget += o.target || 0;
@@ -18128,7 +18130,7 @@
         });
 
         // คำนวณความสำเร็จรวม
-        var totalPct = totalTarget > 0 ? Math.round((totalActual / totalTarget) * 100) : (totalActual > 0 ? 100 : 0);
+        var totalPct = (totalTarget > 0 ? (totalActual / totalTarget) * 100 : (totalActual > 0 ? 100 : 0)).toFixed(2);
         var totalPctText = totalTarget > 0 || totalActual > 0 ? totalPct + '%' : '-';
 
         if (isRev) {
@@ -28570,11 +28572,13 @@
             Swal.fire({
                 title: esc(p.name || '-'), width: 560, confirmButtonColor: '#ea580c', confirmButtonText: 'ปิด',
                 html: '<table style="font-size:13.5px;text-align:left;width:100%">' + line('เบอร์โทร', p.phone) + line('ที่ทำการ', p.zip + ' ' + (p.office || '')) + line('ทีม', p.teamName)
-                    + line('เข้าพบครั้งก่อน', p.date) + line('หัวข้อ', p.subject) + line('กลุ่มลูกค้า', p.group) + line('สิ่งที่ต้องการ', p.needs) + line('ปัญหา', p.problems)
+                    + line('เข้าพบครั้งก่อน', beDate(p.date)) + line('หัวข้อ', p.subject) + line('กลุ่มลูกค้า', p.group) + line('สิ่งที่ต้องการ', p.needs) + line('ปัญหา', p.problems)
                     + line('บริการที่แนะนำ', p.service) + line('วางแผนเข้าพบ', label(p.month)) + line('ผู้บันทึก', p.by) + line('สถานะ', statusText(p))
-                    + (p.dismissed ? line('ปิดแจ้งเตือน', p.dismissed) : '') + '</table>'
+                    + (p.dismissed ? line('ปิดแจ้งเตือน', beDate(p.dismissed)) : '') + '</table>'
             });
         }
+        // วันที่ในชีตเป็น ค.ศ. แสดงเป็น พ.ศ.
+        function beDate(s) { return String(s == null ? '' : s).replace(/(\d{1,2}\/\d{1,2}\/)(\d{4})/g, function (m, a, y) { return a + window.thpBE(y); }); }
         window.loadRevisitPlanPage = function (force) {
             var tb = $('rvpBody'); if (!tb) return;
             if (me() !== 'admin') { tb.innerHTML = '<tr><td colspan="7" class="rv-empty">หน้านี้สำหรับผู้ดูแลระบบ (admin)</td></tr>'; $('rvpStats').innerHTML = ''; return; }
@@ -28603,7 +28607,7 @@
             if (!rows.length) { Swal.fire('ไม่มีข้อมูล', 'ไม่มีรายการสำหรับดาวน์โหลด', 'info'); return; }
             if (typeof XLSX === 'undefined') { Swal.fire('ดาวน์โหลดไม่ได้', 'ตัวสร้างไฟล์ Excel ยังโหลดไม่เสร็จ กรุณาลองใหม่', 'warning'); return; }
             var aoa = [['เดือนที่วางแผน', 'ลูกค้า', 'เบอร์โทร', 'รหัสไปรษณีย์', 'ที่ทำการ', 'ทีม', 'ผู้บันทึก', 'เข้าพบครั้งก่อน', 'หัวข้อ', 'กลุ่มลูกค้า', 'สิ่งที่ต้องการ', 'ปัญหา', 'บริการที่แนะนำ', 'สถานะ', 'ปิดแจ้งเตือน']];
-            rows.forEach(function (p) { aoa.push([label(p.month), p.name, p.phone, p.zip, p.office, p.teamName, p.by, p.date, p.subject, p.group, p.needs, p.problems, p.service, statusText(p), p.dismissed]); });
+            rows.forEach(function (p) { aoa.push([label(p.month), p.name, p.phone, p.zip, p.office, p.teamName, p.by, beDate(p.date), p.subject, p.group, p.needs, p.problems, p.service, statusText(p), beDate(p.dismissed)]); });
             var wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(aoa), 'แผนเข้าพบอีกครั้ง');
             var d = new Date();
             window.thpXlsx(wb, 'แผนเข้าพบอีกครั้ง_' + d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0') + '.xlsx');
