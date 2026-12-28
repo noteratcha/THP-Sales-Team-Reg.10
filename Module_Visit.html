@@ -5917,19 +5917,19 @@
         t.querySelector('p').textContent = msg;
         pop.appendChild(t); setTimeout(function () { t.remove(); }, 3500);
     };
-    var stamp = function () { var d = new Date(); return d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0'); };
+    var stamp = function () { var d = new Date(); return (d.getFullYear() + 543) + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0'); };
 
     window.exportMonthVisitToPDF = async function (monthLabel) {
         monthLabel = monthLabel || window.currentPopupMonthLabel || '';
         var L = loader('กำลังจัดหน้ารายงาน...'), built = null;
         try {
             if (typeof html2canvas === 'undefined') throw new Error('ไม่พบไลบรารี html2canvas');
-            await ensureJsPdf();
+            await window.thpDocLib(); // jsPDF + ฟอนต์ Prompt ต้องพร้อมก่อนจัดหน้า
             built = await layout(monthLabel);
             var pdf = new window.jspdf.jsPDF('p', 'mm', 'a4'), W = pdf.internal.pageSize.getWidth(), Hh = pdf.internal.pageSize.getHeight();
             for (var i = 0; i < built.sheets.length; i++) {
                 L.set('กำลังสร้างหน้า ' + (i + 1) + ' จาก ' + built.sheets.length + '...');
-                var cv = await html2canvas(built.sheets[i], { scale: 2, useCORS: true, backgroundColor: '#ffffff' });
+                var cv = await window.thpShot(built.sheets[i]);
                 if (i) pdf.addPage('a4', 'p');
                 pdf.addImage(cv.toDataURL('image/jpeg', 0.95), 'JPEG', 0, 0, W, Hh);
             }
@@ -5945,8 +5945,9 @@
         var L = loader('กำลังสร้างรูปภาพ...'), built = null;
         try {
             if (typeof html2canvas === 'undefined') throw new Error('ไม่พบไลบรารี html2canvas');
+            await window.thpDocLib();
             built = await layout(monthLabel, { forJpeg: true });
-            var cv = await html2canvas(built.sheets[0], { scale: 2, useCORS: true, backgroundColor: '#ffffff' });
+            var cv = await window.thpShot(built.sheets[0]);
             var a = document.createElement('a'); a.href = cv.toDataURL('image/jpeg', 0.95); a.download = 'Visit_Chart_' + monthLabel + '_' + stamp() + '.jpg';
             document.body.appendChild(a); a.click(); a.remove();
             toast(true, 'ดาวน์โหลดรูปภาพสำเร็จ');

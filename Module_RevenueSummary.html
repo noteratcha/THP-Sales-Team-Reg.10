@@ -282,7 +282,7 @@
         sheets.forEach(function (s) { var ws = XLSX.utils.aoa_to_sheet(s[1]); ws['!cols'] = s[1][0].map(function (h) { return { wch: /ลูกค้า|ที่ทำการ|บริการ/.test(h) ? 32 : 16 }; }); XLSX.utils.book_append_sheet(wb, ws, s[0]); });
         window.thpXlsx(wb, name + '.xlsx');
     }
-    var stamp = function () { var d = new Date(); return d.getFullYear() + ('0' + (d.getMonth() + 1)).slice(-2) + ('0' + d.getDate()).slice(-2); };
+    var stamp = function () { var d = new Date(); return (d.getFullYear() + 543) + ('0' + (d.getMonth() + 1)).slice(-2) + ('0' + d.getDate()).slice(-2); };
     var xHead = function (D) { return ['อันดับ', 'ชื่อลูกค้า', 'เลขสมาชิก', 'ที่ทำการ', 'บริการที่ใช้', 'ประเภทสินค้า', 'ส่งล่าสุด', 'กลุ่ม', 'รายได้ปี ' + be(D.cy), 'รายได้ปี ' + be(D.ly)]; };
     var xRow = function (c, i) { return [i + 1, mem(c.name), mem(c.member), offName(c.office), svcOf(c), goodsRaw(c), absL(c.last), G[c.group], Math.round(c.pc), Math.round(c.pl)]; };
     function xTop() {
@@ -395,7 +395,7 @@
     function buildPdf(D, appendix) {
         var one = !multi(), who = hub() ? 'จังหวัด' + hub() : one ? 'ที่ทำการ ' + (D.offices[Object.keys(D.offices)[0]] || '') : 'ปข.10', y = Math.floor(D.ref / 12);
         var d = new Date(), at = d.getDate() + '/' + (d.getMonth() + 1) + '/' + be(d.getFullYear()) + ' ' + ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2) + ' น.';
-        var F = '<div class="foot"><span>ส่วนทีมขายและดูแลลูกค้า ปข.10 · เอกสารใช้ภายใน ห้ามเผยแพร่ข้อมูลลูกค้า</span><span>พิมพ์เมื่อ ' + at + '</span></div>';
+        var F = '<div class="foot"><span>https://salesreg10.vercel.app · เอกสารใช้ภายใน ห้ามเผยแพร่ข้อมูลลูกค้า</span><span>พิมพ์เมื่อ ' + at + '</span></div>';
         var H = function (t, s) { return '<span class="pn"></span><div class="h"><b>' + t + '</b><span>' + s + '</span></div>'; };
         var root = document.createElement('div'); root.className = 'rsp'; root.innerHTML = '<' + 'style>' + CSS + '</' + 'style>'; document.body.appendChild(root);
         var page = function (h) { var s = document.createElement('div'); s.className = 'sheet'; s.innerHTML = h + F; root.appendChild(s); return s; };
@@ -467,7 +467,7 @@
             var pdf = new window.jspdf.jsPDF('p', 'mm', 'a4'), W = pdf.internal.pageSize.getWidth(), Hh = pdf.internal.pageSize.getHeight();
             for (var i = 0; i < B.sheets.length; i++) {
                 var pg = $('rsPg'); if (pg) pg.textContent = 'หน้า ' + (i + 1) + ' จาก ' + B.sheets.length;
-                var cv = await html2canvas(B.sheets[i], { scale: 2, useCORS: true, backgroundColor: '#ffffff', logging: false });
+                var cv = await window.thpShot(B.sheets[i]);
                 if (i) pdf.addPage('a4', 'p');
                 pdf.addImage(cv.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, W, Hh);
             }

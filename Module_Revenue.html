@@ -4251,7 +4251,7 @@
             set(text);
             return { set: set, done: function () { el.style.display = 'none'; } };
         };
-        var stamp = function () { var d = new Date(); return d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0'); };
+        var stamp = function () { var d = new Date(); return (d.getFullYear() + 543) + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0'); };
         var safe = function (s) { return String(s || '').replace(/[\/\\\s:*?"<>|]+/g, '_'); };
 
         // ---------- Excel ----------
@@ -4477,12 +4477,12 @@
             var L = loader('กำลังจัดหน้ารายงาน...'), built = null;
             try {
                 if (typeof html2canvas === 'undefined') throw new Error('ไม่พบไลบรารี html2canvas');
-                await ensureJsPdf();
+                await window.thpDocLib(); // jsPDF + ฟอนต์ Prompt ต้องพร้อมก่อนจัดหน้า
                 built = await layout(D);
                 var pdf = new window.jspdf.jsPDF('p', 'mm', 'a4'), W = pdf.internal.pageSize.getWidth(), Hh = pdf.internal.pageSize.getHeight();
                 for (var i = 0; i < built.sheets.length; i++) {
                     L.set('กำลังสร้างหน้า ' + (i + 1) + ' จาก ' + built.sheets.length + '...');
-                    var cv = await html2canvas(built.sheets[i], { scale: 2, useCORS: true, backgroundColor: '#ffffff', logging: false });
+                    var cv = await window.thpShot(built.sheets[i]);
                     if (i) pdf.addPage('a4', 'p');
                     pdf.addImage(cv.toDataURL('image/jpeg', 0.95), 'JPEG', 0, 0, W, Hh);
                 }
@@ -4499,8 +4499,9 @@
             var L = loader('กำลังสร้างรูปภาพ...'), built = null;
             try {
                 if (typeof html2canvas === 'undefined') throw new Error('ไม่พบไลบรารี html2canvas');
+                await window.thpDocLib();
                 built = await layout(D, { forJpeg: true });
-                var cv = await html2canvas(built.sheets[0], { scale: 2, useCORS: true, backgroundColor: '#ffffff', logging: false });
+                var cv = await window.thpShot(built.sheets[0]);
                 var a = document.createElement('a'); a.href = cv.toDataURL('image/jpeg', 0.95); a.download = (D.isRev ? 'Revenue' : 'Volume') + '_Team_' + safe(D.monthLabel) + '_' + stamp() + '.jpg';
                 document.body.appendChild(a); a.click(); a.remove();
                 toast(true, 'ดาวน์โหลดรูปภาพสำเร็จ');
@@ -8042,8 +8043,7 @@
         var root = null;
         try {
             if (typeof html2canvas === 'undefined') throw new Error('ไม่พบไลบรารี html2canvas');
-            await ensureJsPdf();
-            try { if (document.fonts && document.fonts.ready) await document.fonts.ready; } catch (e) {}
+            await window.thpDocLib();
 
             var d = new Date();
             var printed = d.getDate() + '/' + (d.getMonth() + 1) + '/' + (d.getFullYear() + 543) + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0') + ' น.';
@@ -8052,17 +8052,17 @@
                 '.amrp{position:absolute;left:-12000px;top:0;width:1123px;font-family:Prompt,sans-serif;color:#0f172a}' +
                 '.amrp *{box-sizing:border-box}' +
                 '.amrp .sh{position:relative;width:1123px;height:794px;background:#fff;padding:24px 28px;display:flex;flex-direction:column;gap:10px;overflow:hidden}' +
-                '.amrp .hd{display:flex;align-items:baseline;justify-content:space-between;border-bottom:2px solid #c2410c;padding-bottom:8px}' +
-                '.amrp .hd b{font-size:17px;color:#0b3d2e}.amrp .hd span{font-size:11px;color:#64748b}' +
+                '.amrp .pn{position:absolute;top:8px;right:28px;font-size:11px;color:#6b7280}.amrp .hd{text-align:center;border-bottom:2px solid #e27d3d;padding-bottom:10px}' +
+                '.amrp .hd b{display:block;font-size:18px;line-height:1.35;color:#0b3d2e}.amrp .hd span{font-size:11px;color:#4b5563}' +
                 '.amrp .ft{margin-top:auto;display:flex;justify-content:space-between;font-size:9.5px;color:#94a3b8;padding-top:4px}' +
                 '.amrp table{width:100%;border-collapse:collapse;font-size:9.5px;font-variant-numeric:tabular-nums}' +
                 '.amrp th{padding:2px 4px 7px;border:1px solid #cbd5e1;font-weight:700;text-align:center;vertical-align:middle;white-space:nowrap}' +
                 '.amrp td{padding:1.5px 4px 6px;border:1px solid #e2e8f0;text-align:right;vertical-align:middle;white-space:nowrap}' +
                 '.amrp td.c{text-align:center;color:#64748b}.amrp td.l{text-align:left;font-weight:700;color:#0f172a}' +
-                '.amrp th.h0{background:#f1f5f9;color:#0f172a}.amrp th.h-sum{background:#15803d;color:#fff}.amrp th.h-tgt{background:#ea580c;color:#fff}.amrp th.h-pct{background:#0f172a;color:#fff}.amrp th.h-sep{background:#0b3d2e;color:#fff}' +
+                '.amrp th.h0{background:#f1f5f9;color:#0f172a}.amrp th.h-sum{background:#15803d;color:#fff}.amrp th.h-tgt{background:#ea580c;color:#fff}.amrp th.h-pct{background:#0b3d2e;color:#fff}.amrp th.h-sep{background:#0b3d2e;color:#fff}' +
                 '.amrp td.c-sum{background:#f0fdf4;font-weight:700;color:#166534}.amrp td.c-tgt{background:#fff7ed;font-weight:700;color:#9a3412}.amrp td.c-sep{background:#f8fafc}' +
                 '.amrp tr.tot td{background:#f1f5f9;font-weight:800;border-top:2px solid #94a3b8}.amrp tr.tot td.c-sum{background:#dcfce7}.amrp tr.tot td.c-tgt{background:#ffedd5}' +
-                '.amrp .pl{display:inline-block;min-width:48px;height:17px;line-height:12px;text-align:center;border-radius:4px;font-size:9px;font-weight:700;color:#fff;vertical-align:middle}' +
+                '.amrp .pl{display:inline-block;min-width:48px;height:17px;line-height:8px;text-align:center;border-radius:4px;font-size:9px;font-weight:700;color:#fff;vertical-align:middle}' +
                 '.amrp .t-g{background:#15803d}.amrp .t-o{background:#ea580c}.amrp .t-p{background:#e06666}.amrp .t-r{background:#dc2626}.amrp .t-n{background:#94a3b8}' +
                 '.amrp .pgrid{display:grid;grid-template-columns:390px minmax(0,1fr);gap:16px;align-items:stretch;flex:1}' +
                 '.amrp .ptbl th{background:#0b3d2e;color:#fff;font-size:11px;padding:4px 8px 9px}.amrp .ptbl td{font-size:11px;padding:3px 8px 8px}' +
@@ -8089,12 +8089,12 @@
                 return '<div class="hd"><b>รายงานผลการดำเนินงานรายได้ทีมขายประจำที่ทำการ (Sales Team) ปข.10 ประจำปี ' + D.yearBE + '</b><span>' + esc(sub) + ' · ' + esc(modeLbl) + '</span></div>';
             };
             var mkFooter = function (pNo, pTot) {
-                return '<div class="ft"><span>https://salesreg10.vercel.app · ' + esc(D.scope.label) + '</span><span>พิมพ์เมื่อ ' + printed + ' · หน้า ' + pNo + '/' + pTot + '</span></div>';
+                return '<div class="ft"><span>https://salesreg10.vercel.app · ' + esc(D.scope.label) + '</span><span>พิมพ์เมื่อ ' + printed + '</span></div><span class="pn">' + pNo + '</span>';
             };
 
             // หน้า 1: สรุปรายจังหวัด + กราฟ (ถ้ามีมากกว่า 1 พื้นที่)
             var hasProvPage = D.provList.length > 0 && D.scope.type !== 'office';
-            var rowsPerPage = 23;
+            var rowsPerPage = 21; // ฟอนต์ Prompt แถวสูง ~25px: 21 แถว + แถวรวม พอดีหน้าไม่ทับท้ายกระดาษ
             var totalOffPages = Math.max(1, Math.ceil(D.offList.length / rowsPerPage));
             var totalPages = (hasProvPage ? 1 : 0) + totalOffPages;
             var curPage = 0;
@@ -8150,19 +8150,22 @@
                         '<td class="c"><span class="pl ' + D.tot.tier.cls + '">' + (D.tot.target > 0 ? D.tot.pct.toFixed(2) + '%' : '-') + '</span></td>' +
                         '<td class="c-sep">' + fmt0(D.tot.dom) + '</td><td class="c-sep">' + fmt0(D.tot.intl) + '</td></tr>';
                 }
-                addSheet(mkHeader('ตารางรายเดือน แยกรายที่ทำการ (' + (startNo + 1) + '–' + (startNo + slice.length) + ' จาก ' + D.offList.length + ')') +
+                var ms = addSheet(mkHeader('ตารางรายเดือน แยกรายที่ทำการ (' + (startNo + 1) + '–' + (startNo + slice.length) + ' จาก ' + D.offList.length + ')') +
                     '<table>' + tHead + '<tbody>' + bRows + '</tbody></table>' + mkFooter(curPage, totalPages));
+                // ยอดหลักสิบล้านทำให้ตารางกว้างเกินกระดาษ: ย่อตัวอักษรจนคอลัมน์สุดท้ายอยู่ในหน้า
+                var mt = ms.querySelector('table'), fs = 9.5, pad = 4;
+                while (mt.offsetWidth > 1067 && fs > 6) { fs -= 0.25; pad = Math.max(1.5, pad - 0.25); mt.style.fontSize = fs + 'px'; mt.querySelectorAll('th,td').forEach(function (x) { x.style.paddingLeft = x.style.paddingRight = pad + 'px'; }); }
             }
 
             var pdf = new window.jspdf.jsPDF('l', 'mm', 'a4');
             var W = pdf.internal.pageSize.getWidth(), H = pdf.internal.pageSize.getHeight();
             for (var si = 0; si < sheets.length; si++) {
                 if (typeof showGlobalLoader === 'function') showGlobalLoader('กำลังสร้างหน้า PDF ' + (si + 1) + ' จาก ' + sheets.length + '...');
-                var cv = await html2canvas(sheets[si], { scale: 2, useCORS: true, backgroundColor: '#ffffff' });
+                var cv = await window.thpShot(sheets[si]);
                 if (si > 0) pdf.addPage('a4', 'l');
                 pdf.addImage(cv.toDataURL('image/jpeg', 0.94), 'JPEG', 0, 0, W, H);
             }
-            var stamp = d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0');
+            var stamp = (d.getFullYear() + 543) + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0');
             pdf.save('Annual_Monthly_Report_' + D.yearBE + '_' + stamp + '.pdf');
             if (typeof Swal !== 'undefined') Swal.fire({ icon: 'success', title: 'ดาวน์โหลด PDF สำเร็จ', timer: 1800, showConfirmButton: false });
         } catch (err) {

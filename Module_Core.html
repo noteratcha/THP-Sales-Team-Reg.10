@@ -143,6 +143,15 @@
                 .then(function () { return window.thpRsFont ? window.thpRsFont() : null; })
                 .then(function () { return Promise.all(['400', '600', '700'].map(function (w) { return document.fonts.load(w + ' 14px Prompt', 'กA'); })).catch(function () { }); });
         };
+        // ถ่ายภาพหน้ารายงาน: ข้ามส่วนอื่นของหน้าเว็บ (html2canvas คัดลอกทั้งหน้าทุกครั้ง ถ้าไม่ข้ามจะช้ามาก)
+        window.thpShot = function (el) {
+            // ข้อความที่อยู่ในกล่อง flex โดยตรง html2canvas วางช่องไฟเพี้ยน ("เป้า  หมาย") ต้องห่อด้วย bdi ก่อน (ไม่ใช้ span เพราะ CSS รายงานบางตัวจับ span)
+            el.querySelectorAll('*').forEach(function (x) {
+                if (!/flex/.test(getComputedStyle(x).display)) return;
+                Array.prototype.slice.call(x.childNodes).forEach(function (n) { if (n.nodeType === 3 && n.textContent.trim()) { var s = document.createElement('bdi'); s.textContent = n.textContent.trim(); x.replaceChild(s, n); } });
+            });
+            return html2canvas(el, { scale: 2, useCORS: true, backgroundColor: '#ffffff', logging: false, ignoreElements: function (x) { return x.parentNode === document.body && !x.contains(el) && x.tagName !== 'STYLE' && x.tagName !== 'LINK'; } });
+        };
         var CSS = '.tpd{position:absolute;left:-10000px;top:0;width:794px;font-family:Prompt,sans-serif;color:#1f2937}.tpd *{box-sizing:border-box}' +
             '.tpd .sheet{position:relative;width:794px;height:1123px;background:#fff;padding:34px 40px;font-size:13px;line-height:1.45}' +
             '.tpd .pn{position:absolute;top:14px;right:24px;font-size:11px;color:#6b7280}.tpd .h{text-align:center;border-bottom:2px solid #e27d3d;padding-bottom:12px;margin-bottom:14px}.tpd .h b{display:block;font-size:21px;color:#0b3d2e}.tpd .h span{font-size:12.5px;color:#4b5563}' +
@@ -195,7 +204,7 @@
                 var pdf = new window.jspdf.jsPDF('p', 'mm', 'a4'), W = pdf.internal.pageSize.getWidth(), H = pdf.internal.pageSize.getHeight();
                 for (var i = 0; i < B.sheets.length; i++) {
                     var pg = document.getElementById('thpPdfPg'); if (pg) pg.textContent = 'หน้า ' + (i + 1) + ' จาก ' + B.sheets.length;
-                    var cv = await html2canvas(B.sheets[i], { scale: 2, useCORS: true, backgroundColor: '#ffffff', logging: false, ignoreElements: function (el) { return el.parentNode === document.body && el !== B.root && el.tagName !== 'STYLE'; } });
+                    var cv = await window.thpShot(B.sheets[i]);
                     if (i) pdf.addPage('a4', 'p');
                     pdf.addImage(cv.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, W, H);
                 }
@@ -5654,6 +5663,7 @@
         try {
             ai = JSON.parse(JSON.stringify(ai).replace(/\s*ภาค\s*10/g, ' ปข.10').replace(/^ ปข\.10/, 'ปข.10'));
         } catch (_) {}
+        const madeAt = esc(res.generatedAt).replace(/(\d{1,2}\/\d{1,2}\/)(\d{4})/, (m, a, y) => a + window.thpBE(y)); // พ.ศ.
         const s = res.stats, o = s.overall;
         const money = (v) => {
             if (v == null) return '-';
@@ -5984,17 +5994,17 @@
         };
 
         return `<!doctype html><html lang="th"><head><meta charset="utf-8">
-<title>รายงานวิเคราะห์รายได้ ${esc(res.generatedAt)}</title>
-<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<title>รายงานวิเคราะห์รายได้ ${madeAt}</title>
+<link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
-  @page { size: A4; margin: 0 12mm 14mm; @bottom-right { content: "หน้า " counter(page) " / " counter(pages); font-family: 'Sarabun', sans-serif; font-size: 10px; color: #64748b; } }
+  @page { size: A4; margin: 8mm 12mm 14mm; @top-right { content: counter(page); font-family: 'Prompt', sans-serif; font-size: 10px; color: #6b7280; } @bottom-left { content: "https://salesreg10.vercel.app"; font-family: 'Prompt', sans-serif; font-size: 10px; color: #6b7280; } @bottom-right { content: "พิมพ์เมื่อ ${window.thpPrintedAt()}"; font-family: 'Prompt', sans-serif; font-size: 10px; color: #6b7280; } }
   *, *::before, *::after {
     box-sizing: border-box;
     -webkit-print-color-adjust: exact !important;
     print-color-adjust: exact !important;
     color-adjust: exact !important;
   }
-  body { font-family: 'Sarabun', sans-serif; color: #1e293b; margin: 0; background: #e2e8f0; font-size: 12.5px; line-height: 1.6; }
+  body { font-family: 'Prompt', sans-serif; color: #1e293b; margin: 0; background: #e2e8f0; font-size: 12.5px; line-height: 1.6; }
   
   /* Modern Top Toolbar */
   .toolbar { position: sticky; top: 0; background: #064e3b; color: #fff; padding: 9px 18px; display: flex; justify-content: space-between; align-items: center; z-index: 50; gap: 12px; flex-wrap: wrap; box-shadow: 0 2px 10px rgba(0,0,0,0.18); }
@@ -6021,7 +6031,7 @@
   table.print-wrap > thead { display: table-header-group; }
   table.print-wrap > tbody > tr, table.print-wrap > thead > tr { break-inside: auto; }
 
-  header { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 3.5px solid #ea580c; padding-bottom: 10px; margin-bottom: 16px; }
+  header { text-align: center; border-bottom: 2px solid #e27d3d; padding-bottom: 10px; margin-bottom: 16px; }
   h1 { font-size: 21px; line-height: 1.35; margin: 0; color: #064e3b; font-weight: 800; letter-spacing: -0.3px; }
   .meta { text-align: right; color: #64748b; font-size: 11px; }
 
@@ -6177,8 +6187,8 @@
   .donut-container { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
   .donut-svg-wrap { flex-shrink: 0; width: 140px; height: 140px; display: flex; align-items: center; justify-content: center; }
   .donut-svg { width: 100%; height: 100%; overflow: visible; }
-  .donut-center-val { font-size: 18px; font-weight: 800; fill: #064e3b; font-family: 'Sarabun', sans-serif; }
-  .donut-center-lbl { font-size: 10px; fill: #64748b; font-family: 'Sarabun', sans-serif; font-weight: 600; }
+  .donut-center-val { font-size: 18px; font-weight: 800; fill: #064e3b; font-family: 'Prompt', sans-serif; }
+  .donut-center-lbl { font-size: 10px; fill: #64748b; font-family: 'Prompt', sans-serif; font-weight: 600; }
   .donut-legend-list { flex: 1; min-width: 170px; display: flex; flex-direction: column; gap: 4px; }
   .donut-legend-item { display: flex; align-items: center; gap: 6px; font-size: 11px; }
   .donut-legend-color { width: 10px; height: 10px; border-radius: 2px; flex-shrink: 0; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
@@ -6224,9 +6234,9 @@
   .col-header { font-weight: 700; font-size: 11.5px; padding: 6px 10px; color: #fff; display: flex; align-items: center; justify-content: space-between; }
   .col-header.green { background: #064e3b; }
   .col-header.red { background: #991b1b; }
-  .col-header.blue { background: #1e40af; }
-  .col-header.purple { background: #6b21a8; }
-  .col-header.teal { background: #0f766e; }
+  .col-header.blue { background: #0f5c45; }
+  .col-header.purple { background: #0f5c45; }
+  .col-header.teal { background: #0b3d2e; }
   .col-body { padding: 9px 12px; font-size: 11px; flex: 1; }
   .srv-bar-row { margin: 5px 0; }
   .srv-bar-label { display: flex; justify-content: space-between; font-size: 10.5px; }
@@ -6274,7 +6284,7 @@
     .toolbar, .cat-nav-bar, .cat-badge, .office-cards-header-bar, .office-cards-controls, .btn-scroll-to-cards, .btn-office-view, .btn-clear-search, .btn-back-to-top, .no-print { display: none !important; }
     .print-only { display: block !important; }
     .page { margin: 0; box-shadow: none; padding: 0; width: auto; min-height: auto; }
-    table.print-wrap > thead header { padding-top: 10mm !important; padding-bottom: 6px !important; margin-bottom: 8px !important; }
+    table.print-wrap > thead header { padding-top: 2.5mm !important; padding-bottom: 6px !important; margin-bottom: 8px !important; }
     table.print-wrap > thead header h1 { font-size: 17px !important; line-height: 1.25 !important; }
     table.print-wrap > thead header .muted { font-size: 10.5px !important; }
     .page-break-divider { break-after: page; page-break-after: always; height: 0; margin: 0; }
@@ -6470,8 +6480,8 @@
   <header>
     <div>
       <h1>รายงานวิเคราะห์รายได้ทีมขายในสังกัด ปข.10 (${flt ? 'ตามตัวกรอง' : scopeLabel})${titleSuffix ? '<br>' + titleSuffix.trim() : ''}</h1>
-      <div class="muted" style="font-size:12px;margin-top:2px;display:flex;align-items:center;flex-wrap:wrap;gap:8px;">
-        <span>${periodLabel} · สร้างข้อมูลเมื่อ: ${esc(res.generatedAt)}</span>
+      <div class="muted" style="font-size:12px;margin-top:2px;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px;">
+        <span>${periodLabel} · สร้างข้อมูลเมื่อ: ${madeAt}</span>
         ${flt ? `<span style="flex-basis:100%;color:#9a3412"><b>เฉพาะข้อมูลที่เลือก</b> ${esc(flt)}${s.noTarget ? ' (กรองลูกค้าหรือบริการบางส่วน จึงไม่เทียบเป้าหมาย)' : ''}</span>` : ''}
         ${res.aiUsage ? `
           <span class="no-print" style="background:#fff7ed;color:#ea580c;border:1px solid #fed7aa;border-radius:9999px;padding:1px 8px;font-size:11px;font-weight:600;display:inline-flex;align-items:center;gap:4px;" title="สถิติการใช้งาน AI ประจำเดือน: วิเคราะห์ใหม่ ${(res.aiUsage.apiCalls || 0).toLocaleString()} ครั้ง, ดูจากแคช ${(res.aiUsage.cacheHits || 0).toLocaleString()} ครั้ง">
@@ -6831,7 +6841,7 @@
             </div>
           </div>
 
-          <h2 class="print-only" style="display:none; margin: 18px 0 10px; font-size: 15px; color: #064e3b; border-left: 4px solid #ea580c; padding-left: 8px;">🗂️ รายละเอียด 5 ด้านของแต่ละที่ทำการ (${officesByZip.length} แห่ง)</h2>
+          <h2 class="print-only" style="display:none; break-before: page; margin: 0 0 10px; font-size: 15px; color: #064e3b; border-left: 4px solid #ea580c; padding-left: 8px;">🗂️ รายละเอียด 5 ด้านของแต่ละที่ทำการ (${officesByZip.length} แห่ง)</h2>
 
           <div id="officeCardsList" class="office-cards-list">
             ${officesByZip.map((off, idx) => buildOfficeCardHtml(off, idx + 1)).join('')}
