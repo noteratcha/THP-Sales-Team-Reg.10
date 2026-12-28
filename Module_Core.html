@@ -3027,6 +3027,26 @@
         });
     }
     window.collapseAllSubMenus = collapseAllSubMenus;
+    // แป้นพิมพ์: Tab/Enter ที่เมนูซ้ายมีตัวกลาง enhance() ด้านบนทำให้แล้ว ตรงนี้เพิ่มสถานะเปิด/หุบของกลุ่ม และ Esc ปิดเมนูโปรไฟล์ (2026-12-28)
+    document.addEventListener('DOMContentLoaded', function () {
+        var side = document.getElementById('appSidebar');
+        if (!side) return;
+        side.querySelectorAll('[onclick^="toggleSubMenu("]').forEach(function (el) {
+            var m = /toggleSubMenu\('([^']+)'/.exec(el.getAttribute('onclick')), grp = m && document.getElementById(m[1]);
+            if (!grp) return;
+            // เปิด/หุบกลุ่มทำได้หลายทาง จึงดูจาก class ของกลุ่มโดยตรง
+            var sync = function () { el.setAttribute('aria-expanded', String(!grp.classList.contains('hidden'))); };
+            el.setAttribute('aria-controls', m[1]);
+            sync(); new MutationObserver(sync).observe(grp, { attributes: true, attributeFilter: ['class'] });
+        });
+        var pm = document.getElementById('profileContextMenu'), logo = pm && pm.parentElement;
+        if (!logo) return;
+        logo.setAttribute('aria-label', 'เมนูโปรไฟล์'); logo.setAttribute('aria-haspopup', 'true');
+        side.addEventListener('keydown', function (e) {
+            if (e.key !== 'Escape' || !pm.classList.contains('opacity-100')) return;
+            closeContextMenuAnimated(pm); logo.focus();
+        });
+    });
     // เปิดกลุ่มเมนู (และกลุ่มแม่) ที่มีเมนูของหน้าปัจจุบัน หุบกลุ่มอื่น
     window.revealActiveMenu = function (menuEl) {
         collapseAllSubMenus();
@@ -7273,12 +7293,7 @@
         let revenueRowsToProcess = window.globalRevenueData || [];
         const currentUserLogin = (typeof currentUserInfo !== 'undefined' && currentUserInfo.user) ? String(currentUserInfo.user).trim().toLowerCase() : '';
         if (currentUserLogin !== 'admin' && currentUserLogin !== 'viewer') {
-            const userZipcode = (typeof currentUserInfo !== 'undefined' && currentUserInfo.zipcode) ? String(currentUserInfo.zipcode).trim() : '';
-            revenueRowsToProcess = revenueRowsToProcess.filter(row => {
-                const officeStr = String(row[0] || '');
-                const rowZip = officeStr.length >= 5 ? officeStr.substring(0, 5) : '';
-                return rowZip === userZipcode;
-            });
+            revenueRowsToProcess = revenueRowsToProcess.filter(row => window.thpRevInScope(row[0])); // ขอบเขตเดียวกับหน้าสรุปการใช้บริการ
         }
 
         // ใช้ window.allFetchedRows ซึ่งถูกกรองตามสิทธิ์และพื้นที่ของ User ไว้แล้วในฝั่ง Visit Module
@@ -7402,7 +7417,6 @@
         if (targetsToProcess && targetsToProcess.length > 1) {
             let userId = (typeof currentUserInfo !== 'undefined' && currentUserInfo.user) ? String(currentUserInfo.user).trim().toLowerCase() : '';
             let isAdmin = (userId === 'admin' || userId === 'viewer');
-            let userZip = (typeof currentUserInfo !== 'undefined' && currentUserInfo.zipcode) ? String(currentUserInfo.zipcode).trim() : '';
             const fullThaiMonths = ["มกราคม", "กุมภาพันธ์", "มีนาคม", "เมษายน", "พฤษภาคม", "มิถุนายน", "กรกฎาคม", "สิงหาคม", "กันยายน", "ตุลาคม", "พฤศจิกายน", "ธันวาคม"];
             const shortThaiMonths = ["ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.", "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค."];
 
@@ -7420,7 +7434,7 @@
                     if (isAdmin) {
                         myRevTarget += tVal;
                     } else {
-                        if (rZip === userZip) {
+                        if (window.thpRevInScope(rZip)) {
                             myRevTarget += tVal;
                         }
                     }
@@ -7535,7 +7549,7 @@
         }
 
         const monthRevSpan = document.getElementById('homeSummaryRevMonth');
-        if (monthRevSpan) monthRevSpan.textContent = thaiMonths[revMonth] + ' ' + (revYear + 543) + (revIsFallback ? ' (ล่าสุดที่มีข้อมูล)' : '');
+        if (monthRevSpan) monthRevSpan.textContent = thaiMonths[revMonth] + ' ' + (revYear + 543) + (revIsFallback ? ' (ล่าสุดที่มีข้อมูล)' : '') + (window.thpRevHub && window.thpRevHub() ? ' · จ.' + window.thpRevHub() : '');
 
         const revContainer = document.getElementById('homeSummaryRevContainer');
         if (revContainer) {

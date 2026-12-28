@@ -590,6 +590,11 @@ function saveData_(data, actor) {
 // ที่ทำการอื่นตัดข้อมูลส่วนบุคคลออก (ชื่อ, เบอร์โทร, รหัส Post Family, รูป) แต่คงคอลัมน์ที่ใช้นับ/สรุปภาพรวม
 var VISIT_PII_COLUMNS = [7, 8, 17, 18];
 
+// เบอร์โทร: เหลือ 3 ตัวหน้า + 2 ตัวท้าย เช่น 081*****78
+function visitMaskPhone_(v) {
+  return String(v || '').replace(/^'/, '').trim().replace(/\d(?:[\s-]?\d){6,}/g, function (s) { var d = s.replace(/\D/g, ''); return d.slice(0, 3) + '*****' + d.slice(-2); });
+}
+
 function getDataForTable_(requestingUser) {
   var login = (requestingUser && requestingUser.user) ? String(requestingUser.user).trim().toLowerCase() : '';
   if (!login) throw new Error('SESSION_EXPIRED');
@@ -651,6 +656,15 @@ function getDataForTable_(requestingUser) {
           }
         }
       }
+    }
+
+    // viewer: ปิดบังชื่อ เบอร์โทร และเลขสมาชิกบางส่วน (PDPA — ผู้ใช้ขอ 2026-12-28)
+    if (login === 'viewer') {
+      filteredRows.forEach(function (r) {
+        r[7] = revMaskName_(String(r[7] || '').replace(/^'/, ''));
+        r[8] = visitMaskPhone_(r[8]);
+        r[17] = revMaskMember_(String(r[17] || '').replace(/^'/, ''));
+      });
     }
 
     var resultData = [headers].concat(filteredRows);
@@ -1425,7 +1439,8 @@ function getHomeRevenueSummary_(requestingUser) {
     var scope = (login === 'admin' || login === 'viewer') ? 'ALL' : String((requestingUser && requestingUser.zipcode) || '').trim();
     if (!scope) return { status: 'success', data: [] };
 
-    var cacheKey = 'home_rev3_' + getHomeRevCacheVersion_() + '_' + scope;
+    var viewer = login === 'viewer';
+    var cacheKey = 'home_rev4_' + getHomeRevCacheVersion_() + '_' + scope + (viewer ? '_v' : ''); // v4 = ปจ. เห็นทั้งจังหวัด + viewer ปิดบังชื่อ (2026-12-28)
     var cached = getChunkedCache_(cacheKey);
     if (cached) return { status: 'success', data: JSON.parse(cached), cached: true };
 
@@ -1436,9 +1451,10 @@ function getHomeRevenueSummary_(requestingUser) {
     var memberToRealName = buildMemberToRealNameMap_(allRows);
     var rows = allRows;
     if (scope !== 'ALL') {
-      rows = rows.filter(function(r) { return String(r[0] || '').substring(0, 5) === scope; });
+      rows = rows.filter(function(r) { return revInScope_(scope, r[0]); });
     }
     var data = buildHomeRevenueRows_(rows, memberToRealName);
+    if (viewer) data = revMaskRows_(data).data;
     putChunkedCache_(cacheKey, JSON.stringify(data), HOME_REV_CACHE_TTL);
     return { status: 'success', data: data, cached: false };
   } catch (e) {
@@ -8520,6 +8536,11 @@ function contractFileScope_(actor) {
   if (CONTRACT_PROVINCE_HQ_ZIPS.indexOf(zip) !== -1) return { prov: contractProvinceOfZip_(zip), zip: zip };
   return { zip: zip, only: true };
 }
+// กติกาเดียวกับหน้ารายได้ (ผู้ใช้กำหนด 2026-12-28): ปจ. = ทั้งจังหวัด ยกเว้น 34010 / 47010 ซึ่งเห็นเฉพาะของตนเอง
+function contractZipInScope_(scope, zip) {
+  if (!scope) return false;
+  return !!scope.all || revInScope_(scope.zip, zip);
+}
 function contractOutputBase_() {
   var tpl = findContractFile_(CONTRACT_TEMPLATE_PDF_NAME);
   return tpl ? getContractOutputFolder_(tpl) : null;
@@ -8530,7 +8551,7 @@ function contractFolderAllowed_(scope, provName, zip) {
   if (!scope) return false;
   if (scope.all) return true;
   if (scope.only) return zip === scope.zip;
-  return provName === scope.prov && !!zip && contractProvinceOfZip_(zip) === scope.prov;
+  return provName === scope.prov && contractZipInScope_(scope, zip);
 }
 // ประวัติเปิดดู/ดาวน์โหลดไฟล์สัญญา (ผู้ใช้ขอ 2026-11-20) → แท็บ "ประวัติไฟล์สัญญา" ในไฟล์ทะเบียน 1Z0qQ… (สร้างอัตโนมัติ)
 var CONTRACT_FILE_LOG_SHEET = 'ประวัติไฟล์สัญญา';
@@ -8608,10 +8629,7 @@ function getPackageDashboard_(actor) {
       var zip = String(r[2] || '').replace(/\D/g, '').slice(0, 5), name = String(r[5] || '').trim();
       if (!name || !/^\d{5}$/.test(zip)) return;
       var isCancel = isCancelledSvc_(r[7]); // ไม่รวมลูกค้าที่ยกเลิกสัญญา (ผู้ใช้ขอ 2026-11-23)
-      if (!scope.all) {
-        if (scope.only && zip !== scope.zip) return;
-        if (scope.prov && contractProvinceOfZip_(zip) !== scope.prov) return;
-      }
+      if (!contractZipInScope_(scope, zip)) return;
       if (isCancel) { cancelled++; return; }
       var thp = thpOf(r[6]);
       if (thp) want[thp] = true;
@@ -8678,10 +8696,7 @@ function pkgContractStats_(listSh, rows, scope, colOf) {
   rows.forEach(function (r, ri) {
     var ci = colOf[String(r[7] || '').trim()]; if (ci == null) return;
     var z = String(r[2] || '').replace(/\D/g, ''); if (!z) return; z = ('00000' + z).slice(-5);
-    if (!scope.all) {
-      if (scope.only && z !== scope.zip) return;
-      if (scope.prov && contractProvinceOfZip_(z) !== scope.prov) return;
-    }
+    if (!contractZipInScope_(scope, z)) return;
     // N = เดือน/ปี — บางแถวกรอกปี พ.ศ. (เช่น 6/2569) → แปลงเป็น ค.ศ.; ปีที่ไม่สมเหตุผล (พิมพ์ผิด) ไม่นับรายเดือน + แจ้งเลขแถว (แก้ 2026-11-24)
     var ym = pkgStatYm_(r[13]);
     if (ym) { var yy = ym.split('-')[0], mo = +ym.split('-')[1], y = month[yy] || (month[yy] = []); for (var k = y.length; k < 12; k++) y.push(zero()); y[mo - 1][ci]++; }
@@ -8766,7 +8781,7 @@ function getSignedFileData_(payload, actor) {
     if (!/^[\w-]{10,}$/.test(id)) return { status: 'error', message: 'ไม่พบไฟล์' };
     var zips = Object.keys((contractSignedMap_().zipsById || {})[id] || {});
     if (!zips.length) return { status: 'error', message: 'ไม่พบไฟล์แนบนี้ในโฟลเดอร์ ปี ' + CONTRACT_SIGN_YEAR };
-    var ok = !!scope.all || zips.some(function (z) { return z === scope.zip || (scope.prov && contractProvinceOfZip_(z) === scope.prov); });
+    var ok = !!scope.all || zips.some(function (z) { return contractZipInScope_(scope, z); });
     if (!ok) return { status: 'error', message: 'ไม่มีสิทธิ์ดูไฟล์นี้' };
     var f = DriveApp.getFileById(id);
     if (f.isTrashed()) return { status: 'error', message: 'ไฟล์ถูกลบแล้ว' };
