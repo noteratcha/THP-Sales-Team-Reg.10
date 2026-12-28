@@ -1319,7 +1319,7 @@
     // ตัวอย่างเช่น วันที่ 5 มิ.ย. 2026 เวลา 14:30 น. -> Ver. 2026.06.05.1430
     // เวลาอัพเดตโค้ดครั้งใหญ่ ควรเปลี่ยนเลขเวอร์ชันนี้ด้วย เพื่อล้างแคชเก่าออก
     // ---------------------------------------------------------
-    var APP_VERSION = 'Ver. 2026.1228.2233';
+    var APP_VERSION = 'Ver. 2026.1228.2325';
 
     // ฟังก์ชันซ่อน/แสดงข้อมูลส่วนตัวและ Footer ใน Sidebar
     function toggleSidebarInfo() {
@@ -3168,6 +3168,16 @@
                             </div>
                             
                             <!-- Revenue Dashboard -->
+                            <style>
+                                .hrt-row { display: flex; align-items: flex-start; gap: 10px; }
+                                .hrt-no { flex: none; width: 22px; height: 22px; border-radius: 7px; background: #f3f4f6; color: #4b5563; font-size: 11px; font-weight: 700; display: grid; place-items: center; }
+                                .hrt-no.is-top { background: #0b3d2e; color: #fff; }
+                                .hrt-name { font-size: 12.5px; line-height: 1.45; color: #374151; overflow-wrap: anywhere; }
+                                .hrt-val { flex: none; font-size: 12.5px; color: #111827; font-variant-numeric: tabular-nums; }
+                                .hrt-bar { height: 5px; margin-top: 3px; border-radius: 99px; background: #f3f4f6; overflow: hidden; }
+                                .hrt-bar i { display: block; height: 100%; border-radius: 99px; background: #86b8a0; }
+                                .hrt-bar i.is-top { background: #166534; }
+                            </style>
                             <div id="homeRevenueSummaryCard" class="w-full bg-white rounded-3xl shadow-[0_8px_30px_rgb(0,0,0,0.04)] hover:shadow-[0_8px_30px_rgb(0,0,0,0.08)] border border-gray-100/50 p-5 relative flex flex-col gap-3 group cursor-pointer transition-shadow" onclick="switchPage('revenue-report')">
                                 <div class="flex items-center justify-between border-b border-gray-50 pb-3 mb-1 relative z-10">
                                     <div class="flex items-center gap-2">
@@ -3198,12 +3208,12 @@
                                     <div class="w-full flex flex-col h-full">
                                         <div class="flex items-center justify-between mb-2 px-2">
                                             <h3 class="text-gray-600 text-[13px] font-bold flex items-center gap-1.5">
-                                                <i class="fas fa-chart-bar text-green-500"></i> รายชื่อลูกค้า 10 อันดับสูงสุด
+                                                <i class="fas fa-chart-bar text-green-500"></i> รายชื่อลูกค้า 10 อันดับสูงสุด <span class="font-normal text-gray-500">(บาท)</span>
                                             </h3>
                                         </div>
-                                        <div class="w-full relative flex-1 min-h-[220px] lg:min-h-[260px] flex items-center justify-center transition-transform duration-300 group-hover:scale-[1.01]">
+                                        <div class="w-full relative flex-1 min-h-[220px] lg:min-h-[260px] flex">
                                             <div id="homeRevenueChartSkeleton" class="absolute inset-0 thp-skel rounded-xl"></div>
-                                            <canvas id="homeRevenueChart" class="w-full h-full hidden"></canvas>
+                                            <div id="homeRevenueChart" class="hidden"></div>
                                         </div>
                                     </div>
                                 </div>
@@ -36588,6 +36598,26 @@
         });
     }
     window.collapseAllSubMenus = collapseAllSubMenus;
+    // แป้นพิมพ์: Tab/Enter ที่เมนูซ้ายมีตัวกลาง enhance() ด้านบนทำให้แล้ว ตรงนี้เพิ่มสถานะเปิด/หุบของกลุ่ม และ Esc ปิดเมนูโปรไฟล์ (2026-12-28)
+    document.addEventListener('DOMContentLoaded', function () {
+        var side = document.getElementById('appSidebar');
+        if (!side) return;
+        side.querySelectorAll('[onclick^="toggleSubMenu("]').forEach(function (el) {
+            var m = /toggleSubMenu\('([^']+)'/.exec(el.getAttribute('onclick')), grp = m && document.getElementById(m[1]);
+            if (!grp) return;
+            // เปิด/หุบกลุ่มทำได้หลายทาง จึงดูจาก class ของกลุ่มโดยตรง
+            var sync = function () { el.setAttribute('aria-expanded', String(!grp.classList.contains('hidden'))); };
+            el.setAttribute('aria-controls', m[1]);
+            sync(); new MutationObserver(sync).observe(grp, { attributes: true, attributeFilter: ['class'] });
+        });
+        var pm = document.getElementById('profileContextMenu'), logo = pm && pm.parentElement;
+        if (!logo) return;
+        logo.setAttribute('aria-label', 'เมนูโปรไฟล์'); logo.setAttribute('aria-haspopup', 'true');
+        side.addEventListener('keydown', function (e) {
+            if (e.key !== 'Escape' || !pm.classList.contains('opacity-100')) return;
+            closeContextMenuAnimated(pm); logo.focus();
+        });
+    });
     // เปิดกลุ่มเมนู (และกลุ่มแม่) ที่มีเมนูของหน้าปัจจุบัน หุบกลุ่มอื่น
     window.revealActiveMenu = function (menuEl) {
         collapseAllSubMenus();
@@ -40834,12 +40864,7 @@
         let revenueRowsToProcess = window.globalRevenueData || [];
         const currentUserLogin = (typeof currentUserInfo !== 'undefined' && currentUserInfo.user) ? String(currentUserInfo.user).trim().toLowerCase() : '';
         if (currentUserLogin !== 'admin' && currentUserLogin !== 'viewer') {
-            const userZipcode = (typeof currentUserInfo !== 'undefined' && currentUserInfo.zipcode) ? String(currentUserInfo.zipcode).trim() : '';
-            revenueRowsToProcess = revenueRowsToProcess.filter(row => {
-                const officeStr = String(row[0] || '');
-                const rowZip = officeStr.length >= 5 ? officeStr.substring(0, 5) : '';
-                return rowZip === userZipcode;
-            });
+            revenueRowsToProcess = revenueRowsToProcess.filter(row => window.thpRevInScope(row[0])); // ขอบเขตเดียวกับหน้าสรุปการใช้บริการ
         }
 
         // ใช้ window.allFetchedRows ซึ่งถูกกรองตามสิทธิ์และพื้นที่ของ User ไว้แล้วในฝั่ง Visit Module
@@ -40963,7 +40988,6 @@
         if (targetsToProcess && targetsToProcess.length > 1) {
             let userId = (typeof currentUserInfo !== 'undefined' && currentUserInfo.user) ? String(currentUserInfo.user).trim().toLowerCase() : '';
             let isAdmin = (userId === 'admin' || userId === 'viewer');
-            let userZip = (typeof currentUserInfo !== 'undefined' && currentUserInfo.zipcode) ? String(currentUserInfo.zipcode).trim() : '';
             const fullThaiMonths = ["มกราคม", "กุมภาพันธ์", "มีนาคม", "เมษายน", "พฤษภาคม", "มิถุนายน", "กรกฎาคม", "สิงหาคม", "กันยายน", "ตุลาคม", "พฤศจิกายน", "ธันวาคม"];
             const shortThaiMonths = ["ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.", "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค."];
 
@@ -40981,7 +41005,7 @@
                     if (isAdmin) {
                         myRevTarget += tVal;
                     } else {
-                        if (rZip === userZip) {
+                        if (window.thpRevInScope(rZip)) {
                             myRevTarget += tVal;
                         }
                     }
@@ -41096,7 +41120,7 @@
         }
 
         const monthRevSpan = document.getElementById('homeSummaryRevMonth');
-        if (monthRevSpan) monthRevSpan.textContent = thaiMonths[revMonth] + ' ' + (revYear + 543) + (revIsFallback ? ' (ล่าสุดที่มีข้อมูล)' : '');
+        if (monthRevSpan) monthRevSpan.textContent = thaiMonths[revMonth] + ' ' + (revYear + 543) + (revIsFallback ? ' (ล่าสุดที่มีข้อมูล)' : '') + (window.thpRevHub && window.thpRevHub() ? ' · จ.' + window.thpRevHub() : '');
 
         const revContainer = document.getElementById('homeSummaryRevContainer');
         if (revContainer) {
@@ -41289,10 +41313,6 @@
         if (revChartSkeleton) revChartSkeleton.classList.add('hidden');
         if (revChartCanvas) revChartCanvas.classList.remove('hidden');
 
-        if (window.homeRevenueChartInstance) {
-            window.homeRevenueChartInstance.destroy();
-        }
-        
         // --- Calculate Top 10 Customers from Revenue Data ---
         let topCustomers = {};
         if (typeof window !== 'undefined' && revenueRowsToProcess && revenueRowsToProcess.length > 0) {
@@ -41342,222 +41362,143 @@
             .sort((a, b) => b.rev - a.rev)
             .slice(0, 10);
 
-        let top10Labels = top10Arr.map(item => {
-            let name = item.name.trim();
-            if (name.length <= 15) return name;
-            
-            let parts = name.split(' ');
-            if (parts.length > 1) {
-                let line1 = parts[0];
-                let line2 = parts.slice(1).join(' ');
-                if (line1.length > 18) line1 = line1.substring(0, 16) + '..';
-                if (line2.length > 18) line2 = line2.substring(0, 16) + '..';
-                return [line1, line2];
-            } else {
-                return [name.substring(0, 15), name.substring(15, 30) + (name.length > 30 ? '..' : '')];
-            }
-        });
         setHomeChartEmpty('homeRevenueChart', !window.__homeRevError && top10Arr.length === 0,
             'ยังไม่มีข้อมูลรายได้ของ ' + thaiMonths[revMonth] + ' ' + (revYear + 543), 'fa-chart-bar');
         let top10Data = top10Arr.map(item => item.rev);
         const maxRevValue = top10Data.length > 0 ? Math.max(...top10Data, 0) : 0;
 
-        if (typeof Chart !== 'undefined' && revChartCanvas) {
-            const ctxRev = revChartCanvas.getContext('2d');
-            window.homeRevenueChartInstance = new Chart(ctxRev, {
-                type: 'bar',
-                data: {
-                    labels: top10Labels,
-                    datasets: [{
-                        label: 'รายได้',
-                        data: top10Data,
-                        backgroundColor: top10Data.map(val => (maxRevValue > 0 && val >= maxRevValue * 0.7) ? 'rgba(234, 179, 8, 0.9)' : 'rgba(34, 197, 94, 0.8)'),
-                        borderWidth: 0,
-                        borderRadius: 4,
-                        barPercentage: 0.75,
-                        categoryPercentage: 0.85
-                    }]
-                },
-                options: {
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    layout: {
-                        padding: { top: 50 }
-                    },
-                    scales: {
-                        y: {
-                            beginAtZero: true,
-                            max: Math.ceil(maxRevValue * 1.2) || 500,
-                            grace: '25%',
-                            ticks: {
-                                font: {
-                                    size: 12
-                                },
-                                callback: function(value) {
-                                    if (value >= 1000000) return (value / 1000000).toFixed(1) + 'M';
-                                    if (value >= 1000) return (value / 1000).toFixed(1) + 'k';
-                                    return value;
-                                }
-                            }
-                        },
-                        x: {
-                            offset: true,
-                            ticks: {
-                                maxRotation: 0,
-                                minRotation: 0,
-                                font: {
-                                    size: 12
-                                },
-                                color: '#4b5563'
-                            }
-                        }
-                    },
-                    plugins: {
-                        legend: { display: false },
-                        tooltip: {
-                            enabled: false,
-                            external: function(context) {
-                                let tooltipEl = document.getElementById('chartjs-custom-tooltip');
-                                if (!tooltipEl) {
-                                    tooltipEl = document.createElement('div');
-                                    tooltipEl.id = 'chartjs-custom-tooltip';
-                                    tooltipEl.className = 'fixed z-[9999] pointer-events-none transition-all duration-200 ease-out opacity-0';
-                                    document.body.appendChild(tooltipEl);
-                                }
-
-                                const tooltipModel = context.tooltip;
-                                if (tooltipModel.opacity === 0) {
-                                    tooltipEl.style.opacity = 0;
-                                    return;
-                                }
-
-                                if (tooltipModel.body) {
-                                    const dataIndex = tooltipModel.dataPoints[0].dataIndex;
-                                    const customerData = top10Arr[dataIndex];
-                                    const isGold = (maxRevValue > 0 && customerData.rev >= maxRevValue * 0.7);
-                                    const themeColor = isGold ? 'text-yellow-600' : 'text-green-600';
-                                    const themeDot = isGold ? 'bg-yellow-400' : 'bg-green-400';
-                                    
-                                    let html = `
-                                        <div class="bg-white/95 shadow-[0_10px_40px_rgba(0,0,0,0.15)] border border-gray-100 rounded-2xl p-4 w-[320px]">
-                                            <div class="text-gray-800 font-bold text-[14px] leading-tight mb-1 pr-2">${window.escapeHtml(customerData.name)}</div>
-                                            <div class="flex items-baseline gap-1.5 mb-3">
-                                                <div class="text-2xl font-black ${themeColor}">${customerData.rev.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div>
-                                                <div class="text-[11px] text-gray-500 font-bold">บาท</div>
-                                            </div>
-                                            
-                                            <div class="w-full h-px bg-gray-100 my-2"></div>
-                                    `;
-                                    
-                                    const services = customerData.services;
-                                    const sortedServices = Object.keys(services).sort((a, b) => services[b] - services[a]);
-                                    if (sortedServices.length > 0) {
-                                        html += `
-                                            <div class="mt-2 mb-1.5 flex items-center gap-1.5">
-                                                <div class="w-1.5 h-1.5 rounded-full ${themeDot}"></div>
-                                                <div class="text-[10px] font-bold text-gray-400 uppercase tracking-wider">บริการเดือนนี้</div>
-                                            </div>
-                                            <div class="space-y-1 mb-2">
-                                        `;
-                                        sortedServices.forEach(srv => {
-                                            if (services[srv] > 0) {
-                                                html += `
-                                                <div class="flex justify-between items-center text-[11px]">
-                                                    <span class="text-gray-600 truncate pr-2" title="${srv}">${srv.length > 22 ? srv.substring(0, 22) + '...' : srv}</span>
-                                                    <span class="font-semibold text-gray-800 whitespace-nowrap">${services[srv].toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
-                                                </div>`;
-                                            }
-                                        });
-                                        html += `</div>`;
-                                    }
-                                    
-                                    const months = customerData.months;
-                                    const sortedMonths = Object.keys(months).sort((a, b) => months[b].sortKey - months[a].sortKey).slice(0, 12);
-                                    if (sortedMonths.length > 0) {
-                                        html += `
-                                            <div class="w-full h-px bg-gray-100 my-2"></div>
-                                            <div class="mt-2 mb-2 flex items-center gap-1.5">
-                                                <i class="fas fa-history text-[10px] text-gray-400"></i>
-                                                <div class="text-[10px] font-bold text-gray-400 uppercase tracking-wider">ย้อนหลัง 12 เดือน</div>
-                                            </div>
-                                            <div class="grid grid-cols-2 gap-x-6 gap-y-1.5 relative mt-1">
-                                                <div class="absolute inset-y-0 left-1/2 w-px bg-gray-100 -ml-px"></div>
-                                        `;
-                                        const half = Math.ceil(sortedMonths.length / 2);
-                                        for(let i=0; i<half; i++) {
-                                            const leftM = sortedMonths[i];
-                                            const rightM = sortedMonths[i + half];
-                                            
-                                            const renderMonth = (m) => {
-                                                if(!m) return '<div></div>';
-                                                let displayRev = months[m].rev;
-                                                let revStr = displayRev >= 10000 ? (displayRev/1000).toFixed(1) + 'k' : displayRev.toLocaleString('en-US');
-                                                let yearStr = m.split(' ').pop();
-                                                let colors = ['text-blue-600', 'text-emerald-600', 'text-blue-600', 'text-amber-600', 'text-rose-600'];
-                                                let yearColor = colors[parseInt(yearStr) % colors.length] || 'text-gray-600';
-                                                return `
-                                                    <div class="flex justify-between items-center text-[10px] relative z-10 pr-2 pl-1 hover:bg-gray-50 rounded transition-colors">
-                                                        <span class="${yearColor} font-bold">${m}</span>
-                                                        <span class="font-semibold text-gray-700">${revStr}</span>
-                                                    </div>`;
-                                            };
-                                            
-                                            html += renderMonth(leftM);
-                                            html += renderMonth(rightM);
-                                        }
-                                        html += `</div>`;
-                                    }
-                                    
-                                    html += `</div>`;
-                                    tooltipEl.innerHTML = html;
-                                }
-
-                                const position = context.chart.canvas.getBoundingClientRect();
-                                let left = position.left + tooltipModel.caretX;
-                                let top = position.top + tooltipModel.caretY;
-                                
-                                tooltipEl.style.opacity = 1;
-                                tooltipEl.style.left = left + 'px';
-                                tooltipEl.style.top = top + 'px';
-                                
-                                // Auto position logic
-                                let transformY = 'calc(-100% - 15px)';
-                                if (top - 200 < 0) { // If too close to top
-                                    transformY = '15px';
-                                }
-                                
-                                let transformX = '-50%';
-                                if (left < 160) transformX = 'calc(-50% + 100px)';
-                                else if (left + 160 > window.innerWidth) transformX = 'calc(-50% - 100px)';
-                                
-                                tooltipEl.style.transform = `translate(${transformX}, ${transformY})`;
-                            }
-                        },
-                        datalabels: {
-                            color: function(context) {
-                                const val = context.dataset.data[context.dataIndex];
-                                return (maxRevValue > 0 && val >= maxRevValue * 0.7) ? '#ffffff' : '#15803d';
-                            },
-                            align: function(context) {
-                                const val = context.dataset.data[context.dataIndex];
-                                return (maxRevValue > 0 && val >= maxRevValue * 0.7) ? 'start' : 'end';
-                            },
-                            anchor: 'end',
-                            offset: function(context) {
-                                const val = context.dataset.data[context.dataIndex];
-                                return (maxRevValue > 0 && val >= maxRevValue * 0.7) ? 8 : 10;
-                            },
-                            rotation: -90,
-                            font: {
-                                weight: 'normal',
-                                size: 12
-                            },
-                            formatter: function(value) {
-                                return value > 0 ? value.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 0 }) : '0';
-                            }
-                        }
-                    }
+        if (revChartCanvas) {
+            // แถบแนวนอน แสดงชื่อเต็มทุกราย (ผู้ใช้ขอ 2026-12-28) — เดิมกราฟแท่งแนวตั้งแสดงชื่อได้ไม่ครบทุกแท่ง
+            const showName = n => String(n).replace(/ #\d+$/, ''); // ลำดับที่หลังบ้านต่อท้ายชื่อที่ปิดบัง (viewer)
+            const showRevTip = function(context) {
+                let tooltipEl = document.getElementById('chartjs-custom-tooltip');
+                if (!tooltipEl) {
+                    tooltipEl = document.createElement('div');
+                    tooltipEl.id = 'chartjs-custom-tooltip';
+                    tooltipEl.className = 'fixed z-[9999] pointer-events-none transition-all duration-200 ease-out opacity-0';
+                    document.body.appendChild(tooltipEl);
                 }
+
+                const tooltipModel = context.tooltip;
+                if (tooltipModel.opacity === 0) {
+                    tooltipEl.style.opacity = 0;
+                    return;
+                }
+
+                if (tooltipModel.body) {
+                    const dataIndex = tooltipModel.dataPoints[0].dataIndex;
+                    const customerData = top10Arr[dataIndex];
+                    const isGold = (maxRevValue > 0 && customerData.rev >= maxRevValue * 0.7);
+                    const themeColor = isGold ? 'text-yellow-600' : 'text-green-600';
+                    const themeDot = isGold ? 'bg-yellow-400' : 'bg-green-400';
+                    
+                    let html = `
+                        <div class="bg-white/95 shadow-[0_10px_40px_rgba(0,0,0,0.15)] border border-gray-100 rounded-2xl p-4 w-[320px]">
+                            <div class="text-gray-800 font-bold text-[14px] leading-tight mb-1 pr-2">${window.escapeHtml(showName(customerData.name))}</div>
+                            <div class="flex items-baseline gap-1.5 mb-3">
+                                <div class="text-2xl font-black ${themeColor}">${customerData.rev.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div>
+                                <div class="text-[11px] text-gray-500 font-bold">บาท</div>
+                            </div>
+                            
+                            <div class="w-full h-px bg-gray-100 my-2"></div>
+                    `;
+                    
+                    const services = customerData.services;
+                    const sortedServices = Object.keys(services).sort((a, b) => services[b] - services[a]);
+                    if (sortedServices.length > 0) {
+                        html += `
+                            <div class="mt-2 mb-1.5 flex items-center gap-1.5">
+                                <div class="w-1.5 h-1.5 rounded-full ${themeDot}"></div>
+                                <div class="text-[10px] font-bold text-gray-400 uppercase tracking-wider">บริการเดือนนี้</div>
+                            </div>
+                            <div class="space-y-1 mb-2">
+                        `;
+                        sortedServices.forEach(srv => {
+                            if (services[srv] > 0) {
+                                html += `
+                                <div class="flex justify-between items-center text-[11px]">
+                                    <span class="text-gray-600 truncate pr-2" title="${window.escapeHtml(srv)}">${window.escapeHtml(srv.length > 22 ? srv.substring(0, 22) + '...' : srv)}</span>
+                                    <span class="font-semibold text-gray-800 whitespace-nowrap">${services[srv].toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+                                </div>`;
+                            }
+                        });
+                        html += `</div>`;
+                    }
+                    
+                    const months = customerData.months;
+                    const sortedMonths = Object.keys(months).sort((a, b) => months[b].sortKey - months[a].sortKey).slice(0, 12);
+                    if (sortedMonths.length > 0) {
+                        html += `
+                            <div class="w-full h-px bg-gray-100 my-2"></div>
+                            <div class="mt-2 mb-2 flex items-center gap-1.5">
+                                <i class="fas fa-history text-[10px] text-gray-400"></i>
+                                <div class="text-[10px] font-bold text-gray-400 uppercase tracking-wider">ย้อนหลัง 12 เดือน</div>
+                            </div>
+                            <div class="grid grid-cols-2 gap-x-6 gap-y-1.5 relative mt-1">
+                                <div class="absolute inset-y-0 left-1/2 w-px bg-gray-100 -ml-px"></div>
+                        `;
+                        const half = Math.ceil(sortedMonths.length / 2);
+                        for(let i=0; i<half; i++) {
+                            const leftM = sortedMonths[i];
+                            const rightM = sortedMonths[i + half];
+                            
+                            const renderMonth = (m) => {
+                                if(!m) return '<div></div>';
+                                let displayRev = months[m].rev;
+                                let revStr = displayRev >= 10000 ? (displayRev/1000).toFixed(1) + 'k' : displayRev.toLocaleString('en-US');
+                                let yearStr = m.split(' ').pop();
+                                let colors = ['text-blue-600', 'text-emerald-600', 'text-blue-600', 'text-amber-600', 'text-rose-600'];
+                                let yearColor = colors[parseInt(yearStr) % colors.length] || 'text-gray-600';
+                                return `
+                                    <div class="flex justify-between items-center text-[10px] relative z-10 pr-2 pl-1 hover:bg-gray-50 rounded transition-colors">
+                                        <span class="${yearColor} font-bold">${m}</span>
+                                        <span class="font-semibold text-gray-700">${revStr}</span>
+                                    </div>`;
+                            };
+                            
+                            html += renderMonth(leftM);
+                            html += renderMonth(rightM);
+                        }
+                        html += `</div>`;
+                    }
+                    
+                    html += `</div>`;
+                    tooltipEl.innerHTML = html;
+                }
+
+                const position = context.chart.canvas.getBoundingClientRect();
+                let left = position.left + tooltipModel.caretX;
+                let top = position.top + tooltipModel.caretY;
+                
+                tooltipEl.style.opacity = 1;
+                tooltipEl.style.left = left + 'px';
+                tooltipEl.style.top = top + 'px';
+                
+                // Auto position logic
+                let transformY = 'calc(-100% - 15px)';
+                if (top - 200 < 0) { // If too close to top
+                    transformY = '15px';
+                }
+                
+                let transformX = '-50%';
+                if (left < 160) transformX = 'calc(-50% + 100px)';
+                else if (left + 160 > window.innerWidth) transformX = 'calc(-50% - 100px)';
+                
+                tooltipEl.style.transform = `translate(${transformX}, ${transformY})`;
+            };
+            revChartCanvas.className = 'w-full h-full flex flex-col justify-between gap-1.5 px-2 pb-1';
+            revChartCanvas.innerHTML = top10Arr.map((c, i) => `
+                <div class="hrt-row">
+                    <span class="hrt-no${i < 3 ? ' is-top' : ''}">${i + 1}</span>
+                    <div class="min-w-0 flex-1">
+                        <div class="flex items-baseline justify-between gap-3"><span class="hrt-name">${window.escapeHtml(showName(c.name))}</span><b class="hrt-val">${c.rev.toLocaleString('en-US', { maximumFractionDigits: 0 })}</b></div>
+                        <div class="hrt-bar"><i class="${i < 3 ? 'is-top' : ''}" style="width:${Math.max(1, c.rev / maxRevValue * 100)}%"></i></div>
+                    </div>
+                </div>`).join('');
+            revChartCanvas.querySelectorAll('.hrt-row').forEach((el, i) => {
+                const tip = on => showRevTip({ tooltip: { opacity: on, body: true, dataPoints: [{ dataIndex: i }], caretX: el.offsetWidth / 2, caretY: 0 }, chart: { canvas: el } });
+                el.addEventListener('mouseenter', () => tip(1));
+                el.addEventListener('mouseleave', () => { if (document.getElementById('chartjs-custom-tooltip')) tip(0); });
             });
         }
     }
