@@ -90,7 +90,9 @@
     color: #374151;
     vertical-align: top;
     line-height: 1.55;
+    white-space: normal; /* Style.html ตั้ง nowrap ไว้ทั้งเว็บ ข้อความยาวจึงล้นขอบ */
   }
+  #page-manual .manual-table { min-width: 560px; }
   #page-manual .manual-table tr:last-child td {
     border-bottom: none;
   }
@@ -143,11 +145,27 @@
     color: #15803d;
     border-color: #bbf7d0;
   }
+  /* พิมพ์คู่มือ: A4 แนวตั้งตามแบบรายงานที่ตกลง (เลขหน้า/ท้ายหน้าใส่ผ่าน @page ใน thpManualPageStyle) */
   @media print {
-    aside, header, #manualHeaderActions, #manualSearchBar, #manualQuickNav, #manualEmptyState { display: none !important; }
+    aside, header, #manualHeaderActions, #manualSearchBar, #manualQuickNav, #manualEmptyState, #page-manual button { display: none !important; }
+    html.thp-print-manual, .thp-print-manual body, .thp-print-manual main { background: #fff !important; }
     main { overflow: visible !important; height: auto !important; }
-    #page-manual { display: block !important; }
-    #page-manual .manual-card { box-shadow: none !important; border: 1px solid #ccc !important; break-inside: avoid; }
+    .thp-print-manual main { padding: 0 !important; }
+    .thp-print-manual #page-manual { display: block !important; font-family: 'Prompt', sans-serif !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .thp-print-manual #page-manual, .thp-print-manual :has(> #page-manual) { padding: 0 !important; margin: 0 !important; background: #fff !important; }
+    .thp-print-manual #page-manual > div { max-width: none !important; padding: 0 !important; }
+    .thp-print-manual #page-manual .manual-card { box-shadow: none !important; border: 0 !important; border-radius: 0 !important; padding: 0 !important; }
+    .thp-print-manual #page-manual .manual-card.thp-page-intro { display: block !important; text-align: center; border-bottom: 2px solid #e27d3d !important; padding-bottom: 10px !important; }
+    .thp-print-manual #page-manual .thp-page-intro-text { max-width: none !important; }
+    .thp-print-manual #page-manual h2 { font-size: 20px !important; color: #0b3d2e !important; }
+    .thp-print-manual #page-manual .manual-section-title { color: #0b3d2e; margin-bottom: 10px; padding-bottom: 8px; }
+    .thp-print-manual #page-manual .manual-section-title, .thp-print-manual #page-manual h3, .thp-print-manual #page-manual .manual-sec p:has(+ .overflow-x-auto) { break-after: avoid; }
+    .thp-print-manual #page-manual p { break-inside: avoid; }
+    .thp-print-manual #page-manual .manual-table tr, .thp-print-manual #page-manual .manual-box, .thp-print-manual #page-manual .manual-tip, .thp-print-manual #page-manual .manual-important, .thp-print-manual #page-manual li { break-inside: avoid; }
+    .thp-print-manual #page-manual .overflow-x-auto, .thp-print-manual #page-manual .manual-table { overflow: visible !important; }
+    .thp-print-manual #page-manual .manual-table { min-width: 0; font-size: 12px; border-radius: 0; border: 0; }
+    .thp-print-manual #page-manual .manual-table th { background: #0b3d2e !important; color: #fff !important; white-space: normal; }
+    .thp-print-manual #page-manual .manual-table th, .thp-print-manual #page-manual .manual-table td { padding: 7px 9px; }
   }
 </style>
 
@@ -160,7 +178,7 @@
       <p class="thp-page-intro-text max-w-3xl">คู่มือฉบับสมบูรณ์สำหรับระบบบริหารงานทีมขายและดูแลลูกค้า ปข.10 ครอบคลุมหน้าหลัก การเข้าพบลูกค้า รายได้และการวางแผนเป้าหมาย รายงาน AI ระบบสัญญาขนส่ง เครื่องมือเสริม BigLot และสิทธิ์การใช้งาน</p>
     </div>
     <div id="manualHeaderActions" class="flex flex-wrap items-center gap-2 shrink-0">
-      <button type="button" onclick="window.print()" class="thp-btn-secondary">
+      <button type="button" onclick="thpPrintManual()" class="thp-btn-secondary">
         <i class="fas fa-print"></i> พิมพ์คู่มือ / PDF
       </button>
       <button type="button" onclick="switchPage('home')" class="thp-btn-secondary">
@@ -815,6 +833,32 @@
 </div>
 
 <script>
+  // เลขหน้า + ท้ายหน้าของคู่มือที่พิมพ์: ใส่ตอนพิมพ์เฉพาะเมื่อเปิดหน้าคู่มืออยู่ (รองรับทั้งปุ่มพิมพ์และ Ctrl+P)
+  function thpManualPageStyle() {
+    var old = document.getElementById('thpManualPage');
+    if (old) old.remove();
+    document.documentElement.classList.remove('thp-print-manual');
+    var page = document.getElementById('page-manual');
+    if (!page || !page.offsetParent) return;
+    document.documentElement.classList.add('thp-print-manual');
+    var box = function (pos, content, size) { return '@' + pos + '{content:' + content + ";font-family:'Prompt',sans-serif;font-size:" + size + 'px;color:#6b7280}'; };
+    var st = document.createElement('style');
+    st.id = 'thpManualPage';
+    st.textContent = '@page{size:A4 portrait;margin:14mm 12mm 14mm;' + box('top-right', 'counter(page)', 10) +
+      box('bottom-left', '"https://salesreg10.vercel.app"', 9) + box('bottom-right', '"พิมพ์เมื่อ ' + window.thpPrintedAt() + '"', 9) + '}';
+    document.head.appendChild(st);
+  }
+  window.addEventListener('beforeprint', thpManualPageStyle);
+  window.addEventListener('afterprint', function () { var st = document.getElementById('thpManualPage'); if (st) st.remove(); document.documentElement.classList.remove('thp-print-manual'); });
+
+  // โหลดฟอนต์ Prompt ให้เสร็จก่อนเปิดหน้าต่างพิมพ์ (โหลดไม่สำเร็จก็ยังพิมพ์ได้ด้วยฟอนต์สำรอง)
+  function thpPrintManual() {
+    var go = function () { window.print(); };
+    Promise.resolve(window.thpRsFont ? window.thpRsFont() : null).then(function () {
+      return Promise.all(['400', '600', '700', '800'].map(function (w) { return document.fonts.load(w + ' 14px Prompt', 'กA'); }));
+    }).then(go, go);
+  }
+
   function selectManualPill(el) {
     var pills = document.querySelectorAll('#manualQuickNav .manual-pill');
     pills.forEach(function (p) { p.classList.remove('active'); });
