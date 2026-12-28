@@ -198,6 +198,14 @@
         document.querySelectorAll('.thp-hmenu-panel > button').forEach(function (b) { mo.observe(b, { attributes: true, attributeFilter: ['class', 'style'] }); });
         window.thpSyncHeaderMenus();
     });
+    // คำขอที่ไม่ได้กำหนดตัวรับข้อผิดพลาด: ถ้ามีหน้าต่าง "กำลังบันทึก/กำลังโหลด" ค้างอยู่ ให้ปิดแล้วแจ้งผู้ใช้ (เดิมหมุนค้างจนต้องรีเฟรช)
+    window.thpApiFail = function (err) {
+        try {
+            var waiting = typeof Swal !== 'undefined' && Swal.isVisible() && Swal.isLoading();
+            if (!waiting) return;
+            Swal.fire({ icon: 'error', title: 'ทำรายการไม่สำเร็จ', text: String((err && err.message) || err || 'การเชื่อมต่อขัดข้อง') + ' กรุณาลองใหม่อีกครั้ง', confirmButtonText: 'ตกลง', confirmButtonColor: '#c2410c' });
+        } catch (e) { console.error(e); }
+    };
     window.getThpSessionToken = function () {
         try {
             var raw = (typeof SafeStorage !== 'undefined') ? SafeStorage.getItem('thp_user_session') : localStorage.getItem('thp_user_session');
@@ -245,7 +253,7 @@
                             .withSuccessHandler(function (res) { if (typeof successCb === 'function') successCb(res, userObj); })
                             .withFailureHandler(function (err) {
                                 if (err && String(err.message || err).indexOf('SESSION_EXPIRED') !== -1 && window.handleSessionExpired()) return;
-                                if (typeof failureCb === 'function') failureCb(err, userObj); else console.error('GAS Error:', err);
+                                if (typeof failureCb === 'function') failureCb(err, userObj); else { console.error('GAS Error:', err); window.thpApiFail(err); }
                             })
                             .api(window.getThpSessionToken(), String(prop), args);
                     };
@@ -3861,204 +3869,6 @@
         if (modal) modal.classList.add('hidden');
     };
 
-    // --- Service Manager (จัดการรายการบริการที่แนะนำ) ---
-    window.openServiceManagerModal = function () {
-        let modal = document.getElementById('serviceManagerModal');
-
-        if (!modal) {
-            modal = document.createElement('div');
-            modal.id = 'serviceManagerModal';
-            modal.className = 'hidden fixed inset-0 bg-gray-900 bg-opacity-70 flex justify-center items-center z-[120] px-4 backdrop-blur-md transition-opacity duration-300';
-            modal.innerHTML = `
-                <div class="bg-white rounded-2xl shadow-2xl w-full max-w-2xl h-[80vh] overflow-hidden flex flex-col transform scale-95 transition-transform duration-300 relative border-t-4 border-green-500">
-                    <div class="px-6 py-4 border-b border-gray-100 flex justify-between items-center bg-white z-10 shrink-0 shadow-sm">
-                        <div class="flex items-center gap-3">
-                            <div class="bg-green-50 text-green-600 w-10 h-10 rounded-full flex items-center justify-center border border-green-100 shadow-inner">
-                                <i class="fas fa-list-ul text-lg"></i>
-                            </div>
-                            <div>
-                                <h3 class="text-xl font-bold text-gray-800 leading-tight">จัดการรายการบริการที่แนะนำ</h3>
-                                <p class="text-xs text-gray-500 mt-0.5 font-bold">เพิ่ม, แก้ไข หรือลบ ข้อมูลสำหรับหน้าฟอร์มเข้าพบลูกค้า</p>
-                            </div>
-                        </div>
-                        <button type="button" onclick="closeServiceManagerModal()" class="text-gray-400 hover:text-red-500 w-8 h-8 rounded-full hover:bg-red-50 transition flex items-center justify-center border border-transparent hover:border-gray-200">
-                            <i class="fas fa-times text-lg"></i>
-                        </button>
-                    </div>
-                    <div class="flex-1 flex flex-col bg-gray-50/50 p-6 relative overflow-hidden">
-                        <div class="mb-4 flex flex-col sm:flex-row gap-2 shrink-0">
-                            <input type="text" id="newServiceInput" placeholder="พิมพ์ชื่อบริการใหม่ที่ต้องการเพิ่ม..." class="flex-1 p-3 border border-gray-300 rounded-xl outline-none focus:border-green-500 transition text-sm font-sans" onkeypress="if(event.key==='Enter') addNewService()">
-                            <button onclick="addNewService()" class="bg-green-600 text-white px-6 py-2.5 rounded-xl font-bold shadow-sm hover:bg-green-700 transition transform active:scale-95 flex items-center justify-center gap-2 shrink-0">
-                                <i class="fas fa-plus"></i> เพิ่มบริการ
-                            </button>
-                        </div>
-                        <div class="bg-white rounded-xl shadow-sm border border-gray-100 flex-1 overflow-hidden flex flex-col min-h-0">
-                            <div class="overflow-y-auto custom-scrollbar flex-1 p-2" id="serviceManagerList">
-                                <div class="text-center text-gray-400 py-8"><i class="fas fa-circle-notch fa-spin text-green-500 mb-2 text-2xl"></i><br>กำลังโหลดข้อมูล...</div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            `;
-            document.body.appendChild(modal);
-        }
-
-        modal.classList.remove('hidden');
-        setTimeout(() => {
-            modal.classList.remove('opacity-0');
-            const innerDiv = modal.querySelector('div');
-            if (innerDiv) innerDiv.classList.remove('scale-95');
-        }, 10);
-        window.loadServicesManagerList();
-    };
-
-    window.closeServiceManagerModal = function () {
-        const modal = document.getElementById('serviceManagerModal');
-        if (!modal) return;
-        modal.classList.add('opacity-0');
-        const innerDiv = modal.querySelector('div');
-        if (innerDiv) innerDiv.classList.add('scale-95');
-        setTimeout(() => modal.classList.add('hidden'), 300);
-
-        if (typeof loadServicesDropdown === 'function') loadServicesDropdown();
-    };
-
-    window.loadServicesManagerList = function () {
-        const list = document.getElementById('serviceManagerList');
-        if (!list) return;
-        // โครงร่างรายการแทนหน้าจอโหลดเต็มจอ (ทั้งสำเร็จ/ล้มเหลวแทนที่ list ให้เอง)
-        if (typeof window.thpSkeletonCards === 'function') window.thpSkeletonCards(list, 6, 'list'); else list.innerHTML = '';
-
-        if (typeof google !== 'undefined') {
-            google.script.run.withSuccessHandler(res => {
-                if (res.status === 'success') {
-                    window.currentServicesList = res.data;
-                    window.renderServicesManagerList(res.data);
-                } else {
-                    list.innerHTML = `<div class="text-center text-red-500 py-4">${res.message}</div>`;
-                }
-            }).withFailureHandler(err => {
-                list.innerHTML = `<div class="text-center text-red-500 py-4">เกิดข้อผิดพลาด: ${err.message}</div>`;
-            }).getServicesList();
-        }
-    };
-
-    window.renderServicesManagerList = function (data) {
-        const list = document.getElementById('serviceManagerList');
-        if (!list) return;
-        list.innerHTML = '';
-
-        if (!data || data.length === 0) {
-            list.innerHTML = '<div class="text-center text-gray-400 py-8">ไม่มีข้อมูลบริการ<br><span class="text-xs mt-2">กรุณาเพิ่มบริการใหม่ด้านบน</span></div>';
-            return;
-        }
-
-        data.forEach((service, index) => {
-            const item = document.createElement('div');
-            item.className = "flex items-center justify-between p-3 bg-white hover:bg-gray-50 border-b border-gray-100 last:border-0 transition-colors";
-
-            const safeService = service.replace(/'/g, "\\'").replace(/"/g, '&quot;');
-
-            item.innerHTML = `
-                <div class="flex items-center gap-3 flex-1 min-w-0 pr-4">
-                    <span class="w-6 h-6 rounded-full bg-green-50 text-green-600 flex items-center justify-center text-[10px] font-bold shrink-0">${index + 1}</span>
-                    <span class="font-semibold text-gray-700 text-sm truncate">${service}</span>
-                </div>
-                <div class="flex items-center gap-2 shrink-0">
-                    <button type="button" onclick="editServiceItem(${index}, '${safeService}')" class="w-8 h-8 rounded-full bg-white border border-gray-200 text-gray-400 hover:text-blue-500 hover:bg-blue-50 hover:border-blue-200 transition flex items-center justify-center shadow-sm" title="แก้ไขบริการนี้">
-                        <i class="fas fa-edit text-xs"></i>
-                    </button>
-                    <button type="button" onclick="deleteServiceItem(${index})" class="w-8 h-8 rounded-full bg-white border border-gray-200 text-gray-400 hover:text-red-500 hover:bg-red-50 hover:border-red-200 transition flex items-center justify-center shadow-sm" title="ลบบริการนี้">
-                        <i class="fas fa-trash-alt text-xs"></i>
-                    </button>
-                </div>
-            `;
-            list.appendChild(item);
-        });
-    };
-
-    window.addNewService = function () {
-        const input = document.getElementById('newServiceInput');
-        if (!input) return;
-        const serviceName = input.value.trim();
-        if (!serviceName) {
-            Swal.fire('แจ้งเตือน', 'กรุณาระบุชื่อบริการที่ต้องการเพิ่ม', 'warning');
-            return;
-        }
-
-        Swal.fire({ title: 'กำลังบันทึก...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
-
-        if (typeof google !== 'undefined') {
-            google.script.run.withSuccessHandler(res => {
-                if (res.status === 'success') {
-                    Swal.fire({ icon: 'success', title: 'สำเร็จ', text: 'เพิ่มบริการเรียบร้อยแล้ว', timer: 1500, showConfirmButton: false });
-                    input.value = '';
-                    window.loadServicesManagerList();
-                } else {
-                    Swal.fire('ผิดพลาด', res.message, 'error');
-                }
-            }).addRecommendedService(serviceName);
-        }
-    };
-
-    window.editServiceItem = function (index, oldName) {
-        Swal.fire({
-            title: 'แก้ไขชื่อบริการ',
-            input: 'text',
-            inputValue: oldName,
-            showCancelButton: true,
-            confirmButtonText: 'บันทึกการแก้ไข',
-            cancelButtonText: 'ยกเลิก',
-            confirmButtonColor: '#10b981',
-            inputValidator: (value) => {
-                if (!value || value.trim() === '') return 'กรุณาระบุชื่อบริการ!';
-                if (value.trim() === oldName) return 'ชื่อบริการไม่ได้เปลี่ยนแปลง';
-            }
-        }).then((result) => {
-            if (result.isConfirmed) {
-                Swal.fire({ title: 'กำลังบันทึก...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
-                if (typeof google !== 'undefined') {
-                    google.script.run.withSuccessHandler(res => {
-                        if (res.status === 'success') {
-                            Swal.fire({ icon: 'success', title: 'แก้ไขสำเร็จ', timer: 1500, showConfirmButton: false });
-                            window.loadServicesManagerList();
-                        } else {
-                            Swal.fire('ผิดพลาด', res.message, 'error');
-                        }
-                    }).editRecommendedService(index, result.value.trim());
-                }
-            }
-        });
-    };
-
-    window.deleteServiceItem = function (index) {
-        Swal.fire({
-            title: 'ยืนยันการลบ?',
-            text: "คุณต้องการลบบริการนี้ออกจากระบบใช่หรือไม่?",
-            icon: 'warning',
-            showCancelButton: true,
-            confirmButtonColor: '#d33',
-            cancelButtonColor: '#3085d6',
-            confirmButtonText: 'ใช่, ลบเลย!',
-            cancelButtonText: 'ยกเลิก'
-        }).then((result) => {
-            if (result.isConfirmed) {
-                Swal.fire({ title: 'กำลังลบ...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
-
-                if (typeof google !== 'undefined') {
-                    google.script.run.withSuccessHandler(res => {
-                        if (res.status === 'success') {
-                            Swal.fire({ icon: 'success', title: 'ลบสำเร็จ', timer: 1500, showConfirmButton: false });
-                            window.loadServicesManagerList();
-                        } else {
-                            Swal.fire('ผิดพลาด', res.message, 'error');
-                        }
-                    }).deleteRecommendedService(index);
-                }
-            }
-        });
-    };
-
     // --- Template Manager (จัดการภาพแม่แบบข่าว) ---
     window.loadPostNewsTemplates = function () {
         const list = document.getElementById('postNewsTemplateList');
@@ -4100,10 +3910,10 @@
             div.innerHTML = `
                 <div class="aspect-[3/4] w-full bg-gray-100 relative overflow-hidden flex items-center justify-center">
                     ${badgeHtml}
-                    <img src="${imgUrl}" crossorigin="anonymous" onclick="openImagePreview('${imgUrl}')" class="cursor-pointer object-cover w-full h-full group-hover:scale-105 transition-transform duration-300" onerror="this.src=''; this.parentElement.innerHTML='<i class=\\'fas fa-image text-gray-300 text-3xl\\'></i>';">
+                    <img src="${imgUrl}" crossorigin="anonymous" onclick="openImagePreview('${imgUrl}')" class="cursor-pointer object-cover w-full h-full group-hover:scale-105 transition-transform duration-300" onerror="this.onerror=null; if (this.parentElement) this.parentElement.innerHTML='<i class=\\'fas fa-image text-gray-300 text-3xl\\'></i>';">
                 </div>
-                <div class="px-2 pt-2 pb-1 text-center text-[11px] font-bold text-gray-700 truncate cursor-pointer hover:text-theme-orange transition-colors" onclick="renamePostNewsTemplatePrompt(${index}, '${item.name || 'ไม่มีชื่อ'}')" title="คลิกเพื่อแก้ไขชื่อ">
-                    ${item.name || 'ไม่มีชื่อ'} <i class="fas fa-edit ml-1 text-gray-400 hover:text-theme-orange"></i>
+                <div class="px-2 pt-2 pb-1 text-center text-[11px] font-bold text-gray-700 truncate cursor-pointer hover:text-theme-orange transition-colors" onclick="renamePostNewsTemplatePrompt(${index}, decodeURIComponent('${encodeURIComponent(item.name || 'ไม่มีชื่อ').replace(/'/g, '%27')}'))" title="คลิกเพื่อแก้ไขชื่อ">
+                    ${window.escapeHtml(item.name || 'ไม่มีชื่อ')} <i class="fas fa-edit ml-1 text-gray-400 hover:text-theme-orange"></i>
                 </div>
                 <div class="p-2 bg-gray-50 flex flex-col xl:flex-row justify-between items-center gap-1.5 border-t border-gray-100">
                     ${!isUse ? `<button onclick="setPostNewsTemplateActive(${index})" class="w-full xl:flex-1 bg-white border border-gray-200 text-gray-700 hover:bg-green-50 hover:text-green-600 hover:border-green-200 text-[10px] py-1 rounded transition font-medium shadow-sm">เลือกใช้</button>` : `<button disabled class="w-full xl:flex-1 bg-green-50 text-green-600 border border-green-200 text-[10px] py-1 rounded font-bold shadow-inner cursor-not-allowed">ใช้งานอยู่</button>`}
@@ -4168,45 +3978,6 @@
                 }
             }
         });
-    };
-
-    // --- Automations (ตั้งเวลาดึงข้อมูล A1-A14) ---
-    window.setupDailyTrigger = function () {
-        Swal.fire({ title: 'กำลังตั้งเวลา...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
-        google.script.run.withSuccessHandler(res => {
-            if (res.status === 'success') {
-                Swal.fire('สำเร็จ', res.message, 'success');
-                window.checkAutoTriggerStatus();
-            } else Swal.fire('ผิดพลาด', res.message, 'error');
-        }).createDailyTriggerA1A14();
-    };
-
-    window.removeDailyTrigger = function () {
-        Swal.fire({ title: 'กำลังปิดการใช้งาน...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
-        google.script.run.withSuccessHandler(res => {
-            if (res.status === 'success') {
-                Swal.fire('สำเร็จ', res.message, 'success');
-                window.checkAutoTriggerStatus();
-            } else Swal.fire('ผิดพลาด', res.message, 'error');
-        }).deleteDailyTriggerA1A14();
-    };
-
-    window.checkAutoTriggerStatus = function () {
-        const badge = document.getElementById('autoTriggerStatusBadge');
-        if (!badge) return;
-
-        badge.innerHTML = '<i class="fas fa-spinner fa-spin"></i> กำลังตรวจสอบ...';
-        badge.className = "bg-gray-200 text-gray-600 px-2 py-1 rounded text-[10px] ml-2 flex items-center gap-1";
-
-        google.script.run.withSuccessHandler(res => {
-            if (res.status === 'active') {
-                badge.className = "bg-green-100 text-green-700 px-2 py-1 rounded text-[10px] ml-2 font-bold border border-green-200";
-                badge.innerHTML = '<i class="fas fa-check-circle"></i> เปิดใช้งานแล้ว (01:00 น.)';
-            } else {
-                badge.className = "bg-gray-100 text-gray-500 px-2 py-1 rounded text-[10px] ml-2 font-bold border border-gray-200";
-                badge.innerHTML = '<i class="fas fa-times-circle"></i> ปิดการใช้งาน';
-            }
-        }).checkDailyTriggerA1A14();
     };
 
     // ==========================================
@@ -7952,7 +7723,7 @@
                                     
                                     let html = `
                                         <div class="bg-white/95 backdrop-blur-md shadow-[0_10px_40px_rgba(0,0,0,0.15)] border border-gray-100 rounded-2xl p-4 w-[320px]">
-                                            <div class="text-gray-800 font-bold text-[14px] leading-tight mb-1 pr-2">${customerData.name}</div>
+                                            <div class="text-gray-800 font-bold text-[14px] leading-tight mb-1 pr-2">${window.escapeHtml(customerData.name)}</div>
                                             <div class="flex items-baseline gap-1.5 mb-3">
                                                 <div class="text-2xl font-black ${themeColor}">${customerData.rev.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div>
                                                 <div class="text-[11px] text-gray-500 font-bold">บาท</div>

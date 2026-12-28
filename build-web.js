@@ -105,6 +105,7 @@ const adapterScript = `
                         failureCb(err, userObj);
                       } else {
                         console.error('GAS Error:', err);
+                        if (typeof window.thpApiFail === 'function') window.thpApiFail(err);
                       }
                     }
                   } else {
@@ -117,6 +118,8 @@ const adapterScript = `
                   console.error('API call failed for ' + prop + ':', err);
                   if (typeof failureCb === 'function') {
                     failureCb(err, userObj);
+                  } else if (typeof window.thpApiFail === 'function') {
+                    window.thpApiFail(err);
                   }
                 });
               };

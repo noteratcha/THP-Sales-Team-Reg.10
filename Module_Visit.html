@@ -718,7 +718,7 @@
 
             if (c.isUpdated) {
                 div.className += "text-gray-300 bg-gray-50 cursor-not-allowed flex justify-between items-center";
-                div.innerHTML = `<span>${c.name}</span> <span class="text-[10px] text-red-400 bg-red-50 px-2 py-0.5 rounded border border-red-100"><i class="fas fa-lock mr-1"></i>อัปเดตแล้ว</span>`;
+                div.innerHTML = `<span>${window.escapeHtml(c.name)}</span> <span class="text-[10px] text-red-400 bg-red-50 px-2 py-0.5 rounded border border-red-100"><i class="fas fa-lock mr-1"></i>อัปเดตแล้ว</span>`;
                 div.onclick = function (e) { e.stopPropagation(); };
             } else {
                 div.className += "text-gray-700 hover:bg-theme-orange/10 hover:text-theme-orange cursor-pointer";
@@ -1648,7 +1648,10 @@
                 if (cellIndex === 22 && /^\d{4}-\d{2}$/.test(String(cell || '')) && window.thpRevisit) {
                     td.textContent = window.thpRevisit.label(cell); // W แผนเข้าพบอีกครั้ง
                 } else if (typeof cell === 'string' && cell.startsWith('http')) {
-                    td.innerHTML = `<a href="${cell}" target="_blank" class="text-theme-orange underline hover:text-orange-600"><i class="fas fa-image"></i> ดูรูป</a>`;
+                    td.innerHTML = `<a href="${window.escapeHtml(cell)}" target="_blank" rel="noopener" class="text-theme-orange underline hover:text-orange-600"><i class="fas fa-image"></i> ดูรูป</a>`;
+                } else if (cellIndex === 0) {
+                    // ชีตเก็บเป็น ค.ศ. (ใช้กรอง/แก้ไข) แสดงเป็น พ.ศ.
+                    td.textContent = String(cell || '').replace(/^(\d{1,2}\/\d{1,2}\/)(\d{4})/, (m, dm, y) => dm + window.thpBE(y));
                 } else {
                     td.textContent = cell;
                 }
@@ -2025,7 +2028,7 @@
         const ySuggestedMax = maxStackValue > 0 ? Math.ceil(maxStackValue * 1.3) : 10;
         const labels = sortedKeys.map(k => {
             const [m, y] = k.split('/');
-            return `${["ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.", "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค."][m - 1]} ${y}`;
+            return `${["ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.", "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค."][m - 1]} ${window.thpBE(y)}`;
         });
 
         const extendedColors = [
@@ -2341,7 +2344,7 @@
                     },
                     datalabels: {
                         display: c => {
-                            if (c.dataset.type === 'line') return true;
+                            if (c.dataset.type === 'line') return c.dataset.data[c.dataIndex] > 0; // เป้า 0: ป้ายว่างพื้นขาวจะบังชื่อเดือน
                             let lastVisibleBarIdx = -1;
                             c.chart.data.datasets.forEach((d, i) => {
                                 if (d.type !== 'line' && d.data[c.dataIndex] > 0) {
@@ -4452,7 +4455,7 @@
             }
 
             const link = document.createElement('a');
-            link.download = `สรุปการเข้าพบลูกค้า_${new Date().toISOString().slice(0,10)}.jpg`;
+            link.download = `สรุปการเข้าพบลูกค้า_${new Date(Date.now() + 7 * 36e5).toISOString().slice(0,10)}.jpg`;
             link.href = base64Data;
             link.click();
 

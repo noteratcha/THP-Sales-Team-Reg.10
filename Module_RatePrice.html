@@ -58,8 +58,8 @@
         <div id="ratePriceNoData"
             class="hidden flex flex-col items-center justify-center py-16 bg-white rounded-2xl border border-gray-100 shadow-sm text-gray-400">
             <i class="fas fa-box-open text-5xl mb-4 opacity-30"></i>
-            <p class="font-bold text-lg text-gray-600">ไม่พบข้อมูลอัตราค่าบริการ</p>
-            <p class="text-xs text-gray-400 mt-1">กรุณาลองเปลี่ยนประเภทบริการ หรือตรวจสอบในฐานข้อมูล</p>
+            <p id="ratePriceNoDataTitle" class="font-bold text-lg text-gray-600">ไม่พบข้อมูลอัตราค่าบริการ</p>
+            <p id="ratePriceNoDataText" class="text-xs text-gray-400 mt-1">กรุณาลองเปลี่ยนประเภทบริการ หรือตรวจสอบในฐานข้อมูล</p>
         </div>
 
         <!-- Container สำหรับแสดงตารางราคา -->
@@ -75,6 +75,13 @@
     window.globalRateData = [];
 
     // ฟังก์ชันเริ่มโหลดข้อมูล
+    // ข้อความกล่องว่าง: ยังไม่เลือกบริการ กับ ไม่มีข้อมูลจริง ต้องต่างกัน
+    window.setRatePriceEmpty = function (needPick) {
+        const t = document.getElementById('ratePriceNoDataTitle'), s = document.getElementById('ratePriceNoDataText');
+        if (t) t.textContent = needPick ? 'เลือกบริการเพื่อดูอัตราค่าบริการ' : 'ไม่พบข้อมูลอัตราค่าบริการ';
+        if (s) s.textContent = needPick ? 'เลือกจากช่องประเภทบริการด้านบน' : 'กรุณาลองเปลี่ยนประเภทบริการ หรือตรวจสอบในฐานข้อมูล';
+    };
+
     window.loadRatePricePage = function () {
         const selector = document.getElementById('rateServiceSelector');
         const loader = document.getElementById('ratePriceLoader');
@@ -125,6 +132,7 @@
         const noData = document.getElementById('ratePriceNoData');
 
         if (!window.globalRateData || window.globalRateData.length === 0) {
+            window.setRatePriceEmpty(false);
             if (loader) loader.classList.add('hidden');
             if (noData) noData.classList.remove('hidden');
             if (selector) selector.innerHTML = '<option value="">ไม่มีข้อมูลในระบบ</option>';
@@ -156,6 +164,7 @@
         }
 
         if (loader) loader.classList.add('hidden');
+        window.setRatePriceEmpty(true);
         if (noData) noData.classList.remove('hidden'); // แสดงหน้าว่างก่อน จนกว่าจะเลือก Dropdown
     };
 
@@ -169,6 +178,7 @@
         if (loader) loader.classList.add('hidden');
 
         const selectedService = selector ? selector.value : '';
+        window.setRatePriceEmpty(!selectedService);
         if (!selectedService) {
             if (container) container.classList.add('hidden');
             if (noData) noData.classList.remove('hidden');

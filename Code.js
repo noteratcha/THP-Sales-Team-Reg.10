@@ -1052,6 +1052,7 @@ function processRevenueBatchImpl_(csvChunk, selectedYear) {
     var existingData = [];
     var dataMapCustomer = new Map();
     var dataMapMember = new Map();
+    var unmatchedServices = new Set(); // ต้องประกาศก่อนลูปซ่อมข้อมูลเก่า (เดิมประกาศทีหลัง ทำให้นำเข้าล้มทั้งชุดเมื่อเจอบริการที่ไม่มีในรายชื่อ)
 
     // 3. สร้างดัชนีข้อมูลเดิม (In-Memory Indexing) และซ่อมแซมข้อมูลเก่าอัตโนมัติ
     var isDataChanged = false; // ย้ายตัวแปรมารับค่าการซ่อมแซม
@@ -1097,7 +1098,6 @@ function processRevenueBatchImpl_(csvChunk, selectedYear) {
     var updateCount = 0;
     var addCount = 0;
     var selectedYearStr = String(selectedYear).trim();
-    var unmatchedServices = new Set();
 
     // รายการสินค้า/บริการที่ไม่ต้องการนำเข้า (เฉพาะข้อมูลลูกค้าเฉพาะราย)
     var excludedFruitItems = [
@@ -1165,10 +1165,11 @@ function processRevenueBatchImpl_(csvChunk, selectedYear) {
 
       var foundIndex = -1;
       // ค้นหาแบบความเร็วสูง O(1)
-      if (dataMapCustomer.has(csvCustKey)) {
-        foundIndex = dataMapCustomer.get(csvCustKey);
-      } else if (csvMemKey && dataMapMember.has(csvMemKey)) {
+      // หาจากเลขสมาชิกก่อน: ลูกค้าชื่อซ้ำกันแต่คนละเลขสมาชิกต้องอัปเดตคนละแถว (เดิมหาจากชื่อก่อน ยอดจึงเข้าผิดแถว)
+      if (csvMemKey && dataMapMember.has(csvMemKey)) {
         foundIndex = dataMapMember.get(csvMemKey);
+      } else if (dataMapCustomer.has(csvCustKey)) {
+        foundIndex = dataMapCustomer.get(csvCustKey);
       }
 
       if (foundIndex !== -1) {
@@ -3411,11 +3412,16 @@ function processLogisticsBatchImpl_(csvChunk, selectedYear) {
     }
 
     var csvData = Utilities.parseCsv(csvChunk);
-    if (csvData.length <= 1) return { status: 'success', addCount: 0, updateCount: 0 };
+    if (csvData.length === 0) return { status: 'success', addCount: 0, updateCount: 0 };
 
     var lastRow = targetSheet.getLastRow();
     var existingData = [];
     var existingMap = new Map();
+    // ต้องประกาศก่อนลูปซ่อมข้อมูลเก่าด้านล่าง
+    var isDataChanged = false;
+    var unmatchedServices = new Set();
+    var minUpdateIndex = -1;
+    var maxUpdateIndex = -1;
 
     // 4. สร้าง Map ข้อมูลเดิม (O(1)) และซ่อมแซมข้อมูลเก่าอัตโนมัติ
     if (lastRow > 1) {
@@ -3431,9 +3437,12 @@ function processLogisticsBatchImpl_(csvChunk, selectedYear) {
         if ((currentType === "" || currentGroup === "") && currentItemName !== "") {
             if (srvMap.has(currentItemName)) {
                 var sInfo = srvMap.get(currentItemName);
-                if (sInfo.group !== "" || sInfo.type !== "") {
-                    existingData[i][11] = sInfo.group;
-                    existingData[i][12] = sInfo.type;
+                // เติมเฉพาะช่องที่ว่างและมีค่าให้เติม (ไม่เขียนทับของเดิม และไม่เขียนชีตซ้ำทุกครั้งที่นำเข้า)
+                var fillGroup = currentGroup === "" && sInfo.group !== "";
+                var fillType = currentType === "" && sInfo.type !== "";
+                if (fillGroup || fillType) {
+                    if (fillGroup) existingData[i][11] = sInfo.group;
+                    if (fillType) existingData[i][12] = sInfo.type;
                     isDataChanged = true;
                     if (minUpdateIndex === -1 || i < minUpdateIndex) minUpdateIndex = i;
                     if (maxUpdateIndex === -1 || i > maxUpdateIndex) maxUpdateIndex = i;
@@ -3450,11 +3459,7 @@ function processLogisticsBatchImpl_(csvChunk, selectedYear) {
     var newRows = [];
     var updateCount = 0;
     var addCount = 0;
-    var isDataChanged = false;
     var selectedYearStr = String(selectedYear).trim();
-    var unmatchedServices = new Set();
-    var minUpdateIndex = -1;
-    var maxUpdateIndex = -1;
 
     // 5. ลูปอ่านและตรวจสอบ CSV
     for (var i = 0; i < csvData.length; i++) {
@@ -4525,7 +4530,8 @@ function renamePostNewsTemplate_(targetIndex, newName) {
   try {
     var ss = SpreadsheetApp.openById(SERVICES_SS_ID);
     var sheet = ss.getSheetByName('Post News');
-    var rowNum = targetIndex + 2; // +1 สำหรับ header, +1 เพราะ array index เริ่มที่ 0
+    var rowNum = nonBlankSheetRow_(sheet, targetIndex);
+    if (rowNum === -1) return { status: 'error', message: LIST_ROW_MISSING_MSG };
     sheet.getRange(rowNum, 3).setValue(newName);
     return { status: 'success' };
   } catch (e) {
@@ -4543,10 +4549,12 @@ function setPostNewsTemplateActive_(targetIndex) {
     var sheet = ss.getSheetByName('Post News');
     var data = sheet.getDataRange().getValues();
 
+    var activeRow = nonBlankSheetRow_(sheet, targetIndex);
+    if (activeRow === -1) return { status: 'error', message: LIST_ROW_MISSING_MSG };
     for (var i = 1; i < data.length; i++) {
       var rowNum = i + 1;
 
-      if (i - 1 === targetIndex) {
+      if (rowNum === activeRow) {
         sheet.getRange(rowNum, 2).setValue('Use');
         var sysSheet = ss.getSheetByName('ตั้งค่าระบบ');
         if (sysSheet) sysSheet.getRange('B1').setValue(data[i][0]);
@@ -4571,7 +4579,8 @@ function deletePostNewsTemplate_(targetIndex) {
     var ss = SpreadsheetApp.openById(SERVICES_SS_ID);
     var sheet = ss.getSheetByName('Post News');
 
-    var rowNumToDelete = targetIndex + 2;
+    var rowNumToDelete = nonBlankSheetRow_(sheet, targetIndex);
+    if (rowNumToDelete === -1) return { status: 'error', message: LIST_ROW_MISSING_MSG };
     sheet.deleteRow(rowNumToDelete);
 
     var data = sheet.getDataRange().getValues();
@@ -4699,6 +4708,19 @@ function addRecommendedService_(serviceName) {
 /**
  * 9. ฟังก์ชัน: แก้ไขชื่อบริการ (Edit)
  */
+// รายการบนหน้าเว็บข้ามแถวว่างในชีต ลำดับที่ส่งมาจึงไม่เท่ากับเลขแถวเสมอ — คืนเลขแถวจริงของรายการลำดับ index (-1 = ไม่พบ)
+function nonBlankSheetRow_(sheet, index) {
+  var last = sheet.getLastRow(), k = -1;
+  if (last < 2) return -1;
+  var v = sheet.getRange(2, 1, last - 1, 1).getValues();
+  for (var i = 0; i < v.length; i++) {
+    if (String(v[i][0] === null || v[i][0] === undefined ? '' : v[i][0]).trim() === '') continue;
+    if (++k === Number(index)) return i + 2;
+  }
+  return -1;
+}
+var LIST_ROW_MISSING_MSG = 'ไม่พบรายการนี้ในชีต อาจถูกแก้ไขไปแล้ว กรุณารีเฟรชแล้วลองใหม่';
+
 function editRecommendedService_(rowIndex, newName) {
   try {
     var ss = SpreadsheetApp.openById(SERVICES_SS_ID);
@@ -4706,14 +4728,16 @@ function editRecommendedService_(rowIndex, newName) {
     if (!sheet) return { status: 'error', message: 'ไม่พบชีตบริการ' };
 
     var data = sheet.getDataRange().getValues();
+    var rowNum = nonBlankSheetRow_(sheet, rowIndex);
+    if (rowNum === -1) return { status: 'error', message: LIST_ROW_MISSING_MSG };
     for (var i = 1; i < data.length; i++) {
       // ตรวจสอบว่ามีชื่อใหม่ซ้ำกับรายการอื่นในระบบไหม (ไม่รวมตัวเอง)
-      if (i - 1 !== rowIndex && String(data[i][0]).trim().toLowerCase() === String(newName).trim().toLowerCase()) {
+      if (i + 1 !== rowNum && String(data[i][0]).trim().toLowerCase() === String(newName).trim().toLowerCase()) {
         return { status: 'error', message: 'มีบริการชื่อนี้ในระบบแล้ว' };
       }
     }
 
-    sheet.getRange(rowIndex + 2, 1).setValue(newName.trim());
+    sheet.getRange(rowNum, 1).setValue(newName.trim());
     return { status: 'success' };
   } catch (error) {
     if (typeof sendErrorToLine_ === 'function') sendErrorToLine_(error);
@@ -4729,7 +4753,9 @@ function deleteRecommendedService_(rowIndex) {
     var sheet = ss.getSheetByName('บริการ');
     if (!sheet) return { status: 'error', message: 'ไม่พบชีตบริการ' };
 
-    sheet.deleteRow(rowIndex + 2);
+    var rowNum = nonBlankSheetRow_(sheet, rowIndex);
+    if (rowNum === -1) return { status: 'error', message: LIST_ROW_MISSING_MSG };
+    sheet.deleteRow(rowNum);
     return { status: 'success' };
   } catch (error) {
     if (typeof sendErrorToLine_ === 'function') sendErrorToLine_(error);
@@ -5277,7 +5303,8 @@ function getBigLotOrders_(username, zipcode, officeName) {
         }
       } else {
         // Normal user only sees their own office
-        if (rowOffice.toLowerCase() === uOffice.toLowerCase()) {
+        // (เทียบรหัสด้วย: รายการที่ ปจ. สั่งแทนให้ ชื่อที่ทำการมีคำว่า "สั่งแทนโดย" ต่อท้าย เดิมจึงไม่แสดง)
+        if ((uZip && rowZip === uZip) || (uOffice && rowOffice.toLowerCase() === uOffice.toLowerCase())) {
           shouldInclude = true;
         }
       }
@@ -9417,6 +9444,16 @@ var API_ALLOWED_FUNCTIONS = [
 // ต้องผ่าน api() (โหมด Apps Script) หรือ doPost executeFunction (โหมด Vercel) ซึ่งตรวจ session token ก่อน
 // Script Property AUTH_ENFORCE = 'true' → บังคับต้องมี token (ปิดไว้ = ยอมให้เรียกได้แม้ไม่มี token ระหว่างทยอยเปลี่ยน)
 var AUTH_PUBLIC_FUNCTIONS = ['checkLogin', 'incrementVisitorCount', 'logFrontendErrorToLine', 'sendBugReportToLine', 'getAiUsageStats'];
+// คำสั่งของผู้ดูแลระบบ: หน้าเว็บซ่อนเมนูไว้ แต่หลังบ้านต้องตรวจซ้ำ (เดิมผู้ใช้ที่ล็อกอินเรียกตรงได้ทุกคน) — 2026-12-28
+var AUTH_ADMIN_ONLY_FUNCTIONS = [
+  'processRevenueBatch', 'processEparcelBatch', 'processLogisticsBatch', 'processAddLogisticsBatch', 'processDropOffExcelData',
+  'extractA1A14Customers', 'createDailyTriggerA1A14', 'deleteDailyTriggerA1A14', 'checkDailyTriggerA1A14', 'sendSuccessToLine', 'sendErrorToLine',
+  'addRecommendedService', 'editRecommendedService', 'deleteRecommendedService', 'saveFullServicesList',
+  'addMusicTrack', 'editMusicTrack', 'deleteMusicTrack', 'saveFullMusicPlaylist',
+  'addPostNewsTemplate', 'deletePostNewsTemplate', 'renamePostNewsTemplate', 'setPostNewsTemplateActive',
+  'createBigLotProduct', 'updateBigLotProduct', 'updateBigLotProductStatus', 'deleteBigLotProduct', 'reorderBigLotProducts',
+  'getPKDashboardData', 'confirmPKCustomer', 'undoPKCustomer', 'getFuzeAgentData', 'updateFuzeAgentData', 'searchFuzeAgentContractPdf'
+];
 var AUTH_USER_SCOPED_FUNCTIONS = ['getRevenueAnalysisReport', 'getHomeRevenueSummary', 'getRevenueReportData', 'getDataForTable'];
 // ฟังก์ชันที่แก้/ลบข้อมูลและตัดสินสิทธิ์จากผู้ใช้: ต้องมี session เสมอ (แม้ AUTH_ENFORCE ยังปิด)
 // และใส่ผู้ใช้จาก session ลงอาร์กิวเมนต์ตำแหน่งที่กำหนด แทนค่าที่หน้าเว็บส่งมา (ส่ง {user:'admin'} ปลอมไม่ได้)
@@ -9524,6 +9561,15 @@ function dispatchApiCall_(token, funcName, args) {
     var sess = getSession_(token);
     if (!sess && PropertiesService.getScriptProperties().getProperty('AUTH_ENFORCE') === 'true') {
       throw new Error('SESSION_EXPIRED');
+    }
+    if (AUTH_ADMIN_ONLY_FUNCTIONS.indexOf(funcName) !== -1) {
+      if (!sess) throw new Error('SESSION_EXPIRED');
+      if (!renewalIsAdmin_(sess)) throw new Error('คำสั่งนี้ใช้ได้เฉพาะผู้ดูแลระบบ (admin)');
+    }
+    // รายงาน BigLot: ใช้ผู้ใช้จาก session (เดิมเชื่อชื่อผู้ใช้ที่หน้าเว็บส่งมา ปลอมเป็น admin ได้)
+    if (funcName === 'getBigLotOrders') {
+      if (!sess) throw new Error('SESSION_EXPIRED');
+      args = [sess.user, sess.zipcode, sess.name || args[2]];
     }
     // ฟังก์ชันที่ดูข้อมูลตามพื้นที่: ใช้ผู้ใช้จาก session เสมอ (ปลอม user จากหน้าเว็บไม่ได้)
     if (AUTH_USER_SCOPED_FUNCTIONS.indexOf(funcName) !== -1) {
@@ -10237,7 +10283,9 @@ function editMusicTrack_(index, url, title) {
   try {
     var videoId = extractYouTubeId(url);
     var sheet = _getMusicSheet();
-    sheet.getRange(index + 2, 1, 1, 2).setValues([[videoId, title]]);
+    var rowNum = nonBlankSheetRow_(sheet, index);
+    if (rowNum === -1) return { status: 'error', message: LIST_ROW_MISSING_MSG };
+    sheet.getRange(rowNum, 1, 1, 2).setValues([[videoId, title]]);
     return { status: 'success' };
   } catch (e) {
     return { status: 'error', message: e.toString() };
@@ -10247,7 +10295,9 @@ function editMusicTrack_(index, url, title) {
 function deleteMusicTrack_(index) {
   try {
     var sheet = _getMusicSheet();
-    sheet.deleteRow(index + 2);
+    var rowNum = nonBlankSheetRow_(sheet, index);
+    if (rowNum === -1) return { status: 'error', message: LIST_ROW_MISSING_MSG };
+    sheet.deleteRow(rowNum);
     return { status: 'success' };
   } catch (e) {
     return { status: 'error', message: e.toString() };
