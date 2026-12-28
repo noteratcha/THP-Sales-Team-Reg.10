@@ -30,14 +30,13 @@
     }
 
     .custom-radius {
-        border-radius: 10px 60px 30px;
+        border-radius: 18px;
     }
 
     .glass-panel {
-        background: rgba(255, 255, 255, 0.95);
-        backdrop-filter: blur(10px);
-        border: 1px solid rgba(255, 255, 255, 0.2);
-        border-radius: 10px 60px 30px;
+        background: #fff;
+        border: 1px solid #e5e7eb;
+        border-radius: 18px;
     }
 
     .animate-fade-in {
@@ -526,4 +525,43 @@
     .thp-tmode > button:hover { background: #f9fafb; }
     .thp-tmode > button[aria-checked="true"] { background: #c2410c; color: #fff; }
     .thp-tmode > button:focus-visible { outline: 2px solid #c2410c; outline-offset: -2px; }
+
+    /* 19) การ์ดหน้าตาเดียวกันทุกหน้า: มุม 18px ขอบบาง เงาเบา ขอบซ้าย/บนตรงกัน */
+    main :is(.custom-radius, .glass-card, .rounded-3xl, .hcf) { border-radius: 18px; }
+    main [id^="page-"]:not(#page-postnews) :is(.custom-radius, .glass-card, .hcf):not(#homeGreetingSection) { border: 1px solid #e5e7eb; box-shadow: 0 1px 3px rgba(6, 46, 33, .06); }
+    main [id^="page-"]:not(#page-postnews) > :is(.custom-radius, [class*="max-w-"]) { margin-top: 0; max-width: none; }
+    main [id^="page-"] > [class*="max-w-"]:not(.custom-radius):not(.bg-white) { padding-left: 0; padding-right: 0; }
+
+    main [id^="page-"]:not(#page-postnews) button:has(> .fa-file-excel):not(.thp-btn-secondary) { background: #fff; color: #374151; border: 1px solid #d1d5db; box-shadow: none; }
+    main [id^="page-"]:not(#page-postnews) button:has(> .fa-file-excel):not(.thp-btn-secondary):hover { background: #fff7ed; color: #9a3412; }
+    main button > .fa-file-excel { color: #15803d; }
+
+    /* 20) แท็บ (หน้านำเข้าข้อมูล, ข้อมูลติดตามลูกค้า ปก.) */
+    .thp-tabs { display: flex; gap: 4px; overflow-x: auto; border-bottom: 1px solid #e5e7eb; margin-bottom: 16px; }
+    .thp-tabs > button { padding: 11px 16px; font-size: 14px; font-weight: 600; color: #4b5563; white-space: nowrap; border-bottom: 2px solid transparent; margin-bottom: -1px; }
+    .thp-tabs > button:hover { color: #9a3412; }
+    .thp-tabs > button[aria-selected="true"] { color: #c2410c; border-bottom-color: #c2410c; }
+    .thp-tabs > button b { font-weight: 700; margin-left: 4px; }
+    #page-revenue > .custom-radius.is-off { display: none; }
+    .thp-btn-secondary:disabled { opacity: .5; cursor: not-allowed; }
+
+    /* 21) ตารางติดตามลูกค้า ปก. */
+    .pk-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+    .pk-bar .thp-tabs { margin: 0; flex: 1 1 auto; min-width: 0; }
+    .pk-search { position: relative; flex: 0 1 320px; } .pk-search i { position: absolute; left: 13px; top: 13px; color: #6b7280; font-size: 13px; }
+    .pk-search input { width: 100%; height: 40px; padding: 0 12px 0 36px; border: 1px solid #d1d5db; border-radius: 10px; font-size: 14px; }
+    .pk-tw { border: 1px solid #e5e7eb; border-radius: 14px; overflow-x: auto; }
+    .pk-t { width: 100%; border-collapse: collapse; font-size: 14px; color: #374151; }
+    .pk-t th { background: #0b3d2e; color: #fff; text-align: left; font-weight: 600; font-size: 13px; padding: 11px 14px; white-space: nowrap; }
+    .pk-t td { padding: 11px 14px; border-top: 1px solid #eef0f2; vertical-align: middle; } .pk-t tbody tr:hover { background: #fffaf5; }
+    .pk-t td b { display: block; color: #111827; } .pk-t td small { font-size: 12.5px; color: #6b7280; } .pk-t .n { color: #6b7280; }
+    .pk-st { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 12.5px; font-weight: 700; white-space: nowrap; background: #f3f4f6; color: #4b5563; }
+    .pk-st.is-ok { background: #dcfce7; color: #166534; } .pk-st.is-wait { background: #ffedd5; color: #9a3412; }
+    .pk-go { background: #c2410c; color: #fff; border-radius: 999px; padding: 9px 16px; font-size: 13px; font-weight: 700; white-space: nowrap; } .pk-go:hover { background: #9a3412; }
+    .pk-pg { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-top: 14px; font-size: 13.5px; color: #4b5563; }
+    @media (max-width: 767.98px) {
+        .pk-search { flex: 1 1 100%; } .pk-tw { border: 0; overflow: visible; } .pk-t, .pk-t tbody { display: block; } .pk-t thead, .pk-t .n { display: none; }
+        .pk-t tr { display: block; border: 1px solid #e5e7eb; border-radius: 14px; padding: 12px 14px; margin-bottom: 10px; } .pk-t td { display: block; border: 0; padding: 3px 0; }
+        .pk-t td[data-l]:not([data-l="ลูกค้า"])::before { content: attr(data-l) ": "; color: #6b7280; } .pk-t .a { margin-top: 8px; } .pk-t .a button { width: 100%; justify-content: center; min-height: 44px; }
+    }
 </style>

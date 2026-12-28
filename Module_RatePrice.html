@@ -220,13 +220,13 @@
                 // 💡 แก้ไขข้อความจาก "หรือ จำนวน :" เป็น "หรือ ชิ้นงานขั้นต่ำ :"
                 if (firstItem.condMinQty && firstItem.condMinQty !== '-') conds.push(`<div class="flex items-start gap-2.5 px-3 py-2 bg-emerald-50 text-emerald-700 rounded-lg"><i class="fas fa-cubes text-emerald-500 mt-1 shrink-0"></i> <span class="leading-relaxed"><b>หรือ ชิ้นงานขั้นต่ำ :</b> ${formatText(firstItem.condMinQty)}</span></div>`);
                 if (firstItem.condMaxSize && firstItem.condMaxSize !== '-') conds.push(`<div class="flex items-start gap-2.5 px-3 py-2 bg-blue-50 text-blue-700 rounded-lg"><i class="fas fa-ruler-combined text-blue-500 mt-1 shrink-0"></i> <span class="leading-relaxed"><b>ขนาดอย่างสูง :</b> ${formatText(firstItem.condMaxSize)}</span></div>`);
-                if (firstItem.condTime && firstItem.condTime !== '-') conds.push(`<div class="flex items-start gap-2.5 px-3 py-2 bg-purple-50 text-purple-700 rounded-lg"><i class="fas fa-clock text-purple-500 mt-1 shrink-0"></i> <span class="leading-relaxed"><b>ระยะเวลา :</b> ${formatText(firstItem.condTime)}</span></div>`);
+                if (firstItem.condTime && firstItem.condTime !== '-') conds.push(`<div class="flex items-start gap-2.5 px-3 py-2 bg-blue-50 text-blue-700 rounded-lg"><i class="fas fa-clock text-blue-500 mt-1 shrink-0"></i> <span class="leading-relaxed"><b>ระยะเวลา :</b> ${formatText(firstItem.condTime)}</span></div>`);
 
                 // เงื่อนไขเพิ่มเติม (ค่าบริการเพิ่มเติม) จากคอลัมน์ J
                 if (firstItem.condExtraCharge && firstItem.condExtraCharge !== '-') conds.push(`<div class="flex items-start gap-2.5 px-3 py-2 bg-rose-50 text-rose-700 rounded-lg"><i class="fas fa-coins text-rose-500 mt-1 shrink-0"></i> <span class="leading-relaxed"><b>ค่าบริการเพิ่มเติม :</b> ${formatText(firstItem.condExtraCharge)}</span></div>`);
 
                 // เงื่อนไขเพิ่มเติม (การขยายเวลา) จากคอลัมน์ K
-                if (firstItem.condTimeExtension && firstItem.condTimeExtension !== '-') conds.push(`<div class="flex items-start gap-2.5 px-3 py-2 bg-indigo-50 text-indigo-700 rounded-lg"><i class="fas fa-calendar-plus text-indigo-500 mt-1 shrink-0"></i> <span class="leading-relaxed"><b>เงื่อนไขการขยายเวลา :</b> ${formatText(firstItem.condTimeExtension)}</span></div>`);
+                if (firstItem.condTimeExtension && firstItem.condTimeExtension !== '-') conds.push(`<div class="flex items-start gap-2.5 px-3 py-2 bg-blue-50 text-blue-700 rounded-lg"><i class="fas fa-calendar-plus text-blue-500 mt-1 shrink-0"></i> <span class="leading-relaxed"><b>เงื่อนไขการขยายเวลา :</b> ${formatText(firstItem.condTimeExtension)}</span></div>`);
 
                 conditionsHtml = `
                     <div class="bg-white border border-gray-200 rounded-2xl p-5 mt-2 shadow-sm">

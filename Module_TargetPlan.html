@@ -1135,7 +1135,7 @@
                     for (var R = 2; R < aoa.length; R++) for (var C = 3; C < hd.length; C++) { var ref = XLSX.utils.encode_cell({ r: R, c: C }); if (ws[ref]) ws[ref].z = '#,##0'; }
                     XLSX.utils.book_append_sheet(wb, ws, mg[1].slice(0, 31));
                 });
-                XLSX.writeFile(wb, 'Target_Plan_' + be(r.yearTo + 1) + '.xlsx');
+                window.thpXlsx(wb, 'Target_Plan_' + be(r.yearTo + 1) + '.xlsx');
             };
             if (typeof XLSX !== 'undefined') go();
             else if (typeof window.ensureXLSX === 'function') window.ensureXLSX().then(go).catch(function () { Swal.fire('ข้อผิดพลาด', 'โหลดไลบรารี Excel ไม่สำเร็จ', 'error'); });

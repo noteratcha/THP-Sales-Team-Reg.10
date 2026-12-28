@@ -1,10 +1,23 @@
 <!-- PAGE: REVENUE (Tableau Upload) -->
 <div id="page-revenue" class="hidden animate-fade-in w-full pb-10">
+    <div class="thp-tabs" id="revImportTabs" role="tablist" aria-label="ประเภทข้อมูลที่นำเข้า">
+        <button type="button" role="tab" aria-selected="true" onclick="thpRevImportTab(0)">Tableau (EMS)</button>
+        <button type="button" role="tab" aria-selected="false" onclick="thpRevImportTab(1)">ขนส่งและโลจิสติกส์</button>
+        <button type="button" role="tab" aria-selected="false" onclick="thpRevImportTab(2)">โลจิสติกส์ (เพิ่มเติม)</button>
+        <button type="button" role="tab" aria-selected="false" onclick="thpRevImportTab(3)">e-Parcel (Tiktok)</button>
+    </div>
+    <script>
+        window.thpRevImportTab = function (n) {
+            document.querySelectorAll('#revImportTabs > button').forEach(function (b, i) { b.setAttribute('aria-selected', i === n ? 'true' : 'false'); });
+            document.querySelectorAll('#page-revenue > .custom-radius').forEach(function (c, i) { c.classList.toggle('is-off', i !== n); });
+        };
+        document.addEventListener('DOMContentLoaded', function () { window.thpRevImportTab(0); });
+    </script>
     <!-- 1. กรอบนำเข้าข้อมูลรายได้หลัก (Tableau) -->
     <div
-        class="bg-white custom-radius shadow-xl overflow-hidden border-t-4 border-theme-orange max-w-6xl mx-auto mb-8 mt-6">
+        class="bg-white custom-radius shadow-xl overflow-hidden border-theme-orange mb-8">
         <div
-            class="p-5 sm:p-6 border-b border-gray-100 bg-gradient-to-r from-orange-50 to-white flex justify-between items-center">
+            class="p-5 sm:p-6 border-b border-gray-100 bg-white flex justify-between items-center">
             <h3 class="text-lg font-bold text-theme-black flex items-center"><i
                     class="fas fa-money-bill-medical mr-3 text-theme-orange text-xl"></i>นำเข้าข้อมูลรายได้ (Tableau)
             </h3>
@@ -17,30 +30,30 @@
                     <h4 class="text-sm font-bold text-gray-800 flex items-center gap-2 mb-2"><i
                             class="fas fa-info-circle text-theme-orange"></i> คำแนะนำในการดาวน์โหลดไฟล์</h4>
 
-                    <div class="bg-blue-50/50 p-4 rounded-xl border border-blue-100 hover:shadow-md transition-shadow">
-                        <p class="font-bold mb-2 flex items-center text-blue-800 text-xs"><span
-                                class="bg-blue-500 text-white w-5 h-5 rounded-full flex items-center justify-center text-[10px] mr-2 shadow-sm">1</span>
+                    <div class="bg-gray-50 p-4 rounded-xl border border-gray-200 hover:shadow-md transition-shadow">
+                        <p class="font-bold mb-2 flex items-center text-gray-700 text-xs"><span
+                                class="bg-theme-black text-white w-5 h-5 rounded-full flex items-center justify-center text-[10px] mr-2 shadow-sm">1</span>
                             ข้อมูล EMS Package A1-A14</p>
-                        <ol class="list-decimal list-inside space-y-1 text-blue-700 text-[11px] ml-1">
+                        <ol class="list-decimal list-inside space-y-1 text-gray-700 text-[13px] ml-1">
                             <li>เข้าลิงก์ <a href="http://thpbi2.thailandpost.com" target="_blank"
-                                    class="underline hover:text-blue-900 font-semibold">thpbi2.thailandpost.com</a></li>
+                                    class="underline hover:text-gray-700 font-semibold">thpbi2.thailandpost.com</a></li>
                             <li>เข้าที่ <span class="font-semibold">CRM Reports > Marketing Report > EMS > EMS Package A1-A12 > EMS Package A1-A12 > 2. ประมาณการรายได้ แยกรายลูกค้า</span></li>
-                            <li>ดาวน์โหลดเป็นแบบ <span class="bg-white px-1 rounded border border-blue-200">ข้อมูล >
+                            <li>ดาวน์โหลดเป็นแบบ <span class="bg-white px-1 rounded border border-gray-200">ข้อมูล >
                                     ดาวน์โหลด > CSV</span></li>
                         </ol>
                     </div>
 
                     <div
-                        class="bg-green-50/50 p-4 rounded-xl border border-green-100 hover:shadow-md transition-shadow">
-                        <p class="font-bold mb-2 flex items-center text-green-800 text-xs"><span
-                                class="bg-green-500 text-white w-5 h-5 rounded-full flex items-center justify-center text-[10px] mr-2 shadow-sm">2</span>
+                        class="bg-gray-50 p-4 rounded-xl border border-gray-200 hover:shadow-md transition-shadow">
+                        <p class="font-bold mb-2 flex items-center text-gray-700 text-xs"><span
+                                class="bg-theme-black text-white w-5 h-5 rounded-full flex items-center justify-center text-[10px] mr-2 shadow-sm">2</span>
                             ข้อมูล EMS (ลูกค้าเฉพาะราย)</p>
-                        <ol class="list-decimal list-inside space-y-1 text-green-700 text-[11px] ml-1">
+                        <ol class="list-decimal list-inside space-y-1 text-gray-700 text-[13px] ml-1">
                             <li>เข้าลิงก์ <a href="http://thpbi2.thailandpost.com" target="_blank"
-                                    class="underline hover:text-green-900 font-semibold">thpbi2.thailandpost.com</a>
+                                    class="underline hover:text-gray-700 font-semibold">thpbi2.thailandpost.com</a>
                             </li>
                             <li>เข้าที่ <span class="font-semibold">CRM Reports > Marketing Report > EMS > EMS ลูกค้าเฉพาะราย > EMS ลูกค้าเฉพาะราย > 2. ประมาณการรายได้ แยกรายลูกค้า</span></li>
-                            <li>ดาวน์โหลดเป็นแบบ <span class="bg-white px-1 rounded border border-green-200">ข้อมูล >
+                            <li>ดาวน์โหลดเป็นแบบ <span class="bg-white px-1 rounded border border-gray-200">ข้อมูล >
                                     ดาวน์โหลด > CSV</span></li>
                         </ol>
                     </div>
@@ -50,8 +63,7 @@
                 <div class="lg:col-span-7 flex flex-col h-full">
                     <div
                         class="bg-white p-6 rounded-2xl shadow-sm border border-gray-200 flex-1 flex flex-col relative overflow-hidden group/upload hover:border-theme-orange transition-colors">
-                        <div class="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-theme-orange to-yellow-400">
-                        </div>
+                        
                         <h4 class="text-sm font-bold text-gray-800 mb-4 flex items-center gap-2"><i
                                 class="fas fa-cloud-upload-alt text-theme-orange"></i> พื้นที่อัปโหลดไฟล์</h4>
 
@@ -112,14 +124,14 @@
     </div>
 
     <!-- 2. กรอบสำหรับ Logistics -->
-    <div class="bg-white custom-radius shadow-xl overflow-hidden border-t-4 border-green-500 max-w-6xl mx-auto mb-8">
+    <div class="bg-white custom-radius shadow-xl overflow-hidden border-green-500  mb-8">
         <div
-            class="p-5 sm:p-6 border-b border-gray-100 bg-gradient-to-r from-green-50 to-white flex justify-between items-center">
+            class="p-5 sm:p-6 border-b border-gray-100 bg-white flex justify-between items-center">
             <h3 class="text-lg font-bold text-theme-black flex items-center"><i
-                    class="fas fa-truck-loading mr-3 text-green-500 text-xl"></i>นำเข้าข้อมูล
+                    class="fas fa-truck-loading mr-3 text-theme-orange text-xl"></i>นำเข้าข้อมูล
                 กลุ่มบริการขนส่งและโลจิสติกส์</h3>
             <div
-                class="bg-red-50 text-red-600 px-3 py-1.5 rounded-lg border border-red-200 text-[11px] font-bold shadow-sm hidden sm:block">
+                class="bg-red-50 text-red-600 px-3 py-1.5 rounded-lg border border-red-200 text-[13px] font-bold shadow-sm hidden sm:block">
                 <i class="fas fa-info-circle mr-1"></i> ข้อมูลนี้จะไปเช็คกับรหัส Post Family ลูกค้า A1-A14 เพื่อมาบันทึก
             </div>
         </div>
@@ -129,14 +141,14 @@
                 <!-- Left: Instructions -->
                 <div class="lg:col-span-5 flex flex-col gap-4">
                     <h4 class="text-sm font-bold text-gray-800 flex items-center gap-2 mb-2"><i
-                            class="fas fa-info-circle text-green-500"></i> คำแนะนำในการดาวน์โหลดไฟล์</h4>
+                            class="fas fa-info-circle text-theme-orange"></i> คำแนะนำในการดาวน์โหลดไฟล์</h4>
 
-                    <div class="bg-green-50/50 p-5 rounded-xl border border-green-100 shadow-sm h-full">
-                        <p class="font-bold mb-3 flex items-center text-green-800 text-sm">ข้อมูล
+                    <div class="bg-gray-50 p-5 rounded-xl border border-gray-200 shadow-sm h-full">
+                        <p class="font-bold mb-3 flex items-center text-gray-700 text-sm">ข้อมูล
                             กลุ่มบริการขนส่งและโลจิสติกส์</p>
-                        <ul class="list-decimal list-inside space-y-2 text-green-700 text-xs ml-1">
+                        <ul class="list-decimal list-inside space-y-2 text-gray-700 text-xs ml-1">
                             <li>เข้าลิงก์ <a href="http://thpbi2.thailandpost.com" target="_blank"
-                                    class="underline hover:text-green-900 font-semibold">thpbi2.thailandpost.com</a>
+                                    class="underline hover:text-gray-700 font-semibold">thpbi2.thailandpost.com</a>
                             </li>
                             <li>เข้าที่ <span class="font-semibold">CRM Reports > RR > ข้อมูลเพื่อจัดทำ Sales Module V2
                                     > 2. ประมาณการรายได้ฯ</span></li>
@@ -144,7 +156,7 @@
                                     class="text-red-500 font-bold bg-white px-2 py-1 mt-1 rounded border border-red-100 inline-block leading-normal">เลือกเฉพาะ
                                     '2.กลุ่มบริการขนส่งและโลจิสติกส์' และ '3.กลุ่มบริการระหว่างประเทศ' เท่านั้น!</span></li>
                             <li>ดาวน์โหลดเป็นแบบ <span
-                                    class="bg-white px-1.5 py-0.5 rounded border border-green-200">ข้อมูล > ดาวน์โหลด >
+                                    class="bg-white px-1.5 py-0.5 rounded border border-gray-200">ข้อมูล > ดาวน์โหลด >
                                     CSV</span></li>
                         </ul>
                     </div>
@@ -154,21 +166,20 @@
                 <div class="lg:col-span-7 flex flex-col h-full">
                     <div
                         class="bg-white p-6 rounded-2xl shadow-sm border border-gray-200 flex-1 flex flex-col relative overflow-hidden group/upload hover:border-green-500 transition-colors">
-                        <div class="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-green-400 to-emerald-500">
-                        </div>
+                        
                         <h4 class="text-sm font-bold text-gray-800 mb-4 flex items-center gap-2"><i
-                                class="fas fa-cloud-upload-alt text-green-500"></i> พื้นที่อัปโหลดไฟล์</h4>
+                                class="fas fa-cloud-upload-alt text-theme-orange"></i> พื้นที่อัปโหลดไฟล์</h4>
 
                         <label id="logisticsDropZone" for="logisticsUpload"
-                            class="flex-1 flex flex-col items-center justify-center border-2 border-dashed border-gray-300 rounded-xl p-6 text-center bg-gray-50 hover:bg-green-50/50 hover:border-green-500 transition-all cursor-pointer min-h-[200px]">
+                            class="flex-1 flex flex-col items-center justify-center border-2 border-dashed border-gray-300 rounded-xl p-6 text-center bg-gray-50 hover:bg-gray-50 hover:border-green-500 transition-all cursor-pointer min-h-[200px]">
                             <!-- Default State -->
                             <div id="logisticsUploadDefault" class="flex flex-col items-center justify-center w-full">
                                 <div
                                     class="w-16 h-16 bg-white rounded-full flex items-center justify-center shadow-sm mb-4 border border-gray-100 group-hover/upload:scale-110 transition-transform">
-                                    <i class="fas fa-file-csv text-3xl text-green-500"></i>
+                                    <i class="fas fa-file-csv text-3xl text-theme-orange"></i>
                                 </div>
                                 <p
-                                    class="text-sm font-bold text-gray-700 mb-1 group-hover:text-green-600 transition-colors">
+                                    class="text-sm font-bold text-gray-700 mb-1 group-hover:text-gray-700 transition-colors">
                                     ลากไฟล์ CSV มาวางที่นี่</p>
                                 <p class="text-xs text-gray-500" id="logisticsFileName">หรือคลิกเพื่อเลือกไฟล์จากเครื่อง
                                 </p>
@@ -177,10 +188,10 @@
                             <!-- File Details State -->
                             <div id="logisticsFileInfo"
                                 class="hidden w-full bg-white border border-green-500 rounded-xl p-4 shadow-sm text-left relative overflow-hidden">
-                                <div class="absolute top-0 left-0 w-1.5 h-full bg-green-500" id="lgSideIndicator"></div>
+                                <div class="absolute top-0 left-0 w-1.5 h-full bg-theme-black" id="lgSideIndicator"></div>
                                 <div class="flex justify-between items-start mb-3 pl-3 border-b border-gray-100 pb-3">
                                     <div
-                                        class="bg-green-50 text-green-700 border border-green-200 font-bold px-3 py-1.5 rounded-lg text-xs flex items-center gap-2 shadow-sm">
+                                        class="bg-gray-50 text-gray-700 border border-gray-200 font-bold px-3 py-1.5 rounded-lg text-xs flex items-center gap-2 shadow-sm">
                                         <i class="fas fa-truck"></i> <span>ข้อมูล กลุ่มบริการขนส่งและโลจิสติกส์</span>
                                     </div>
                                     <div class="bg-gray-50 hover:bg-red-50 text-gray-400 hover:text-red-500 w-8 h-8 rounded-full flex items-center justify-center transition-colors border border-gray-200"
@@ -220,7 +231,7 @@
                         </label>
 
                         <button type="button" onclick="uploadLogisticsFile()"
-                            class="mt-4 w-full py-3 bg-gray-800 text-white text-sm font-bold rounded-xl shadow-md hover:bg-green-600 transform hover:-translate-y-0.5 transition-all flex items-center justify-center gap-2">
+                            class="mt-4 w-full py-3 bg-gray-800 text-white text-sm font-bold rounded-xl shadow-md hover:bg-theme-black transform hover:-translate-y-0.5 transition-all flex items-center justify-center gap-2">
                             <i class="fas fa-cloud-upload-alt"></i> อัปโหลดและประมวลผล
                         </button>
                     </div>
@@ -230,11 +241,11 @@
     </div>
 
     <!-- 3. กรอบสำหรับ Additional Logistics (เพิ่มเติม) -->
-    <div class="bg-white custom-radius shadow-xl overflow-hidden border-t-4 border-teal-500 max-w-6xl mx-auto mb-8">
+    <div class="bg-white custom-radius shadow-xl overflow-hidden border-teal-500  mb-8">
         <div
-            class="p-5 sm:p-6 border-b border-gray-100 bg-gradient-to-r from-teal-50 to-white flex justify-between items-center">
+            class="p-5 sm:p-6 border-b border-gray-100 bg-white flex justify-between items-center">
             <h3 class="text-lg font-bold text-theme-black flex items-center"><i
-                    class="fas fa-boxes mr-3 text-teal-500 text-xl"></i>นำเข้าข้อมูล กลุ่มบริการขนส่งและโลจิสติกส์
+                    class="fas fa-boxes mr-3 text-theme-orange text-xl"></i>นำเข้าข้อมูล กลุ่มบริการขนส่งและโลจิสติกส์
                 (เพิ่มเติม)</h3>
         </div>
 
@@ -243,20 +254,20 @@
                 <!-- Left: Instructions -->
                 <div class="lg:col-span-5 flex flex-col gap-4">
                     <h4 class="text-sm font-bold text-gray-800 flex items-center gap-2 mb-2"><i
-                            class="fas fa-info-circle text-teal-500"></i> คำแนะนำในการดาวน์โหลดไฟล์</h4>
+                            class="fas fa-info-circle text-theme-orange"></i> คำแนะนำในการดาวน์โหลดไฟล์</h4>
 
-                    <div class="bg-teal-50/50 p-5 rounded-xl border border-teal-100 shadow-sm h-full">
-                        <p class="font-bold mb-3 flex items-center text-teal-800 text-sm">ข้อมูลขนส่งและโลจิสติกส์
+                    <div class="bg-gray-50 p-5 rounded-xl border border-gray-200 shadow-sm h-full">
+                        <p class="font-bold mb-3 flex items-center text-gray-700 text-sm">ข้อมูลขนส่งและโลจิสติกส์
                             (เพิ่มเติม)</p>
-                        <ul class="list-decimal list-inside space-y-2 text-teal-700 text-xs ml-1">
+                        <ul class="list-decimal list-inside space-y-2 text-gray-700 text-xs ml-1">
                             <li>เข้าลิงก์ <a href="http://thpbi2.thailandpost.com" target="_blank"
-                                    class="underline hover:text-teal-900 font-semibold">thpbi2.thailandpost.com</a></li>
+                                    class="underline hover:text-gray-700 font-semibold">thpbi2.thailandpost.com</a></li>
                             <li>เข้าที่ <span class="font-semibold">Data Center > บริการไปรษณีย์ > New CA POS
                                     ปริมาณงาน-เงิน บริการไปรษณีย์ > ปริมาณงาน-เงิน บริการไปรษณีย์ (2)</span></li>
                             <li>เลือกช่วงวันที่</li>
                             <li>เลือกรายการดังนี้
                                 <div
-                                    class="bg-white px-3 py-2 mt-1.5 rounded-lg border border-teal-200 text-[10px] leading-relaxed h-32 overflow-y-auto custom-scrollbar font-medium text-gray-600 shadow-inner">
+                                    class="bg-white px-3 py-2 mt-1.5 rounded-lg border border-gray-200 text-[10px] leading-relaxed h-32 overflow-y-auto custom-scrollbar font-medium text-gray-600 shadow-inner">
                                     'eCo-Post คุณจุฑามาศ ใสกระจ่าง (ผลผลิตการเกษตร)',<br>
                                     'eCo-Post คุณสุภารัตน์ ภูลสวัสดิ์ (ผลผลิตการเกษตร)',<br>
                                     'EMS ในฯ กล่องโฟม โฟม วัสดุกันกระแทก ตัวหนอนกันกระแทก EPE FOAM 100 ซม.',<br>
@@ -315,7 +326,7 @@
                                 </div>
                             </li>
                             <li>ดาวน์โหลดไฟล์เป็นนามสกุล <span
-                                    class="bg-white px-1.5 py-0.5 rounded border border-teal-200">CSV</span></li>
+                                    class="bg-white px-1.5 py-0.5 rounded border border-gray-200">CSV</span></li>
                         </ul>
                     </div>
                 </div>
@@ -324,22 +335,21 @@
                 <div class="lg:col-span-7 flex flex-col h-full">
                     <div
                         class="bg-white p-6 rounded-2xl shadow-sm border border-gray-200 flex-1 flex flex-col relative overflow-hidden group/upload hover:border-teal-500 transition-colors">
-                        <div class="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-teal-400 to-emerald-400">
-                        </div>
+                        
                         <h4 class="text-sm font-bold text-gray-800 mb-4 flex items-center gap-2"><i
-                                class="fas fa-cloud-upload-alt text-teal-500"></i> พื้นที่อัปโหลดไฟล์</h4>
+                                class="fas fa-cloud-upload-alt text-theme-orange"></i> พื้นที่อัปโหลดไฟล์</h4>
 
                         <label id="addLogisticsDropZone" for="addLogisticsUpload"
-                            class="flex-1 flex flex-col items-center justify-center border-2 border-dashed border-gray-300 rounded-xl p-6 text-center bg-gray-50 hover:bg-teal-50/50 hover:border-teal-500 transition-all cursor-pointer min-h-[200px]">
+                            class="flex-1 flex flex-col items-center justify-center border-2 border-dashed border-gray-300 rounded-xl p-6 text-center bg-gray-50 hover:bg-gray-50 hover:border-teal-500 transition-all cursor-pointer min-h-[200px]">
                             <!-- Default State -->
                             <div id="addLogisticsUploadDefault"
                                 class="flex flex-col items-center justify-center w-full">
                                 <div
                                     class="w-16 h-16 bg-white rounded-full flex items-center justify-center shadow-sm mb-4 border border-gray-100 group-hover/upload:scale-110 transition-transform">
-                                    <i class="fas fa-file-csv text-3xl text-teal-500"></i>
+                                    <i class="fas fa-file-csv text-3xl text-theme-orange"></i>
                                 </div>
                                 <p
-                                    class="text-sm font-bold text-gray-700 mb-1 group-hover:text-teal-600 transition-colors">
+                                    class="text-sm font-bold text-gray-700 mb-1 group-hover:text-gray-700 transition-colors">
                                     ลากไฟล์ CSV มาวางที่นี่</p>
                                 <p class="text-xs text-gray-500" id="addLogisticsFileName">
                                     หรือคลิกเพื่อเลือกไฟล์จากเครื่อง</p>
@@ -348,11 +358,11 @@
                             <!-- File Details State -->
                             <div id="addLogisticsFileInfo"
                                 class="hidden w-full bg-white border border-teal-500 rounded-xl p-4 shadow-sm text-left relative overflow-hidden">
-                                <div class="absolute top-0 left-0 w-1.5 h-full bg-teal-500" id="addLgSideIndicator">
+                                <div class="absolute top-0 left-0 w-1.5 h-full bg-theme-black" id="addLgSideIndicator">
                                 </div>
                                 <div class="flex justify-between items-start mb-3 pl-3 border-b border-gray-100 pb-3">
                                     <div
-                                        class="bg-teal-50 text-teal-700 border border-teal-200 font-bold px-3 py-1.5 rounded-lg text-xs flex items-center gap-2 shadow-sm">
+                                        class="bg-gray-50 text-gray-700 border border-gray-200 font-bold px-3 py-1.5 rounded-lg text-xs flex items-center gap-2 shadow-sm">
                                         <i class="fas fa-truck-loading"></i> <span>ข้อมูลขนส่งและโลจิสติกส์
                                             (เพิ่มเติม)</span>
                                     </div>
@@ -393,7 +403,7 @@
                         </label>
 
                         <button type="button" onclick="uploadAddLogisticsFile()"
-                            class="mt-4 w-full py-3 bg-gray-800 text-white text-sm font-bold rounded-xl shadow-md hover:bg-teal-600 transform hover:-translate-y-0.5 transition-all flex items-center justify-center gap-2">
+                            class="mt-4 w-full py-3 bg-gray-800 text-white text-sm font-bold rounded-xl shadow-md hover:bg-theme-black transform hover:-translate-y-0.5 transition-all flex items-center justify-center gap-2">
                             <i class="fas fa-cloud-upload-alt"></i> อัปโหลดและประมวลผล
                         </button>
                     </div>
@@ -403,11 +413,11 @@
     </div>
 
     <!-- 4. กรอบสำหรับ DPost (Tiktok) -->
-    <div class="bg-white custom-radius shadow-xl overflow-hidden border-t-4 border-blue-500 max-w-6xl mx-auto mb-6">
+    <div class="bg-white custom-radius shadow-xl overflow-hidden border-blue-500  mb-6">
         <div
-            class="p-5 sm:p-6 border-b border-gray-100 bg-gradient-to-r from-blue-50 to-white flex justify-between items-center">
+            class="p-5 sm:p-6 border-b border-gray-100 bg-white flex justify-between items-center">
             <h3 class="text-lg font-bold text-theme-black flex items-center"><i
-                    class="fas fa-calculator mr-3 text-blue-500 text-xl"></i>นำเข้าข้อมูลรายได้ E-PARCEL (Tiktok)</h3>
+                    class="fas fa-calculator mr-3 text-theme-orange text-xl"></i>นำเข้าข้อมูลรายได้ E-PARCEL (Tiktok)</h3>
             <div
                 class="bg-red-50 text-red-600 px-3 py-1.5 rounded-lg border border-red-100 text-xs font-bold shadow-sm hidden sm:block">
                 <i class="fas fa-exclamation-circle mr-1"></i> สิ้นเดือนก่อน ค่อยอัปข้อมูล
@@ -419,39 +429,39 @@
                 <!-- Left: Instructions -->
                 <div class="lg:col-span-5 flex flex-col gap-4">
                     <h4 class="text-sm font-bold text-gray-800 flex items-center gap-2 mb-2"><i
-                            class="fas fa-info-circle text-blue-500"></i> ขั้นตอนการดึงรายงานจาก DPost</h4>
+                            class="fas fa-info-circle text-theme-orange"></i> ขั้นตอนการดึงรายงานจาก DPost</h4>
 
-                    <div class="bg-blue-50/50 p-5 rounded-xl border border-blue-100 shadow-sm h-full flex flex-col">
-                        <ul class="list-none text-xs text-blue-800 space-y-2 flex-1">
+                    <div class="bg-gray-50 p-5 rounded-xl border border-gray-200 shadow-sm h-full flex flex-col">
+                        <ul class="list-none text-xs text-gray-700 space-y-2 flex-1">
                             <li class="flex gap-2"><span
-                                    class="bg-blue-200 text-blue-800 rounded-full w-4 h-4 flex items-center justify-center shrink-0 text-[10px] font-bold mt-0.5">1</span>
+                                    class="bg-blue-200 text-gray-700 rounded-full w-4 h-4 flex items-center justify-center shrink-0 text-[10px] font-bold mt-0.5">1</span>
                                 <div>เข้าลิงก์ <a href="https://dpost.thailandpost.com" target="_blank"
-                                        class="underline hover:text-blue-900 font-semibold">dpost.thailandpost.com</a>
+                                        class="underline hover:text-gray-700 font-semibold">dpost.thailandpost.com</a>
                                 </div>
                             </li>
                             <li class="flex gap-2"><span
-                                    class="bg-blue-200 text-blue-800 rounded-full w-4 h-4 flex items-center justify-center shrink-0 text-[10px] font-bold mt-0.5">2</span>
+                                    class="bg-blue-200 text-gray-700 rounded-full w-4 h-4 flex items-center justify-center shrink-0 text-[10px] font-bold mt-0.5">2</span>
                                 <div>เข้าสู่ระบบ (User: Reg.post10 หรือ anongnaj.sur , Pass: 12345)</div>
                             </li>
                             <li class="flex gap-2"><span
-                                    class="bg-blue-200 text-blue-800 rounded-full w-4 h-4 flex items-center justify-center shrink-0 text-[10px] font-bold mt-0.5">3</span>
+                                    class="bg-blue-200 text-gray-700 rounded-full w-4 h-4 flex items-center justify-center shrink-0 text-[10px] font-bold mt-0.5">3</span>
                                 <div>เมนู <span class="font-semibold">รายงาน >
                                         รายงานสรุปปริมาณการรับฝากของแต่ละบริษัท</span></div>
                             </li>
-                            <li class="flex gap-2"><span class="bg-blue-200 text-blue-800 rounded-full w-4 h-4 flex items-center justify-center shrink-0 text-[10px] font-bold mt-0.5">4</span>
+                            <li class="flex gap-2"><span class="bg-blue-200 text-gray-700 rounded-full w-4 h-4 flex items-center justify-center shrink-0 text-[10px] font-bold mt-0.5">4</span>
                                 <div class="w-full">
                                     เลือกบริษัท (ทั้งหมด):
-                                    <ul class="mt-1.5 space-y-1 text-blue-700 border-l-2 border-blue-300 pl-3 ml-1">
+                                    <ul class="mt-1.5 space-y-1 text-gray-700 border-l-2 border-blue-300 pl-3 ml-1">
                                         <li>- เลือกทีละเดือน</li>
                                         <li>- <span class="text-red-600 font-bold">แปลงสกุลไฟล์จาก .xlsx เป็น .csv</span></li>
                                     </ul>
                                 </div>
                             </li>
                             <li class="flex gap-2"><span
-                                    class="bg-blue-200 text-blue-800 rounded-full w-4 h-4 flex items-center justify-center shrink-0 text-[10px] font-bold mt-0.5">5</span>
+                                    class="bg-blue-200 text-gray-700 rounded-full w-4 h-4 flex items-center justify-center shrink-0 text-[10px] font-bold mt-0.5">5</span>
                                 <div class="w-full">
                                     กำหนดค่าดังนี้:
-                                    <ul class="mt-1.5 space-y-1 text-blue-700 border-l-2 border-blue-300 pl-3 ml-1">
+                                    <ul class="mt-1.5 space-y-1 text-gray-700 border-l-2 border-blue-300 pl-3 ml-1">
                                         <li>• เลือกช่วงวันที่</li>
                                         <li>• Vendor : 191226 (DropOff)</li>
                                         <li>• Vendor : 191227 (PickUp)</li>
@@ -460,19 +470,19 @@
                                     </ul>
                                 </div>
                             </li>
-                            <li class="flex gap-2"><span class="bg-blue-200 text-blue-800 rounded-full w-4 h-4 flex items-center justify-center shrink-0 text-[10px] font-bold mt-0.5">6</span>
+                            <li class="flex gap-2"><span class="bg-blue-200 text-gray-700 rounded-full w-4 h-4 flex items-center justify-center shrink-0 text-[10px] font-bold mt-0.5">6</span>
                                 <div>เลือกเขตที่รับฝาก : ปข.10</div>
                             </li>
-                            <li class="flex gap-2"><span class="bg-blue-200 text-blue-800 rounded-full w-4 h-4 flex items-center justify-center shrink-0 text-[10px] font-bold mt-0.5">7</span>
+                            <li class="flex gap-2"><span class="bg-blue-200 text-gray-700 rounded-full w-4 h-4 flex items-center justify-center shrink-0 text-[10px] font-bold mt-0.5">7</span>
                                 <div>ประมวลผลรายงาน และดาวน์โหลดไฟล์</div>
                             </li>
                         </ul>
 
                         <div
-                            class="mt-4 pt-3 border-t border-blue-200/50 text-[10px] text-gray-600 font-medium space-y-1">
-                            <p class="flex items-center gap-1.5"><i class="fas fa-check-circle text-green-500"></i>
+                            class="mt-4 pt-3 border-t border-gray-200/50 text-[10px] text-gray-600 font-medium space-y-1">
+                            <p class="flex items-center gap-1.5"><i class="fas fa-check-circle text-theme-orange"></i>
                                 รองรับไฟล์ .xls ที่ดึงมาจากระบบ และ .csv ที่ save as..</p>
-                            <p class="flex items-center gap-1.5"><i class="fas fa-check-circle text-green-500"></i>
+                            <p class="flex items-center gap-1.5"><i class="fas fa-check-circle text-theme-orange"></i>
                                 เลือกไฟล์หลายไฟล์พร้อมกันได้</p>
                         </div>
                     </div>
@@ -482,17 +492,17 @@
                 <div class="lg:col-span-7 flex flex-col h-full">
                     <div
                         class="bg-white p-6 rounded-2xl shadow-sm border border-gray-200 flex-1 flex flex-col relative overflow-hidden group/upload hover:border-blue-400 transition-colors">
-                        <div class="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-blue-400 to-cyan-500"></div>
+                        
                         <h4 class="text-sm font-bold text-gray-800 mb-4 flex items-center gap-2"><i
-                                class="fas fa-cloud-upload-alt text-blue-500"></i> พื้นที่อัปโหลดไฟล์ Excel (.xls)</h4>
+                                class="fas fa-cloud-upload-alt text-theme-orange"></i> พื้นที่อัปโหลดไฟล์ Excel (.xls)</h4>
 
                         <label id="dropoffDropZone" for="dropoffUpload"
-                            class="flex-1 flex flex-col items-center justify-center border-2 border-dashed border-gray-300 rounded-xl p-6 text-center bg-gray-50 hover:bg-blue-50/50 hover:border-blue-400 transition-all cursor-pointer min-h-[200px]">
+                            class="flex-1 flex flex-col items-center justify-center border-2 border-dashed border-gray-300 rounded-xl p-6 text-center bg-gray-50 hover:bg-gray-50 hover:border-blue-400 transition-all cursor-pointer min-h-[200px]">
                             <!-- Default State -->
                             <div id="tiktokUploadDefault" class="flex flex-col items-center justify-center w-full">
                                 <div
                                     class="w-16 h-16 bg-white rounded-full flex items-center justify-center shadow-sm mb-4 border border-gray-100 group-hover/upload:scale-110 transition-transform">
-                                    <i class="fas fa-file-excel text-3xl text-blue-500"></i>
+                                    <i class="fas fa-file-excel text-3xl text-theme-orange"></i>
                                 </div>
                                 <p class="text-sm font-bold text-gray-700 mb-1">คลิกหรือลากไฟล์ .xls หรือ .csv มาวางที่นี่</p>
                                 <p
@@ -503,13 +513,13 @@
                             <!-- File Details State -->
                             <div id="tiktokFileInfo"
                                 class="hidden w-full bg-white border border-blue-400 rounded-xl p-4 shadow-sm text-left relative overflow-hidden flex flex-col max-h-[250px]">
-                                <div class="absolute top-0 left-0 w-1.5 h-full bg-blue-500"></div>
+                                <div class="absolute top-0 left-0 w-1.5 h-full bg-theme-black"></div>
                                 <div
                                     class="flex justify-between items-center mb-3 pl-3 shrink-0 border-b border-gray-100 pb-3">
                                     <div
-                                        class="bg-blue-50 text-blue-700 border border-blue-200 font-bold px-3 py-1.5 rounded-lg text-xs flex items-center gap-2 shadow-sm">
+                                        class="bg-gray-50 text-gray-700 border border-gray-200 font-bold px-3 py-1.5 rounded-lg text-xs flex items-center gap-2 shadow-sm">
                                         <span id="tiktokFileCount"><i
-                                                class="fas fa-calculator text-blue-500 mr-1.5"></i> นำเข้าข้อมูลรายได้
+                                                class="fas fa-calculator text-theme-orange mr-1.5"></i> นำเข้าข้อมูลรายได้
                                             E-PARCEL (Tiktok)</span>
                                     </div>
                                     <div class="bg-gray-50 hover:bg-red-50 text-gray-400 hover:text-red-500 w-8 h-8 rounded-full flex items-center justify-center transition-colors border border-gray-200 z-10 cursor-pointer"
@@ -531,7 +541,7 @@
                         </label>
 
                         <button type="button" onclick="uploadDropOffData()"
-                            class="mt-4 w-full py-3 bg-gray-800 text-white text-sm font-bold rounded-xl shadow-md hover:bg-blue-600 transform hover:-translate-y-0.5 transition-all flex items-center justify-center gap-2">
+                            class="mt-4 w-full py-3 bg-gray-800 text-white text-sm font-bold rounded-xl shadow-md hover:bg-theme-black transform hover:-translate-y-0.5 transition-all flex items-center justify-center gap-2">
                             <i class="fas fa-cloud-upload-alt"></i> อัปโหลดและประมวลผล
                         </button>
                     </div>
@@ -603,7 +613,7 @@
                         class="fas fa-chevron-down text-gray-400 text-[10px] absolute right-3 transition-transform duration-200"></i>
                 </button>
                 <div id="revFilterTeamDropdown"
-                    class="hidden absolute z-50 w-full min-w-[180px] bg-white border border-gray-200/80 rounded-xl shadow-2xl mt-1.5 max-h-60 overflow-y-auto custom-scrollbar backdrop-blur-md bg-white/95">
+                    class="hidden absolute z-50 w-full min-w-[180px] bg-white border border-gray-200/80 rounded-xl shadow-2xl mt-1.5 max-h-60 overflow-y-auto custom-scrollbar bg-white/95">
                 </div>
             </div>
 
@@ -618,7 +628,7 @@
                         class="fas fa-chevron-down text-gray-400 text-[10px] absolute right-3 transition-transform duration-200"></i>
                 </button>
                 <div id="revFilterLevelDropdown"
-                    class="hidden absolute z-50 w-full min-w-[150px] bg-white border border-gray-200/80 rounded-xl shadow-2xl mt-1.5 max-h-60 overflow-y-auto custom-scrollbar backdrop-blur-md bg-white/95">
+                    class="hidden absolute z-50 w-full min-w-[150px] bg-white border border-gray-200/80 rounded-xl shadow-2xl mt-1.5 max-h-60 overflow-y-auto custom-scrollbar bg-white/95">
                 </div>
             </div>
 
@@ -633,7 +643,7 @@
                         class="fas fa-chevron-down text-gray-400 text-[10px] absolute right-3 transition-transform duration-200"></i>
                 </button>
                 <div id="revFilterServiceDropdown"
-                    class="hidden absolute z-50 w-full min-w-[180px] bg-white border border-gray-200/80 rounded-xl shadow-2xl mt-1.5 max-h-60 overflow-y-auto custom-scrollbar backdrop-blur-md bg-white/95">
+                    class="hidden absolute z-50 w-full min-w-[180px] bg-white border border-gray-200/80 rounded-xl shadow-2xl mt-1.5 max-h-60 overflow-y-auto custom-scrollbar bg-white/95">
                 </div>
             </div>
 
@@ -1519,7 +1529,7 @@
             merges.push({ s: { r: 0, c: c0 }, e: { r: 0, c: c0 + BLOCK - 1 } });
             for (let m = 0; m < 13; m++) {
                 const c = c0 + m * 2;
-                hdr1.push(m === 0 ? y : '', '');
+                hdr1.push(m === 0 ? 'ปี ' + window.thpBE(y) : '', '');
                 hdr2.push(m < 12 ? MONTHS_SHORT[m] : 'รวม', '');
                 hdr3.push('จำนวน (ชิ้น)', 'รายได้ (บาท)');
                 merges.push({ s: { r: 1, c: c }, e: { r: 1, c: c + 1 } });
@@ -1558,13 +1568,13 @@
         // ชีตรายการ: เรียง ปณ. > ลูกค้า > ปี > เดือน (ไม่แก้ลำดับบนหน้าจอ)
         const listRows = revenueFilteredRows.slice().sort((a, b) =>
             cmpTh(a[0], b[0]) || cmpTh(a[1], b[1]) || (parseInt(a[6], 10) - parseInt(b[6], 10)) || (monthIdx(a[5]) - monthIdx(b[5])) || cmpTh(a[4], b[4]));
-        const data = listRows.map((row, index) => [index + 1, row[0], row[10], row[1], row[2], row[3], row[4], row[5], row[6], row[7], row[8]]);
+        const data = listRows.map((row, index) => [index + 1, row[0], row[10], row[1], row[2], row[3], row[4], row[5], window.thpBE(row[6]), row[7], row[8]]);
         const wsList = XLSX.utils.aoa_to_sheet([headers, ...data]);
         const wb = XLSX.utils.book_new();
         XLSX.utils.book_append_sheet(wb, ws, "สรุปรายเดือน");
         XLSX.utils.book_append_sheet(wb, wsList, "ข้อมูลรายการ");
         const d = new Date(); const fileName = `ข้อมูลการใช้บริการ${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}.xlsx`;
-        XLSX.writeFile(wb, fileName);
+        window.thpXlsx(wb, fileName);
     }
 </script>
 
@@ -2000,7 +2010,7 @@
             wo['!cols'] = cols;
             XLSX.utils.book_append_sheet(wb, wo, nm);
         });
-        XLSX.writeFile(wb, 'ลูกค้าและรายได้รายบริการ_' + be(d.cy) + '.xlsx');
+        window.thpXlsx(wb, 'ลูกค้าและรายได้รายบริการ_' + be(d.cy) + '.xlsx');
     };
 
     window.renderTopCustomers = function (data) {
@@ -2207,7 +2217,7 @@
             var ws = XLSX.utils.aoa_to_sheet([headers, ...data]);
             var wb = XLSX.utils.book_new();
             XLSX.utils.book_append_sheet(wb, ws, "Top Customers");
-            XLSX.writeFile(wb, "ลูกค้าที่มีรายได้สูงสุด_" + label + ".xlsx");
+            window.thpXlsx(wb, "ลูกค้าที่มีรายได้สูงสุด_" + label + ".xlsx");
         };
 
         if (limitVal !== 'ALL') {
@@ -2555,12 +2565,12 @@
         }
 
         infoContainer.innerHTML = '<div class="grid grid-cols-1 md:grid-cols-2 gap-4">' +
-            '<div class="bg-white p-4 rounded-xl border border-gray-100 shadow-sm border-l-4 border-l-[#062e21]">' +
+            '<div class="bg-white p-4 rounded-xl border border-gray-100 shadow-sm ">' +
             '<h4 class="text-xs font-bold text-[#062e21] mb-2 flex items-center"><i class="fas fa-history mr-2"></i>ข้อมูลปี ' + window.thpBE(thaiLastYear) + '</h4>' +
             '<p class="text-[11px] text-gray-600 mb-1 flex items-start gap-2"><i class="fas fa-box w-3 mt-0.5 opacity-60"></i><span class="flex-1 break-words leading-tight"><b class="text-gray-700">บริการ:</b> ' + srvLastStr + '</span></p>' +
             '<p class="text-[11px] text-gray-600 flex items-start gap-2"><i class="fas fa-building w-3 mt-0.5 opacity-60"></i><span class="flex-1 break-words leading-tight"><b class="text-gray-700">ที่ทำการ:</b> ' + offLastStr + '</span></p>' +
             '</div>' +
-            '<div class="bg-white p-4 rounded-xl border border-gray-100 shadow-sm border-l-4 border-l-[#e27d3d]">' +
+            '<div class="bg-white p-4 rounded-xl border border-gray-100 shadow-sm ">' +
             '<h4 class="text-xs font-bold text-[#e27d3d] mb-2 flex items-center"><i class="fas fa-calendar-check mr-2"></i>ข้อมูลปี ' + window.thpBE(thaiCurrentYear) + '</h4>' +
             '<p class="text-[11px] text-gray-600 mb-1 flex items-start gap-2"><i class="fas fa-box w-3 mt-0.5 opacity-60"></i><span class="flex-1 break-words leading-tight"><b class="text-gray-700">บริการ:</b> ' + srvThisStr + '</span></p>' +
             '<p class="text-[11px] text-gray-600 flex items-start gap-2"><i class="fas fa-building w-3 mt-0.5 opacity-60"></i><span class="flex-1 break-words leading-tight"><b class="text-gray-700">ที่ทำการ:</b> ' + offThisStr + '</span></p>' +
@@ -3630,7 +3640,7 @@
         // Service Chart
         var sLabels = Object.keys(serviceData);
         var sData = sLabels.map(function (k) { return serviceData[k].total; });
-        var serviceColors = ['#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#06b6d4', '#e27d3d', '#64748b', '#84cc16', '#ec4899'];
+        var serviceColors = ['#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#0f766e', '#06b6d4', '#e27d3d', '#64748b', '#84cc16', '#ec4899'];
 
         var canvasService = document.getElementById('revChartService');
         if (canvasService && typeof Chart !== 'undefined') {
@@ -3726,7 +3736,7 @@
                 sTableHtml += '</tr>';
             });
 
-            sTableHtml += '<tr class="bg-blue-50 font-bold text-blue-800"><td class="py-3 px-4 text-right border border-gray-300" style="vertical-align: middle;">รวมทั้งหมด</td>';
+            sTableHtml += '<tr class="bg-[#f0f7f4] font-bold text-[#0b3d2e]"><td class="py-3 px-4 text-right border border-gray-300" style="vertical-align: middle;">รวมทั้งหมด</td>';
             yearArr.forEach(function (y) {
                 var yTotal = yearlyRevenue[y] || 0;
                 sTableHtml += '<td class="py-3 px-3 text-right border border-gray-300" style="vertical-align: middle;">' + yTotal.toLocaleString() + '</td><td class="py-3 px-3 text-right border border-gray-300" style="vertical-align: middle;">100%</td>';
@@ -3740,7 +3750,7 @@
         var lData = lLabels.map(function (k) { return levelData[k].total; });
         var lColors = lLabels.map(function (l) {
             var labelUp = String(l).toUpperCase();
-            if (labelUp.includes('PLATINUM')) return '#8b5cf6';
+            if (labelUp.includes('PLATINUM')) return '#0f766e';
             if (labelUp.includes('BLUE')) return '#3b82f6';
             if (labelUp.includes('RED')) return '#ef4444';
             return '#9ca3af';
@@ -3823,14 +3833,14 @@
             });
 
             var lTableHtml = '<div class="flex-1 overflow-x-auto custom-scrollbar p-2 md:p-4 bg-white"><table class="min-w-full text-[10px] md:text-xs text-center border-collapse border border-gray-300 whitespace-nowrap">';
-            lTableHtml += '<thead><tr class="bg-purple-600 text-white"><th class="py-3 px-4 font-bold border border-purple-700 text-center" rowspan="2" style="vertical-align: middle;">ระดับลูกค้า</th>';
-            yearArr.forEach(function (y) { lTableHtml += '<th colspan="2" class="py-2 px-3 text-center font-bold border border-purple-700" style="vertical-align: middle;">ปี ' + window.thpBE(y) + '</th>'; });
-            lTableHtml += '</tr><tr class="bg-purple-500 text-purple-50">';
-            yearArr.forEach(function (y) { lTableHtml += '<th class="py-2 px-3 text-center font-semibold border border-purple-600" style="vertical-align: middle;">รายได้ (บาท)</th><th class="py-2 px-3 text-center font-semibold border border-purple-600" style="vertical-align: middle;">สัดส่วน</th>'; });
+            lTableHtml += '<thead><tr class="bg-blue-600 text-white"><th class="py-3 px-4 font-bold border border-blue-700 text-center" rowspan="2" style="vertical-align: middle;">ระดับลูกค้า</th>';
+            yearArr.forEach(function (y) { lTableHtml += '<th colspan="2" class="py-2 px-3 text-center font-bold border border-blue-700" style="vertical-align: middle;">ปี ' + window.thpBE(y) + '</th>'; });
+            lTableHtml += '</tr><tr class="bg-blue-500 text-blue-50">';
+            yearArr.forEach(function (y) { lTableHtml += '<th class="py-2 px-3 text-center font-semibold border border-blue-600" style="vertical-align: middle;">รายได้ (บาท)</th><th class="py-2 px-3 text-center font-semibold border border-blue-600" style="vertical-align: middle;">สัดส่วน</th>'; });
             lTableHtml += '</tr></thead><tbody>';
 
             lCombined.forEach(function (item) {
-                lTableHtml += '<tr class="hover:bg-purple-50/30 transition"><td class="py-3 px-4 border border-gray-300 text-left" style="vertical-align: middle;"><div class="flex items-center pl-2 sm:pl-4"><span class="inline-block w-3 h-3 rounded-full mr-2 shadow-sm" style="background-color:' + item.color + ';"></span><span class="text-gray-700 font-semibold">' + item.label + '</span></div></td>';
+                lTableHtml += '<tr class="hover:bg-blue-50/30 transition"><td class="py-3 px-4 border border-gray-300 text-left" style="vertical-align: middle;"><div class="flex items-center pl-2 sm:pl-4"><span class="inline-block w-3 h-3 rounded-full mr-2 shadow-sm" style="background-color:' + item.color + ';"></span><span class="text-gray-700 font-semibold">' + item.label + '</span></div></td>';
                 yearArr.forEach(function (y) {
                     var yRev = item.data[y] || 0; var yTotal = yearlyRevenue[y] || 0;
                     var yPct = yTotal > 0 ? ((yRev * 100) / yTotal).toFixed(2) + '%' : '0.00%';
@@ -3840,7 +3850,7 @@
                 lTableHtml += '</tr>';
             });
 
-            lTableHtml += '<tr class="bg-purple-50 font-bold text-purple-800"><td class="py-3 px-4 text-right border border-gray-300" style="vertical-align: middle;">รวมทั้งหมด</td>';
+            lTableHtml += '<tr class="bg-[#f0f7f4] font-bold text-[#0b3d2e]"><td class="py-3 px-4 text-right border border-gray-300" style="vertical-align: middle;">รวมทั้งหมด</td>';
             yearArr.forEach(function (y) {
                 var yTotal = yearlyRevenue[y] || 0;
                 lTableHtml += '<td class="py-3 px-3 text-right border border-gray-300" style="vertical-align: middle;">' + yTotal.toLocaleString() + '</td><td class="py-3 px-3 text-right border border-gray-300" style="vertical-align: middle;">100%</td>';
@@ -3913,7 +3923,7 @@
         var headerDiv = document.createElement('div');
         headerDiv.id = 'pdfExportHeader';
         headerDiv.style.cssText = 'text-align: center; margin-bottom: 30px; position: relative; width: 100%; padding-top: 10px;';
-        headerDiv.innerHTML = '<h1 style="font-size: 26px; font-weight: bold; margin: 0 0 12px 0; color: #062e21; font-family: \'Prompt\', sans-serif;">' + headerText + '</h1><div style="width: 100%; height: 3px; background-color: #e27d3d;"></div>';
+        headerDiv.innerHTML = '<h1 style="font-size: 26px; font-weight: bold; margin: 0 0 22px 0; color: #0b3d2e; font-family: \'Prompt\', sans-serif;">' + headerText + '</h1><div style="width: 100%; height: 3px; background-color: #e27d3d;"></div>';
         exportArea.insertBefore(headerDiv, grid);
 
         var restoreUI = function () {
@@ -3927,6 +3937,12 @@
         await new Promise(resolve => setTimeout(resolve, 500));
 
         try {
+            await window.thpDocLib();
+            var footEl = document.createElement('div');
+            footEl.style.cssText = "position:absolute;left:-10000px;top:0;width:1000px;background:#fff;font-family:Prompt,sans-serif;font-size:14px;line-height:1.5;color:#6b7280;border-top:1px solid #e5e7eb;padding:6px 0 12px;display:flex;justify-content:space-between";
+            footEl.innerHTML = '<span>https://salesreg10.vercel.app</span><span>พิมพ์เมื่อ ' + window.thpPrintedAt() + '</span>';
+            document.body.appendChild(footEl);
+            var footCv = await html2canvas(footEl, { scale: 2, backgroundColor: '#ffffff', logging: false }); footEl.remove();
             var jsPDF = window.jspdf.jsPDF; var pdf = new jsPDF('p', 'mm', 'a4');
             var pdfPageWidth = pdf.internal.pageSize.getWidth(); var pdfPageHeight = pdf.internal.pageSize.getHeight();
 
@@ -3941,7 +3957,7 @@
                 let imgData = canvas.toDataURL('image/jpeg', 1.0);
                 let imgHeight = (canvas.height * availWidth) / canvas.width;
 
-                if (currentY + imgHeight > pdfPageHeight - 10 && currentY > marginY) {
+                if (currentY + imgHeight > pdfPageHeight - 16 && currentY > marginY) {
                     pdf.addPage(); currentY = 15;
                 }
 
@@ -3954,10 +3970,12 @@
                 pdf.setPage(i);
                 pdf.setFontSize(10);
                 pdf.setTextColor(150, 150, 150);
-                pdf.text(String(i), pdfPageWidth - 10, 15, { align: 'right' });
+                pdf.text(String(i), pdfPageWidth - 8, 8, { align: 'right' });
+                var footH = footCv.height * availWidth / footCv.width;
+                pdf.addImage(footCv.toDataURL('image/jpeg', 0.92), 'JPEG', marginX, pdfPageHeight - 5 - footH, availWidth, footH);
             }
 
-            var date = new Date(); var timestamp = date.getFullYear() + String(date.getMonth() + 1).padStart(2, '0') + String(date.getDate()).padStart(2, '0');
+            var date = new Date(); var timestamp = (date.getFullYear() + 543) + String(date.getMonth() + 1).padStart(2, '0') + String(date.getDate()).padStart(2, '0');
             pdf.save("Revenue_Charts_Summary_" + timestamp + ".pdf");
 
             restoreUI(); if (typeof hideGlobalLoader === 'function') hideGlobalLoader(); Swal.close();
@@ -4141,7 +4159,7 @@
             if (!modalEl) {
                 modalEl = document.createElement('div');
                 modalEl.id = modalId;
-                modalEl.className = 'fixed inset-0 z-[9999] hidden overflow-y-auto bg-black/60 backdrop-blur-sm transition-opacity duration-300 opacity-0 custom-scrollbar';
+                modalEl.className = 'fixed inset-0 z-[9999] hidden overflow-y-auto bg-black/60 transition-opacity duration-300 opacity-0 custom-scrollbar';
                 document.body.appendChild(modalEl);
             }
             window.closeChartDrilldownModal = function () {
@@ -4227,7 +4245,7 @@
         var loader = function (text) {
             var pop = popEl(), el = document.getElementById('rdmLoader');
             if (!pop) return { set: function () { }, done: function () { } };
-            if (!el) { el = document.createElement('div'); el.id = 'rdmLoader'; el.className = 'fixed inset-0 bg-white/80 backdrop-blur-sm z-[10000] flex flex-col items-center justify-center'; el.innerHTML = '<i class="fas fa-circle-notch fa-spin text-theme-orange text-5xl mb-4"></i><p class="text-lg font-bold text-gray-800" id="rdmLoaderText"></p>'; pop.appendChild(el); }
+            if (!el) { el = document.createElement('div'); el.id = 'rdmLoader'; el.className = 'fixed inset-0 bg-white/80 z-[10000] flex flex-col items-center justify-center'; el.innerHTML = '<i class="fas fa-circle-notch fa-spin text-theme-orange text-5xl mb-4"></i><p class="text-lg font-bold text-gray-800" id="rdmLoaderText"></p>'; pop.appendChild(el); }
             el.style.display = 'flex';
             var set = function (t) { var x = document.getElementById('rdmLoaderText'); if (x) x.textContent = t; };
             set(text);
@@ -4241,7 +4259,7 @@
             if (typeof XLSX === 'undefined') { toast(false, 'ระบบกำลังโหลดไลบรารีส่งออก กรุณาลองใหม่อีกครั้ง'); return; }
             var ws = XLSX.utils.aoa_to_sheet(rows); ws['!cols'] = cols.map(function (w) { return { wch: w }; });
             var wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, sheet);
-            XLSX.writeFile(wb, file);
+            window.thpXlsx(wb, file);
             toast(true, 'ดาวน์โหลดไฟล์ Excel เรียบร้อยแล้ว');
         };
         window.rdExportTeamsExcel = function () {
@@ -4711,7 +4729,7 @@
 
             var d = new Date();
             var fileName = `ลูกค้าที่หายไป_${label}_${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}.xlsx`;
-            XLSX.writeFile(wb, fileName);
+            window.thpXlsx(wb, fileName);
         };
 
         var select = document.getElementById('inactiveRowsPerPageSelect');
@@ -5073,7 +5091,7 @@
 
             var d = new Date();
             var fileName = `ลูกค้าตกเกณฑ์ขั้นต่ำ_${label}_${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}.xlsx`;
-            XLSX.writeFile(wb, fileName);
+            window.thpXlsx(wb, fileName);
         };
 
         var select = document.getElementById('volAlertRowsPerPageSelect');
@@ -5563,7 +5581,7 @@
 
         var d = new Date();
         var fileName = `รายงาน_ขล_${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}.xlsx`;
-        XLSX.writeFile(wb, fileName);
+        window.thpXlsx(wb, fileName);
     };
 
     document.addEventListener('DOMContentLoaded', () => {
@@ -5717,12 +5735,12 @@
         }
 
         infoContainer.innerHTML = '<div class="grid grid-cols-1 md:grid-cols-2 gap-4">' +
-            '<div class="bg-white p-4 rounded-xl border border-gray-100 shadow-sm border-l-4 border-l-[#062e21]">' +
+            '<div class="bg-white p-4 rounded-xl border border-gray-100 shadow-sm ">' +
             '<h4 class="text-xs font-bold text-[#062e21] mb-2 flex items-center"><i class="fas fa-history mr-2"></i>ข้อมูลปี ' + window.thpBE(thaiLastYear) + '</h4>' +
             '<p class="text-[11px] text-gray-600 mb-1 flex items-start gap-2"><i class="fas fa-box w-3 mt-0.5 opacity-60"></i><span class="flex-1 break-words leading-tight"><b class="text-gray-700">บริการ:</b> ' + srvLastStr + '</span></p>' +
             '<p class="text-[11px] text-gray-600 flex items-start gap-2"><i class="fas fa-building w-3 mt-0.5 opacity-60"></i><span class="flex-1 break-words leading-tight"><b class="text-gray-700">ที่ทำการ:</b> ' + offLastStr + '</span></p>' +
             '</div>' +
-            '<div class="bg-white p-4 rounded-xl border border-gray-100 shadow-sm border-l-4 border-l-[#10b981]">' +
+            '<div class="bg-white p-4 rounded-xl border border-gray-100 shadow-sm ">' +
             '<h4 class="text-xs font-bold text-[#10b981] mb-2 flex items-center"><i class="fas fa-calendar-check mr-2"></i>ข้อมูลปี ' + window.thpBE(thaiCurrentYear) + '</h4>' +
             '<p class="text-[11px] text-gray-600 mb-1 flex items-start gap-2"><i class="fas fa-box w-3 mt-0.5 opacity-60"></i><span class="flex-1 break-words leading-tight"><b class="text-gray-700">บริการ:</b> ' + srvThisStr + '</span></p>' +
             '<p class="text-[11px] text-gray-600 flex items-start gap-2"><i class="fas fa-building w-3 mt-0.5 opacity-60"></i><span class="flex-1 break-words leading-tight"><b class="text-gray-700">ที่ทำการ:</b> ' + offThisStr + '</span></p>' +
@@ -6108,7 +6126,7 @@
 
             var d = new Date();
             var fileName = `ลูกค้ารายใหม่_${label}_${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}.xlsx`;
-            XLSX.writeFile(wb, fileName);
+            window.thpXlsx(wb, fileName);
         };
 
         var select = document.getElementById('newCustomerRowsPerPageSelect');
@@ -7397,7 +7415,7 @@
             text: "ระบบจะทำการดึงรายชื่อลูกค้า EMS Package A1-A14 ที่ไม่ซ้ำกัน ไปบันทึกที่ชีตเป้าหมาย",
             icon: 'question',
             showCancelButton: true,
-            confirmButtonColor: '#4f46e5',
+            confirmButtonColor: '#1d4ed8',
             cancelButtonColor: '#d33',
             confirmButtonText: 'ใช่, ดึงข้อมูลเลย!',
             cancelButtonText: 'ยกเลิก'
@@ -7586,7 +7604,7 @@
 
         var timestamp = new Date(Date.now() + 7 * 36e5).toISOString().slice(0, 10).replace(/-/g, '');
         var fileTypeLabel = isRev ? "รายได้" : "ปริมาณ";
-        XLSX.writeFile(wb, "Summary_Office_" + fileTypeLabel + "_" + monthLabel.replace(/[\/\s]/g, '_') + "_" + timestamp + ".xlsx");
+        window.thpXlsx(wb, "Summary_Office_" + fileTypeLabel + "_" + monthLabel.replace(/[\/\s]/g, '_') + "_" + timestamp + ".xlsx");
 
         Swal.fire({ icon: 'success', title: 'สำเร็จ', text: 'ดาวน์โหลดไฟล์ Excel เรียบร้อยแล้ว', timer: 2000, showConfirmButton: false });
     };

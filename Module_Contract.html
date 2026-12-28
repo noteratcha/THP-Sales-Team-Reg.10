@@ -386,7 +386,7 @@
     #page-contract .ct-pk-a11 { --ct-pk: #3b82f6; --ct-pk-bg: #dbeafe; --ct-pk-fg: #1d4ed8; }
     #page-contract .ct-pk-a12 { --ct-pk: #16a34a; --ct-pk-bg: #dcfce7; --ct-pk-fg: #15803d; }
     #page-contract .ct-pk-a13 { --ct-pk: #EA580C; --ct-pk-bg: #ffedd5; --ct-pk-fg: #c2410c; }
-    #page-contract .ct-pk-a14 { --ct-pk: #9333ea; --ct-pk-bg: #f3e8ff; --ct-pk-fg: #7e22ce; }
+    #page-contract .ct-pk-a14 { --ct-pk: #0d9488; --ct-pk-bg: #ccfbf1; --ct-pk-fg: #115e59; }
     #page-contract .ct-pk-other { --ct-pk: #9ca3af; --ct-pk-bg: #f3f4f6; --ct-pk-fg: #4b5563; }
     #page-contract .ct-renew-legend { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; font-size: 12px; color: #6b7280; align-items: center; }
     #page-contract .ct-renew-legend-top { margin: 0 0 10px; }
@@ -1518,7 +1518,7 @@
                 var wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'ลูกค้า');
                 var sel = renew.pkgSel || {}, labels = Object.keys(sel).filter(function (k) { return sel[k]; }).join('-').replace(/[\\\/:*?"<>|]/g, '');
                 var d = new Date(), ymd = d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0');
-                XLSX.writeFile(wb, 'ลูกค้าบริการ_' + labels + (renew.zipSel ? '_' + renew.zipSel : '') + '_' + ymd + '.xlsx');
+                window.thpXlsx(wb, 'ลูกค้าบริการ_' + labels + (renew.zipSel ? '_' + renew.zipSel : '') + '_' + ymd + '.xlsx');
             }).catch(function (e) { Swal.fire('ดาวน์โหลดไม่สำเร็จ', e && e.message ? e.message : String(e), 'error'); })
               .then(function () { btn.disabled = false; btn.innerHTML = html; });
         };

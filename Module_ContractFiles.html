@@ -4,7 +4,7 @@
 <div class="bg-white custom-radius shadow-xl w-full max-w-[1200px] mx-auto mt-4 mb-8 p-4 md:p-6">
     <div class="cf-top">
         <p id="cfScope" class="cf-scope">ไฟล์สัญญาที่สร้างจากระบบ</p>
-        <button type="button" id="cfReload" class="cf-btn-2" onclick="thpCfLoad(true)"><i class="fas fa-sync-alt"></i> โหลดใหม่</button>
+        <button type="button" id="cfReload" class="thp-btn-secondary" onclick="thpCfLoad(true)"><i class="fas fa-sync-alt"></i> รีเฟรชข้อมูล</button>
     </div>
     <!-- ออกแบบใหม่ (ผู้ใช้อนุมัติตัวอย่าง artifact PAcF1bJ55xKmoFjmaHwP47 — 2026-11-30): เป้าหมายหลัก + ขั้นตอนงาน (กดกรอง) → การ์ดรายพื้นที่ → แถบเครื่องมือ sticky → รายการไฟล์ -->
     <div id="cfDash" class="cf-hero" aria-live="polite"></div>
@@ -53,7 +53,7 @@
     /* ฉบับเก่า: ไม่ทำสีจางแล้ว (ผู้ใช้แจ้ง 2026-12-09 ดูยาก) — แยกด้วยไอคอนประวัติ + ป้าย "ฉบับเก่า" สีเหลืองแทน */
     #page-contract-files .cf-row.is-nrrow { background: #fffafa; }
     #page-contract-files .cf-stp { display: inline-flex; align-items: center; margin-left: 6px; padding: 1px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; border: 1px solid; vertical-align: 1px; white-space: nowrap; }
-    #page-contract-files .cf-stp.p-sg { color: #6d28d9; background: #f5f3ff; border-color: #ddd6fe; }
+    #page-contract-files .cf-stp.p-sg { color: #166534; background: #f0fdf4; border-color: #bbf7d0; }
     #page-contract-files .cf-stp.p-dl { color: #1d4ed8; background: #eef2ff; border-color: #c7d2fe; }
     #page-contract-files .cf-stp.p-v { color: #2563eb; background: #eff6ff; border-color: #bfdbfe; }
     #page-contract-files .cf-stp.p-none { color: #64748b; background: #f8fafc; border-color: #e2e8f0; }
@@ -73,22 +73,22 @@
     #page-contract-files .cf-act button.cf-del-btn { color: #6b7280; border-color: #e5e7eb; }
     #page-contract-files .cf-act button.cf-del-btn:hover { color: #b91c1c; border-color: #fca5a5; background: #fef2f2; }
     @media (max-width: 1180px) { #page-contract-files .cf-dash { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-    #page-contract-files .k-sign .cf-kpi-l i { color: #7c3aed; }
-    #page-contract-files .k-sign .cf-bar span { background: #7c3aed; }
+    #page-contract-files .k-sign .cf-kpi-l i { color: #15803d; }
+    #page-contract-files .k-sign .cf-bar span { background: #15803d; }
     #page-contract-files .k-nosign .cf-kpi-l i { color: #dc2626; }
     #page-contract-files .k-nosign .cf-bar span { background: #f87171; }
-    #page-contract-files .cf-sign { display: inline-block; margin-left: 6px; padding: 1px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; color: #6d28d9; background: #f5f3ff; border: 1px solid #ddd6fe; vertical-align: 1px; white-space: nowrap; }
-    #page-contract-files .cf-group-h .cf-seen.is-sign { color: #7c3aed; }
+    #page-contract-files .cf-sign { display: inline-block; margin-left: 6px; padding: 1px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; color: #166534; background: #f0fdf4; border: 1px solid #bbf7d0; vertical-align: 1px; white-space: nowrap; }
+    #page-contract-files .cf-group-h .cf-seen.is-sign { color: #15803d; }
     #page-contract-files .cf-ic.cf-ok { color: #16a34a; }
     #page-contract-files .cf-hist.cf-hist-ok { color: #15803d; font-weight: 700; }
     #page-contract-files .cf-hist.cf-hist-ok i { color: #16a34a; }
     /* สรุปการต่อสัญญาปี 2570 รายจังหวัด + 2 ศป. (ผู้ใช้ขอ 2026-11-26) */
-    #page-contract-files .cf-rn { margin-top: 14px; border: 1px solid #ddd6fe; border-radius: 16px; background: #fff; overflow: hidden; }
-    #page-contract-files .cf-rn > summary { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 12px 16px; background: #f5f3ff; cursor: pointer; list-style: none; font-size: 15px; font-weight: 800; color: #5b21b6; }
+    #page-contract-files .cf-rn { margin-top: 14px; border: 1px solid #bbf7d0; border-radius: 16px; background: #fff; overflow: hidden; }
+    #page-contract-files .cf-rn > summary { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 12px 16px; background: #f0fdf4; cursor: pointer; list-style: none; font-size: 15px; font-weight: 800; color: #14532d; }
     #page-contract-files .cf-rn > summary::-webkit-details-marker { display: none; }
     #page-contract-files .cf-rn[open] > summary .cf-chev { transform: rotate(90deg); }
     #page-contract-files .cf-rn-act { margin-left: auto; display: flex; gap: 6px; }
-    #page-contract-files .cf-rn-act button { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 700; border-radius: 8px; padding: 5px 10px; cursor: pointer; border: 1px solid #c4b5fd; background: #fff; color: #5b21b6; }
+    #page-contract-files .cf-rn-act button { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 700; border-radius: 8px; padding: 5px 10px; cursor: pointer; border: 1px solid #86efac; background: #fff; color: #14532d; }
     #page-contract-files .cf-rn-act button.is-line { background: #06c755; border-color: #06c755; color: #fff; }
     #page-contract-files .cf-rn-act button:disabled { opacity: .6; cursor: wait; }
     #page-contract-files .cf-rn-wrap { overflow-x: auto; padding: 4px 12px 12px; }
@@ -96,11 +96,11 @@
     #page-contract-files .cf-rn th { text-align: right; font-size: 12px; color: #6b7280; font-weight: 700; padding: 8px 10px; border-bottom: 1px solid #e5e7eb; white-space: nowrap; }
     #page-contract-files .cf-rn td { text-align: right; padding: 7px 10px; border-bottom: 1px solid #f3f4f6; white-space: nowrap; }
     #page-contract-files .cf-rn th:first-child, #page-contract-files .cf-rn td:first-child { text-align: left; }
-    #page-contract-files .cf-rn tfoot td { font-weight: 800; border-top: 2px solid #ddd6fe; border-bottom: 0; background: #faf5ff; }
-    #page-contract-files .cf-rn .rn-ok { color: #6d28d9; font-weight: 700; }
+    #page-contract-files .cf-rn tfoot td { font-weight: 800; border-top: 2px solid #bbf7d0; border-bottom: 0; background: #f0fdf4; }
+    #page-contract-files .cf-rn .rn-ok { color: #166534; font-weight: 700; }
     #page-contract-files .cf-rn .rn-left { color: #dc2626; }
     #page-contract-files .cf-rn .rn-bar { display: inline-block; width: 90px; height: 6px; border-radius: 999px; background: #f3f4f6; vertical-align: middle; margin-left: 8px; overflow: hidden; }
-    #page-contract-files .cf-rn .rn-bar span { display: block; height: 100%; background: #7c3aed; }
+    #page-contract-files .cf-rn .rn-bar span { display: block; height: 100%; background: #15803d; }
     #page-contract-files .cf-dash:empty { display: none; }
     #page-contract-files .cf-kpi { display: flex; flex-direction: column; gap: 4px; text-align: left; padding: 12px 14px; border: 1px solid #e5e7eb; border-radius: 14px; background: #fff; font: inherit; color: inherit; min-width: 0; }
     #page-contract-files .cf-kpi.is-btn { cursor: pointer; transition: border-color .15s, box-shadow .15s, background .15s; }
@@ -124,15 +124,15 @@
     #page-contract-files .cf-cancel { display: inline-block; margin-left: 6px; padding: 1px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; color: #6b7280; background: #f3f4f6; border: 1px solid #e5e7eb; vertical-align: 1px; white-space: nowrap; }
     #page-contract-files .cf-row.is-cancel .cf-title b, #page-contract-files .cf-row.is-cancel .cf-cname { text-decoration: line-through; text-decoration-color: #94a3b8; }
     #page-contract-files .cf-row.is-cancel .cf-ic { color: #d1d5db; }
-    #page-contract-files .cf-att { margin-top: 8px; padding: 8px 10px; border-radius: 10px; background: #faf5ff; border: 1px solid #e9d5ff; display: flex; flex-direction: column; gap: 6px; }
+    #page-contract-files .cf-att { margin-top: 8px; padding: 8px 10px; border-radius: 10px; background: #f0fdf4; border: 1px solid #e9d5ff; display: flex; flex-direction: column; gap: 6px; }
     #page-contract-files .cf-att-h { font-size: 11px; font-weight: 700; color: #6b21a8; display: flex; align-items: center; gap: 6px; }
     #page-contract-files .cf-att-i { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-width: 0; }
     #page-contract-files .cf-att-more { display: flex; flex-direction: column; gap: 6px; }
-    #page-contract-files .cf-att-more > summary { cursor: pointer; font-size: 12px; color: #7c3aed; font-weight: 600; padding: 2px 0; list-style-position: inside; }
+    #page-contract-files .cf-att-more > summary { cursor: pointer; font-size: 12px; color: #15803d; font-weight: 600; padding: 2px 0; list-style-position: inside; }
     #page-contract-files .cf-att-more > summary:hover { text-decoration: underline; }
     #page-contract-files .cf-att-more[open] > summary { margin-bottom: 6px; }
     #page-contract-files .cf-att-more .cf-att-i { opacity: .85; }
-    #page-contract-files .cf-att-ic { color: #7c3aed; }
+    #page-contract-files .cf-att-ic { color: #15803d; }
     #page-contract-files .cf-att-n { font-size: 13px; font-weight: 600; color: #111827; min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 0 1 auto; }
     #page-contract-files .cf-att-i small { font-size: 11px; color: #9ca3af; }
     #page-contract-files .cf-att-b { display: inline-flex; gap: 6px; margin-left: auto; }
@@ -143,11 +143,11 @@
     #page-contract-files .cf-att-b .cf-att-mv:hover { background: #f9fafb; color: #6b21a8; border-color: #d8b4fe; }
     .cf-mv-list { display: flex; flex-direction: column; gap: 6px; }
     .cf-mv-opt { display: flex; align-items: flex-start; gap: 10px; padding: 8px 10px; border: 1px solid #e5e7eb; border-radius: 10px; cursor: pointer; }
-    .cf-mv-opt:has(input:checked) { border-color: #7c3aed; background: #faf5ff; }
-    .cf-mv-opt input { margin-top: 4px; accent-color: #7c3aed; }
+    .cf-mv-opt:has(input:checked) { border-color: #15803d; background: #f0fdf4; }
+    .cf-mv-opt input { margin-top: 4px; accent-color: #15803d; }
     .cf-mv-opt span { display: flex; flex-direction: column; }
     .cf-mv-opt small { color: #6b7280; font-size: 12px; }
-    #page-contract-files .cf-att-b button:focus-visible { outline: 2px solid #7c3aed; outline-offset: 2px; }
+    #page-contract-files .cf-att-b button:focus-visible { outline: 2px solid #15803d; outline-offset: 2px; }
     /* ฉบับเก่าพับไว้ใต้แถวฉบับปัจจุบัน (ผู้ใช้เลือกแนวทาง 1 — 2026-12-11) */
     #page-contract-files .cf-olds { margin-top: 6px; }
     #page-contract-files .cf-olds > summary { cursor: pointer; display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: #b45309; background: #fffbeb; border: 1px solid #fde68a; border-radius: 999px; padding: 2px 10px; list-style: none; }
@@ -228,15 +228,15 @@
     #page-contract-files .cf-hero.is-snap, #page-contract-files #cfRenew.is-snap { opacity: .75; }
     #page-contract-files .cf-hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2.1fr); gap: 14px; margin-top: 14px; }
     #page-contract-files .cf-hero:empty { display: none; }
-    #page-contract-files .cf-goal { border-radius: 18px; background: linear-gradient(135deg, #0b1224, #1e1b4b); color: #fff; padding: 18px 20px; display: flex; flex-direction: column; gap: 10px; }
+    #page-contract-files .cf-goal { border-radius: 18px; background: #0b3d2e; color: #fff; padding: 18px 20px; display: flex; flex-direction: column; gap: 10px; }
     #page-contract-files .cf-goal .l { font-size: 13px; color: #cbd5e1; display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
     #page-contract-files .cf-goal .l em { font-style: normal; font-size: 12px; background: #fdba74; color: #0f172a; border-radius: 999px; padding: 1px 10px; font-weight: 700; }
     #page-contract-files .cf-goal .n { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
-    #page-contract-files .cf-goal .n b { font-size: 52px; font-weight: 800; line-height: 1; color: #ddd6fe; font-variant-numeric: tabular-nums; }
+    #page-contract-files .cf-goal .n b { font-size: 52px; font-weight: 800; line-height: 1; color: #bbf7d0; font-variant-numeric: tabular-nums; }
     #page-contract-files .cf-goal .n span { color: #e2e8f0; }
     #page-contract-files .cf-goal .n strong { color: #fdba74; font-size: 17px; }
     #page-contract-files .cf-goal .bar { height: 10px; border-radius: 999px; background: rgba(255, 255, 255, .12); overflow: hidden; }
-    #page-contract-files .cf-goal .bar i { display: block; height: 100%; min-width: 6px; background: linear-gradient(90deg, #a78bfa, #f472b6); border-radius: 999px; }
+    #page-contract-files .cf-goal .bar i { display: block; height: 100%; min-width: 6px; background: #fdba74; border-radius: 999px; }
     #page-contract-files .cf-goal .ft { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding-top: 10px; border-top: 1px solid rgba(255, 255, 255, .1); margin-top: auto; }
     #page-contract-files .cf-goal .ft small { display: block; font-size: 12px; color: #94a3b8; }
     #page-contract-files .cf-goal .ft b { font-size: 22px; font-weight: 800; }
@@ -268,14 +268,14 @@
     #page-contract-files .cf-ar.is-done { border-color: #bbf7d0; background: #f0fdf4; }
     #page-contract-files .cf-ar .h { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
     #page-contract-files .cf-ar .h b { font-size: 15px; color: #0f172a; }
-    #page-contract-files .cf-ar .h span { font-size: 13px; font-weight: 700; color: #6d28d9; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    #page-contract-files .cf-ar .h span { font-size: 13px; font-weight: 700; color: #166534; font-variant-numeric: tabular-nums; white-space: nowrap; }
     #page-contract-files .cf-ar .rb { display: flex; height: 8px; border-radius: 999px; overflow: hidden; background: #f1f5f9; margin: 8px 0 6px; }
-    #page-contract-files .cf-ar .rb span { background: #6d28d9; }
+    #page-contract-files .cf-ar .rb span { background: #166534; }
     #page-contract-files .cf-ar .m { display: flex; gap: 4px 10px; flex-wrap: wrap; font-size: 12px; color: #64748b; }
     #page-contract-files .cf-ar .m .lf { color: #dc2626; }
     #page-contract-files .cf-ar .m .x { color: #991b1b; }
     #page-contract-files .cf-rn-tbl { margin-top: 10px; }
-    #page-contract-files .cf-rn-tbl > summary { cursor: pointer; font-size: 13px; font-weight: 600; color: #5b21b6; list-style: none; display: inline-flex; align-items: center; gap: 6px; }
+    #page-contract-files .cf-rn-tbl > summary { cursor: pointer; font-size: 13px; font-weight: 600; color: #14532d; list-style: none; display: inline-flex; align-items: center; gap: 6px; }
     #page-contract-files .cf-rn-tbl > summary::-webkit-details-marker { display: none; }
     #page-contract-files .cf-rn-tbl[open] > summary .cf-chev { transform: rotate(90deg); }
     #page-contract-files .cf-rn-tbl .cf-rn { margin-top: 8px; }
@@ -284,7 +284,7 @@
     #page-contract-files .cf-chip { height: 32px; padding: 0 12px; border-radius: 999px; border: 1px solid #e2e8f0; background: #fff; font: inherit; font-size: 12.5px; font-weight: 600; color: #334155; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
     #page-contract-files .cf-chip b { font-variant-numeric: tabular-nums; }
     #page-contract-files .cf-chip:hover { border-color: #fdba74; }
-    #page-contract-files .cf-chip.is-on { background: #0f172a; border-color: #0f172a; color: #fff; }
+    #page-contract-files .cf-chip.is-on { background: #062e21; border-color: #062e21; color: #fff; }
     #page-contract-files .cf-chip.is-nr { color: #991b1b; }
     #page-contract-files .cf-chip.is-nr.is-on { background: #991b1b; border-color: #991b1b; color: #fff; }
     #page-contract-files .cf-mini { flex: 0 1 160px; display: flex; height: 6px; border-radius: 999px; overflow: hidden; background: #fde7d3; margin-left: 6px; }
@@ -293,7 +293,7 @@
     #page-contract-files .cf-sic.s-none { background: #f1f5f9; color: #94a3b8; }
     #page-contract-files .cf-sic.s-v { background: #dbeafe; color: #2563eb; }
     #page-contract-files .cf-sic.s-dl { background: #e0e7ff; color: #1d4ed8; }
-    #page-contract-files .cf-sic.s-sg { background: #ede9fe; color: #6d28d9; }
+    #page-contract-files .cf-sic.s-sg { background: #dcfce7; color: #166534; }
     #page-contract-files .cf-sic.s-nr { background: #fee2e2; color: #dc2626; }
     #page-contract-files .cf-sic.s-old { background: #fef3c7; color: #b45309; }
     #page-contract-files .cf-row.is-cancel .cf-sic.s-old { background: #f1f5f9; color: #64748b; }
@@ -403,7 +403,7 @@
     #page-contract-files .cf-t1 .cf-pkg { margin-left: 0; }
     #page-contract-files .cf-newc { font-size: 11px; font-weight: 700; padding: 1px 8px; border-radius: 999px; background: #fef3c7; color: #b45309; }
     #page-contract-files .cf-t2 { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; margin-top: 3px; font-size: 12px; color: #6b7280; }
-    #page-contract-files .cf-file { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; padding: 2px 8px; border-radius: 8px; border: 1px solid #e9d5ff; background: #faf5ff; color: #6b21a8; font-size: 12px; cursor: pointer; }
+    #page-contract-files .cf-file { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; padding: 2px 8px; border-radius: 8px; border: 1px solid #e9d5ff; background: #f0fdf4; color: #6b21a8; font-size: 12px; cursor: pointer; }
     #page-contract-files .cf-file span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 380px; }
     #page-contract-files .cf-file:hover { background: #f3e8ff; }
     #page-contract-files .cf-act2 { display: flex; align-items: center; gap: 6px; position: relative; justify-content: flex-end; }
@@ -496,8 +496,8 @@
             if (btn) btn.disabled = true;
             var fail = function (msg) {
                 if (btn) btn.disabled = false;
-                if (st.snapAt) { cfApply(st.meta, st.snapAt, 'อัปเดตไม่สำเร็จ: ' + msg + ' — กด โหลดใหม่'); var sp = document.querySelector('#cfScope .cf-snap:not(.is-err)'); if (sp) sp.remove(); return; }
-                if (st.list && st.list.length) { var sp2 = document.querySelector('#cfScope .cf-snap'); if (sp2) { sp2.className = 'cf-snap is-err'; sp2.innerHTML = '<i class="fas fa-exclamation-triangle"></i> อัปเดตไม่สำเร็จ — กด โหลดใหม่'; } return; } // มีรายการเดิมอยู่ → คงไว้
+                if (st.snapAt) { cfApply(st.meta, st.snapAt, 'อัปเดตไม่สำเร็จ: ' + msg + ' — กด รีเฟรชข้อมูล'); var sp = document.querySelector('#cfScope .cf-snap:not(.is-err)'); if (sp) sp.remove(); return; }
+                if (st.list && st.list.length) { var sp2 = document.querySelector('#cfScope .cf-snap'); if (sp2) { sp2.className = 'cf-snap is-err'; sp2.innerHTML = '<i class="fas fa-exclamation-triangle"></i> อัปเดตไม่สำเร็จ — กด รีเฟรชข้อมูล'; } return; } // มีรายการเดิมอยู่ → คงไว้
                 if (list) list.innerHTML = '<div class="cf-empty">' + esc(msg) + '</div>';
             };
             google.script.run.withSuccessHandler(function (res) {
@@ -560,7 +560,7 @@
                 var p = r.n ? r.d * 100 / r.n : 0, cls = r.n && r.d >= r.n ? ' is-done' : !r.d ? ' is-zero' : '';
                 return '<button type="button" class="cf-ar' + cls + '" onclick="thpCfArea(' + i + ')" aria-label="ดูไฟล์ของ ' + esc(rnLabel(r.a)) + '"><div class="h"><b>' + esc(rnLabel(r.a)) + '</b><span>' + fmt(r.d) + '/' + fmt(r.n) + ' · ' + p.toFixed(2) + '%</span></div>' +
                     '<div class="rb"><span style="width:' + (r.n ? r.s * 100 / r.n : 0) + '%;min-width:' + (r.s ? 4 : 0) + 'px"></span><span style="width:' + (r.n ? r.nr * 100 / r.n : 0) + '%;min-width:' + (r.nr ? 4 : 0) + 'px;background:#ef4444"></span></div>' +
-                    '<div class="m"><span>' + fmt(r.offN) + ' ที่ทำการ · เรียบร้อยแล้ว ' + fmt(r.offDone) + '</span><span style="color:#6d28d9">ส่งแล้ว ' + fmt(r.s) + '</span>' + (r.nr ? '<span class="x"><i class="fas fa-ban"></i> ไม่ต่อ ' + fmt(r.nr) + '</span>' : '') + '<span class="lf">ยังไม่ดำเนินการ ' + fmt(r.n - r.d) + '</span></div></button>';
+                    '<div class="m"><span>' + fmt(r.offN) + ' ที่ทำการ · เรียบร้อยแล้ว ' + fmt(r.offDone) + '</span><span style="color:#166534">ส่งแล้ว ' + fmt(r.s) + '</span>' + (r.nr ? '<span class="x"><i class="fas fa-ban"></i> ไม่ต่อ ' + fmt(r.nr) + '</span>' : '') + '<span class="lf">ยังไม่ดำเนินการ ' + fmt(r.n - r.d) + '</span></div></button>';
             }).join('');
             box.innerHTML = '<div class="cf-sec"><h3>รายพื้นที่</h3><small>ดำเนินการแล้ว (ส่งฉบับใหม่ + ไม่ต่อสัญญา) / สัญญาทั้งหมด · กดการ์ดเพื่อดูไฟล์ของพื้นที่นั้น</small>' +
                 '<span class="cf-rn-act"><button type="button" onclick="thpCfRnImage(false,this)"><i class="fas fa-image"></i> บันทึกรูป</button>' +
@@ -617,15 +617,15 @@
         var rnCanvas = function (D, sy) {
             var off = document.createElement('div');
             off.style.cssText = 'position:absolute;left:-10000px;top:0;width:980px;padding:28px 32px;background:#fff;font-family:Prompt,Sarabun,Tahoma,sans-serif;color:#111827';
-            var td = 'padding:10px 12px;border-bottom:1px solid #ede9fe;text-align:right;font-size:17px';
+            var td = 'padding:10px 12px;border-bottom:1px solid #dcfce7;text-align:right;font-size:17px';
             var row = function (r, foot) {
-                var p = rnPct(r.d, r.n), bg = foot ? 'background:#f5f3ff;font-weight:800;' : '';
+                var p = rnPct(r.d, r.n), bg = foot ? 'background:#f0fdf4;font-weight:800;' : '';
                 return '<tr><td style="' + td + ';text-align:left;' + bg + '">' + (foot ? 'รวมทั้งหมด' : esc(rnLabel(r.a))) + '</td><td style="' + td + ';' + bg + '">' + fmt(r.offDone) + '/' + fmt(r.offN) + '</td><td style="' + td + ';' + bg + '">' + fmt(r.n) + '</td>' +
-                    '<td style="' + td + ';color:#6d28d9;font-weight:700;' + bg + '">' + fmt(r.s) + '</td><td style="' + td + ';color:#6b7280;' + bg + '">' + fmt(r.nr) + '</td><td style="' + td + ';color:#dc2626;' + bg + '">' + fmt(r.n - r.d) + '</td>' +
-                    '<td style="' + td + ';' + bg + '"><b>' + p + '%</b><div style="display:inline-block;width:120px;height:10px;border-radius:6px;background:#ede9fe;margin-left:10px;vertical-align:middle;overflow:hidden"><div style="height:10px;width:' + Math.min(100, Number(p)) + '%;background:#7c3aed"></div></div></td></tr>';
+                    '<td style="' + td + ';color:#166534;font-weight:700;' + bg + '">' + fmt(r.s) + '</td><td style="' + td + ';color:#6b7280;' + bg + '">' + fmt(r.nr) + '</td><td style="' + td + ';color:#dc2626;' + bg + '">' + fmt(r.n - r.d) + '</td>' +
+                    '<td style="' + td + ';' + bg + '"><b>' + p + '%</b><div style="display:inline-block;width:120px;height:10px;border-radius:6px;background:#dcfce7;margin-left:10px;vertical-align:middle;overflow:hidden"><div style="height:10px;width:' + Math.min(100, Number(p)) + '%;background:#15803d"></div></div></td></tr>';
             };
-            var th = 'padding:10px 12px;text-align:right;font-size:15px;color:#fff;background:#6d28d9';
-            off.innerHTML = '<div style="font-size:26px;font-weight:800;color:#5b21b6">สรุปการต่อสัญญาขนส่ง ปี ' + sy + '</div>' +
+            var th = 'padding:10px 12px;text-align:right;font-size:15px;color:#fff;background:#166534';
+            off.innerHTML = '<div style="font-size:26px;font-weight:800;color:#14532d">สรุปการต่อสัญญาขนส่ง ปี ' + sy + '</div>' +
                 '<div style="font-size:16px;color:#6b7280;margin:4px 0 16px">ส่วนทีมขายและดูแลลูกค้า ปข.10 · ข้อมูล ณ ' + esc(rnNow()) + '</div>' +
                 '<table style="width:100%;border-collapse:collapse"><thead><tr><th style="' + th + ';text-align:left;border-radius:8px 0 0 0">พื้นที่</th><th style="' + th + '">ที่ทำการเรียบร้อยแล้ว</th><th style="' + th + '">สัญญาทั้งหมด</th><th style="' + th + '">ส่งฉบับใหม่แล้ว</th><th style="' + th + '">ไม่ต่อสัญญา</th><th style="' + th + '">ยังไม่ดำเนินการ</th><th style="' + th + ';border-radius:0 8px 0 0">ดำเนินการแล้ว</th></tr></thead>' +
                 '<tbody>' + D.rows.map(function (r) { return row(r); }).join('') + row(D.tot, true) + '</tbody></table>' +
@@ -692,14 +692,14 @@
                 // กำหนดส่ง = 20 ธ.ค. ของปีก่อนปีสัญญา (สัญญาปี 2570 → 20 ธ.ค. 2569) — ตามปีสัญญาจากหลังบ้าน (2026-12-03)
                 var dlBE = sy - 1, msLeft = Date.parse((dlBE - 543) + '-12-20T23:59:59+07:00') - Date.now(), days = Math.ceil(msLeft / 86400000);
                 var offices = {}; act.forEach(function (f) { offices[f.office] = 1; });
-                var STG = [['none', 'ยังไม่เปิด', '#cbd5e1'], ['st_v', 'เปิดดูอย่างเดียว', '#93c5fd'], ['st_dl', 'ดาวน์โหลด รอส่งกลับ', '#2563eb'], ['sign', 'ส่งฉบับใหม่แล้ว', '#6d28d9'], ['norenew', 'ไม่ต่อสัญญา', '#ef4444']];
+                var STG = [['none', 'ยังไม่เปิด', '#cbd5e1'], ['st_v', 'เปิดดูอย่างเดียว', '#93c5fd'], ['st_dl', 'ดาวน์โหลด รอส่งกลับ', '#2563eb'], ['sign', 'ส่งฉบับใหม่แล้ว', '#166534'], ['norenew', 'ไม่ต่อสัญญา', '#ef4444']];
                 var sc = STG.map(function (s) { return cnt(s[0]); }), nDlw = sc[2];
                 dash.innerHTML = '<div class="cf-goal"><div class="l"><span>ดำเนินการต่อสัญญาปี ' + sy + ' แล้ว' + (q || off ? ' (ตามตัวกรอง)' : '') + '</span><em>เป้าหมายหลัก</em></div>' +
                     '<div class="n"><b>' + fmt(nSg) + '</b><span>จาก ' + fmt(tgt) + ' ราย</span><strong>' + pS.toFixed(2) + '%</strong></div><div class="sub" style="color:#cbd5e1">ส่งฉบับใหม่ ' + fmt(nSg - nNr) + ' · ไม่ต่อสัญญา ' + fmt(nNr) + '</div>' +
                     '<div class="bar"><i style="width:' + Math.min(100, pS) + '%"></i></div>' +
                     '<div class="sub">' + fmt(Object.keys(offices).length) + ' ที่ทำการ' + (nc ? ' · ไม่รวมยกเลิกสัญญา ' + fmt(nc) + ' ไฟล์' : '') + (st.meta && st.meta.signErr ? ' · <span style="color:#fca5a5">ตรวจไฟล์แนบไม่ได้: ' + esc(st.meta.signErr) + '</span>' : '') + '</div>' +
                     '<div class="ft">' + (msLeft > 0 ? '<div><small>เหลือเวลาถึง 20 ธ.ค. ' + dlBE + '</small><b>' + fmt(days) + ' วัน</b></div><div><small>ต้องได้เฉลี่ยวันละ</small><b class="o">' + fmt(Math.ceil((tgt - nSg) / Math.max(1, days))) + ' ราย</b></div>'
-                        : '<div><small>กำหนดส่ง 20 ธ.ค. ' + dlBE + '</small><b>เลยกำหนดแล้ว</b></div><div><small>ยังไม่ดำเนินการ</small><b class="o">' + fmt(tgt - nSg) + ' ราย</b></div>') + '</div></div>' +
+                        : '<div><small>กำหนดส่ง 20 ธ.ค. ' + dlBE + '</small><b>เลยกำหนด</b></div><div><small>ยังไม่ดำเนินการ</small><b class="o">' + fmt(tgt - nSg) + ' ราย</b></div>') + '</div></div>' +
                     '<div class="cf-pipe"><h3>สัญญาทั้ง ' + fmt(n) + ' ฉบับ อยู่ขั้นไหน <small>กดที่ขั้นเพื่อกรองรายการด้านล่าง · เปิดดูรวม ' + fmt(sum('nView')) + ' ครั้ง · ดาวน์โหลดรวม ' + fmt(sum('nDl')) + ' ครั้ง</small></h3>' +
                     '<div class="cf-stack" aria-hidden="true">' + STG.map(function (s, i) { return '<span title="' + s[1] + ' ' + fmt(sc[i]) + '" style="width:' + (n ? sc[i] * 100 / n : 0) + '%;background:' + s[2] + '"></span>'; }).join('') + '</div>' +
                     '<div class="cf-stg">' + STG.map(function (s, i) {
@@ -882,7 +882,7 @@
             var mini = function (arr) {
                 arr = arr.filter(function (f) { return !f.cancelled && !f.superseded; }); var m = arr.length || 1;
                 var s = arr.filter(function (f) { return f.signed; }).length, nr = arr.filter(isNr).length, d = arr.filter(function (f) { return stageOf(f) === 'dl'; }).length;
-                return '<span class="cf-mini" aria-hidden="true"><span style="width:' + (s * 100 / m) + '%;background:#6d28d9"></span><span style="width:' + (nr * 100 / m) + '%;background:#ef4444"></span><span style="width:' + (d * 100 / m) + '%;background:#2563eb"></span></span>';
+                return '<span class="cf-mini" aria-hidden="true"><span style="width:' + (s * 100 / m) + '%;background:#166534"></span><span style="width:' + (nr * 100 / m) + '%;background:#ef4444"></span><span style="width:' + (d * 100 / m) + '%;background:#2563eb"></span></span>';
             };
             list.innerHTML = pOrder.map(function (p) {
                 var P = provs[p], open = openAll || p === st.openProv;
@@ -963,7 +963,7 @@
                     };
                     q.addEventListener('input', run); if (!sugg.length) q.focus();
                 },
-                showCancelButton: true, confirmButtonText: 'ย้ายไฟล์', cancelButtonText: 'ยกเลิก', confirmButtonColor: '#7c3aed',
+                showCancelButton: true, confirmButtonText: 'ย้ายไฟล์', cancelButtonText: 'ยกเลิก', confirmButtonColor: '#15803d',
                 preConfirm: function () {
                     var r = document.querySelector('input[name=cfMv]:checked');
                     if (!r) { Swal.showValidationMessage('กรุณาเลือกลูกค้าปลายทาง'); return false; }

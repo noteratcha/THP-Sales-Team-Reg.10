@@ -216,7 +216,7 @@
                 for (var i = 2; i <= rows.length + 1; i++) ['H', 'I', 'J'].forEach(function (c) { ws[c + i].z = '#,##0'; });
                 var wb = XLSX.utils.book_new();
                 XLSX.utils.book_append_sheet(wb, ws, 'ลูกค้าที่ควรติดตาม');
-                XLSX.writeFile(wb, 'สรุปลูกค้าที่ควรติดตาม_' + (Number(d.ym.slice(0, 4)) + 543) + '-' + d.ym.slice(5) + '.xlsx');
+                window.thpXlsx(wb, 'สรุปลูกค้าที่ควรติดตาม_' + (Number(d.ym.slice(0, 4)) + 543) + '-' + d.ym.slice(5) + '.xlsx');
                 btn.disabled = false; btn.innerHTML = old;
             };
             Swal.resetValidationMessage();
@@ -419,7 +419,7 @@
             rows.forEach(function (p) { aoa.push([label(p.month), p.name, p.phone, p.zip, p.office, p.teamName, p.by, p.date, p.subject, p.group, p.needs, p.problems, p.service, statusText(p), p.dismissed]); });
             var wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(aoa), 'แผนเข้าพบอีกครั้ง');
             var d = new Date();
-            XLSX.writeFile(wb, 'แผนเข้าพบอีกครั้ง_' + d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0') + '.xlsx');
+            window.thpXlsx(wb, 'แผนเข้าพบอีกครั้ง_' + d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0') + '.xlsx');
         };
     })();
 </script>

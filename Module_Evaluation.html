@@ -280,7 +280,7 @@
         modal.id = 'evalSummaryModal';
         modal.style.zIndex = '9999';
         // ใช้ padding รอบด้านให้เท่ากัน (px-4 py-4 md:p-8)
-        modal.className = 'fixed inset-0 bg-gray-900 bg-opacity-70 flex justify-center items-center px-4 py-4 md:p-8 backdrop-blur-md transition-opacity duration-300 opacity-0';
+        modal.className = 'fixed inset-0 bg-gray-900 bg-opacity-70 flex justify-center items-center px-4 py-4 md:p-8 transition-opacity duration-300 opacity-0';
 
         modal.innerHTML = `
             <!-- Style ของ Scrollbar -->
@@ -291,7 +291,7 @@
                 #evalSummaryContent::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
             </style>
             
-            <div class="bg-white rounded-2xl shadow-2xl w-full max-w-4xl max-h-[90vh] overflow-hidden flex flex-col transform scale-95 transition-transform duration-300 relative border-t-4 border-orange-500">
+            <div class="bg-white rounded-2xl shadow-2xl w-full max-w-4xl max-h-[90vh] overflow-hidden flex flex-col transform scale-95 transition-transform duration-300 relative border-orange-500">
                 <div class="px-5 py-4 border-b border-gray-100 flex justify-between items-center bg-white shrink-0 shadow-sm z-10">
                     <div class="flex items-center gap-3">
                         <div class="bg-orange-50 text-orange-600 w-10 h-10 rounded-full flex items-center justify-center shadow-inner shrink-0 border border-orange-100">

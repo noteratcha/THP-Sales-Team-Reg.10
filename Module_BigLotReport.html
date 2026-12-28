@@ -2,8 +2,6 @@
     /* Table Responsive & Glassmorphism Details */
     .report-table-container {
         background: rgba(255, 255, 255, 0.8);
-        backdrop-filter: blur(16px);
-        -webkit-backdrop-filter: blur(16px);
         border: 1px solid rgba(255, 255, 255, 0.4);
     }
 </style>
@@ -24,13 +22,13 @@
                 <button type="button" onclick="window.loadBigLotReportPage()" class="thp-btn-secondary">
                     <i class="fas fa-sync-alt"></i> รีเฟรชข้อมูล
                 </button>
-                <div class="flex items-center bg-gray-100 p-1 rounded-xl border border-gray-200 shadow-sm">
+                <div class="flex items-center gap-2">
                     <button type="button" onclick="window.exportBigLotReportToExcel()" id="bigLotExportExcelBtn" disabled
-                        class="text-xs bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-lg transition-all shadow hover:shadow-md font-bold flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed btn-pop shrink-0 mr-1">
+                        class="thp-btn-secondary disabled:opacity-50 disabled:cursor-not-allowed">
                         <i class="fas fa-file-excel text-sm"></i> Excel
                     </button>
                     <button type="button" onclick="window.exportBigLotReportToPDF()" id="bigLotExportPdfBtn" disabled
-                        class="text-xs bg-red-500 hover:bg-red-600 text-white px-4 py-2 rounded-lg transition-all shadow hover:shadow-md font-bold flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed btn-pop shrink-0">
+                        class="thp-btn-secondary disabled:opacity-50 disabled:cursor-not-allowed">
                         <i class="fas fa-file-pdf text-sm"></i> PDF
                     </button>
                 </div>
@@ -765,333 +763,40 @@
         window.renderBigLotReportUI();
     };
 
-    // 🚀 EXCEL REPORT DOWNLOADER
+    // ช่วงวันที่ของรายงาน (พ.ศ.) และไฟล์ Excel/PDF ใช้ตัวกลาง thpXlsx / thpPdf
+    function bigLotRangeText() {
+        const v = id => { const x = (document.getElementById(id) || {}).value, p = x ? x.split('-') : []; return p.length === 3 ? p[2] + '/' + p[1] + '/' + window.thpBE(p[0]) : ''; };
+        const a = v('bigLotReportStartDate'), b = v('bigLotReportEndDate');
+        return a || b ? (a || 'เริ่มแรก') + ' ถึง ' + (b || 'ปัจจุบัน') : 'ทั้งหมด';
+    }
+    function bigLotXlsx(list, title, sub, file) {
+        const q = list.reduce((t, o) => t + (o.quantity || 0), 0), m = list.reduce((t, o) => t + (o.totalPrice || 0), 0);
+        const aoa = [[title], [sub], ['พิมพ์เมื่อ ' + window.thpPrintedAt()], [], ['ลำดับ', 'วันที่สั่งซื้อ', 'รหัสไปรษณีย์', 'ที่ทำการ', 'จังหวัด', 'รหัสสินค้า', 'ชื่อสินค้า', 'จำนวน', 'ยอดรวมเงิน (บาท)']]
+            .concat(list.map((o, i) => [i + 1, window.formatDateOnly(o.timestamp), String(o.zipcode || ''), window.cleanOfficeName(o.officeName), o.province || '', String(o.productCode || ''), window.cleanOfficeName(o.productName), o.quantity || 0, o.totalPrice || 0]), [['รวมทั้งหมด', '', '', '', '', '', '', q, m]]);
+        const ws = XLSX.utils.aoa_to_sheet(aoa); ws['!cols'] = [12, 14, 14, 28, 18, 14, 40, 10, 18].map(w => ({ wch: w }));
+        for (let r = 5; r < aoa.length; r++) { const c = ws['I' + (r + 1)]; if (c) c.z = '#,##0.00'; }
+        const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'รายการสั่งซื้อ');
+        return window.thpXlsx(wb, file);
+    }
+    function bigLotStamp() { return new Date().toLocaleDateString('th-TH').replace(/\//g, '-'); }
+
     window.exportBigLotReportToExcel = function () {
-        if (!window.bigLotOrders || window.bigLotOrders.length === 0) return;
-
-        const startDateEl = document.getElementById('bigLotReportStartDate');
-        const endDateEl = document.getElementById('bigLotReportEndDate');
-        let dateRangeText = 'ทั้งหมด';
-        
-        if (startDateEl && endDateEl && (startDateEl.value || endDateEl.value)) {
-            const formatD = (dStr) => {
-                if (!dStr) return '';
-                const parts = dStr.split('-');
-                if(parts.length !== 3) return dStr;
-                return `${parseInt(parts[2])}/${parseInt(parts[1])}/${parseInt(parts[0]) + 543}`;
-            };
-            const sd = startDateEl.value ? formatD(startDateEl.value) : 'เริ่มแรก';
-            const ed = endDateEl.value ? formatD(endDateEl.value) : 'ปัจจุบัน';
-            dateRangeText = `${sd} ถึง ${ed}`;
-        }
-
-        let html = '\x3Chtml xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40">\n' +
-        '\x3Chead>\n' +
-        '    <' + 'meta http-equiv="content-type" content="text/plain; charset=UTF-8"/>\n' +
-        '    <' + 'style>\n' +
-        '        table { border-collapse: collapse; }\n' +
-        '        th { background-color: #EA580C; color: white; font-weight: bold; }\n' +
-        '        th, td { border: 1px solid #cbd5e1; padding: 8px; text-align: left; vertical-align: middle; }\n' +
-        '    <' + '/style>\n' +
-        '\x3C' + '/head>\n' +
-        '\x3Cbody>\n' +
-        '    <' + 'h3>รายงานประวัติการสั่งสินค้า BigLot<' + '/h3>\n' +
-        '    <' + 'p><' + 'b>ช่วงเวลาข้อมูล:<' + '/b> ' + window.escapeHtml(dateRangeText) + '\x3C/p>\n' +
-        '    <' + 'p>พิมพ์เมื่อ: ' + new Date().toLocaleString('th-TH') + '\x3C/p>\n' +
-        '    <' + 'table>\n' +
-        '        <' + 'thead>\n' +
-        '            <' + 'tr valign="middle">\n' +
-        '                <' + 'th>ลำดับ<' + '/th>\n' +
-        '                <' + 'th>วันที่สั่งซื้อ<' + '/th>\n' +
-        '                <' + 'th>รหัสไปรษณีย์<' + '/th>\n' +
-        '                <' + 'th>ที่ทำการ<' + '/th>\n' +
-        '                <' + 'th>จังหวัด<' + '/th>\n' +
-        '                <' + 'th>รหัสสินค้า<' + '/th>\n' +
-        '                <' + 'th>ชื่อสินค้า<' + '/th>\n' +
-        '                <' + 'th>จำนวน<' + '/th>\n' +
-        '                <' + 'th>ยอดรวมเงิน (บาท)<' + '/th>\n' +
-        '            <' + '/tr>\n' +
-        '        <' + '/thead>\n' +
-        '        <' + 'tbody>';
-
-        let excelTotalQty = 0;
-        let excelTotalAmount = 0;
-
-        window.bigLotOrders.forEach((o, index) => {
-            excelTotalQty += o.quantity;
-            excelTotalAmount += o.totalPrice;
-            html += `
-                \x3Ctr valign="middle">
-                    \x3Ctd>${index + 1}\x3C/td>
-                    \x3Ctd>${window.escapeHtml(window.formatDateOnly(o.timestamp))}\x3C/td>
-                    \x3Ctd>${window.escapeHtml(o.zipcode)}\x3C/td>
-                    \x3Ctd>${window.escapeHtml(window.cleanOfficeName(o.officeName))}\x3C/td>
-                    \x3Ctd>${window.escapeHtml(o.province)}\x3C/td>
-                    \x3Ctd>${window.escapeHtml(o.productCode)}\x3C/td>
-                    \x3Ctd>${window.escapeHtml(window.cleanOfficeName(o.productName))}\x3C/td>
-                    \x3Ctd>${o.quantity}\x3C/td>
-                    \x3Ctd>${o.totalPrice}\x3C/td>
-                \x3C/tr>
-            `;
-        });
-        
-        html += `
-                \x3C/tbody>
-            \x3C/table>
-        ${'\x3C/' + 'body>'}
-        ${'\x3C/' + 'html>'}
-        `;
-
-        const blob = new Blob([html], { type: "application/vnd.ms-excel" });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement("a");
-        a.href = url;
-        a.download = "รายงานการสั่งซื้อ_BigLot_" + new Date().toLocaleDateString("th-TH").replace(/\//g, "-") + ".xls";
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        URL.revokeObjectURL(url);
-
-        // Notify Success
-        Swal.fire({
-            title: 'ส่งออกรายงานสำเร็จ',
-            text: 'ดาวน์โหลดไฟล์สรุปรายงานเรียบร้อยแล้ว',
-            icon: 'success',
-            confirmButtonColor: '#EA580C'
-        });
+        if (!window.bigLotOrders || !window.bigLotOrders.length) return;
+        return bigLotXlsx(window.bigLotOrders, 'รายงานประวัติการสั่งสินค้า BigLot', 'ช่วงเวลา ' + bigLotRangeText(), 'รายงานการสั่งซื้อ_BigLot_' + bigLotStamp() + '.xlsx');
     };
 
-    // 🚀 PDF REPORT DOWNLOADER
     window.exportBigLotReportToPDF = function () {
-        if (!window.bigLotOrders || window.bigLotOrders.length === 0) return;
-
-        Swal.fire({
-            html: `
-                \x3Cdiv style="padding: 20px; text-align: center;">
-                    ` + '\x3Cstyle>' + `
-                    .pdf-custom-spinner {
-                        width: 60px;
-                        height: 60px;
-                        border-radius: 50%;
-                        border: 6px dotted #EA580C;
-                        border-top-color: transparent;
-                        animation: pdf-spin 2.5s linear infinite;
-                        margin: 0 auto 30px auto;
-                    }
-                    @keyframes pdf-spin { 100% { transform: rotate(360deg); } }
-                    ` + '\x3C/style>' + `
-                    \x3Ch2 style="font-size: 26px; font-weight: bold; color: #4b5563; margin-bottom: 40px;">กำลังสร้างไฟล์ PDF...\x3C/h2>
-                    \x3Cdiv class="pdf-custom-spinner">\x3C/div>
-                    \x3Cdiv id="pdf-loading-step" style="font-size: 15px; font-weight: bold; color: #374151;">กำลังเตรียมระบบ...\x3C/div>
-                \x3C/div>
-            `,
-            allowOutsideClick: false,
-            showConfirmButton: false,
-            background: '#ffffff',
-            didOpen: function () {
-                // Swal.showLoading(); // Removed to keep only the custom orange spinner
-            }
+        const L = window.bigLotOrders; if (!L || !L.length) return;
+        const e = window.escapeHtml, q = L.reduce((t, o) => t + (o.quantity || 0), 0), m = L.reduce((t, o) => t + (o.totalPrice || 0), 0), cv = document.getElementById('bigLotMonthlyChart');
+        return window.thpPdf({
+            title: 'รายงานประวัติการสั่งสินค้า BigLot', sub: 'ช่วงเวลา ' + bigLotRangeText(),
+            boxes: [['จำนวนใบสั่งซื้อ', L.length.toLocaleString('th-TH') + ' รายการ'], ['จำนวนสินค้า', q.toLocaleString('th-TH') + ' ชิ้น'], ['มูลค่าสั่งซื้อ', window.formatCurrency(m) + ' บาท']],
+            image: cv && { title: 'ยอดเงินการสั่งซื้อย้อนหลัง 12 เดือน (บาท)', src: cv.toDataURL('image/png') },
+            cols: [{ t: '#', w: 5 }, { t: 'วันที่สั่งซื้อ', w: 12 }, { t: 'ที่ทำการ', w: 22 }, { t: 'จังหวัด', w: 13 }, { t: 'สินค้า', w: 27 }, { t: 'จำนวน', w: 8, a: 'r' }, { t: 'ยอดรวม (บาท)', w: 13, a: 'r' }],
+            rows: L.map((o, i) => ({ c: [String(i + 1), e(window.formatDateOnly(o.timestamp)), e(window.cleanOfficeName(o.officeName)) + (o.zipcode ? '<small>' + e(o.zipcode) + '</small>' : ''), e(o.province || '-'), e(window.cleanOfficeName(o.productName)) + (o.productCode ? '<small>' + e(o.productCode) + '</small>' : ''), (o.quantity || 0).toLocaleString('th-TH'), window.formatCurrency(o.totalPrice)] })),
+            total: ['', 'รวมทั้งหมด', '', '', '', q.toLocaleString('th-TH'), window.formatCurrency(m)],
+            file: 'รายงานการสั่งซื้อ_BigLot_' + bigLotStamp() + '.pdf'
         });
-
-        if (typeof window.jspdf === 'undefined') {
-            var script = document.createElement('script');
-            script.src = "https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js";
-            script.onload = function () { window.processBigLotPDF(); };
-            document.head.appendChild(script);
-        } else {
-            window.processBigLotPDF();
-        }
-    };
-
-    window.processBigLotPDF = function () {
-        var updateStep = function (text) {
-            var el = document.getElementById('pdf-loading-step');
-            if (el) el.innerText = text;
-            return new Promise(function (resolve) { setTimeout(resolve, 50); });
-        };
-
-        var tempContainer = null;
-        var pdf = null;
-        var currentPage = 1;
-        var marginX = 10;
-        var marginY = 10;
-        var pdfPageWidthL = 0;
-        var availWidthL = 0;
-        var buildHeader = null;
-
-        updateStep('กำลังรวบรวมข้อมูล...')
-            .then(function () {
-                var startDateEl = document.getElementById('bigLotReportStartDate');
-                var endDateEl = document.getElementById('bigLotReportEndDate');
-                var dateRangeText = 'ทั้งหมด';
-
-                if (startDateEl && endDateEl && (startDateEl.value || endDateEl.value)) {
-                    var formatD = function (dStr) {
-                        if (!dStr) return '';
-                        var parts = dStr.split('-');
-                        if (parts.length !== 3) return dStr;
-                        return parseInt(parts[2]) + '/' + parseInt(parts[1]) + '/' + (parseInt(parts[0]) + 543);
-                    };
-                    var sd = startDateEl.value ? formatD(startDateEl.value) : 'เริ่มแรก';
-                    var ed = endDateEl.value ? formatD(endDateEl.value) : 'ปัจจุบัน';
-                    dateRangeText = sd + ' ถึง ' + ed;
-                }
-
-                var jsPDF = window.jspdf.jsPDF;
-                pdf = new jsPDF('l', 'mm', 'a4');
-                pdfPageWidthL = pdf.internal.pageSize.getWidth();
-                availWidthL = pdfPageWidthL - (marginX * 2);
-
-                buildHeader = function (pageNum) {
-                    return '<div style="position: relative; width: 100%; border-bottom: 2px solid #EA580C; padding-bottom: 12px; margin-bottom: 20px; text-align: center;">' +
-                        '<div style="position: absolute; right: 0; top: 0px; font-size: 14px; color: #64748b; font-weight: bold;">หน้า ' + pageNum + '</div>' +
-                        '<h1 style="font-size: 26px; font-weight: bold; margin: 0; color: #1f2937; font-family: Prompt, sans-serif;">รายงานประวัติการสั่งสินค้า BigLot</h1>' +
-                        '<p style="font-size: 16px; color: #6b7280; margin-top: 8px; font-family: Prompt, sans-serif;">ช่วงเวลาข้อมูล: ' + window.escapeHtml(dateRangeText) + '</p>' +
-                        '</div>';
-                };
-
-                var excelTotalQty = 0;
-                var excelTotalAmount = 0;
-                window.bigLotOrders.forEach(function (o) {
-                    excelTotalQty += o.quantity;
-                    excelTotalAmount += o.totalPrice;
-                });
-
-                var kpiHtml = '<div style="display: flex; justify-content: center; gap: 20px; margin-bottom: 20px; font-family: Prompt, sans-serif;">' +
-                    '<div style="background: #fff7ed; border: 1px solid #ffedd5; border-radius: 12px; padding: 15px 30px; text-align: center; min-width: 200px;">' +
-                    '<div style="color: #ea580c; font-size: 14px; font-weight: bold; margin-bottom: 8px;">จำนวนใบสั่งซื้อ</div>' +
-                    '<div style="color: #9a3412; font-size: 24px; font-weight: bold;">' + window.bigLotOrders.length.toLocaleString('th-TH') + ' <span style="font-size: 14px; font-weight: normal;">รายการ</span></div>' +
-                    '</div>' +
-                    '<div style="background: #eff6ff; border: 1px solid #dbeafe; border-radius: 12px; padding: 15px 30px; text-align: center; min-width: 200px;">' +
-                    '<div style="color: #3b82f6; font-size: 14px; font-weight: bold; margin-bottom: 8px;">จำนวนสินค้าสะสม</div>' +
-                    '<div style="color: #1e40af; font-size: 24px; font-weight: bold;">' + excelTotalQty.toLocaleString('th-TH') + ' <span style="font-size: 14px; font-weight: normal;">ชิ้น</span></div>' +
-                    '</div>' +
-                    '<div style="background: #ecfdf5; border: 1px solid #d1fae5; border-radius: 12px; padding: 15px 30px; text-align: center; min-width: 200px;">' +
-                    '<div style="color: #10b981; font-size: 14px; font-weight: bold; margin-bottom: 8px;">มูลค่าสั่งซื้อสะสม</div>' +
-                    '<div style="color: #065f46; font-size: 24px; font-weight: bold;">' + window.formatCurrency(excelTotalAmount) + ' <span style="font-size: 14px; font-weight: normal;">บาท</span></div>' +
-                    '</div>' +
-                    '</div>';
-
-                var chartCanvas = document.getElementById('bigLotMonthlyChart');
-                var chartImgSrc = '';
-                if (chartCanvas) {
-                    chartImgSrc = chartCanvas.toDataURL('image/png', 1.0);
-                }
-
-                var htmlPage1 = '<div style="width: 1400px; height: 990px; padding: 40px; background-color: #ffffff; font-family: Prompt, sans-serif; box-sizing: border-box; display: flex; flex-direction: column;">' +
-                    buildHeader(currentPage) + kpiHtml;
-
-                if (chartImgSrc) {
-                    htmlPage1 += '<div style="text-align: center; width: 100%; margin-top: 20px; flex-grow: 1; display: flex; flex-direction: column; justify-content: center; align-items: center;">' +
-                        '<div style="font-size: 18px; font-weight: bold; margin-bottom: 20px; color: #1f2937; text-align: center; width: 100%;">สถิติยอดเงินการสั่งซื้อสินค้าย้อนหลัง 12 เดือน</div>' +
-                        '<img src="' + chartImgSrc + '" style="max-width: 100%; height: auto; max-height: 700px; object-fit: contain;">' +
-                        '</div>';
-                }
-                htmlPage1 += '</div>';
-
-                tempContainer = document.createElement('div');
-                tempContainer.style.position = 'absolute';
-                tempContainer.style.left = '-9999px';
-                tempContainer.style.top = '0';
-                tempContainer.innerHTML = htmlPage1;
-                document.body.appendChild(tempContainer);
-
-                return updateStep('กำลังแคปเจอร์หน้าสรุปผล...');
-            })
-            .then(function () {
-                return html2canvas(tempContainer, { scale: 2, useCORS: true, backgroundColor: '#ffffff', logging: false });
-            })
-            .then(function (canvasPage1) {
-                tempContainer.innerHTML = '';
-                var imgData1 = canvasPage1.toDataURL('image/jpeg', 1.0);
-                var imgHeight1 = (canvasPage1.height * availWidthL) / canvasPage1.width;
-                pdf.addImage(imgData1, 'JPEG', marginX, marginY, availWidthL, imgHeight1);
-                currentPage++;
-
-                var chunkSize = 13;
-                var index = 0;
-                var length = window.bigLotOrders.length;
-
-                function processNextChunk() {
-                    if (index >= length) {
-                        return Promise.resolve();
-                    }
-                    var chunk = window.bigLotOrders.slice(index, index + chunkSize);
-                    var currentI = index;
-                    return updateStep('กำลังเรนเดอร์ตาราง (ส่วนที่ ' + (Math.floor(currentI / chunkSize) + 1) + ')...')
-                        .then(function () {
-                            pdf.addPage('a4', 'l');
-                            var tbodyHtml = '';
-                            chunk.forEach(function (o, idx) {
-                                tbodyHtml += '<tr style="background-color: ' + (idx % 2 === 0 ? '#ffffff' : '#f9fafb') + '; font-size: 14px;">' +
-                                    '<td style="padding: 12px 10px; border-bottom: 1px solid #e5e7eb; text-align: center; color: #4b5563;">' + (currentI + idx + 1) + '</td>' +
-                                    '<td style="padding: 12px 10px; border-bottom: 1px solid #e5e7eb; text-align: center; color: #4b5563;">' + window.escapeHtml(window.formatDateOnly(o.timestamp)) + '</td>' +
-                                    '<td style="padding: 12px 10px; border-bottom: 1px solid #e5e7eb; color: #1f2937;">' + window.escapeHtml(window.cleanOfficeName(o.officeName)) + (o.zipcode ? ' <span style="color: #6b7280; font-size: 12px;">(' + window.escapeHtml(o.zipcode) + ')</span>' : '') + '</td>' +
-                                    '<td style="padding: 12px 10px; border-bottom: 1px solid #e5e7eb; color: #4b5563;">' + window.escapeHtml(o.province) + '</td>' +
-                                    '<td style="padding: 12px 10px; border-bottom: 1px solid #e5e7eb; color: #ea580c;">' + window.escapeHtml(o.productCode) + '</td>' +
-                                    '<td style="padding: 12px 10px; border-bottom: 1px solid #e5e7eb; color: #1f2937; word-break: break-word; white-space: normal; line-height: 1.4;">' + window.escapeHtml(window.cleanOfficeName(o.productName)) + '</td>' +
-                                    '<td style="padding: 12px 10px; border-bottom: 1px solid #e5e7eb; text-align: center; color: #4b5563;">' + o.quantity.toLocaleString('th-TH') + '</td>' +
-                                    '<td style="padding: 12px 10px; border-bottom: 1px solid #e5e7eb; text-align: right; color: #059669; font-weight: bold;">' + window.formatCurrency(o.totalPrice) + '</td>' +
-                                    '</tr>';
-                            });
-
-                            var tableHtml = '<div style="width: 1400px; min-height: 990px; padding: 40px; background-color: #ffffff; font-family: Prompt, sans-serif; box-sizing: border-box;">' +
-                                buildHeader(currentPage) +
-                                '<table style="width: 100%; border-collapse: collapse; table-layout: fixed;">' +
-                                '<thead>' +
-                                '<tr style="background-color: #1f2937; color: white;">' +
-                                '<th style="width: 4%; text-align: center; padding: 14px 10px; font-size: 14px;">#</th>' +
-                                '<th style="width: 10%; text-align: center; padding: 14px 10px; font-size: 14px;">วันที่สั่งซื้อ</th>' +
-                                '<th style="width: 16%; text-align: left; padding: 14px 10px; font-size: 14px;">ที่ทำการ</th>' +
-                                '<th style="width: 10%; text-align: left; padding: 14px 10px; font-size: 14px;">จังหวัด</th>' +
-                                '<th style="width: 14%; text-align: left; padding: 14px 10px; font-size: 14px;">รหัสสินค้า</th>' +
-                                '<th style="width: 32%; text-align: left; padding: 14px 10px; font-size: 14px;">สินค้า</th>' +
-                                '<th style="width: 6%; text-align: center; padding: 14px 10px; font-size: 14px;">จำนวน</th>' +
-                                '<th style="width: 8%; text-align: right; padding: 14px 10px; font-size: 14px;">ยอดรวม</th>' +
-                                '</tr>' +
-                                '</thead>' +
-                                '<tbody>' + tbodyHtml + '</tbody>' +
-                                '</table>' +
-                                '</div>';
-
-                            tempContainer.innerHTML = tableHtml;
-                            return html2canvas(tempContainer, { scale: 2, useCORS: true, backgroundColor: '#ffffff', logging: false });
-                        })
-                        .then(function (canvasPage) {
-                            var imgData = canvasPage.toDataURL('image/jpeg', 1.0);
-                            var imgHeight = (canvasPage.height * availWidthL) / canvasPage.width;
-                            pdf.addImage(imgData, 'JPEG', marginX, marginY, availWidthL, imgHeight);
-                            currentPage++;
-                            index += chunkSize;
-                            return processNextChunk();
-                        });
-                }
-
-                return processNextChunk();
-            })
-            .then(function () {
-                if (tempContainer && tempContainer.parentNode) {
-                    tempContainer.parentNode.removeChild(tempContainer);
-                }
-                return updateStep('กำลังบันทึกไฟล์...');
-            })
-            .then(function () {
-                pdf.save("รายงานการสั่งซื้อ_BigLot_" + new Date().toLocaleDateString("th-TH").replace(/\//g, "-") + ".pdf");
-                Swal.close();
-                Swal.fire({
-                    title: 'ส่งออก PDF สำเร็จ',
-                    text: 'ดาวน์โหลดไฟล์สรุปรายงานเรียบร้อยแล้ว',
-                    icon: 'success',
-                    confirmButtonColor: '#EA580C'
-                });
-            })
-            .catch(function (err) {
-                if (tempContainer && tempContainer.parentNode) {
-                    tempContainer.parentNode.removeChild(tempContainer);
-                }
-                Swal.close();
-                Swal.fire('ข้อผิดพลาด', 'ไม่สามารถสร้าง PDF ได้: ' + err.message, 'error');
-            });
     };
 
     // --- CONTINUED SCRIPT ---
@@ -1282,7 +987,7 @@
                             
                             \x3Cdiv class="flex justify-between items-start pt-2 border-t border-gray-200/50">
                                 \x3Cdiv class="flex items-center gap-3 mt-0.5">
-                                    \x3Cdiv class="w-9 h-9 rounded-full bg-purple-100 flex items-center justify-center text-purple-500 shrink-0 shadow-sm">
+                                    \x3Cdiv class="w-9 h-9 rounded-full bg-blue-100 flex items-center justify-center text-blue-500 shrink-0 shadow-sm">
                                         \x3Ci class="fas fa-box-open text-sm">\x3C/i>
                                     \x3C/div>
                                     \x3Cspan class="text-gray-500 font-bold text-xs tracking-wide">สินค้า\x3C/span>
@@ -1292,7 +997,7 @@
                             
                             \x3Cdiv class="flex justify-between items-center">
                                 \x3Cdiv class="flex items-center gap-3">
-                                    \x3Cdiv class="w-9 h-9 rounded-full bg-indigo-100 flex items-center justify-center text-indigo-500 shadow-sm">
+                                    \x3Cdiv class="w-9 h-9 rounded-full bg-blue-100 flex items-center justify-center text-blue-500 shadow-sm">
                                         \x3Ci class="fas fa-cubes text-sm">\x3C/i>
                                     \x3C/div>
                                     \x3Cspan class="text-gray-500 font-bold text-xs tracking-wide">จำนวน\x3C/span>
@@ -1329,7 +1034,7 @@
                 popup: 'animate__animated animate__zoomOut animate__faster'
             },
             customClass: {
-                popup: 'rounded-[2.5rem] shadow-2xl border-0 bg-white/95 backdrop-blur-sm',
+                popup: 'rounded-[2.5rem] shadow-2xl border-0 bg-white/95',
                 closeButton: 'focus:outline-none hover:bg-orange-50 text-gray-400 hover:text-orange-500 hover:rotate-90 hover:scale-110 active:scale-95 rounded-full transition-all duration-300 mt-3 mr-3 shadow-sm border border-transparent hover:border-orange-200/50'
             }
         });
@@ -1478,7 +1183,7 @@
         
         // Colors palette
         const colors = [
-            '#F97316', '#3B82F6', '#10B981', '#8B5CF6', '#EC4899', '#EAB308', '#06B6D4', '#14B8A6', '#F43F5E', '#6366F1', '#84CC16', '#D946EF'
+            '#F97316', '#3B82F6', '#10B981', '#0B3D2E', '#B45309', '#EAB308', '#06B6D4', '#14B8A6', '#F43F5E', '#6366F1', '#84CC16', '#D946EF'
         ];
 
         const datasets = productsArr.map((pName, index) => {
@@ -1501,9 +1206,10 @@
                 label: displayLabel,
                 originalName: pName,
                 data: data,
-                backgroundColor: colors[index % colors.length],
-                borderRadius: 4,
-                borderSkipped: false
+                backgroundColor: '#0b3d2e',
+                hoverBackgroundColor: '#166534',
+                maxBarThickness: 64,
+                inflateAmount: 0.7
             };
         });
 
@@ -1536,15 +1242,9 @@
                     intersect: false,
                 },
                 plugins: {
-                    legend: {
-                        position: 'bottom',
-                        labels: {
-                            usePointStyle: true,
-                            boxWidth: 8,
-                            font: { family: "'Prompt', sans-serif", size: 14 }
-                        }
-                    },
+                    legend: { display: false },
                     datalabels: {
+                        display: false,
                         color: '#ffffff',
                         font: { family: "'Prompt', sans-serif", size: 14, weight: 'bold' },
                         textStrokeColor: '#000000',
@@ -1845,10 +1545,10 @@
                     \x3Ch3 class="text-xl font-bold text-gray-800 mb-2 border-l-4 border-orange-500 pl-3 flex justify-between items-center pr-12">
                         \x3Cspan>ข้อมูลการสั่งซื้อ: ${monthLabel}\x3C/span>
                         \x3Cdiv class="flex items-center gap-2 ml-4">
-                            \x3Cbutton type="button" onclick="window.exportBigLotMonthDetailToExcel()" class="text-sm bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-1.5 rounded-lg transition-all shadow-sm font-bold flex items-center gap-1.5">
+                            \x3Cbutton type="button" onclick="window.exportBigLotMonthDetailToExcel()" class="thp-btn-secondary">
                                 \x3Ci class="fas fa-file-excel">\x3C/i> Excel
                             \x3C/button>
-                            \x3Cbutton type="button" onclick="window.exportBigLotMonthDetailToPDF()" class="text-sm bg-red-500 hover:bg-red-600 text-white px-3 py-1.5 rounded-lg transition-all shadow-sm font-bold flex items-center gap-1.5">
+                            \x3Cbutton type="button" onclick="window.exportBigLotMonthDetailToPDF()" class="thp-btn-secondary">
                                 \x3Ci class="fas fa-file-pdf">\x3C/i> PDF
                             \x3C/button>
                         \x3C/div>
@@ -1871,7 +1571,7 @@
                 if (!ctx) return;
 
                 const colors = [
-                    '#F97316', '#3B82F6', '#10B981', '#8B5CF6', '#EC4899', '#EAB308', '#06B6D4', '#14B8A6'
+                    '#F97316', '#3B82F6', '#10B981', '#0B3D2E', '#B45309', '#EAB308', '#06B6D4', '#14B8A6'
                 ];
 
                 const datasets = productsArray.map((pName, index) => {
@@ -2000,439 +1700,37 @@
         });
     };
 
-    // Export Month Detail to Excel
-    window.exportBigLotMonthDetailToExcel = function() {
-        if (!window.currentMonthOrders || window.currentMonthOrders.length === 0) return;
-        
-        let html = '\x3Chtml xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40">\n' +
-        '\x3Chead>\n' +
-        '    <' + 'meta http-equiv="content-type" content="text/plain; charset=UTF-8"/>\n' +
-        '    <' + 'style>\n' +
-        '        table { border-collapse: collapse; font-family: sans-serif; }\n' +
-        '        th { background-color: #EA580C; color: white; font-weight: bold; }\n' +
-        '        th, td { border: 1px solid #cbd5e1; padding: 8px; text-align: left; vertical-align: middle; }\n' +
-        '    <' + '/style>\n' +
-        '\x3C' + '/head>\n' +
-        '\x3Cbody>\n' +
-        '    <' + 'h3>ข้อมูลการสั่งซื้อ: ' + window.escapeHtml(window.currentMonthLabel || '') + '\x3C/h3>\n' +
-        '    <' + 'p>พิมพ์เมื่อ: ' + new Date().toLocaleString('th-TH') + '\x3C/p>\n' +
-        '    <' + 'table>\n' +
-        '        <' + 'thead>\n' +
-        '            <' + 'tr valign="middle">\n' +
-        '                <' + 'th>ลำดับ<' + '/th>\n' +
-        '                <' + 'th>วันที่สั่งซื้อ<' + '/th>\n' +
-        '                <' + 'th>รหัสไปรษณีย์<' + '/th>\n' +
-        '                <' + 'th>ที่ทำการ<' + '/th>\n' +
-        '                <' + 'th>จังหวัด<' + '/th>\n' +
-        '                <' + 'th>รหัสสินค้า<' + '/th>\n' +
-        '                <' + 'th>ชื่อสินค้า<' + '/th>\n' +
-        '                <' + 'th>จำนวน<' + '/th>\n' +
-        '                <' + 'th>ยอดรวมเงิน (บาท)<' + '/th>\n' +
-        '            <' + '/tr>\n' +
-        '        <' + '/thead>\n' +
-        '        <' + 'tbody>';
-        
-        window.currentMonthOrders.forEach((o, index) => {
-            html += `
-                    \x3Ctr valign="middle">
-                        \x3Ctd style="text-align: center;">${index + 1}\x3C/td>
-                        \x3Ctd style="text-align: center;">${window.escapeHtml(window.formatDateOnly(o.timestamp))}\x3C/td>
-                        \x3Ctd style="text-align: center; mso-number-format:'\\@';">${window.escapeHtml(o.zipcode || '')}\x3C/td>
-                        \x3Ctd>${window.escapeHtml(window.cleanOfficeName(o.officeName))}\x3C/td>
-                        \x3Ctd>${window.escapeHtml(o.province || '')}\x3C/td>
-                        \x3Ctd style="text-align: center; mso-number-format:'\\@';">${window.escapeHtml(o.productCode || '')}\x3C/td>
-                        \x3Ctd>${window.escapeHtml(window.cleanOfficeName(o.productName))}\x3C/td>
-                        \x3Ctd style="text-align: center;">${o.quantity}\x3C/td>
-                        \x3Ctd style="text-align: right;">${o.totalPrice.toFixed(2)}\x3C/td>
-                    \x3C/tr>
-            `;
-        });
-        
-        html += `
-                \x3C/tbody>
-            \x3C/table>
-        ${'\x3C/' + 'body>'}
-        ${'\x3C/' + 'html>'}
-        `;
-
-        var blob = new Blob([html], { type: "application/vnd.ms-excel;charset=utf-8" });
-        var url = URL.createObjectURL(blob);
-        var a = document.createElement("a");
-        a.href = url;
-        a.download = 'รายละเอียดการสั่งซื้อ_' + (window.currentMonthLabel || 'ข้อมูล') + '.xls';
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        setTimeout(function () { URL.revokeObjectURL(url); }, 100);
+    // Excel / PDF ของหน้าต่างรายละเอียดเดือน
+    window.exportBigLotMonthDetailToExcel = function () {
+        if (!window.currentMonthOrders || !window.currentMonthOrders.length) return;
+        const t = window.currentMonthLabel || 'ข้อมูล';
+        return bigLotXlsx(window.currentMonthOrders, 'ข้อมูลการสั่งซื้อ BigLot', t, 'รายละเอียดการสั่งซื้อ_' + t + '.xlsx');
     };
 
-    // Export Month Detail to PDF
     window.exportBigLotMonthDetailToPDF = function () {
-        if (!window.currentMonthOrders || window.currentMonthOrders.length === 0) return;
-        
-        var chartCanvas = document.getElementById('monthDetailChartCanvas');
-        window.tempChartImgSrc = '';
-        
-        if (chartCanvas && chartCanvas.parentElement) {
-            var canvasWrapper = chartCanvas.parentElement;
-            var origHeight = canvasWrapper.style.height;
-            // Temporarily set height to something tall so the chart aspect ratio is good for PDF
-            canvasWrapper.style.height = '800px';
-            if (window.monthDetailChartInstance) {
-                window.monthDetailChartInstance.resize();
-            }
-            
-            setTimeout(function() {
-                try {
-                    window.tempChartImgSrc = chartCanvas.toDataURL('image/png', 1.0);
-                } catch (e) {
-                    console.warn("Could not capture chart:", e);
-                }
-                
-                // Revert height
-                canvasWrapper.style.height = origHeight;
-                if (window.monthDetailChartInstance) {
-                    window.monthDetailChartInstance.resize();
-                }
-                
-                startPDFExport();
-            }, 150);
-        } else {
-            startPDFExport();
-        }
-
-        function startPDFExport() {
-            Swal.fire({
-            html: `
-                \x3Cdiv style="padding: 20px; font-family: Prompt, sans-serif; text-align: center;">
-                    ` + '\x3Cstyle>' + `
-                    .pdf-custom-spinner {
-                        width: 50px; height: 50px; border: 4px solid #ea580c; border-top-color: transparent;
-                        border-radius: 50%; animation: pdf-spin 1s linear infinite; margin: 0 auto 30px auto;
-                    }
-                    @keyframes pdf-spin { 100% { transform: rotate(360deg); } }
-                    ` + '\x3C/style>' + `
-                    \x3Ch2 style="font-size: 26px; font-weight: bold; color: #4b5563; margin-bottom: 40px;">กำลังสร้างไฟล์ PDF...\x3C/h2>
-                    \x3Cdiv class="pdf-custom-spinner">\x3C/div>
-                    \x3Cdiv id="pdf-loading-step-month" style="font-size: 15px; font-weight: bold; color: #374151;">กำลังเตรียมระบบ...\x3C/div>
-                \x3C/div>
-            `,
-            allowOutsideClick: false,
-            showConfirmButton: false,
-            background: '#ffffff',
-            didOpen: function () {
-                // Swal.showLoading(); // Removed to keep only the custom orange spinner
-            }
+        const L = window.currentMonthOrders; if (!L || !L.length) return;
+        const e = window.escapeHtml, t = window.currentMonthLabel || '', cv = document.getElementById('monthDetailChartCanvas'), src = cv ? cv.toDataURL('image/png') : '';
+        const num = v => v.toLocaleString('th-TH'), add = (o, k, x) => { const r = o[k] || (o[k] = { q: 0, m: 0, z: '99999', sub: {} }); r.q += x.quantity || 0; r.m += x.totalPrice || 0; const z = String(x.zipcode || '99999'); if (z < r.z) r.z = z; return r; };
+        const clean = v => String(v || '').replace(/\([^)]*\)/g, '').trim(), P = {};
+        L.forEach(o => {
+            const z = String(o.zipcode || '').trim(), rg = z === '34010' ? 'ศป.อุบลราชธานี (34010)' : z === '47010' ? 'ศป.สกลนคร (47010)' : String(o.province || '').trim() || 'ไม่ระบุจังหวัด';
+            const a = add(P, rg, o), b = add(a.sub, (clean(o.officeName) || 'ไม่ระบุที่ทำการ') + (z ? ' (' + z + ')' : ''), o);
+            add(b.sub, (clean(o.productName) || 'ไม่ระบุชื่อสินค้า') + (o.productCode ? ' (รหัส ' + String(o.productCode).trim() + ')' : ''), o);
         });
-
-        if (typeof window.jspdf === 'undefined') {
-            var script = document.createElement('script');
-            script.src = "https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js";
-            script.onload = function () { window.processBigLotMonthDetailPDF(); };
-            document.head.appendChild(script);
-        } else {
-            window.processBigLotMonthDetailPDF();
-        }
-        } // end startPDFExport
-    };
-
-    window.processBigLotMonthDetailPDF = function () {
-        var updateStep = function (text) {
-            var el = document.getElementById('pdf-loading-step-month');
-            if (el) el.innerText = text;
-            return new Promise(function (resolve) { setTimeout(resolve, 50); });
-        };
-
-        var tempContainer = null;
-        var pdf = null;
-        var currentPage = 1;
-        var marginX = 10;
-        var marginY = 10;
-        var pdfPageWidth = 0;
-        var availWidth = 0;
-        
-        updateStep('กำลังรวบรวมข้อมูล...')
-            .then(function () {
-                var jsPDF = window.jspdf.jsPDF;
-                pdf = new jsPDF('l', 'mm', 'a4');
-                pdfPageWidth = pdf.internal.pageSize.getWidth();
-                availWidth = pdfPageWidth - (marginX * 2);
-
-                var buildHeader = function (pageNum) {
-                    return '\x3Cdiv style="position: relative; width: 100%; border-bottom: 2px solid #EA580C; padding-bottom: 12px; margin-bottom: 20px; text-align: center;">' +
-                        '\x3Cdiv style="position: absolute; right: 0; top: 0px; font-size: 14px; color: #64748b; font-weight: bold;">หน้า ' + pageNum + '\x3C/div>' +
-                        '\x3Ch1 style="font-size: 26px; font-weight: bold; margin: 0; color: #1f2937; font-family: Prompt, sans-serif;">ข้อมูลการสั่งซื้อ: ' + window.escapeHtml(window.currentMonthLabel || '') + '\x3C/h1>' +
-                        '\x3C/div>';
-                };
-
-                var chartImgSrc = window.tempChartImgSrc || '';
-
-                var htmlPage1 = '\x3Cdiv style="width: 1400px; height: 990px; padding: 40px; background-color: #ffffff; font-family: Prompt, sans-serif; box-sizing: border-box; display: flex; flex-direction: column;">' +
-                    buildHeader(currentPage);
-
-                if (chartImgSrc) {
-                    htmlPage1 += '\x3Cdiv style="text-align: center; width: 100%; margin-top: 20px; flex-grow: 1; display: flex; flex-direction: column; justify-content: center; align-items: center;">' +
-                        '\x3Cimg src="' + chartImgSrc + '" style="max-width: 100%; height: auto; max-height: 750px; object-fit: contain;">' +
-                        '\x3C/div>';
-                }
-                htmlPage1 += '\x3C/div>';
-
-                tempContainer = document.createElement('div');
-                tempContainer.style.position = 'absolute';
-                tempContainer.style.left = '-9999px';
-                tempContainer.style.top = '0';
-                tempContainer.innerHTML = htmlPage1;
-                document.body.appendChild(tempContainer);
-
-                return updateStep('กำลังแคปเจอร์หน้ากราฟ...');
-            })
-            .then(function () {
-                return html2canvas(tempContainer, { scale: 2, useCORS: true, backgroundColor: '#ffffff', logging: false });
-            })
-            .then(function (canvasPage1) {
-                tempContainer.innerHTML = '';
-                var imgData1 = canvasPage1.toDataURL('image/jpeg', 1.0);
-                var imgHeight1 = (canvasPage1.height * availWidth) / canvasPage1.width;
-                pdf.addImage(imgData1, 'JPEG', marginX, marginY, availWidth, imgHeight1);
-                currentPage++;
-
-                // Group data exactly like popup
-                var regionData = {}; 
-                var regionOfficeData = {}; 
-                var officeTotals = {}; 
-                var allProducts = {};
-                var regionTotals = {};
-                var regionMinZip = {};
-
-                var expectedRegions = [
-                    { name: 'ศรีสะเกษ', zip: '33000' },
-                    { name: 'อุบลราชธานี', zip: '34000' },
-                    { name: 'ศป.อุบลราชธานี (34010)', zip: '34010' },
-                    { name: 'ยโสธร', zip: '35000' },
-                    { name: 'อำนาจเจริญ', zip: '37000' },
-                    { name: 'สกลนคร', zip: '47000' },
-                    { name: 'ศป.สกลนคร (47010)', zip: '47010' },
-                    { name: 'นครพนม', zip: '48000' },
-                    { name: 'มุกดาหาร', zip: '49000' }
-                ];
-                expectedRegions.forEach(function(er) {
-                    regionData[er.name] = {};
-                    regionTotals[er.name] = { qty: 0, price: 0 };
-                    regionOfficeData[er.name] = {};
-                    officeTotals[er.name] = {};
-                    regionMinZip[er.name] = er.zip;
-                });
-
-
-                window.currentMonthOrders.forEach(function(o) {
-                    var region = String(o.province).trim() || 'ไม่ระบุจังหวัด';
-                    var zip = String(o.zipcode).trim();
-                    if (zip === '34010') region = 'ศป.อุบลราชธานี (34010)';
-                    else if (zip === '47010') region = 'ศป.สกลนคร (47010)';
-
-                    var officeName = String(o.officeName).replace(/\([^)]*\)/g, '').trim() || 'ไม่ระบุที่ทำการ';
-                    var office = zip ? officeName + ' (' + zip + ')' : officeName;
-                    var product = String(o.productName).replace(/\([^)]*\)/g, '').trim() || 'ไม่ระบุชื่อสินค้า';
-                    allProducts[product] = true;
-
-                    if (!regionData[region]) {
-                        regionData[region] = {};
-                        regionTotals[region] = { qty: 0, price: 0 };
-                        regionOfficeData[region] = {};
-                        officeTotals[region] = {};
-                    }
-                    if (!regionData[region][product]) regionData[region][product] = { qty: 0, price: 0, code: String(o.productCode || '').trim() };
-                    if (!regionOfficeData[region][office]) {
-                        regionOfficeData[region][office] = {};
-                        officeTotals[region][office] = { qty: 0, price: 0 };
-                    }
-                    if (!regionOfficeData[region][office][product]) {
-                        regionOfficeData[region][office][product] = { qty: 0, price: 0, code: String(o.productCode || '').trim() };
-                    }
-
-                    regionData[region][product].qty += (o.quantity || 0);
-                    regionData[region][product].price += (o.totalPrice || 0);
-                    regionOfficeData[region][office][product].qty += (o.quantity || 0);
-                    regionOfficeData[region][office][product].price += (o.totalPrice || 0);
-                    
-                    officeTotals[region][office].qty += (o.quantity || 0);
-                    officeTotals[region][office].price += (o.totalPrice || 0);
-                    
-                    regionTotals[region].qty += (o.quantity || 0);
-                    regionTotals[region].price += (o.totalPrice || 0);
-                    
-                    if (!regionMinZip[region] || (zip && zip < regionMinZip[region])) {
-                        regionMinZip[region] = zip || '99999';
-                    }
-                });
-
-                var regions = Object.keys(regionData).sort(function(a, b) {
-                    var zipA = regionMinZip[a] || '99999';
-                    var zipB = regionMinZip[b] || '99999';
-                    if (zipA !== zipB) return zipA.localeCompare(zipB);
-                    return a.localeCompare(b);
-                });
-                var productsArray = Object.keys(allProducts);
-
-                var pageChunks = [];
-                var currentChunk = [];
-                var currentRowCount = 0;
-                var totalQty = 0;
-                var totalPrice = 0;
-                var maxRowsPerPage = 32;
-
-                regions.forEach(function(r) {
-                    var qty = regionTotals[r].qty;
-                    var price = regionTotals[r].price;
-                    totalQty += qty;
-                    totalPrice += price;
-
-                    // If a region row is added but we are too close to the bottom (e.g., at row 31 or 32), push to next page
-                    if (currentRowCount >= maxRowsPerPage - 2 && currentRowCount > 0) {
-                        pageChunks.push(currentChunk.join(''));
-                        currentChunk = [];
-                        currentRowCount = 0;
-                    }
-
-                    currentChunk.push('\x3Ctr style="background-color: #f9fafb;">' +
-                        '\x3Ctd style="padding: 10px 12px; border-bottom: 1px solid #e5e7eb; color: #059669; font-weight: bold; font-size: 14px;">' + window.escapeHtml(r) + '\x3C/td>' +
-                        '\x3Ctd style="padding: 10px 12px; border-bottom: 1px solid #e5e7eb; text-align: center; color: #059669; font-weight: bold; font-size: 14px;">' + qty.toLocaleString('th-TH') + '\x3C/td>' +
-                        '\x3Ctd style="padding: 10px 12px; border-bottom: 1px solid #e5e7eb; text-align: right; color: #059669; font-weight: bold; font-size: 14px;">' + window.formatCurrency(price) + '\x3C/td>' +
-                        '\x3C/tr>');
-                    currentRowCount++;
-                    
-                    var offices = Object.keys(regionOfficeData[r]).sort(function(a, b) {
-                        var matchA = a.match(/\((\d{5})\)$/);
-                        var matchB = b.match(/\((\d{5})\)$/);
-                        var zipA = matchA ? matchA[1] : '99999';
-                        var zipB = matchB ? matchB[1] : '99999';
-                        if (zipA !== zipB) return zipA.localeCompare(zipB);
-                        return a.localeCompare(b);
-                    });
-                    
-                    offices.forEach(function(office) {
-                        var oQty = officeTotals[r][office].qty;
-                        var oPrice = officeTotals[r][office].price;
-
-                        // Check if adding an office would strand it at the bottom of the page
-                        if (currentRowCount >= maxRowsPerPage - 1 && currentRowCount > 0) {
-                            pageChunks.push(currentChunk.join(''));
-                            currentChunk = [];
-                            currentRowCount = 0;
-                        }
-
-                        currentChunk.push('\x3Ctr style="background-color: #f3f4f6;">' +
-                            '\x3Ctd style="padding: 8px 12px 8px 30px; border-bottom: 1px solid #f3f4f6; color: #2563eb; font-weight: 600; font-size: 13px;">└ ' + window.escapeHtml(office) + '\x3C/td>' +
-                            '\x3Ctd style="padding: 8px 12px; border-bottom: 1px solid #f3f4f6; text-align: center; color: #2563eb; font-weight: 600; font-size: 13px;">' + oQty.toLocaleString('th-TH') + '\x3C/td>' +
-                            '\x3Ctd style="padding: 8px 12px; border-bottom: 1px solid #f3f4f6; text-align: right; color: #2563eb; font-weight: 600; font-size: 13px;">' + window.formatCurrency(oPrice) + '\x3C/td>' +
-                            '\x3C/tr>');
-                        currentRowCount++;
-
-                        productsArray.forEach(function(p) {
-                            var pData = regionOfficeData[r][office][p];
-                            if (pData && pData.qty > 0) {
-                                if (currentRowCount >= maxRowsPerPage) {
-                                    pageChunks.push(currentChunk.join(''));
-                                    currentChunk = [];
-                                    currentRowCount = 0;
-                                }
-
-                                var codeDisplay = pData.code ? ' \x3Cspan style="color: #ea580c; font-size: 11px;">(รหัส: ' + window.escapeHtml(pData.code) + ')\x3C/span>' : '';
-                                currentChunk.push('\x3Ctr style="background-color: #ffffff;">' +
-                                    '\x3Ctd style="padding: 6px 12px 6px 50px; border-bottom: 1px solid #f9fafb; color: #6b7280; font-size: 12px;">└ ' + window.escapeHtml(p) + codeDisplay + '\x3C/td>' +
-                                    '\x3Ctd style="padding: 6px 12px; border-bottom: 1px solid #f9fafb; text-align: center; color: #4b5563; font-size: 12px;">' + pData.qty.toLocaleString('th-TH') + '\x3C/td>' +
-                                    '\x3Ctd style="padding: 6px 12px; border-bottom: 1px solid #f9fafb; text-align: right; color: #4b5563; font-size: 12px;">' + window.formatCurrency(pData.price) + '\x3C/td>' +
-                                    '\x3C/tr>');
-                                currentRowCount++;
-                            }
-                        });
-                    });
-                });
-
-                if (currentChunk.length > 0) {
-                    pageChunks.push(currentChunk.join(''));
-                }
-
-                var index = 0;
-                var length = pageChunks.length;
-
-                function processNextChunk() {
-                    if (index >= length) {
-                        return Promise.resolve();
-                    }
-                    var chunk = pageChunks[index];
-                    var currentI = index;
-                    return updateStep('กำลังเรนเดอร์ตาราง (ส่วนที่ ' + (currentI + 1) + ')...')
-                        .then(function () {
-                            pdf.addPage('a4', 'p');
-                            var tbodyHtml = chunk;
-
-                            if (index + 1 >= length) {
-                                tbodyHtml += '\x3Ctr style="background-color: #f3f4f6; border-top: 2px solid #e5e7eb;">' +
-                                    '\x3Ctd style="padding: 14px; font-weight: bold; text-align: right; color: #1f2937; font-size: 15px;">รวมทั้งหมด\x3C/td>' +
-                                    '\x3Ctd style="padding: 14px; text-align: center; font-weight: bold; color: #1f2937; font-size: 15px;">' + totalQty.toLocaleString('th-TH') + '\x3C/td>' +
-                                    '\x3Ctd style="padding: 14px; text-align: right; font-weight: bold; color: #059669; font-size: 15px;">' + window.formatCurrency(totalPrice) + '\x3C/td>' +
-                                    '\x3C/tr>';
-                            }
-
-                            var theadHtml = '\x3Cthead style="background-color: #062e21; color: white; font-size: 15px;">' +
-                                '\x3Ctr style="vertical-align: middle;">' +
-                                '\x3Cth style="padding: 14px 14px; text-align: left; width: 65%;">จังหวัด / ที่ทำการ / รายการสินค้า\x3C/th>' +
-                                '\x3Cth style="padding: 14px 14px; text-align: center; width: 15%;">จำนวนที่สั่ง (หน่วย)\x3C/th>' +
-                                '\x3Cth style="padding: 14px 14px; text-align: right; width: 20%;">จำนวนเงิน (บาท)\x3C/th>' +
-                                '\x3C/tr>' +
-                                '\x3C/thead>';
-
-                            var buildHeader = function (pageNum) {
-                                return '\x3Cdiv style="position: relative; width: 100%; border-bottom: 2px solid #EA580C; padding-bottom: 12px; margin-bottom: 20px; text-align: center;">' +
-                                    '\x3Cdiv style="position: absolute; right: 0; top: 0px; font-size: 14px; color: #64748b; font-weight: bold;">หน้า ' + pageNum + '\x3C/div>' +
-                                    '\x3Ch1 style="font-size: 26px; font-weight: bold; margin: 0; color: #1f2937; font-family: Prompt, sans-serif;">ข้อมูลการสั่งซื้อ: ' + window.escapeHtml(window.currentMonthLabel || '') + '\x3C/h1>' +
-                                    '\x3C/div>';
-                            };
-
-                            var htmlPage = '\x3Cdiv style="width: 990px; height: 1400px; padding: 40px; background-color: #ffffff; font-family: Prompt, sans-serif; box-sizing: border-box; display: flex; flex-direction: column;">' +
-                                buildHeader(currentPage) +
-                                '\x3Cdiv style="flex-grow: 1;">' +
-                                '\x3Ctable style="width: 100%; border-collapse: collapse; margin-top: 10px;">' +
-                                theadHtml + '\x3Ctbody>' + tbodyHtml + '\x3C/tbody>' +
-                                '\x3C/table>' +
-                                '\x3C/div>' +
-                                '\x3C/div>';
-
-                            tempContainer.innerHTML = htmlPage;
-                            return html2canvas(tempContainer, { scale: 2, useCORS: true, backgroundColor: '#ffffff', logging: false });
-                        })
-                        .then(function (canvasPage) {
-                            tempContainer.innerHTML = '';
-                            var imgData = canvasPage.toDataURL('image/jpeg', 1.0);
-                            var portraitWidth = pdf.internal.pageSize.getWidth();
-                            var availPortraitWidth = portraitWidth - (marginX * 2);
-                            var imgHeight = (canvasPage.height * availPortraitWidth) / canvasPage.width;
-                            pdf.addImage(imgData, 'JPEG', marginX, marginY, availPortraitWidth, imgHeight);
-                            currentPage++;
-                            index++;
-                            return processNextChunk();
-                        });
-                }
-                return processNextChunk();
-            })
-            .then(function () {
-                return updateStep('กำลังบันทึกไฟล์...');
-            })
-            .then(function () {
-                if (tempContainer && tempContainer.parentNode) {
-                    tempContainer.parentNode.removeChild(tempContainer);
-                }
-                pdf.save('รายละเอียดการสั่งซื้อ_' + (window.currentMonthLabel || 'ข้อมูล') + '.pdf');
-                Swal.close();
-            })
-            .catch(function (error) {
-                console.error("PDF Error:", error);
-                if (tempContainer && tempContainer.parentNode) {
-                    tempContainer.parentNode.removeChild(tempContainer);
-                }
-                Swal.fire('ข้อผิดพลาด', 'ไม่สามารถสร้างไฟล์ PDF ได้: ' + error.message, 'error');
+        const keys = o => Object.keys(o).sort((a, b) => o[a].z.localeCompare(o[b].z) || a.localeCompare(b, 'th')), rows = [];
+        keys(P).forEach(r => {
+            rows.push({ g: 1, c: [e(r), num(P[r].q), window.formatCurrency(P[r].m)] });
+            keys(P[r].sub).forEach(f => {
+                const O = P[r].sub[f]; rows.push({ g: 2, c: ['<span style="padding-left:16px">' + e(f) + '</span>', num(O.q), window.formatCurrency(O.m)] });
+                keys(O.sub).forEach(p => rows.push({ c: ['<span style="display:block;padding-left:34px">' + e(p) + '</span>', num(O.sub[p].q), window.formatCurrency(O.sub[p].m)] }));
             });
+        });
+        const q = L.reduce((s, o) => s + (o.quantity || 0), 0), m = L.reduce((s, o) => s + (o.totalPrice || 0), 0);
+        return window.thpPdf({
+            title: 'ข้อมูลการสั่งซื้อ BigLot', sub: t, boxes: [['จำนวนใบสั่งซื้อ', num(L.length) + ' รายการ'], ['จำนวนสินค้า', num(q) + ' ชิ้น'], ['มูลค่าสั่งซื้อ', window.formatCurrency(m) + ' บาท']],
+            image: src && { title: 'ยอดสั่งซื้อแยกพื้นที่ (บาท)', src: src }, cols: [{ t: 'จังหวัด / ที่ทำการ / สินค้า', w: 64 }, { t: 'จำนวน (ชิ้น)', w: 16, a: 'r' }, { t: 'จำนวนเงิน (บาท)', w: 20, a: 'r' }],
+            rows: rows, total: ['รวมทั้งหมด', num(q), window.formatCurrency(m)], file: 'รายละเอียดการสั่งซื้อ_' + (t || 'ข้อมูล') + '.pdf'
+        });
     };
 
     window.openEditBigLotOrderModal = function(index) {

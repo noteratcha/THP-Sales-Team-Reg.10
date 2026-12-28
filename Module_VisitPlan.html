@@ -426,7 +426,7 @@
                 XLSX.utils.book_append_sheet(wb, ws, 'เป้า ' + p.planYear + ' รายที่ทำการ');
                 XLSX.utils.book_append_sheet(wb, wt, 'สรุปแยกทีม');
                 XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(longA), 'รูปแบบชีตเป้าหมาย');
-                XLSX.writeFile(wb, 'เป้าหมายการเข้าพบลูกค้า_' + p.planYear + '.xlsx');
+                window.thpXlsx(wb, 'เป้าหมายการเข้าพบลูกค้า_' + p.planYear + '.xlsx');
             }).catch(function () { Swal.fire('ดาวน์โหลดไม่สำเร็จ', 'โหลดไลบรารี Excel ไม่ได้ ลองใหม่อีกครั้ง', 'error'); });
         };
 

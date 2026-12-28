@@ -278,9 +278,9 @@
                         class="fas fa-chevron-down text-gray-400 text-[10px] absolute right-3 transition-transform duration-200"></i>
                 </button>
                 <div id="filterSubjectDropdown"
-                    class="hidden absolute z-50 w-full min-w-[220px] bg-white border border-gray-200/80 rounded-xl shadow-2xl mt-1.5 max-h-60 overflow-y-auto custom-scrollbar backdrop-blur-md bg-white/95">
+                    class="hidden absolute z-50 w-full min-w-[220px] bg-white border border-gray-200/80 rounded-xl shadow-2xl mt-1.5 max-h-60 overflow-y-auto custom-scrollbar bg-white/95">
                     <label
-                        class="flex items-center px-3 py-2.5 hover:bg-gray-50 cursor-pointer border-b border-gray-100 sticky top-0 bg-white/95 backdrop-blur z-10">
+                        class="flex items-center px-3 py-2.5 hover:bg-gray-50 cursor-pointer border-b border-gray-100 sticky top-0 bg-white/95 z-10">
                         <input type="checkbox" value="ALL" checked onchange="toggleFilterSubjectAll(this)"
                             class="mr-2 accent-theme-orange w-3.5 h-3.5 rounded">
                         <span class="text-xs font-bold text-gray-700">เลือกทั้งหมด</span>
@@ -335,9 +335,9 @@
                         class="fas fa-chevron-down text-gray-400 text-[10px] absolute right-3 transition-transform duration-200"></i>
                 </button>
                 <div id="filterSalesDropdown"
-                    class="hidden absolute z-50 w-full min-w-[200px] bg-white border border-gray-200/80 rounded-xl shadow-2xl mt-1.5 max-h-60 overflow-y-auto custom-scrollbar backdrop-blur-md bg-white/95">
+                    class="hidden absolute z-50 w-full min-w-[200px] bg-white border border-gray-200/80 rounded-xl shadow-2xl mt-1.5 max-h-60 overflow-y-auto custom-scrollbar bg-white/95">
                     <label
-                        class="flex items-center px-3 py-2.5 hover:bg-gray-50 cursor-pointer border-b border-gray-100 sticky top-0 bg-white/95 backdrop-blur z-10">
+                        class="flex items-center px-3 py-2.5 hover:bg-gray-50 cursor-pointer border-b border-gray-100 sticky top-0 bg-white/95 z-10">
                         <input type="checkbox" value="ALL" checked onchange="toggleFilterSalesAll(this)"
                             class="mr-2 accent-theme-orange w-3.5 h-3.5 rounded">
                         <span class="text-xs font-bold text-gray-700">เลือกทั้งหมด</span>
@@ -357,9 +357,9 @@
                         class="fas fa-chevron-down text-gray-400 text-[10px] absolute right-3 transition-transform duration-200"></i>
                 </button>
                 <div id="filterCustomerGroupDropdown"
-                    class="hidden absolute z-50 w-full min-w-[200px] bg-white border border-gray-200/80 rounded-xl shadow-2xl mt-1.5 max-h-60 overflow-y-auto custom-scrollbar backdrop-blur-md bg-white/95">
+                    class="hidden absolute z-50 w-full min-w-[200px] bg-white border border-gray-200/80 rounded-xl shadow-2xl mt-1.5 max-h-60 overflow-y-auto custom-scrollbar bg-white/95">
                     <label
-                        class="flex items-center px-3 py-2.5 hover:bg-gray-50 cursor-pointer border-b border-gray-100 sticky top-0 bg-white/95 backdrop-blur z-10">
+                        class="flex items-center px-3 py-2.5 hover:bg-gray-50 cursor-pointer border-b border-gray-100 sticky top-0 bg-white/95 z-10">
                         <input type="checkbox" value="ALL" checked onchange="toggleFilterCustomerGroupAll(this)"
                             class="mr-2 accent-theme-orange w-3.5 h-3.5 rounded">
                         <span class="text-xs font-bold text-gray-700">เลือกทั้งหมด</span>
@@ -415,7 +415,7 @@
                         </select>
                     </div>
                     <button type="button" onclick="exportVisitDataToExcel()"
-                        class="text-xs bg-theme-orange text-white hover:bg-orange-600 px-4 py-1.5 rounded-full font-normal shadow-sm flex items-center gap-1 transition transform hover:scale-105">
+                        class="thp-btn-secondary">
                         <i class="fas fa-file-excel"></i> Excel
                     </button>
                 </div>
@@ -1265,7 +1265,7 @@
 
     <!-- Modal: Visit Summary -->
     <div id="visitSummaryModal" class="fixed inset-0 z-[100] hidden flex items-center justify-center p-4 sm:p-6 opacity-0 transition-opacity duration-300">
-        <div class="absolute inset-0 bg-gray-900/50 backdrop-blur-sm" onclick="closeVisitSummaryModal()"></div>
+        <div class="absolute inset-0 bg-gray-900/50" onclick="closeVisitSummaryModal()"></div>
         <div class="bg-white rounded-2xl shadow-2xl w-full max-w-7xl max-h-[90vh] overflow-hidden relative flex flex-col transform scale-95 transition-transform duration-300">
             <!-- Header -->
             <!-- มือถือ: ชื่ออยู่แถวบน ปุ่มอยู่แถวล่าง (เดิมบีบแถวเดียวจนชื่อแตกคำละบรรทัด) ปุ่มปิดลอยมุมขวาบน -->
@@ -1382,7 +1382,8 @@
             const thSeq = document.createElement('th'); thSeq.className = "py-3 px-4 text-left font-semibold text-sm whitespace-nowrap"; thSeq.textContent = "ลำดับที่"; theadRow.appendChild(thSeq);
             if (data.length > 0) {
                 const headers = data[0]; columnToHideIndex = headers.indexOf("ปน./ปข.");
-                headers.forEach((h, index) => {
+                visitColOrder(headers.length).forEach(index => {
+                    const h = headers[index];
                     if (index === columnToHideIndex) return;
                     const th = document.createElement('th'); th.className = "py-3 px-4 text-left font-semibold text-sm whitespace-nowrap"; th.textContent = (h === 'พนักงานขาย') ? 'ทีม' : h; theadRow.appendChild(th);
                 });
@@ -1590,6 +1591,13 @@
         });
     });
 
+    // ลำดับคอลัมน์บนจอ: ชื่อลูกค้า → วันที่ → ที่เหลือตามชีต (ดัชนีข้อมูลเดิมไม่เปลี่ยน)
+    function visitColOrder(n) {
+        const o = n > 7 ? [7, 0] : [0];
+        for (let i = 1; i < n; i++) if (i !== 7) o.push(i);
+        return o;
+    }
+
     function renderPage() {
         const tbody = document.getElementById('tableBody');
         if (!tbody) return;
@@ -1640,7 +1648,7 @@
             tdSeq.textContent = absoluteIndex + 1;
             tr.appendChild(tdSeq);
 
-            for (let cellIndex = 0; cellIndex < rowData.length - 1; cellIndex++) {
+            for (const cellIndex of visitColOrder(rowData.length - 1)) {
                 if (cellIndex === columnToHideIndex) continue;
                 const cell = rowData[cellIndex];
                 const td = document.createElement('td');
@@ -1654,6 +1662,7 @@
                     td.textContent = String(cell || '').replace(/^(\d{1,2}\/\d{1,2}\/)(\d{4})/, (m, dm, y) => dm + window.thpBE(y));
                 } else {
                     td.textContent = cell;
+                    if (cellIndex === 7) td.className = "py-3 px-4 text-sm font-semibold text-gray-900 whitespace-nowrap";
                 }
                 tr.appendChild(td);
             }
@@ -1679,11 +1688,11 @@
     window.exportVisitDataToExcel = function () {
         if (!filteredRows || filteredRows.length === 0) { Swal.fire('ไม่มีข้อมูล', 'ไม่มีข้อมูลสำหรับดาวน์โหลด กรุณาตรวจสอบเงื่อนไขการกรอง', 'warning'); return; }
         const exportHeaders = ['วันที่', 'หัวข้อเรื่อง', 'กลุ่มลูกค้า', 'สำนักงาน (ปข./ปน.)', 'ชื่อที่ทำการ', 'รหัสไปรษณีย์', 'ทีม/พนักงานขาย', 'ชื่อผู้ประกอบการ', 'เบอร์โทรศัพท์', 'ประเภทสินค้า', 'ช่องทางการจำหน่าย', 'ปริมาณการจัดส่ง', 'ผู้ขนส่งปัจจุบัน', 'สิ่งที่ต้องการ', 'ปัญหา', 'ข้อเสนอแนะ', 'สถานะ Post Family', 'เลข Post Family', 'ลิงก์รูปภาพ', 'ผลการนำเสนอ', 'บริการที่แนะนำ', 'สาเหตุที่ยอดลดลง', 'แผนเข้าพบอีกครั้ง'];
-        const exportData = filteredRows.map((row) => { let r = [...row]; r.pop(); if (r[22] && window.thpRevisit) r[22] = window.thpRevisit.label(r[22]); if (r[8]) r[8] = String(r[8]).replace(/^'/, ""); return r; });
+        const exportData = filteredRows.map((row) => { let r = [...row]; r.pop(); if (r[22] && window.thpRevisit) r[22] = window.thpRevisit.label(r[22]); if (r[8]) r[8] = String(r[8]).replace(/^'/, ""); r[0] = String(r[0] || '').replace(/^(\d{1,2}\/\d{1,2}\/)(\d{4})/, (m, a, y) => a + window.thpBE(y)); return r; });
         const ws = XLSX.utils.aoa_to_sheet([exportHeaders, ...exportData]);
-        const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, "Visit Data");
+        const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, "ข้อมูลการเข้าพบลูกค้า");
         const d = new Date(); const fileName = `ข้อมูลการเข้าพบลูกค้า_${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}.xlsx`;
-        XLSX.writeFile(wb, fileName);
+        window.thpXlsx(wb, fileName);
     }
 
     function dataLoadFailed(error) {
@@ -2032,10 +2041,10 @@
         });
 
         const extendedColors = [
-            '#e27d3d', '#062e21', '#93e9be', '#3b82f6', '#8b5cf6',
+            '#e27d3d', '#062e21', '#93e9be', '#3b82f6', '#0f766e',
             '#ec4899', '#ef4444', '#f59e0b', '#10b981', '#06b6d4',
-            '#6366f1', '#d946ef', '#f43f5e', '#84cc16', '#14b8a6',
-            '#0284c7', '#4f46e5', '#c026d3', '#e11d48', '#ea580c',
+            '#475569', '#b45309', '#f43f5e', '#84cc16', '#14b8a6',
+            '#0284c7', '#1d4ed8', '#78716c', '#e11d48', '#ea580c',
             '#ca8a04', '#65a30d', '#16a34a', '#0d9488', '#0891b2'
         ];
 
@@ -2087,9 +2096,10 @@
             return {
                 label: salesName,
                 data: sortedKeys.map(key => salesStats[key][salesName] || 0),
-                backgroundColor: extendedColors[index % extendedColors.length],
-                borderColor: extendedColors[index % extendedColors.length],
-                borderRadius: 4,
+                backgroundColor: '#0b3d2e',
+                hoverBackgroundColor: '#166534',
+                maxBarThickness: 64,
+                inflateAmount: 0.7,
                 stack: 'Stack 0',
                 order: 2
             };
@@ -2109,17 +2119,15 @@
             type: 'line',
             label: 'เป้าหมายรวม',
             data: totalTargetData,
-            borderColor: '#ef4444',
-            backgroundColor: '#ffffff',
-            borderWidth: 3,
-            borderDash: [5, 5],
-            pointRadius: 4,
-            pointHoverRadius: 7,
-            pointBorderWidth: 2,
-            pointBackgroundColor: '#ffffff',
-            pointBorderColor: '#ef4444',
+            borderColor: '#c2410c',
+            backgroundColor: '#c2410c',
+            showLine: false,
+            pointStyle: 'line',
+            pointRadius: c => c.raw > 0 ? Math.min(26, ((c.chart.chartArea || {}).width || 600) / Math.max(1, sortedKeys.length) * 0.36) : 0,
+            pointHoverRadius: c => c.raw > 0 ? Math.min(28, ((c.chart.chartArea || {}).width || 600) / Math.max(1, sortedKeys.length) * 0.4) : 0,
+            pointBorderWidth: 3,
+            pointBorderColor: '#c2410c',
             fill: false,
-            tension: 0.3,
             order: 1
         });
 
@@ -2336,7 +2344,9 @@
                     }
                 },
                 plugins: {
-                    legend: { position: 'bottom' },
+                    legend: { position: 'bottom', onClick: null, labels: { usePointStyle: true, font: { size: 13 }, generateLabels: () => [
+                        { text: 'เข้าพบจริง (ครั้ง)', fillStyle: '#0b3d2e', strokeStyle: '#0b3d2e', pointStyle: 'rect' },
+                        { text: 'เป้าหมายรวม', fillStyle: '#c2410c', strokeStyle: '#c2410c', lineWidth: 3, pointStyle: 'line' }] } },
                     tooltip: {
                         enabled: false,
                         position: 'nearest',
@@ -2370,8 +2380,8 @@
                             return 'top';
                         },
                         offset: c => c.dataset.type === 'line' ? 6 : 4,
-                        color: c => c.dataset.type === 'line' ? '#ef4444' : '#6b7280',
-                        font: { weight: 'bold', family: "'Prompt', sans-serif", size: 10 },
+                        color: c => c.dataset.type === 'line' ? '#c2410c' : '#1f2937',
+                        font: { weight: 'bold', family: "'Prompt', sans-serif", size: 13 },
                         backgroundColor: c => c.dataset.type === 'line' ? 'rgba(255, 255, 255, 0.85)' : 'transparent',
                         borderRadius: 4,
                         padding: c => c.dataset.type === 'line' ? 4 : 0,
@@ -2783,7 +2793,7 @@
         const vmTeamsMet = filteredTeams.filter((t, i) => targetData[i] > 0 && actualData[i] >= targetData[i]).length;
         const vmOutcomeN = globalTotalSuccess + globalTotalFail;
         const vmClosePct = vmOutcomeN ? (globalTotalSuccess * 100 / vmOutcomeN).toFixed(2) : '0.00';
-        const vmSvc = [['e-Commerce', globalGroupECO, '#ea580c'], ['ไปรษณียภัณฑ์/การเงิน/ค้าปลีก', globalGroupRET, '#0b3d2e'], ['ระหว่างประเทศ', globalGroupINT, '#2563eb'], ['Fuze Post', globalGroupFUZ, '#9333ea']];
+        const vmSvc = [['e-Commerce', globalGroupECO, '#ea580c'], ['ไปรษณียภัณฑ์/การเงิน/ค้าปลีก', globalGroupRET, '#0b3d2e'], ['ระหว่างประเทศ', globalGroupINT, '#2563eb'], ['Fuze Post', globalGroupFUZ, '#0f766e']];
         const vmSvcMax = Math.max(1, ...vmSvc.map(s => s[1]));
         const vmSvcHtml = vmSvc.map(s => `<div class="vm-sv"><span>${s[0]}</span><span class="vm-t"><i style="width:${s[1] * 100 / vmSvcMax}%;background:${s[2]}"></i></span><b>${s[1].toLocaleString()}</b></div>`).join('');
         // PDF อ่านตัวเลขสรุปจากตัวแปรนี้ (เดิมอ่านจากไอคอนในการ์ด)
@@ -2975,7 +2985,7 @@
             showConfirmButton: false,
             backdrop: 'rgba(17, 24, 39, 0.4)',
             customClass: {
-                container: 'custom-swal-container z-[9999] backdrop-blur-sm',
+                container: 'custom-swal-container z-[9999]',
                 popup: 'custom-swal-popup bg-white w-full max-w-[98vw] h-[96vh] max-h-[96vh] border border-gray-100 shadow-2xl !rounded-2xl'
             },
             didOpen: () => {
@@ -3209,7 +3219,7 @@
         if (popupEl && !loaderEl) {
             loaderEl = document.createElement('div');
             loaderEl.id = 'localPdfLoader';
-            loaderEl.className = 'absolute inset-0 bg-white/80 backdrop-blur-sm z-[9999] flex flex-col items-center justify-center rounded-2xl transition-opacity duration-300';
+            loaderEl.className = 'absolute inset-0 bg-white/80 z-[9999] flex flex-col items-center justify-center rounded-2xl transition-opacity duration-300';
             loaderEl.innerHTML = `
                 <i class="fas fa-circle-notch fa-spin text-theme-orange text-5xl mb-4"></i>
                 <p id="localPdfLoaderText" class="text-lg font-bold text-gray-800">กำลังเตรียมระบบสร้าง PDF...</p>
@@ -3629,7 +3639,7 @@
             statsRow2.style.cssText = "display: flex; flex-wrap: wrap; justify-content: space-around; align-items: center; font-size: 13px; font-weight: bold; color: #475569; gap: 8px;";
             statsRow2.innerHTML = `
                 <div>ระหว่างประเทศ: <span style="color:#3b82f6; font-size: 16px;">${statINT}</span></div>
-                <div>e-Commerce: <span style="color:#a855f7; font-size: 16px;">${statECO}</span></div>
+                <div>e-Commerce: <span style="color:#15803d; font-size: 16px;">${statECO}</span></div>
                 <div>ไปรษณียภัณฑ์/การเงิน/ค้าปลีก: <span style="color:#ca8a04; font-size: 16px;">${statRET}</span></div>
                 <div>Fuze Post: <span style="color:#ec4899; font-size: 16px;">${statFUZ}</span></div>
             `;
@@ -3884,7 +3894,7 @@
         const date = new Date();
         const timestamp = date.getFullYear() + String(date.getMonth() + 1).padStart(2, '0') + String(date.getDate()).padStart(2, '0');
 
-        XLSX.writeFile(wb, `Ranking_Offices_${monthLabel}_${timestamp}.xlsx`);
+        window.thpXlsx(wb, `Ranking_Offices_${monthLabel}_${timestamp}.xlsx`);
     };
 
     // ==========================================
@@ -4040,7 +4050,7 @@
         const date = new Date();
         const timestamp = date.getFullYear() + String(date.getMonth() + 1).padStart(2, '0') + String(date.getDate()).padStart(2, '0');
 
-        XLSX.writeFile(wb, `Team_Summary_${monthLabel}_${timestamp}.xlsx`);
+        window.thpXlsx(wb, `Team_Summary_${monthLabel}_${timestamp}.xlsx`);
     };
 
     // ==========================================
@@ -4133,7 +4143,7 @@
         const date = new Date();
         const timestamp = date.getFullYear() + String(date.getMonth() + 1).padStart(2, '0') + String(date.getDate()).padStart(2, '0');
 
-        XLSX.writeFile(wb, `Office_Summary_${monthLabel}_${timestamp}.xlsx`);
+        window.thpXlsx(wb, `Office_Summary_${monthLabel}_${timestamp}.xlsx`);
     };
 </script>
 
@@ -4156,7 +4166,7 @@
         if (popupEl && !loaderEl) {
             loaderEl = document.createElement('div');
             loaderEl.id = 'localImageLoader';
-            loaderEl.className = 'absolute inset-0 bg-white/80 backdrop-blur-sm z-[9999] flex flex-col items-center justify-center rounded-2xl transition-opacity duration-300';
+            loaderEl.className = 'absolute inset-0 bg-white/80 z-[9999] flex flex-col items-center justify-center rounded-2xl transition-opacity duration-300';
             loaderEl.innerHTML = `
                 <i class="fas fa-circle-notch fa-spin text-theme-orange text-5xl mb-4"></i>
                 <p id="localImageLoaderText" class="text-lg font-bold text-gray-800">กำลังจัดเตรียมรูปภาพ...</p>
@@ -4884,14 +4894,14 @@
                     ${card('Lead', r.lead.toLocaleString(), 'fa-user-tag', 'text-sky-600')}
                     ${card('เข้าพบ', r.visit.toLocaleString(), 'fa-handshake', 'text-orange-600')}
                     ${card('ปิดได้', r.ok.toLocaleString(), 'fa-check-circle', 'text-emerald-600', 'ปิดไม่ได้ ' + r.ng.toLocaleString())}
-                    ${card('อัตราปิดได้', rate, 'fa-percent', 'text-violet-600', decided > 0 ? 'จาก ' + decided + ' รายที่มีผล' : 'ยังไม่มีผลการเสนอ')}
+                    ${card('อัตราปิดได้', rate, 'fa-percent', 'text-blue-600', decided > 0 ? 'จาก ' + decided + ' รายที่มีผล' : 'ยังไม่มีผลการเสนอ')}
                 </div>
             </div>`;
         };
         box.innerHTML = `
             <div class="grid grid-cols-1 lg:grid-cols-2 gap-3">
                 ${group('สะสมเดือนนี้', monthStr, sum(dataMonth), { border: 'border-blue-100', bg: 'bg-blue-50/50', text: 'text-blue-800', icon: 'fa-calendar-alt' })}
-                ${group('เมื่อวาน', yesterdayStr, sum(dataYesterday), { border: 'border-purple-100', bg: 'bg-purple-50/50', text: 'text-purple-800', icon: 'fa-calendar-day' })}
+                ${group('เมื่อวาน', yesterdayStr, sum(dataYesterday), { border: 'border-blue-100', bg: 'bg-blue-50/50', text: 'text-blue-800', icon: 'fa-calendar-day' })}
             </div>
             <div class="mt-2 text-[11px] text-gray-400 flex items-center gap-1.5"><i class="fas fa-hand-pointer"></i> คลิกชื่อจังหวัด ทีม หรือที่ทำการในตาราง เพื่อดูรายการเข้าพบ · แถวสีเหลืองอ่อน = มีความเคลื่อนไหว</div>`;
     }
@@ -5066,7 +5076,7 @@
         });
 
         const renderTableHtml = (data, dateRangeStr, isPurple = false) => {
-            const colStyle = isPurple ? 'background-color: #faf5ff; color: #9333ea;' : 'background-color: #eff6ff; color: #2563eb;';
+            const colStyle = isPurple ? 'background-color: #faf5ff; color: #0f766e;' : 'background-color: #eff6ff; color: #2563eb;';
             const rowStyle = isPurple ? 'background-color: #f3e8ff; color: #581c87;' : 'background-color: #dbeafe; color: #1e3a8a;';
             const intStyle = isPurple ? 'background-color: #e9d5ff; color: #581c87;' : 'background-color: #bfdbfe; color: #1e3a8a;';
 
@@ -5761,7 +5771,7 @@
             return '<div class="pvg"><div class="pv"><span class="n">' + esc(pv) + '<small>' + L.length + ' ทีม</small></span><span class="b"><i style="width:' + Math.min(100, p) + '%;background:' + col(p) + '"></i></span><span class="v"><b>' + num(a) + '</b>/' + num(b) + '</span><span class="p"><span class="pill" style="background:' + col(p) + '">' + p + '%</span></span></div>' + L.map(tRow).join('') + '</div>';
         }).join('');
         var outN = (S.success || 0) + (S.fail || 0), closeP = pct(S.success || 0, outN);
-        var svc = [['e-Commerce', S.ECO || 0, '#ea580c'], ['ไปรษณียภัณฑ์/การเงิน/ค้าปลีก', S.RET || 0, '#0b3d2e'], ['ระหว่างประเทศ', S.INT || 0, '#2563eb'], ['Fuze Post', S.FUZ || 0, '#9333ea']];
+        var svc = [['e-Commerce', S.ECO || 0, '#ea580c'], ['ไปรษณียภัณฑ์/การเงิน/ค้าปลีก', S.RET || 0, '#0b3d2e'], ['ระหว่างประเทศ', S.INT || 0, '#2563eb'], ['Fuze Post', S.FUZ || 0, '#0f766e']];
         var svcMax = Math.max(1, svc[0][1], svc[1][1], svc[2][1], svc[3][1]);
         var totP = pct(S.actual || 0, S.target || 0);
         var sumHtml = '<div class="sum">' +
@@ -5891,7 +5901,7 @@
     var loader = function (text) {
         var pop = document.querySelector('.custom-swal-popup'), el = document.getElementById('vmrLoader');
         if (!pop) return { set: function () { }, done: function () { } };
-        if (!el) { el = document.createElement('div'); el.id = 'vmrLoader'; el.className = 'absolute inset-0 bg-white/80 backdrop-blur-sm z-[9999] flex flex-col items-center justify-center rounded-2xl'; el.innerHTML = '<i class="fas fa-circle-notch fa-spin text-theme-orange text-5xl mb-4"></i><p class="text-lg font-bold text-gray-800" id="vmrLoaderText"></p>'; pop.appendChild(el); }
+        if (!el) { el = document.createElement('div'); el.id = 'vmrLoader'; el.className = 'absolute inset-0 bg-white/80 z-[9999] flex flex-col items-center justify-center rounded-2xl'; el.innerHTML = '<i class="fas fa-circle-notch fa-spin text-theme-orange text-5xl mb-4"></i><p class="text-lg font-bold text-gray-800" id="vmrLoaderText"></p>'; pop.appendChild(el); }
         el.style.display = 'flex';
         var set = function (t) { var x = document.getElementById('vmrLoaderText'); if (x) x.textContent = t; };
         set(text);

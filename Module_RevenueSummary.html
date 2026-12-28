@@ -280,7 +280,7 @@
         if (typeof XLSX === 'undefined') { Swal.fire('ดาวน์โหลดไม่ได้', 'ตัวสร้างไฟล์ Excel ยังโหลดไม่เสร็จ กรุณาลองใหม่', 'warning'); return; }
         var wb = XLSX.utils.book_new();
         sheets.forEach(function (s) { var ws = XLSX.utils.aoa_to_sheet(s[1]); ws['!cols'] = s[1][0].map(function (h) { return { wch: /ลูกค้า|ที่ทำการ|บริการ/.test(h) ? 32 : 16 }; }); XLSX.utils.book_append_sheet(wb, ws, s[0]); });
-        XLSX.writeFile(wb, name + '.xlsx');
+        window.thpXlsx(wb, name + '.xlsx');
     }
     var stamp = function () { var d = new Date(); return d.getFullYear() + ('0' + (d.getMonth() + 1)).slice(-2) + ('0' + d.getDate()).slice(-2); };
     var xHead = function (D) { return ['อันดับ', 'ชื่อลูกค้า', 'เลขสมาชิก', 'ที่ทำการ', 'บริการที่ใช้', 'ประเภทสินค้า', 'ส่งล่าสุด', 'กลุ่ม', 'รายได้ปี ' + be(D.cy), 'รายได้ปี ' + be(D.ly)]; };

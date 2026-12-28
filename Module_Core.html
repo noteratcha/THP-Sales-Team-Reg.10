@@ -128,6 +128,141 @@
         return n > 2400 ? n : n + 543;
     };
 
+    // =====================================================================
+    // เอกสารที่ดาวน์โหลด (ตัวกลางทุกหน้า — เงื่อนไขใน SHARED_NOTES "สไตล์รายงาน/หน้าต่างสรุปผล")
+    //  thpPdf  = PDF A4 แนวตั้ง ฟอนต์ Prompt หัวเรื่องกลาง + เส้นส้ม, เลขหน้าเฉพาะตัวเลขมุมขวาบน, ท้ายหน้าเว็บไซต์ + เวลาพิมพ์
+    //            ตารางหัวเขียวเข้ม แถวกลุ่ม (g) ยกทั้งกลุ่มไปหน้าใหม่เมื่อไม่พอ
+    //  thpXlsx = ใช้แทน XLSX.writeFile: หัวตารางเขียวเข้ม แถวรวมตัวหนา เส้นตาราง ตัวเลขมีคอมมา
+    // =====================================================================
+    ;(function () {
+        var esc = function (s) { return window.escapeHtml(String(s == null ? '' : s)); };
+        var script = function (src) { return new Promise(function (ok, no) { var s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = function () { no(new Error('โหลดตัวสร้างเอกสารไม่สำเร็จ')); }; document.head.appendChild(s); }); };
+        window.thpPrintedAt = function () { var d = new Date(), z = function (n) { return ('0' + n).slice(-2); }; return z(d.getDate()) + '/' + z(d.getMonth() + 1) + '/' + (d.getFullYear() + 543) + ' ' + z(d.getHours()) + ':' + z(d.getMinutes()) + ' น.'; };
+        window.thpDocLib = function () {
+            return (window.jspdf && window.jspdf.jsPDF ? Promise.resolve() : script('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js'))
+                .then(function () { return window.thpRsFont ? window.thpRsFont() : null; })
+                .then(function () { return Promise.all(['400', '600', '700'].map(function (w) { return document.fonts.load(w + ' 14px Prompt', 'กA'); })).catch(function () { }); });
+        };
+        var CSS = '.tpd{position:absolute;left:-10000px;top:0;width:794px;font-family:Prompt,sans-serif;color:#1f2937}.tpd *{box-sizing:border-box}' +
+            '.tpd .sheet{position:relative;width:794px;height:1123px;background:#fff;padding:34px 40px;font-size:13px;line-height:1.45}' +
+            '.tpd .pn{position:absolute;top:14px;right:24px;font-size:11px;color:#6b7280}.tpd .h{text-align:center;border-bottom:2px solid #e27d3d;padding-bottom:12px;margin-bottom:14px}.tpd .h b{display:block;font-size:21px;color:#0b3d2e}.tpd .h span{font-size:12.5px;color:#4b5563}' +
+            '.tpd .sum{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px}.tpd .bx{border:1px solid #e5e7eb;border-radius:10px;padding:8px 12px 14px}.tpd .bx small{display:block;font-size:11.5px;color:#4b5563}.tpd .bx b{display:block;font-size:22px;font-weight:700;color:#0b3d2e;line-height:1.45}' +
+            '.tpd .ct{font-size:14.5px;font-weight:600;margin:0 0 10px}.tpd .im{border:1px solid #e5e7eb;border-radius:10px;padding:12px 14px 14px;margin-bottom:14px}.tpd .im img{display:block;width:100%;height:auto;max-height:330px;object-fit:contain}' +
+            '.tpd table{width:100%;border-collapse:collapse;table-layout:fixed;font-variant-numeric:tabular-nums}.tpd th{background:#0b3d2e;color:#fff;font-weight:600;font-size:11.5px;padding:4px 7px 11px;line-height:1.35;text-align:left}' +
+            '.tpd th,.tpd td{white-space:normal!important}.tpd td{padding:3px 7px 10px;border-bottom:1px solid #e5e7eb;font-size:11.5px;vertical-align:top;overflow-wrap:anywhere;text-align:left}.tpd td small{display:block;color:#4b5563;font-size:10.5px}' +
+            '.tpd .r{text-align:right}.tpd .c{text-align:center}.tpd tr.g1 td{background:#f0f7f4;color:#0b3d2e;font-weight:600}.tpd tr.g2 td{font-weight:600}.tpd tr.tt td{background:#f1f5f4;font-weight:700}' +
+            '.tpd .foot{position:absolute;left:40px;right:40px;bottom:20px;font-size:10.5px;color:#6b7280;border-top:1px solid #e5e7eb;padding-top:5px;display:flex;justify-content:space-between}';
+        // o = { title, sub, boxes:[[ป้าย, ตัวเลข, หมายเหตุ]], image:{title,src}, cols:[{t,w,a}], rows:[{g,c:[html]}], total:[html], file }
+        window.thpPdfPages = function (o) {
+            var root = document.createElement('div'); root.className = 'tpd'; root.innerHTML = '<' + 'style>' + CSS + '</' + 'style>'; document.body.appendChild(root);
+            var head = '<span class="pn"></span><div class="h"><b>' + esc(o.title) + '</b>' + (o.sub ? '<span>' + esc(o.sub) + '</span>' : '') + '</div>';
+            var foot = '<div class="foot"><span>https://salesreg10.vercel.app</span><span>พิมพ์เมื่อ ' + window.thpPrintedAt() + '</span></div>';
+            var first = (o.boxes ? '<div class="sum">' + o.boxes.map(function (b) { return '<div class="bx"><small>' + esc(b[0]) + '</small><b>' + esc(b[1]) + '</b><small>' + esc(b[2] || '') + '</small></div>'; }).join('') + '</div>' : '') +
+                (o.image && o.image.src ? '<div class="im"><p class="ct">' + esc(o.image.title) + '</p><img src="' + o.image.src + '"></div>' : '');
+            var cols = '<colgroup>' + o.cols.map(function (c) { return '<col style="width:' + c.w + '%">'; }).join('') + '</colgroup><thead><tr>' + o.cols.map(function (c) { return '<th class="' + (c.a || '') + '">' + esc(c.t) + '</th>'; }).join('') + '</tr></thead>';
+            var tr = function (r) { return '<tr class="' + (r.g ? 'g' + r.g : r.tt ? 'tt' : '') + '">' + r.c.map(function (x, i) { return '<td class="' + (o.cols[i].a || '') + '">' + x + '</td>'; }).join('') + '</tr>'; };
+            var rows = o.rows.concat(o.total ? [{ tt: 1, c: o.total }] : []);
+            // วัดความสูงจริงทุกแถวครั้งเดียว แล้วแบ่งหน้า
+            var m = document.createElement('div'); m.className = 'sheet'; m.style.height = 'auto'; m.innerHTML = head + first + '<table>' + cols + '<tbody>' + rows.map(tr).join('') + '</tbody></table>'; root.appendChild(m);
+            return Promise.all(Array.prototype.map.call(m.querySelectorAll('img'), function (im) { return im.complete ? null : new Promise(function (ok) { im.onload = im.onerror = ok; }); })).then(function () {
+                var t = m.querySelector('table'), hs = Array.prototype.map.call(t.tBodies[0].rows, function (r) { return r.getBoundingClientRect().height; }), th = t.tHead.getBoundingClientRect().height;
+                var top1 = t.offsetTop, topN = 34 + m.querySelector('.h').offsetHeight + 14, LIMIT = 1123 - 58;
+                m.remove();
+                var pages = [[]], y = top1 + th, full = LIMIT - topN - th;
+                for (var i = 0; i < rows.length; i++) {
+                    var need = hs[i];
+                    if (rows[i].g) { // ความสูงทั้งกลุ่ม: พอดีหนึ่งหน้า = ยกทั้งกลุ่ม, ยาวกว่าหน้า = หัวกลุ่มต้องมีแถวข้อมูลตามอย่างน้อย 2 แถว
+                        var sum = hs[i], j = i + 1; while (j < rows.length && !rows[j].tt && !(rows[j].g && rows[j].g <= rows[i].g)) sum += hs[j++];
+                        need = sum <= full ? sum : hs[i] + (hs[i + 1] || 0) + (hs[i + 2] || 0);
+                    }
+                    if (y + need > LIMIT && (pages[pages.length - 1].length || pages.length === 1)) { pages.push([]); y = topN + th; }
+                    pages[pages.length - 1].push(rows[i]); y += hs[i];
+                }
+                pages.forEach(function (p, k) {
+                    var s = document.createElement('div'); s.className = 'sheet';
+                    s.innerHTML = head + (k ? '' : first) + (p.length ? '<table>' + cols + '<tbody>' + p.map(tr).join('') + '</tbody></table>' : '') + foot;
+                    s.querySelector('.pn').textContent = String(k + 1); root.appendChild(s);
+                });
+                return { root: root, sheets: Array.prototype.slice.call(root.querySelectorAll('.sheet')) };
+            });
+        };
+        window.thpPdf = async function (o) {
+            var B = null;
+            Swal.fire({ title: 'กำลังสร้าง PDF', html: '<span id="thpPdfPg">กำลังจัดหน้า</span>', allowOutsideClick: false, allowEscapeKey: false, showConfirmButton: false, didOpen: function () { Swal.showLoading(); } });
+            try {
+                await window.thpDocLib();
+                B = await window.thpPdfPages(o);
+                var pdf = new window.jspdf.jsPDF('p', 'mm', 'a4'), W = pdf.internal.pageSize.getWidth(), H = pdf.internal.pageSize.getHeight();
+                for (var i = 0; i < B.sheets.length; i++) {
+                    var pg = document.getElementById('thpPdfPg'); if (pg) pg.textContent = 'หน้า ' + (i + 1) + ' จาก ' + B.sheets.length;
+                    var cv = await html2canvas(B.sheets[i], { scale: 2, useCORS: true, backgroundColor: '#ffffff', logging: false, ignoreElements: function (el) { return el.parentNode === document.body && el !== B.root && el.tagName !== 'STYLE'; } });
+                    if (i) pdf.addPage('a4', 'p');
+                    pdf.addImage(cv.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, W, H);
+                }
+                pdf.save(o.file);
+                Swal.fire({ icon: 'success', title: 'ดาวน์โหลด PDF แล้ว', timer: 1800, showConfirmButton: false });
+            } catch (e) { console.error(e); Swal.fire('สร้าง PDF ไม่สำเร็จ', esc((e && e.message) || e), 'error'); }
+            finally { if (B) B.root.remove(); else document.querySelectorAll('body > .tpd').forEach(function (x) { x.remove(); }); }
+        };
+
+        // ---------- Excel ----------
+        var side = { style: 'thin', color: { rgb: 'D9E0DC' } }, line = { top: side, bottom: side, left: side, right: side };
+        var F = function (x) { return Object.assign({ name: 'Tahoma', sz: 10 }, x || {}); };
+        var ST = {
+            head: { font: F({ bold: true, color: { rgb: 'FFFFFF' } }), fill: { patternType: 'solid', fgColor: { rgb: '0B3D2E' } }, alignment: { horizontal: 'center', vertical: 'center', wrapText: true }, border: line },
+            title: { font: F({ bold: true, sz: 14, color: { rgb: '0B3D2E' } }) }, note: { font: F({ color: { rgb: '4B5563' } }) },
+            text: { font: F(), alignment: { vertical: 'center' }, border: line }, num: { font: F(), alignment: { horizontal: 'right', vertical: 'center' }, border: line },
+            sumT: { font: F({ bold: true }), fill: { patternType: 'solid', fgColor: { rgb: 'F0F7F4' } }, alignment: { vertical: 'center' }, border: line },
+            sumN: { font: F({ bold: true }), fill: { patternType: 'solid', fgColor: { rgb: 'F0F7F4' } }, alignment: { horizontal: 'right', vertical: 'center' }, border: line }
+        };
+        window.thpXlsxStyle = function (ws, X) {
+            if (!ws || !ws['!ref']) return;
+            var R = X.utils.decode_range(ws['!ref']), at = function (r, c) { return ws[X.utils.encode_cell({ r: r, c: c })]; }, has = function (x) { return x && x.v !== '' && x.v != null; };
+            var filled = function (r) { var n = 0; for (var c = 0; c <= R.e.c; c++) if (has(at(r, c))) n++; return n; };
+            var h0 = 0, want = Math.min(3, R.e.c + 1); while (h0 < Math.min(8, R.e.r) && filled(h0) < want) h0++;
+            if (filled(h0) < want) h0 = 0;
+            var h1 = h0; (ws['!merges'] || []).forEach(function (m) { if (m.s.r === h0) h1 = Math.max(h1, m.e.r); });
+            var names = [], r, c, x;
+            for (c = 0; c <= R.e.c; c++) { var nm = ''; for (r = h0; r <= h1; r++) { x = at(r, c); if (has(x)) nm += ' ' + x.v; } names[c] = nm.trim(); }
+            var w = [], last = R.e.r;
+            for (r = 0; r <= R.e.r; r++) {
+                var firstV = null; for (c = 0; c <= R.e.c && firstV === null; c++) { x = at(r, c); if (has(x)) firstV = String(x.v); }
+                var total = r > h1 && firstV !== null && /^\s*(รวม|ยอดรวม)/.test(firstV);
+                if (total && r === R.e.r) last = r - 1;
+                for (c = 0; c <= R.e.c; c++) {
+                    var k = X.utils.encode_cell({ r: r, c: c }); x = ws[k];
+                    if (r < h0) { if (x) x.s = r === 0 ? ST.title : ST.note; continue; }
+                    if (!x) x = ws[k] = { t: 's', v: '' };
+                    if (r <= h1) { x.s = ST.head; if (r === h1) w[c] = Math.max(w[c] || 0, String(x.v).length); continue; }
+                    var num = x.t === 'n';
+                    if (num && !x.z && !/รหัส|ลำดับ|อันดับ|^ปี$|^#$|ไปรษณีย์|^%|\(%\)|ร้อยละ/.test(names[c])) x.z = x.v % 1 ? '#,##0.00' : '#,##0';
+                    x.s = total ? (num ? ST.sumN : ST.sumT) : num ? ST.num : ST.text;
+                    if (r < 400) w[c] = Math.max(w[c] || 0, Math.min(44, String(x.v).length));
+                }
+            }
+            if (!ws['!cols']) ws['!cols'] = w.map(function (n) { return { wch: Math.min(46, Math.max(9, (n || 0) + 4)) }; });
+            if (h0 === h1 && !ws['!autofilter'] && R.e.r - h1 > 5) ws['!autofilter'] = { ref: X.utils.encode_range({ s: { r: h1, c: 0 }, e: { r: last, c: R.e.c } }) };
+        };
+        var lib = null; // ตัวเขียนที่ใส่สีได้ โหลดเมื่อส่งออกครั้งแรก (ตัวอ่านไฟล์นำเข้าเดิม window.XLSX ไม่เปลี่ยน)
+        var styled = function () {
+            if (window.__thpXS) return Promise.resolve(window.__thpXS);
+            return lib || (lib = new Promise(function (ok, no) {
+                var keep = window.XLSX, s = document.createElement('script'), t = setTimeout(function () { no(new Error('timeout')); }, 12000);
+                s.src = 'https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js';
+                s.onload = function () { clearTimeout(t); window.__thpXS = window.XLSX; window.XLSX = keep || window.__thpXS; ok(window.__thpXS); };
+                s.onerror = function () { clearTimeout(t); no(new Error('load')); };
+                document.head.appendChild(s);
+            }).catch(function (e) { lib = null; throw e; }));
+        };
+        window.thpXlsx = function (wb, name) {
+            name = String(name).replace(/(^|\D)(20[2-4]\d)([01]\d[0-3]\d)(?=\D|$)/, function (m, a, y, d) { return a + (Number(y) + 543) + d; }); // วันที่ในชื่อไฟล์เป็น พ.ศ.
+            return styled().then(function (X) {
+                wb.SheetNames.forEach(function (n) { window.thpXlsxStyle(wb.Sheets[n], X); });
+                X.writeFile(wb, name);
+            }).catch(function (e) { console.warn('Excel แบบไม่มีสี:', e && e.message); XLSX.writeFile(wb, name); });
+        };
+    })();
+
     // สีปุ่มในหน้าต่างแจ้งเตือน (SweetAlert2) ให้เข้าชุดเดียวกันทั้งแอป: ส้มเข้ม = ยืนยันทั่วไป, แดงเข้ม = ลบ/อันตราย,
     // เขียวเข้ม = สำเร็จ, น้ำเงิน = ข้อมูล, เทา = ยกเลิก (เดิมแต่ละจุดใส่สีเอง 15 แบบ หลายแบบตัวหนังสือขาวอ่านยาก)
     ;(function () {
@@ -143,7 +278,10 @@
             var orig = Swal.fire;
             Swal.fire = function () {
                 var o = arguments[0];
+                if (typeof o === 'string') { o = { title: arguments[0], html: arguments[1], icon: arguments[2] }; if (!o.icon) delete o.icon; if (o.html == null) delete o.html; arguments.length = 1; arguments[0] = o; }
                 if (arguments.length === 1 && o && typeof o === 'object') {
+                    if (!('confirmButtonText' in o)) o.confirmButtonText = 'ตกลง';
+                    if (!('cancelButtonText' in o)) o.cancelButtonText = 'ยกเลิก';
                     ['confirmButtonColor', 'denyButtonColor', 'cancelButtonColor'].forEach(function (k) { if (o[k]) o[k] = window.thpSwalColor(o[k]); });
                 }
                 return orig.apply(this, arguments);
@@ -552,7 +690,7 @@
 
                 <!-- Profile Custom Context Menu (Logout) -->
                 <div id="profileContextMenu"
-                    class="absolute left-1/2 top-full mt-4 w-48 bg-theme-black/95 backdrop-blur-md border border-gray-800 rounded-2xl shadow-2xl p-3.5 text-xs text-center opacity-0 pointer-events-none invisible scale-95 -translate-x-1/2 -translate-y-2 origin-top transition-all duration-[400ms] ease-[cubic-bezier(0.34,1.56,0.64,1)] z-[9999]"
+                    class="absolute left-1/2 top-full mt-4 w-48 bg-theme-black/95 border border-gray-800 rounded-2xl shadow-2xl p-3.5 text-xs text-center opacity-0 pointer-events-none invisible scale-95 -translate-x-1/2 -translate-y-2 origin-top transition-all duration-[400ms] ease-[cubic-bezier(0.34,1.56,0.64,1)] z-[9999]"
                     style="font-family: sans-serif;">
                     <!-- Arrow pointing up -->
                     <div
@@ -1451,7 +1589,7 @@
                                 <div class="grid grid-cols-2 2xl:grid-cols-4 gap-2 sm:gap-3 mt-3 sm:mt-4 w-full">
                                     <button type="button" onclick="switchPage('form')" title="เพิ่มการเข้าพบ"
                                         class="group flex items-center gap-3 text-left bg-white/10 hover:bg-white/20 border border-white/15 hover:border-white/40 rounded-2xl p-2.5 sm:p-3 transition-all duration-200 hover:-translate-y-0.5 active:scale-[0.98] focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70 min-w-0">
-                                        <span class="shrink-0 w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-br from-orange-400 to-orange-600 flex items-center justify-center shadow-md group-hover:scale-105 transition-transform">
+                                        <span class="shrink-0 w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-[#c2410c] flex items-center justify-center shadow-md group-hover:scale-105 transition-transform">
                                             <i class="fas fa-user-plus text-sm text-white"></i>
                                         </span>
                                         <span class="min-w-0 flex-1">
@@ -1462,7 +1600,7 @@
                                     </button>
                                     <button type="button" onclick="switchPage('postnews')" title="สร้างภาพข่าว"
                                         class="group flex items-center gap-3 text-left bg-white/10 hover:bg-white/20 border border-white/15 hover:border-white/40 rounded-2xl p-2.5 sm:p-3 transition-all duration-200 hover:-translate-y-0.5 active:scale-[0.98] focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70 min-w-0">
-                                        <span class="shrink-0 w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-br from-sky-400 to-blue-600 flex items-center justify-center shadow-md group-hover:scale-105 transition-transform">
+                                        <span class="shrink-0 w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-[#c2410c] flex items-center justify-center shadow-md group-hover:scale-105 transition-transform">
                                             <i class="fas fa-newspaper text-sm text-white"></i>
                                         </span>
                                         <span class="min-w-0 flex-1">
@@ -1473,7 +1611,7 @@
                                     </button>
                                     <button type="button" onclick="switchPage('rateprice')" title="อัตราค่าบริการ"
                                         class="group flex items-center gap-3 text-left bg-white/10 hover:bg-white/20 border border-white/15 hover:border-white/40 rounded-2xl p-2.5 sm:p-3 transition-all duration-200 hover:-translate-y-0.5 active:scale-[0.98] focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70 min-w-0">
-                                        <span class="shrink-0 w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-br from-emerald-400 to-emerald-600 flex items-center justify-center shadow-md group-hover:scale-105 transition-transform">
+                                        <span class="shrink-0 w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-[#c2410c] flex items-center justify-center shadow-md group-hover:scale-105 transition-transform">
                                             <i class="fas fa-file-invoice-dollar text-sm text-white"></i>
                                         </span>
                                         <span class="min-w-0 flex-1">
@@ -1484,7 +1622,7 @@
                                     </button>
                                     <button type="button" onclick="openVisitSummaryModal()" title="สรุปการเข้าพบ"
                                         class="group flex items-center gap-3 text-left bg-white/10 hover:bg-white/20 border border-white/15 hover:border-white/40 rounded-2xl p-2.5 sm:p-3 transition-all duration-200 hover:-translate-y-0.5 active:scale-[0.98] focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70 min-w-0">
-                                        <span class="shrink-0 w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-br from-amber-400 to-amber-600 flex items-center justify-center shadow-md group-hover:scale-105 transition-transform">
+                                        <span class="shrink-0 w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-[#c2410c] flex items-center justify-center shadow-md group-hover:scale-105 transition-transform">
                                             <i class="fas fa-chart-bar text-sm text-white"></i>
                                         </span>
                                         <span class="min-w-0 flex-1">
@@ -1528,14 +1666,14 @@
                         .tps-ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
                         .tps-ring .c { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1; }
                         .tps-ring .c b { font-size: 22px; font-weight: 800; font-variant-numeric: tabular-nums; }
-                        .tps-ring .c small { font-size: 11px; color: #c4b5fd; margin-top: 4px; }
+                        .tps-ring .c small { font-size: 11px; color: #86efac; margin-top: 4px; }
                         .tps-lb { font-size: 13px; color: #cbd5e1; font-weight: 600; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
                         .tps-pill { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; padding: 2px 10px; border-radius: 999px; background: #ef4444; color: #fff; }
                         .tps-pill.ok { background: #16a34a; }
                         .tps-pill i { width: 7px; height: 7px; border-radius: 50%; background: #fff; animation: tpsPl 1.2s ease-in-out infinite; }
                         @keyframes tpsPl { 50% { opacity: .25; } }
                         .tps-big { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; margin: 2px 0 6px; }
-                        .tps-big > b { font-size: 46px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; color: #ddd6fe; }
+                        .tps-big > b { font-size: 46px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; color: #bbf7d0; }
                         .tps-big span { font-size: 16px; color: #e2e8f0; }
                         .tps-chips { display: flex; gap: 6px; flex-wrap: wrap; }
                         .tps-chip { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; padding: 3px 10px; border-radius: 999px; background: rgba(255, 255, 255, .08); border: 1px solid rgba(255, 255, 255, .12); white-space: nowrap; color: #e2e8f0; }
@@ -1861,7 +1999,7 @@
                             width: 100%; background: #fff; border: 1px solid #eef0f3; border-radius: 1.5rem; box-shadow: 0 8px 30px rgba(15, 23, 42, .05); padding: 20px 22px; }
                         .hcf.hidden { display: none; }
                         .hcf-h { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-                        .hcf-ic { width: 40px; height: 40px; border-radius: 12px; background: linear-gradient(135deg, #fb923c, #ea580c); color: #fff; display: inline-flex; align-items: center; justify-content: center; font-size: 15px; flex-shrink: 0; box-shadow: 0 4px 10px rgba(234, 88, 12, .25); }
+                        .hcf-ic { width: 40px; height: 40px; border-radius: 12px; background: #c2410c; color: #fff; display: inline-flex; align-items: center; justify-content: center; font-size: 15px; flex-shrink: 0; box-shadow: 0 4px 10px rgba(234, 88, 12, .25); }
                         .hcf-tt { flex: 1; min-width: 0; }
                         .hcf-tt h3 { margin: 0; font-size: 18px; font-weight: 800; color: var(--c-ink); line-height: 1.3; }
                         .hcf-tt p { margin: 2px 0 0; font-size: 12px; color: var(--c-mute); }
@@ -1870,8 +2008,8 @@
                         .hcf-ref:hover { color: #ea580c; border-color: #fdba74; }
                         .hcf-ref:disabled i { animation: hcfSpin 1s linear infinite; }
                         @keyframes hcfSpin { to { transform: rotate(360deg); } }
-                        .hcf-go { height: 36px; padding: 0 14px; border-radius: 10px; border: 0; background: #ea580c; color: #fff; font-size: 13px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
-                        .hcf-go:hover { background: #c2410c; }
+                        .hcf-go { height: 36px; padding: 0 14px; border-radius: 10px; border: 0; background: #c2410c; color: #fff; font-size: 13px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
+                        .hcf-go:hover { background: #9a3412; }
                         .hcf button:focus-visible { outline: 2px solid #c2410c; outline-offset: 2px; }
                         .hcf-body { margin-top: 18px; display: flex; flex-direction: column; gap: 20px; }
                         /* ภาพรวม: วงแหวน + ตัวเลข */
@@ -1912,7 +2050,7 @@
                         .hcf-stack { grid-column: 1 / -1; display: flex; height: 6px; border-radius: 999px; background: var(--c-none-soft); overflow: hidden; }
                         .hcf-stack .d { background: var(--c-dl); } .hcf-stack .v { background: var(--c-view); }
                         /* ลูกค้า Active */
-                        .hcf-ic-g { background: linear-gradient(135deg, #4ade80, #16a34a); box-shadow: 0 4px 10px rgba(22, 163, 74, .25); }
+                        .hcf-ic-g { background: #15803d; box-shadow: 0 4px 10px rgba(22, 163, 74, .25); }
                         .hcf-active { margin-top: 16px; }
                         .hcf-a-go { height: 36px; padding: 0 12px; border-radius: 9px; border: 1px solid #bbf7d0; background: #f0fdf4; color: #15803d; font-size: 12px; font-weight: 700; cursor: pointer; white-space: nowrap; }
                         .hcf-a-go:hover { background: #dcfce7; }
@@ -1924,32 +2062,32 @@
                         .hcf-bar { display: block; height: 6px; margin-top: 8px; border-radius: 999px; background: #eef2f6; overflow: hidden; }
                         .hcf-bar span { display: block; height: 100%; border-radius: inherit; background: var(--c-dl); }
                         .hcf-a-note { margin: 8px 0 0; font-size: 12px; color: #b45309; }
-                        .hcf-sg { display: flex; align-items: center; gap: 14px; width: 100%; padding: 14px 16px; border: 1px solid #ddd6fe; border-radius: 14px; background: #faf5ff; text-align: left; font: inherit; cursor: pointer; }
-                        .hcf-sg:hover { background: #f5f3ff; border-color: #c4b5fd; }
-                        .hcf-sg-ic { width: 38px; height: 38px; border-radius: 11px; background: #7c3aed; color: #fff; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+                        .hcf-sg { display: flex; align-items: center; gap: 14px; width: 100%; padding: 14px 16px; border: 1px solid #bbf7d0; border-radius: 14px; background: #f0fdf4; text-align: left; font: inherit; cursor: pointer; }
+                        .hcf-sg:hover { background: #f0fdf4; border-color: #86efac; }
+                        .hcf-sg-ic { width: 38px; height: 38px; border-radius: 11px; background: #15803d; color: #fff; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
                         .hcf-sg-t { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-                        .hcf-sg-l { font-size: 12px; font-weight: 700; color: #6d28d9; }
-                        .hcf-li-s { color: #7c3aed !important; font-weight: 700 !important; }
+                        .hcf-sg-l { font-size: 12px; font-weight: 700; color: #166534; }
+                        .hcf-li-s { color: #15803d !important; font-weight: 700 !important; }
                         .hcf-li-s.is-zero { color: var(--c-faint) !important; font-weight: 500 !important; }
                         /* การ์ดสัญญาแบบใหม่ (2026-11-30) */
                         .hcf2-top { display: grid; grid-template-columns: minmax(300px, 5fr) minmax(0, 7fr); gap: 16px; }
-                        .hcf2-hero { border-radius: 16px; background: #0f172a; color: #fff; padding: 20px 22px; display: flex; flex-direction: column; gap: 14px; }
+                        .hcf2-hero { border-radius: 14px; background: #0b3d2e; color: #fff; padding: 20px 22px; display: flex; flex-direction: column; gap: 14px; }
                         .hcf2-hh { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; font-size: 13px; font-weight: 600; color: #cbd5e1; }
                         .hcf2-hh em { font-style: normal; font-size: 12px; font-weight: 700; color: #0f172a; background: #fdba74; border-radius: 999px; padding: 2px 10px; }
                         .hcf2-num { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
                         .hcf2-num b { font-size: 56px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
                         .hcf2-num span { font-size: 15px; color: #cbd5e1; }
                         .hcf2-num strong { font-size: 16px; font-weight: 700; color: #fdba74; }
-                        .hcf2-due { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; padding-top: 14px; border-top: 1px solid #263248; }
+                        .hcf2-due { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; padding-top: 14px; border-top: 1px solid rgba(255, 255, 255, .16); }
                         .hcf2-k { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--c-mute); }
-                        .hcf2-hero .hcf2-k { color: #94a3b8; }
+                        .hcf2-hero .hcf2-k, .hcf2-hero .hcf2-sub, .hcf2-hero .hcf2-mid small { color: #c3d5cc; }
                         .hcf2-k i { width: 10px; height: 10px; border-radius: 3px; flex-shrink: 0; }
                         .hcf2-big { display: block; font-size: 26px; font-weight: 800; line-height: 1.25; }
                         .hcf2-acc { color: #fdba74; }
                         .hcf2-split { display: flex; flex-wrap: wrap; gap: 6px 8px; margin-top: -4px; }
-                        .hcf2-split span { font-size: 12px; color: #cbd5e1; background: #1e293b; border: 1px solid #334155; border-radius: 999px; padding: 3px 10px; }
+                        .hcf2-split span { font-size: 12px; color: #cbd5e1; background: rgba(255, 255, 255, .08); border: 1px solid rgba(255, 255, 255, .16); border-radius: 999px; padding: 3px 10px; }
                         .hcf2-split b { color: #fff; font-weight: 700; margin-left: 2px; }
-                        .hcf2-act { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; padding-top: 14px; border-top: 1px solid #263248; }
+                        .hcf2-act { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; padding-top: 14px; border-top: 1px solid rgba(255, 255, 255, .16); }
                         .hcf2-mid { display: block; font-size: 22px; font-weight: 800; line-height: 1.25; font-variant-numeric: tabular-nums; }
                         .hcf2-mid small { font-size: 12px; font-weight: 500; color: #94a3b8; }
                         .hcf2-sub { display: block; font-size: 11px; color: #94a3b8; }
@@ -1973,7 +2111,7 @@
                         .hcf2-t { width: 100%; min-width: 720px; border-collapse: collapse; font-size: 14px; }
                         .hcf2-t th { padding: 10px 14px; text-align: left; font-size: 12px; font-weight: 700; color: var(--c-mute); background: #f8fafc; white-space: nowrap; }
                         .hcf2-t td { padding: 10px 14px; border-top: 1px solid var(--c-line); white-space: nowrap; font-variant-numeric: tabular-nums; }
-                        .hcf2-t .r { text-align: right; } .hcf2-t .w { width: 32%; } .hcf2-t .m { color: var(--c-mute); } .hcf2-t .s { color: #6d28d9; font-weight: 700; }
+                        .hcf2-t .r { text-align: right; } .hcf2-t .w { width: 32%; } .hcf2-t .m { color: var(--c-mute); } .hcf2-t .s { color: #166534; font-weight: 700; }
                         .hcf2-t td small { font-size: 12px; color: var(--c-mute); }
                         .hcf2-t tbody tr { cursor: pointer; } .hcf2-t tbody tr:hover { background: #fff7ed; }
                         .hcf2-nm { border: 0; background: none; padding: 0; font: inherit; font-weight: 700; color: var(--c-ink); cursor: pointer; text-align: left; }
@@ -1988,7 +2126,7 @@
                         .hcf3-lg span { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
                         .hcf3-lg i { width: 10px; height: 10px; border-radius: 3px; }
                         .hcf3-sum { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-bottom: 12px; }
-                        .hcf3-sm { border: 1px solid var(--c-line); border-left: 4px solid #94a3b8; border-radius: 14px; padding: 10px 14px; background: #fafbfc; }
+                        .hcf3-sm { border: 1px solid var(--c-line); border-radius: 14px; padding: 10px 14px; background: #fafbfc; }
                         .hcf3-sm small { display: block; font-size: 12px; color: var(--c-mute); }
                         .hcf3-sm b { font-size: 22px; font-weight: 800; color: var(--c-ink); font-variant-numeric: tabular-nums; }
                         .hcf3-sm em { font-style: normal; font-size: 12px; color: var(--c-mute); margin-left: 4px; }
@@ -1998,11 +2136,11 @@
                         .hcf3-rw:hover { background: #fffaf5; }
                         .hcf3-rw:focus-visible { outline: 2px solid #c2410c; outline-offset: -2px; }
                         .hcf3-rw.is-th { cursor: default; background: #f8fafc; font-size: 12px; font-weight: 700; color: var(--c-mute); padding-block: 10px; }
-                        .hcf3-rw.is-tot { cursor: default; background: #f5f3ff; }
+                        .hcf3-rw.is-tot { cursor: default; background: #f0fdf4; }
                         .hcf3-nm b { display: block; font-size: 15px; color: var(--c-ink); }
                         .hcf3-nm small { display: block; font-size: 12px; color: var(--c-mute); }
                         .hcf3-pc { text-align: right; }
-                        .hcf3-pc b { display: block; font-size: 22px; font-weight: 800; line-height: 1.1; color: #6d28d9; font-variant-numeric: tabular-nums; }
+                        .hcf3-pc b { display: block; font-size: 22px; font-weight: 800; line-height: 1.1; color: #166534; font-variant-numeric: tabular-nums; }
                         .hcf3-pc.is-z b { color: #cbd5e1; }
                         .hcf3-pc small { font-size: 12px; color: var(--c-mute); font-variant-numeric: tabular-nums; }
                         .hcf3-bars { display: flex; flex-direction: column; gap: 7px; }
@@ -2020,9 +2158,16 @@
                         .hcf2-rb { display: flex; height: 10px; border-radius: 999px; overflow: hidden; background: #e5e7eb; }
                         .hcf2-chip { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; }
                         .hcf2-chip.c-no { background: #fee2e2; color: #991b1b; } .hcf2-chip.c-low { background: #ffedd5; color: #9a3412; }
-                        .hcf2-chip.c-mid { background: #dbeafe; color: #1e40af; } .hcf2-chip.c-dl { background: #ede9fe; color: #5b21b6; } .hcf2-chip.c-ok { background: #dcfce7; color: #166534; }
-                        @media (max-width: 960px) { .hcf2-top { grid-template-columns: minmax(0, 1fr); } }
-                        @media (max-width: 640px) { .hcf2-stg { grid-template-columns: repeat(2, minmax(0, 1fr)); } .hcf2-num b { font-size: 44px; } .hcf2-big { font-size: 22px; } }
+                        .hcf2-chip.c-mid { background: #dbeafe; color: #1e40af; } .hcf2-chip.c-dl { background: #dcfce7; color: #14532d; } .hcf2-chip.c-ok { background: #dcfce7; color: #166534; }
+                        /* ปรับตามความกว้างการ์ดจริง (มีคอลัมน์ Big Lot ข้าง ๆ การ์ดจะแคบ) + ขั้นตอนเรียงเป็นแถว อ่านจากบนลงล่าง */
+                        .hcf { container-type: inline-size; }
+                        .hcf2-stg { grid-template-columns: minmax(0, 1fr); gap: 0; }
+                        .hcf2-stg > div { display: grid; grid-template-columns: minmax(0, 1fr) auto 68px; align-items: center; gap: 12px; padding: 9px 2px; border-top: 1px solid var(--c-line); }
+                        .hcf2-stg > div:first-child { border-top: 0; }
+                        .hcf2-stg .hcf2-k { font-size: 14px; color: #374151; } .hcf2-stg b { font-size: 20px; } .hcf2-stg small { text-align: right; font-size: 13px; }
+                        @container (max-width: 820px) { .hcf2-top { grid-template-columns: minmax(0, 1fr); } }
+                        @container (min-width: 821px) { .hcf3-rw { font-size: 15px; } }
+                        @media (max-width: 640px) { .hcf2-num b { font-size: 44px; } .hcf2-big { font-size: 22px; } }
                         .hcf-sk { height: 84px; border-radius: 14px; background: linear-gradient(90deg, #f3f4f6, #fafafa, #f3f4f6); background-size: 200% 100%; animation: hcfSk 1.2s infinite; }
                         @keyframes hcfSk { to { background-position: -200% 0; } }
                         .hcf-err { font-size: 13px; color: var(--c-mute); padding: 8px 0; }
@@ -2059,7 +2204,7 @@
                                 { k: 'none', t: 'ยังไม่เปิด', c: '#cbd5e1' },
                                 { k: 'v', t: 'เปิดดูอย่างเดียว', c: '#93c5fd' },
                                 { k: 'dl', t: 'ดาวน์โหลด รอส่งกลับ', c: '#2563eb' },
-                                { k: 'sg', t: 'ส่งฉบับใหม่แล้ว', c: '#6d28d9' },
+                                { k: 'sg', t: 'ส่งฉบับใหม่แล้ว', c: '#166534' },
                                 { k: 'nr', t: 'ไม่ต่อสัญญา', c: '#ef4444' }
                             ];
                             var render = function (res, snapAt) { // snapAt = แสดงจากค่าที่บันทึกไว้ (กำลังโหลดใหม่)
@@ -2080,7 +2225,7 @@
                                 var due = msLeft > 0
                                     ? '<div><span class="hcf2-k">เหลือเวลาถึง 20 ธ.ค. 2569</span><b class="hcf2-big">' + fmt(days) + ' วัน</b></div>' +
                                       '<div><span class="hcf2-k">ต้องได้เฉลี่ยต่อวัน</span><b class="hcf2-big hcf2-acc">' + fmt(left ? Math.ceil(left / Math.max(1, days)) : 0) + ' สัญญา</b></div>'
-                                    : '<div><span class="hcf2-k">กำหนดส่ง 20 ธ.ค. 2569</span><b class="hcf2-big">เลยกำหนดแล้ว</b></div><div><span class="hcf2-k">ยังไม่ดำเนินการ</span><b class="hcf2-big hcf2-acc">' + fmt(left) + ' สัญญา</b></div>';
+                                    : '<div><span class="hcf2-k">กำหนดส่ง 20 ธ.ค. 2569</span><b class="hcf2-big" style="white-space:nowrap">เลยกำหนด</b></div><div><span class="hcf2-k">ยังไม่ดำเนินการ</span><b class="hcf2-big hcf2-acc">' + fmt(left) + ' สัญญา</b></div>';
                                 var html = '<div class="hcf2-top">' +
                                     '<div class="hcf2-hero"><div class="hcf2-hh"><span>ดำเนินการต่อสัญญาปี ' + sy + ' แล้ว</span><em>เป้าหมายหลัก</em></div>' +
                                     '<div class="hcf2-num"><b>' + fmt(sg) + '</b><span>จาก ' + fmt(n) + ' สัญญา</span><strong>' + pct(sg, n) + '%</strong></div>' +
@@ -2140,17 +2285,17 @@
                                             '<div class="hcf3-nm"><b>' + esc(name) + '</b><small>' + sub + '</small></div>' +
                                             '<div class="hcf3-pc' + (r.sg ? '' : ' is-z') + '"><b>' + p.toFixed(1) + '%</b><small>' + fmt(r.sg) + '/' + fmt(r.n) + '</small></div>' +
                                             '<div class="hcf3-bars">' +
-                                                '<div class="hcf3-bl"><div class="hcf3-br"><span style="width:' + w(r.s, r.n) + '%;background:#6d28d9;' + (r.s ? 'min-width:5px' : '') + '"></span><span style="width:' + w(r.nr, r.n) + '%;background:#ef4444;' + (r.nr ? 'min-width:5px' : '') + '"></span></div>' +
-                                                    '<small>' + (r.sg ? '<b style="color:#6d28d9">ส่ง ' + fmt(r.s) + '</b> · <b style="color:#dc2626">ไม่ต่อ ' + fmt(r.nr) + '</b>' : 'ยังไม่มีการดำเนินการ') + '</small></div>' +
+                                                '<div class="hcf3-bl"><div class="hcf3-br"><span style="width:' + w(r.s, r.n) + '%;background:#166534;' + (r.s ? 'min-width:5px' : '') + '"></span><span style="width:' + w(r.nr, r.n) + '%;background:#ef4444;' + (r.nr ? 'min-width:5px' : '') + '"></span></div>' +
+                                                    '<small>' + (r.sg ? '<b style="color:#166534">ส่ง ' + fmt(r.s) + '</b> · <b style="color:#dc2626">ไม่ต่อ ' + fmt(r.nr) + '</b>' : 'ยังไม่มีการดำเนินการ') + '</small></div>' +
                                                 '<div class="hcf3-bl"><div class="hcf3-br is-thin"><span style="width:' + w(r.fd, r.n) + '%;background:#2563eb;' + (r.fd ? 'min-width:4px' : '') + '"></span><span style="width:' + w(r.fv, r.n) + '%;background:#93c5fd;' + (r.fv ? 'min-width:4px' : '') + '"></span></div>' +
                                                     '<small>ดาวน์โหลด ' + fmt(r.fd) + ' · เปิดอ่าน ' + fmt(seenN) + '</small></div>' +
                                             '</div>' + (tot ? '<div></div>' : chip(r)) + '</div>';
                                     };
-                                    var box = function (label, val, sub, col) { return '<div class="hcf3-sm" style="border-left-color:' + col + '"><small>' + label + '</small><b>' + val + '</b><em>' + sub + '</em></div>'; };
+                                    var box = function (label, val, sub, col) { return '<div class="hcf3-sm"><small>' + label + '</small><b>' + val + '</b><em>' + sub + '</em></div>'; };
                                     html += '<div class="hcf3"><div class="hcf3-hd"><div><h4>พื้นที่ที่ต้องติดตาม</h4><p>' + (byProv ? 'เรียงตามพื้นที่' : 'เรียงจากคืบหน้าน้อยไปมาก') + ' · คลิกแถวเพื่อดูไฟล์</p></div>' +
-                                        '<div class="hcf3-lg"><div><b>แถบบน · ดำเนินการแล้ว</b><span><i style="background:#6d28d9"></i>ส่งฉบับใหม่</span><span><i style="background:#ef4444"></i>ไม่ต่อสัญญา</span></div>' +
+                                        '<div class="hcf3-lg"><div><b>แถบบน · ดำเนินการแล้ว</b><span><i style="background:#166534"></i>ส่งฉบับใหม่</span><span><i style="background:#ef4444"></i>ไม่ต่อสัญญา</span></div>' +
                                         '<div><b>แถบล่าง · การเปิดไฟล์</b><span><i style="background:#2563eb"></i>ดาวน์โหลดแล้ว</span><span><i style="background:#93c5fd"></i>เปิดอ่านอย่างเดียว</span></div></div></div>' +
-                                        '<div class="hcf3-sum">' + box('ดำเนินการแล้ว', fmt(T.sg), w(T.sg, T.n).toFixed(2) + '%', '#6d28d9') + box('ส่งฉบับใหม่ / ไม่ต่อ', fmt(T.s) + ' / ' + fmt(T.nr), 'ราย', '#ef4444') +
+                                        '<div class="hcf3-sum">' + box('ดำเนินการแล้ว', fmt(T.sg), w(T.sg, T.n).toFixed(2) + '%', '#166534') + box('ส่งฉบับใหม่ / ไม่ต่อ', fmt(T.s) + ' / ' + fmt(T.nr), 'ราย', '#ef4444') +
                                         box('ดาวน์โหลดแล้ว', fmt(T.fd), w(T.fd, T.n).toFixed(1) + '%', '#2563eb') + box('ยังไม่มีใครเปิด', fmt(T.n - T.fd - T.fv), w(T.n - T.fd - T.fv, T.n).toFixed(1) + '%', '#94a3b8') + '</div>' +
                                         '<div class="hcf3-tb"><div class="hcf3-rw is-th"><div>' + (byProv ? 'พื้นที่' : 'ที่ทำการ') + '</div><div style="text-align:right">ดำเนินการแล้ว</div><div>ความคืบหน้า (แถบบน) · การเปิดไฟล์ (แถบล่าง)</div><div>สถานะ</div></div>' +
                                         rows.map(function (r) { return row(r); }).join('') + row(T, true) + '</div></div>';
@@ -2468,7 +2613,7 @@
         </div>
     </main>
     <div id="globalLoader"
-        class="hidden fixed inset-0 z-[9999] bg-black/60 backdrop-blur-sm flex flex-col items-center justify-center transition-all duration-300 p-4 lg:p-8">
+        class="hidden fixed inset-0 z-[9999] bg-black/60 flex flex-col items-center justify-center transition-all duration-300 p-4 lg:p-8">
         
         <!-- Fallback Spinner -->
         <div id="globalLoaderSpinnerOnly" class="flex flex-col items-center justify-center shrink-0 bg-white p-8 rounded-2xl shadow-xl">
@@ -2483,7 +2628,7 @@
                     <span class="w-9 h-9 rounded-xl bg-theme-orange flex items-center justify-center shadow-lg"><i class="fas fa-gift text-white text-sm"></i></span>
                     สินค้าแนะนำจากเครือข่ายไปรษณีย์
                 </h2>
-                <div class="inline-flex items-center gap-2.5 bg-white/10 backdrop-blur-md px-4 py-2 rounded-full border border-white/20">
+                <div class="inline-flex items-center gap-2.5 bg-white/10 px-4 py-2 rounded-full border border-white/20">
                     <i class="fas fa-circle-notch fa-spin text-orange-300 text-sm"></i>
                     <span class="global-loader-slide-text text-sm font-semibold text-white">กำลังดึงข้อมูล...</span>
                 </div>
@@ -5702,7 +5847,7 @@
             return `<td><b>${custDisplayName}</b>${c.office ? `<div class="office">📍 ${esc(c.office)}</div>` : ''}${c.services ? `<div class="office">📦 ${esc(c.services)}</div>` : ''}</td>`;
         };
         const kpi = (label, value, sub, accentColor) => `
-            <div class="kpi" style="${accentColor ? `border-top: 3px solid ${accentColor};` : ''}">
+            <div class="kpi">
                 <div class="kl">${label}</div>
                 <div class="kv">${value}</div>
                 <div class="ks">${sub || ''}</div>
@@ -5718,7 +5863,7 @@
         const topDecCust = (s.decliningCustomers || []).slice(0, 2);
 
         // Corporate Executive Palette
-        const PALETTE = ['#064e3b', '#ea580c', '#0284c7', '#7c3aed', '#059669', '#d97706', '#e11d48', '#475569', '#6366f1', '#64748b'];
+        const PALETTE = ['#064e3b', '#ea580c', '#0284c7', '#0f766e', '#059669', '#d97706', '#e11d48', '#475569', '#6366f1', '#64748b'];
 
         // 1. กราฟวงกลม: สัดส่วนกลุ่มบริการ (Service Portfolio Donut)
         const totalServiceRev = (s.services || []).reduce((acc, sv) => acc + (sv.ytd || 0), 0);
@@ -6085,7 +6230,7 @@
   .srv-bar-row { margin: 5px 0; }
   .srv-bar-label { display: flex; justify-content: space-between; font-size: 10.5px; }
   .srv-bar-track { height: 6px; background: #e2e8f0; border-radius: 3px; overflow: hidden; margin-top: 2px; }
-  .srv-bar-fill { height: 100%; background: #7c3aed; border-radius: 3px; }
+  .srv-bar-fill { height: 100%; background: #0b3d2e; border-radius: 3px; }
   .police-note { background: #eff6ff; border: 1px solid #bfdbfe; color: #1e40af; border-radius: 7px; padding: 5px 9px; margin-top: 6px; font-size: 10px; line-height: 1.4; }
   .migration-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 8px; margin-top: 4px; }
   .migration-item { background: #fff; border: 1px solid #e2e8f0; border-radius: 6px; padding: 6px 10px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
@@ -6355,7 +6500,7 @@
       ${kpi(mode === 'month' ? 'รายได้ประจำเดือน' : mode === 'quarter' ? 'รายได้ไตรมาสนี้' : mode === 'year' ? 'รายได้ทั้งปี' : 'รายได้สะสมตั้งแต่ต้นปี', money(o.ytd) + ' บาท', 'ปีก่อน: ' + money(o.lastYear) + ' บาท', '#064e3b')}
       ${kpi('เพิ่มหรือลดจากปีก่อน', growth(o.growthPct), 'เทียบช่วงเดียวกันของปีก่อน', o.growthPct >= 0 ? '#047857' : '#dc2626')}
       ${kpi('สูงหรือต่ำกว่าเป้า', achv(o.achievementPct), s.noTarget ? 'กรองเฉพาะบางส่วน ไม่เทียบเป้าหมาย' : 'ทำได้ ' + money(o.ytd) + ' / เป้า ' + money(o.target), (o.achievementPct - 100) >= 0 ? '#047857' : '#d97706')}
-      ${kpi('ลูกค้าที่ใช้บริการ', (o.customerCountAll || 0).toLocaleString('en-US') + ' ราย', 'มีเลขสมาชิก ' + (o.customerCount || 0).toLocaleString('en-US') + ' ราย · รายใหญ่สุด ' + (o.top1SharePct ?? '-') + '% · 10 รายแรก ' + (o.top10SharePct ?? '-') + '% ของรายได้', '#7c3aed')}
+      ${kpi('ลูกค้าที่ใช้บริการ', (o.customerCountAll || 0).toLocaleString('en-US') + ' ราย', 'มีเลขสมาชิก ' + (o.customerCount || 0).toLocaleString('en-US') + ' ราย · รายใหญ่สุด ' + (o.top1SharePct ?? '-') + '% · 10 รายแรก ' + (o.top10SharePct ?? '-') + '% ของรายได้', '#0b3d2e')}
     </div>
 
     <!-- Executive Summary Box -->
@@ -7621,7 +7766,7 @@
 
         let top10Arr = Object.keys(topCustomers)
             .map(name => ({ name: name, rev: topCustomers[name].total, services: topCustomers[name].services, months: topCustomers[name].months }))
-            .filter(item => item.rev > 0)
+            .filter(item => item.rev > 0 && !/tiktok|thai happy logistics/i.test(item.name)) // ไม่จัดอันดับ e-Parcel (Tiktok) เหมือนหน้าสรุป
             .sort((a, b) => b.rev - a.rev)
             .slice(0, 10);
 
@@ -7722,7 +7867,7 @@
                                     const themeDot = isGold ? 'bg-yellow-400' : 'bg-green-400';
                                     
                                     let html = `
-                                        <div class="bg-white/95 backdrop-blur-md shadow-[0_10px_40px_rgba(0,0,0,0.15)] border border-gray-100 rounded-2xl p-4 w-[320px]">
+                                        <div class="bg-white/95 shadow-[0_10px_40px_rgba(0,0,0,0.15)] border border-gray-100 rounded-2xl p-4 w-[320px]">
                                             <div class="text-gray-800 font-bold text-[14px] leading-tight mb-1 pr-2">${window.escapeHtml(customerData.name)}</div>
                                             <div class="flex items-baseline gap-1.5 mb-3">
                                                 <div class="text-2xl font-black ${themeColor}">${customerData.rev.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div>
@@ -7776,7 +7921,7 @@
                                                 let displayRev = months[m].rev;
                                                 let revStr = displayRev >= 10000 ? (displayRev/1000).toFixed(1) + 'k' : displayRev.toLocaleString('en-US');
                                                 let yearStr = m.split(' ').pop();
-                                                let colors = ['text-blue-600', 'text-emerald-600', 'text-violet-600', 'text-amber-600', 'text-rose-600'];
+                                                let colors = ['text-blue-600', 'text-emerald-600', 'text-blue-600', 'text-amber-600', 'text-rose-600'];
                                                 let yearColor = colors[parseInt(yearStr) % colors.length] || 'text-gray-600';
                                                 return `
                                                     <div class="flex justify-between items-center text-[10px] relative z-10 pr-2 pl-1 hover:bg-gray-50 rounded transition-colors">
@@ -7853,7 +7998,7 @@
         if (!modal) {
             modal = document.createElement('div');
             modal.id = 'imagePreviewModal';
-            modal.className = 'fixed inset-0 z-[10000] hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 opacity-0 transition-opacity duration-300';
+            modal.className = 'fixed inset-0 z-[10000] hidden bg-black/80 flex items-center justify-center p-4 opacity-0 transition-opacity duration-300';
             modal.innerHTML = `
                 <div class="relative w-full max-w-3xl h-full max-h-[90vh] flex flex-col items-center justify-center">
                     <button onclick="closeImagePreview()" class="absolute -top-10 right-0 text-white hover:text-theme-orange transition-colors text-4xl">&times;</button>

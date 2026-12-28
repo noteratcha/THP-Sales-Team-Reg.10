@@ -530,14 +530,14 @@
             if (isAdmin) {
                 statusBadgeHTML = `
                 <div class="flex flex-col gap-1">
-                    <div class="flex flex-col items-center gap-0.5 bg-white/90 px-2.5 py-1 rounded-xl shadow-sm backdrop-blur-md border border-gray-200/60">
+                    <div class="flex flex-col items-center gap-0.5 bg-white/90 px-2.5 py-1 rounded-xl shadow-sm border border-gray-200/60">
                         <label class="relative inline-flex items-center cursor-pointer scale-75 origin-center">
                             <input type="checkbox" onchange="window.toggleAdminProductStatus(${p.rowIndex}, this.checked)" ${inStock ? 'checked' : ''} class="sr-only peer">
                             <div class="w-9 h-5 bg-gray-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-emerald-500"></div>
                         </label>
                         <span class="text-[9px] font-bold ${inStock ? 'text-emerald-600' : 'text-rose-500'}">${inStock ? 'มีสินค้า' : 'สินค้าหมด'}</span>
                     </div>
-                    <div class="flex flex-col items-center gap-0.5 bg-white/90 px-2.5 py-1 rounded-xl shadow-sm backdrop-blur-md border border-gray-200/60 ${!inStock ? 'opacity-50' : ''}">
+                    <div class="flex flex-col items-center gap-0.5 bg-white/90 px-2.5 py-1 rounded-xl shadow-sm border border-gray-200/60 ${!inStock ? 'opacity-50' : ''}">
                         <label class="relative inline-flex items-center ${inStock ? 'cursor-pointer' : 'cursor-not-allowed'} scale-75 origin-center">
                             <input type="checkbox" onchange="window.toggleAdminProductRecommend(${p.rowIndex}, this.checked)" ${isRecommend ? 'checked' : ''} ${!inStock ? 'disabled' : ''} class="sr-only peer">
                             <div class="w-9 h-5 bg-gray-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-blue-500"></div>
@@ -879,7 +879,7 @@
                 finalName = officeSelect.options[officeSelect.selectedIndex].text.replace(/^\[.*?\]\s*/, '');
                 
                 substituteInfoHtml = `
-                <div class="mt-4 p-4 bg-gradient-to-r from-blue-50 to-indigo-50 border border-blue-100 rounded-xl text-left shadow-sm relative overflow-hidden">
+                <div class="mt-4 p-4 bg-gradient-to-r from-blue-50 to-blue-50 border border-blue-100 rounded-xl text-left shadow-sm relative overflow-hidden">
                     <div class="absolute top-0 right-0 opacity-5 text-7xl mt-[-15px] mr-[-10px] pointer-events-none"><i class="fas fa-truck-fast"></i></div>
                     <p class="text-[11px] font-bold text-blue-800 mb-2 flex items-center gap-1.5"><i class="fas fa-exchange-alt bg-blue-200/50 p-1 rounded"></i> ทำรายการสั่งแทนที่ทำการอื่น</p>
                     <div class="flex items-start gap-2 relative z-10">
@@ -1634,8 +1634,8 @@
                 <!-- Left: Image (มือถือ: auto / คอม: เอาความสูง 88vh เป็นเกณฑ์) -->
                 <div class="w-full md:w-auto md:h-full flex items-center justify-center bg-transparent rounded-xl relative group">
                     <img src="${escapeHtml(processedImageUrl)}" alt="${escapeHtml(product.name)}" class="w-full h-auto max-h-[50vh] md:w-auto md:h-full md:max-h-none object-contain drop-shadow-md rounded-xl max-w-full">
-                    ${prevProduct ? `<button onclick="window.viewBigLotFullImage('${escapeJs(prevProduct.code)}')" class="absolute left-2 top-1/2 -translate-y-1/2 w-10 h-10 md:w-14 md:h-14 flex items-center justify-center bg-white/70 hover:bg-white/95 text-gray-700 hover:text-orange-600 rounded-full shadow border border-gray-100 transition-all opacity-80 md:opacity-0 group-hover:opacity-100 focus:opacity-100 backdrop-blur-sm z-10"><i class="fas fa-chevron-left text-lg md:text-2xl"></i></button>` : ''}
-                    ${nextProduct ? `<button onclick="window.viewBigLotFullImage('${escapeJs(nextProduct.code)}')" class="absolute right-2 top-1/2 -translate-y-1/2 w-10 h-10 md:w-14 md:h-14 flex items-center justify-center bg-white/70 hover:bg-white/95 text-gray-700 hover:text-orange-600 rounded-full shadow border border-gray-100 transition-all opacity-80 md:opacity-0 group-hover:opacity-100 focus:opacity-100 backdrop-blur-sm z-10"><i class="fas fa-chevron-right text-lg md:text-2xl"></i></button>` : ''}
+                    ${prevProduct ? `<button onclick="window.viewBigLotFullImage('${escapeJs(prevProduct.code)}')" class="absolute left-2 top-1/2 -translate-y-1/2 w-10 h-10 md:w-14 md:h-14 flex items-center justify-center bg-white/70 hover:bg-white/95 text-gray-700 hover:text-orange-600 rounded-full shadow border border-gray-100 transition-all opacity-80 md:opacity-0 group-hover:opacity-100 focus:opacity-100 z-10"><i class="fas fa-chevron-left text-lg md:text-2xl"></i></button>` : ''}
+                    ${nextProduct ? `<button onclick="window.viewBigLotFullImage('${escapeJs(nextProduct.code)}')" class="absolute right-2 top-1/2 -translate-y-1/2 w-10 h-10 md:w-14 md:h-14 flex items-center justify-center bg-white/70 hover:bg-white/95 text-gray-700 hover:text-orange-600 rounded-full shadow border border-gray-100 transition-all opacity-80 md:opacity-0 group-hover:opacity-100 focus:opacity-100 z-10"><i class="fas fa-chevron-right text-lg md:text-2xl"></i></button>` : ''}
                 </div>
                 
                 <!-- Right: Details (มือถือ: เต็มจอ / คอม: ล็อกความกว้าง) -->

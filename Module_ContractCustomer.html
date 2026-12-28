@@ -544,10 +544,10 @@
     .ccs-pg em { display: block; font-size: 11px; color: #9ca3af; font-weight: 400; font-style: normal; }
     .ccs-me { font-size: 10.5px; background: #0b3d2e; color: #fff; border-radius: 999px; padding: 0 7px; margin-left: 6px; font-weight: 500; vertical-align: middle; }
     /* ลูกค้าหลายที่ทำการ (2026-12-09) */
-    .ccs-me.ccs-sib { background: #ede9fe; color: #6d28d9; font-weight: 700; }
+    .ccs-me.ccs-sib { background: #dcfce7; color: #166534; font-weight: 700; }
     .ccs-me.ccs-norow { background: #fee2e2; color: #b91c1c; font-weight: 700; }
     .ccs-off { display: inline-block; margin: 3px 0 1px; font-size: 12px; font-weight: 700; color: #0f172a; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 1px 7px; }
-    .ccs .ccs-sibn { color: #7c3aed; font-weight: 600; }
+    .ccs .ccs-sibn { color: #15803d; font-weight: 600; }
     .ccs-stz { position: absolute; right: 4px; bottom: 26px; background: #fff; border: 1.5px solid var(--c); color: var(--c); font-size: 10.5px; font-weight: 700; border-radius: 5px; padding: 0 5px; line-height: 1.5; pointer-events: none; z-index: 1; }
     .ccs-rm { position: absolute; top: 50%; right: 6px; transform: translateY(-50%); width: 26px; height: 26px; border: 0; border-radius: 8px; background: transparent; color: #9ca3af; cursor: pointer; font-size: 13px; }
     .ccs-rm:hover { background: #fee2e2; color: #dc2626; }
@@ -1656,7 +1656,7 @@
         // ===== แนบไฟล์สัญญารวมหลายราย + ย่อขนาดไฟล์ก่อนอัปโหลด (ผู้ใช้ขอ 2026-12-03) =====
         // PDF 1 ไฟล์มีสัญญาหลายลูกค้า → กำหนดหน้าให้แต่ละราย → ตัดเป็นไฟล์ละ 1 ลูกค้า (ย่อขนาด) แนบเข้าแถวของแต่ละราย
         // ต้นฉบับ (ย่อแล้ว) เก็บใน สัญญาขนส่ง › ปี xxxx › ไฟล์ต้นฉบับ + บันทึกหน้าในชีต "บันทึกแบ่งไฟล์สัญญา" → "แก้การแบ่งหน้า" ภายหลังได้
-        var SPL_C = ['#e27d3d', '#2563eb', '#16a34a', '#9333ea', '#db2777', '#0891b2', '#ca8a04', '#4f46e5'];
+        var SPL_C = ['#e27d3d', '#2563eb', '#16a34a', '#0f766e', '#db2777', '#0891b2', '#ca8a04', '#1d4ed8'];
         var PDFJS_BASE = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
         var loadJs = function (src, ready) {
             if (ready()) return Promise.resolve();
@@ -2670,7 +2670,7 @@
         window.thpCcSrcClose = function (btn) { spCloseSrc(btn.getAttribute('data-src'), btn.getAttribute('data-reopen') === '1'); };
         var spIsMe = function (c, it) { var thp = String(it.v['หมายเลขสมาชิก THP-'] || '').replace(/\D/g, ''); return (thp && c.thp === thp) || (!thp && c.row === it.listRow); };
         // การ์ด "สัญญาจากไฟล์รวม" แบบใหม่ (2026-12-03): วงหน้าที่เหลือ + แถบหน้า 1..N ระบายสีตามลูกค้า + คำอธิบายสี + ปุ่มหลักปุ่มเดียว
-        var SP_PAL = ['#ea580c', '#2563eb', '#16a34a', '#9333ea', '#db2777', '#0891b2', '#ca8a04', '#4f46e5', '#059669', '#dc2626'];
+        var SP_PAL = ['#ea580c', '#2563eb', '#16a34a', '#0f766e', '#db2777', '#0891b2', '#ca8a04', '#1d4ed8', '#059669', '#dc2626'];
         var spNowHtml = function (it) {
             var items = spNow.items || [];
             // ขั้นตอนแนบสัญญาจากไฟล์ต้นฉบับ:
