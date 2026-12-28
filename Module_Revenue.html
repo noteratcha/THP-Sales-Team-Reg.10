@@ -577,28 +577,23 @@
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4" id="revenueFiltersContainer">
-            <!-- Office Name Filter -->
-            <div class="group-filter">
-                <label class="text-[10px] font-bold text-gray-400 mb-1.5 block uppercase tracking-wider"><i
-                        class="fas fa-building text-theme-orange mr-1"></i> ชื่อ ปณ.</label>
-                <input type="text" id="revFilterOffice" oninput="applyRevenueFilters()" placeholder="ชื่อ ปณ. หรือหลายรหัส เช่น 34000, 47120" title="ใส่หลายที่ทำการได้ คั่นด้วย , หรือเว้นวรรค (รหัสไปรษณีย์)"
-                    class="w-full text-xs p-2 border border-gray-200 rounded-lg bg-gray-50 focus:bg-white focus:ring-1 focus:ring-theme-orange/40 focus:border-theme-orange transition outline-none font-sans">
+            <!-- ค้นหาช่องเดียว (ผู้ใช้ขอ 2026-12-29): Module_FilterUI แยกว่าเป็นอะไร แล้วใส่ช่องซ่อนด้านล่าง -->
+            <div class="group-filter sm:col-span-2">
+                <label for="revFilterQ">ค้นหา</label>
+                <div class="tf-qw"><i class="fas fa-search" aria-hidden="true"></i><input type="text" id="revFilterQ" class="tf-q font-sans" autocomplete="off" placeholder="ชื่อ/รหัส ปณ. ชื่อลูกค้า หรือรหัสสมาชิก" title="ใส่หลายที่ทำการได้ คั่นด้วย , เช่น 34000, 47120"></div>
+                <input type="hidden" id="revFilterOffice">
+                <input type="hidden" id="revFilterCustomer">
+                <input type="hidden" id="revFilterMemberID">
             </div>
 
-            <!-- Customer Name Filter -->
-            <div class="group-filter">
-                <label class="text-[10px] font-bold text-gray-400 mb-1.5 block uppercase tracking-wider"><i
-                        class="fas fa-user-tie text-theme-orange mr-1"></i> รายชื่อลูกค้า</label>
-                <input type="text" id="revFilterCustomer" oninput="applyRevenueFilters()" placeholder="ระบุชื่อลูกค้า"
-                    class="w-full text-xs p-2 border border-gray-200 rounded-lg bg-gray-50 focus:bg-white focus:ring-1 focus:ring-theme-orange/40 focus:border-theme-orange transition outline-none font-sans">
-            </div>
-
-            <!-- Member ID Filter -->
-            <div class="group-filter">
-                <label class="text-[10px] font-bold text-gray-400 mb-1.5 block uppercase tracking-wider"><i
-                        class="fas fa-id-card text-theme-orange mr-1"></i> รหัสสมาชิก</label>
-                <input type="text" id="revFilterMemberID" oninput="applyRevenueFilters()" placeholder="เช่น THP-..."
-                    class="w-full text-xs p-2 border border-gray-200 rounded-lg bg-gray-50 focus:bg-white focus:ring-1 focus:ring-theme-orange/40 focus:border-theme-orange transition outline-none font-sans">
+            <!-- จังหวัด -->
+            <div class="group-filter relative">
+                <label>จังหวัด</label>
+                <button type="button" id="revFilterProvBtn" onclick="toggleDropdown('revFilterProvDropdown')" class="w-full text-left flex justify-between items-center relative cursor-pointer">
+                    <span id="revFilterProvText" class="truncate font-sans pr-4">ทั้งหมด</span>
+                    <i class="fas fa-chevron-down text-gray-400 text-[10px] absolute right-3 transition-transform duration-200"></i>
+                </button>
+                <div id="revFilterProvDropdown" class="hidden"></div>
             </div>
 
             <!-- Team Dropdown -->
@@ -858,9 +853,10 @@
     let revenueFilteredRows = [];
     window.globalRevenueTargets = window.globalRevenueTargets || [];
 
-    // ===== เป้าที่ใช้เทียบ: รวม / ในประเทศ / ระหว่างประเทศ (จำในเบราว์เซอร์) =====
+    // ===== เป้าที่ใช้เทียบ: รวม / ในประเทศ / ระหว่างประเทศ (เริ่มที่เป้ารวมทุกครั้งที่เปิดหน้า ไม่จำค่าเดิม — ผู้ใช้กำหนด 2026-12-29) =====
     // แถวเป้าแบบใหม่ (ปี 2570 ขึ้นไป) มี I = ในประเทศ, J = ระหว่างประเทศ, E = รวม; แถวแบบเดิมมีแต่ E (= ในประเทศ)
-    window.thpTargetMode = (function () { try { var m = localStorage.getItem('thp_target_mode'); return (m === 'dom' || m === 'intl') ? m : 'total'; } catch (e) { return 'total'; } })();
+    window.thpTargetMode = 'total';
+    try { localStorage.removeItem('thp_target_mode'); } catch (e) {}
     window.thpTargetOf = function (r) {
         var num = function (v) { return parseFloat(String(v === undefined || v === null ? '' : v).replace(/,/g, '')) || 0; };
         var split = r && ((r[8] !== '' && r[8] !== null && r[8] !== undefined) || (r[9] !== '' && r[9] !== null && r[9] !== undefined));
@@ -876,7 +872,6 @@
     };
     window.setThpTargetMode = function (m) {
         window.thpTargetMode = (m === 'dom' || m === 'intl') ? m : 'total';
-        try { localStorage.setItem('thp_target_mode', window.thpTargetMode); } catch (e) {}
         window.syncThpTargetMode();
         var modal = document.getElementById('revenueChartModal');
         if (modal && !modal.classList.contains('hidden') && typeof window.renderRevenueCharts === 'function') window.renderRevenueCharts();
@@ -931,6 +926,7 @@
     // ขอบเขตข้อมูลรายได้ (ผู้ใช้กำหนด 2026-12-27) กติกาเดียวกับ revInScope_ ใน Code.js: ปจ. = ทุกที่ทำการในจังหวัด ยกเว้น ศป. 34010/47010 · อื่นๆ = เฉพาะของตน
     var REV_HUBS = { '33000': 'ศรีสะเกษ', '34000': 'อุบลราชธานี', '35000': 'ยโสธร', '37000': 'อำนาจเจริญ', '47000': 'สกลนคร', '48000': 'นครพนม', '49000': 'มุกดาหาร' };
     var REV_ZIP_PROV = { '00074': '34', '00086': '34', '00129': '34', '00320': '34', '00361': '34', '09096': '34', '09237': '34', '00166': '49', '00181': '49', '00343': '48' }; // ที่ทำการรหัสพิเศษ
+    window.thpProvOfZip = function (office) { var z = String(office || '').trim().substring(0, 5); return REV_HUBS[(REV_ZIP_PROV[z] || z.substring(0, 2)) + '000'] || 'อื่นๆ'; };
     window.thpRevHub = function () { try { return REV_HUBS[String(currentUserInfo.zipcode || '').trim()] || ''; } catch (e) { return ''; } };
     window.thpRevInScope = function (office) {
         var u = '', z = String(office || '').trim().substring(0, 5);
@@ -1008,7 +1004,7 @@
             currentRevenuePage = 1;
 
             populateServiceDropdown(allRevenueRows); populateLevelDropdown(allRevenueRows);
-            populateTeamDropdown(allRevenueRows);
+            populateTeamDropdown(allRevenueRows); populateProvDropdown(allRevenueRows);
 
             const today = new Date(); const lastYear = today.getFullYear() - 1; const currentMonth = String(today.getMonth() + 1).padStart(2, '0');
             const startInput = document.getElementById('revFilterDateStart'); const endInput = document.getElementById('revFilterDateEnd');
@@ -1113,6 +1109,21 @@
         dropdown.innerHTML = html;
         updateFilterText('team');
     }
+
+    // จังหวัดของที่ทำการ (ดูจากรหัสไปรษณีย์) · มีจังหวัดเดียว = ไม่แสดงตัวกรอง
+    function populateProvDropdown(data) {
+        const dropdown = document.getElementById('revFilterProvDropdown'); if (!dropdown) return;
+        const has = {}; data.forEach(row => { if (String(row[10] || 'ไม่ระบุทีม').trim() !== 'ไม่ระบุทีม') has[window.thpProvOfZip(row[0])] = 1; });
+        const list = Object.keys(REV_HUBS).map(z => REV_HUBS[z]).sort((a, b) => a.localeCompare(b, 'th')).concat('อื่นๆ').filter(p => has[p]);
+        dropdown.innerHTML = '<label><input type="checkbox" value="ALL" checked></label>' + list.map(p => `<label><input type="checkbox" value="${p}" checked onchange="updateFilterText('prov')" class="prov-checkbox"><span>${p}</span></label>`).join('');
+        dropdown.closest('.group-filter').style.display = list.length > 1 ? '' : 'none';
+        updateFilterText('prov');
+    }
+    // จังหวัดที่เลือก · ทั้งหมด = null
+    window.thpRevProvs = function () {
+        const cbs = Array.from(document.querySelectorAll('.prov-checkbox')), on = cbs.filter(c => c.checked);
+        return on.length === cbs.length ? null : on.map(c => c.value);
+    };
 
     function populateServiceDropdown(data) {
         let uniqueServices = [...new Set(data.map(row => String(row[4]).trim()))].filter(item => item !== "");
@@ -1246,11 +1257,11 @@
             var cbs = Array.from(document.querySelectorAll(cls)), on = cbs.filter(function (c) { return c.checked; });
             return on.length === cbs.length ? null : on.map(function (c) { return c.value; });
         };
-        var o = { office: v('revFilterOffice'), customer: v('revFilterCustomer'), member: v('revFilterMemberID'), teams: pick('revFilterTeamDropdown', '.team-checkbox'), levels: pick('revFilterLevelDropdown', '.level-checkbox'), services: pick('revFilterServiceDropdown', '.service-checkbox') };
+        var o = { office: v('revFilterOffice'), customer: v('revFilterCustomer'), member: v('revFilterMemberID'), teams: pick('revFilterTeamDropdown', '.team-checkbox'), levels: pick('revFilterLevelDropdown', '.level-checkbox'), services: pick('revFilterServiceDropdown', '.service-checkbox'), provs: window.thpRevProvs() };
         var list = function (a) { return a.length ? a.slice(0, 6).join(', ') + (a.length > 6 ? ' และอีก ' + (a.length - 6) + ' รายการ' : '') : 'ไม่ได้เลือก'; };
-        o.text = [['ที่ทำการ: ', o.office], ['ทีม: ', o.teams && list(o.teams)], ['บริการ: ', o.services && list(o.services)], ['ระดับลูกค้า: ', o.levels && list(o.levels)], ['ลูกค้า: ', o.customer], ['รหัสสมาชิก: ', o.member]]
+        o.text = [['ที่ทำการ: ', o.office], ['จังหวัด: ', o.provs && list(o.provs)], ['ทีม: ', o.teams && list(o.teams)], ['บริการ: ', o.services && list(o.services)], ['ระดับลูกค้า: ', o.levels && list(o.levels)], ['ลูกค้า: ', o.customer], ['รหัสสมาชิก: ', o.member]]
             .filter(function (x) { return x[1]; }).map(function (x) { return x[0] + x[1]; }).join(' · ');
-        o.empty = [o.teams, o.levels, o.services].some(function (a) { return a && !a.length; });
+        o.empty = [o.teams, o.levels, o.services, o.provs].some(function (a) { return a && !a.length; });
         return o.text ? o : null;
     };
     function applyRevenueFilters() {
@@ -1273,6 +1284,7 @@
         const allLvlChecked = document.querySelector('#revFilterLevelDropdown input[value="ALL"]')?.checked;
         const allTeamChecked = document.querySelector('#revFilterTeamDropdown input[value="ALL"]')?.checked;
 
+        const selectedProvs = window.thpRevProvs();
         const dateStartStr = document.getElementById('revFilterDateStart')?.value || ''; const dateEndStr = document.getElementById('revFilterDateEnd')?.value || '';
         let startMonthValue = null; let endMonthValue = null;
 
@@ -1287,6 +1299,7 @@
             // ผู้ใช้ไม่ต้องการแสดงข้อมูลที่ไม่ระบุทีม (ตัดออกเสมอ แม้เลือกทั้งหมด)
             if (rTeam === 'ไม่ระบุทีม') return false;
             if (fOffice && !window.thpOfficeMatch(fOffice, rOffice)) return false;
+            if (selectedProvs && !selectedProvs.includes(window.thpProvOfZip(rOffice))) return false;
             if (fCustomer && !rCustomer.includes(fCustomer)) return false;
             if (fMember && !rMember.includes(fMember)) return false;
             if (!allLvlChecked && (selectedLevels.length === 0 || !selectedLevels.includes(rLevel))) return false;
@@ -1374,6 +1387,7 @@
         // Dropdowns highlights
         toggleHighlight('revFilterLevelBtn', !allLvlChecked, true);
 
+        toggleHighlight('revFilterProvBtn', !!selectedProvs, true);
         const teamCbs = Array.from(document.querySelectorAll('.team-checkbox'));
         const isTeamActive = teamCbs.some(cb => !cb.checked);
         toggleHighlight('revFilterTeamBtn', isTeamActive, true);
@@ -1397,6 +1411,8 @@
             ddLevel.querySelectorAll('.level-checkbox').forEach(cb => cb.checked = true);
             const btnText = document.getElementById('revFilterLevelText'); if (btnText) btnText.textContent = "ทั้งหมด";
         }
+
+        document.querySelectorAll('.prov-checkbox').forEach(cb => { cb.checked = true; }); updateFilterText('prov');
 
         // 💡 เคลียร์ Filter ทีม (เอา "ไม่ระบุทีม" ออกเป็นค่าเริ่มต้น)
         const ddTeam = document.getElementById('revFilterTeamDropdown');
@@ -1668,7 +1684,7 @@
         var mMap = ["มกราคม", "กุมภาพันธ์", "มีนาคม", "เมษายน", "พฤษภาคม", "มิถุนายน", "กรกฎาคม", "สิงหาคม", "กันยายน", "ตุลาคม", "พฤศจิกายน", "ธันวาคม"];
         var y = Math.floor(absMonth / 12);
         var m = absMonth % 12;
-        return mMap[m] + " " + y;
+        return mMap[m] + " " + (y + 543);
     };
 
     // ฟังก์ชันคำนวณขนาดฟอนต์ให้พอดีกับแท่งกราฟ (ปรับขนาดให้เล็กลง)
@@ -2723,6 +2739,7 @@
         if (!modal) return;
 
         modal.classList.remove('hidden');
+        modal.thpModeBack = window.thpTargetMode;
         setTimeout(function () {
             modal.classList.remove('opacity-0');
             var innerDiv = modal.querySelector('div');
@@ -2738,7 +2755,8 @@
         modal.classList.add('opacity-0');
         var innerDiv = modal.querySelector('div');
         if (innerDiv) innerDiv.classList.add('scale-95');
-        setTimeout(function () { modal.classList.add('hidden'); }, 300);
+        // เป้าที่กดเปลี่ยนในหน้าต่างนี้ไม่ค้างไปครั้งหน้า
+        setTimeout(function () { modal.classList.add('hidden'); if (modal.thpModeBack) window.setThpTargetMode(modal.thpModeBack); }, 300);
     }
 
     window.closeChartDetailModal = function () {
@@ -2908,6 +2926,7 @@
             var allTeamChecked = allTeamCheckedElement ? allTeamCheckedElement.checked : true;
             var selectedTeams = Array.from(document.querySelectorAll('#revFilterTeamDropdown .team-checkbox:checked')).map(function(cb) { return cb.value; });
 
+            var selectedProvs = window.thpRevProvs();
             for (var i = 1; i < globalRevenueTargets.length; i++) {
                 var r = globalRevenueTargets[i];
                 var tYear = parseInt(r[0]);
@@ -2919,6 +2938,7 @@
 
                 if (!isAdmin && !window.thpRevInScope(tZip)) continue;
                 if (fOffice && !window.thpOfficeMatch(fOffice, tOfficeName, tZip)) continue;
+                if (selectedProvs && !selectedProvs.includes(window.thpProvOfZip(tZip))) continue;
                 if (!allTeamChecked && (selectedTeams.length === 0 || !selectedTeams.includes(tTeam))) continue;
 
                 if (tYear > 2500) tYear -= 543;

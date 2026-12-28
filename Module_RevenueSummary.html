@@ -380,7 +380,7 @@
     // ตัวกรองที่ใช้อยู่ (ไม่รวมช่วงเดือน) — พิมพ์กำกับไว้ให้ผู้อ่านรู้ว่าเป็นยอดบางส่วน
     function filterTxt() {
         var v = function (id) { return (($(id) || {}).value || '').trim(); }, t = function (id) { var x = (($(id) || {}).textContent || '').trim(); return x === 'ทั้งหมด' ? '' : x; };
-        return [['ที่ทำการ ', v('revFilterOffice')], ['ลูกค้า ', v('revFilterCustomer')], ['สมาชิก ', v('revFilterMemberID')], ['บริการ ', t('revFilterServiceText')], ['ระดับ ', t('revFilterLevelText')], ['ทีม ', t('revFilterTeamText')]].filter(function (x) { return x[1]; }).map(function (x) { return x[0] + x[1]; }).join(' · ');
+        return [['ที่ทำการ ', v('revFilterOffice')], ['จังหวัด ', t('revFilterProvText')], ['ลูกค้า ', v('revFilterCustomer')], ['สมาชิก ', v('revFilterMemberID')], ['บริการ ', t('revFilterServiceText')], ['ระดับ ', t('revFilterLevelText')], ['ทีม ', t('revFilterTeamText')]].filter(function (x) { return x[1]; }).map(function (x) { return x[0] + x[1]; }).join(' · ');
     }
     function keyPoints(D) {
         var k = [], xc = D.tc - D.tk.c, xl = D.tl - D.tk.l;

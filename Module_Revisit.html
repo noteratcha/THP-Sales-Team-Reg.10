@@ -342,12 +342,12 @@
             var sel = $(id); if (!sel) return;
             var cur = sel.value;
             sel.innerHTML = '<option value="">' + all + '</option>' + vals.map(function (v) { return '<option value="' + esc(v) + '">' + esc(lab ? lab(v) : v) + '</option>'; }).join('');
-            if (vals.indexOf(cur) !== -1) sel.value = cur;
+            sel.value = cur; if (sel.selectedIndex < 0) sel.value = '';
         }
         function filtered(withStatus) {
             var m = ($('rvpMonth') || {}).value || '', t = ($('rvpTeam') || {}).value || '', o = ($('rvpOffice') || {}).value || '', s = ($('rvpStatus') || {}).value || '';
             return P.items.filter(function (p) {
-                return (!m || p.month === m) && (!t || p.teamName === t) && (!o || p.zip === o) && (!withStatus || !s || p.status === s);
+                return thpHas(m, p.month) && thpHas(t, p.teamName) && thpHas(o, p.zip) && (!withStatus || !s || p.status === s);
             });
         }
         window.thpRevisitRender = function () {

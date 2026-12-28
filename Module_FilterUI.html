@@ -1,29 +1,42 @@
-<!-- ตัวกรองกลาง (หน้าสรุปการใช้บริการ / หน้าข้อมูลการเข้าพบ): กล่องเลือก ป้ายตัวกรองที่ใช้อยู่ ปุ่มลัดช่วงเวลา
-     ค่าที่เลือกยังเก็บใน checkbox เดิมของแต่ละหน้า ไฟล์นี้เป็นหน้าตาที่ครอบไว้ โค้ดกรองเดิมจึงไม่เปลี่ยน -->
+<!-- ตัวกรองกลางของทุกหน้า: กล่องเลือก (หลายรายการ/รายการเดียว) ช่องค้นหารวม ป้ายตัวกรองที่ใช้อยู่ ปุ่มลัดช่วงเวลา
+     - หน้าสรุปการใช้บริการ/ข้อมูลการเข้าพบ: ค่าที่เลือกเก็บใน checkbox เดิมของหน้า ลงทะเบียนใน F
+     - หน้าอื่น: ค่าที่เลือกเก็บใน <select> เดิม (ซ่อนไว้) ลงทะเบียนใน SEL · multi: sel.value = ค่าที่เลือกคั่นด้วยขึ้นบรรทัด ให้หน้านั้นเทียบด้วย thpHas(value, x) -->
 <style>
-    #revenueFiltersContainer, #visitFiltersContainer { align-items: start; gap: 14px 16px; }
-    @media (min-width: 1024px) { #visitFiltersContainer { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
-    #visitFiltersContainer > .group-filter:first-child { order: 9; }
-    #revenueFiltersContainer > .group-filter, #visitFiltersContainer > .group-filter { justify-content: flex-start; min-width: 0; }
-    #revenueFiltersContainer .group-filter > label, #visitFiltersContainer .group-filter > label,
-    .tf-lab > label { display: flex; align-items: center; min-height: 26px; margin: 0 0 4px; font-size: 13px; font-weight: 600; line-height: 1.4; color: #374151; letter-spacing: 0; text-transform: none; }
-    #revenueFiltersContainer .group-filter label > i, #visitFiltersContainer .group-filter label > i { display: none; }
-    #revenueFiltersContainer .group-filter input:not([type=hidden]), #revenueFiltersContainer .group-filter select, #revenueFiltersContainer .group-filter > button,
-    #visitFiltersContainer .group-filter input, #visitFiltersContainer .group-filter select, #visitFiltersContainer .group-filter > button { height: 42px; padding: 0 12px; font-size: 14px; color: #1f2937; background-color: #fff; border: 1px solid #d1d5db; border-radius: 10px; }
-    #revenueFiltersContainer .group-filter select { padding: 0 8px; }
+    :is(#revenueFiltersContainer, #visitFiltersContainer, #bigLotFiltersContainer) { align-items: start; gap: 14px 16px; }
+    @media (min-width: 1024px) { :is(#visitFiltersContainer, #bigLotFiltersContainer) { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+    :is(#revenueFiltersContainer, #visitFiltersContainer, #bigLotFiltersContainer) > .group-filter { justify-content: flex-start; min-width: 0; }
+    :is(#revenueFiltersContainer, #visitFiltersContainer, #bigLotFiltersContainer) .group-filter > label, .tf-lab > label { display: flex; align-items: center; min-height: 26px; margin: 0 0 4px; font-size: 13px; font-weight: 600; line-height: 1.4; color: #374151 !important; letter-spacing: 0; text-transform: none; }
+    :is(#revenueFiltersContainer, #visitFiltersContainer, #bigLotFiltersContainer) .group-filter label > i { display: none; }
+    :is(#revenueFiltersContainer, #visitFiltersContainer, #bigLotFiltersContainer) .group-filter :is(input:not([type=hidden]), select), :is(#revenueFiltersContainer, #visitFiltersContainer, #bigLotFiltersContainer) .group-filter > button { height: 42px; padding: 0 12px; font-size: 14px; color: #1f2937; background-color: #fff; border: 1px solid #d1d5db; border-radius: 10px; }
+    :is(#revenueFiltersContainer, #visitFiltersContainer, #bigLotFiltersContainer) .group-filter select { padding: 0 8px; }
     #revFilterDateStartY, #revFilterDateEndY { width: 82px !important; }
-    #revenueFiltersContainer .group-filter input::placeholder, #visitFiltersContainer .group-filter input::placeholder { color: #6b7280; opacity: 1; }
-    #revenueFiltersContainer .group-filter :is(input, select, button):hover, #visitFiltersContainer .group-filter :is(input, button):hover { border-color: #9ca3af; }
-    #revenueFiltersContainer .group-filter :is(input, select):focus, #visitFiltersContainer .group-filter input:focus,
-    .group-filter > button[aria-expanded="true"] { border-color: #c2410c !important; box-shadow: 0 0 0 3px rgba(194, 65, 12, .14) !important; outline: none; }
-    #revenueFiltersContainer .group-filter .ring-1, #visitFiltersContainer .group-filter .ring-1 { border-color: #c2410c !important; background-color: #fff7ed !important; box-shadow: none; }
+    :is(#revenueFiltersContainer, #visitFiltersContainer, #bigLotFiltersContainer) .group-filter input::placeholder { color: #6b7280; opacity: 1; }
+    :is(#revenueFiltersContainer, #visitFiltersContainer, #bigLotFiltersContainer) .group-filter :is(input, select, button):hover { border-color: #9ca3af; }
+    :is(#revenueFiltersContainer, #visitFiltersContainer, #bigLotFiltersContainer) .group-filter :is(input, select):focus, .group-filter > button[aria-expanded="true"], .tf-btn[aria-expanded="true"] { border-color: #c2410c !important; box-shadow: 0 0 0 3px rgba(194, 65, 12, .14) !important; outline: none; }
+    :is(#revenueFiltersContainer, #visitFiltersContainer, #bigLotFiltersContainer) .group-filter .ring-1, :is(#revenueFiltersContainer, #visitFiltersContainer, #bigLotFiltersContainer) .group-filter .tf-q.is-on, .tf-btn.is-on { border-color: #c2410c !important; background-color: #fff7ed !important; box-shadow: none; }
+    :is(#revenueFiltersContainer, #visitFiltersContainer, #bigLotFiltersContainer) .group-filter .tf-q { width: 100%; padding-left: 40px !important; outline: none; }
+    .tf-qw { position: relative; }
+    .tf-qw > i { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); font-size: 14px; color: #6b7280; pointer-events: none; }
     .tf-lab { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 10px; margin-bottom: 4px; }
     .tf-lab > label { margin: 0; }
-    #revenueFiltersContainer .tf-pre button, #visitFiltersContainer .tf-pre button { height: 26px; padding: 0 10px; font-size: 12px; font-weight: 600; color: #4b5563; border-radius: 9999px; white-space: nowrap; }
+    :is(#revenueFiltersContainer, #visitFiltersContainer, #bigLotFiltersContainer) .tf-pre button { height: 26px; padding: 0 10px; font-size: 12px; font-weight: 600; color: #4b5563; border: 1px solid transparent; border-radius: 9999px; white-space: nowrap; }
     .tf-pre { display: flex; flex-wrap: wrap; gap: 6px; }
-    .tf-pre button { background: #f3f4f6; cursor: pointer; }
-    .tf-pre button:hover { background: #e5e7eb; }
+    .tf-pre button { background: #f3f4f6 !important; cursor: pointer; }
+    .tf-pre button:hover { background: #e5e7eb !important; }
     .tf-pre button[aria-pressed="true"] { background: #0b3d2e !important; color: #fff !important; }
+
+    .tf-native { display: none !important; }
+    .tf-btn { display: inline-flex; align-items: center; justify-content: space-between; gap: 10px; box-sizing: border-box; min-width: 0; max-width: 100%; height: 42px; padding: 0 12px; border: 1px solid #d1d5db; border-radius: 10px; background: #fff; color: #1f2937; font-family: inherit; font-size: 14px; font-weight: 400; line-height: 1.4; text-align: left; cursor: pointer; }
+    .tf-btn[hidden] { display: none; }
+    .tf-btn:hover { border-color: #9ca3af; }
+    .tf-btn:focus-visible { outline: 2px solid #c2410c; outline-offset: 2px; }
+    .tf-btn:disabled { opacity: .55; cursor: default; }
+    .tf-btn > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .tf-btn > i { flex: none; font-size: 11px; color: #6b7280; transition: transform .2s; }
+    .tf-btn[aria-expanded="true"] > i { transform: rotate(180deg); }
+    .tf-btn.is-on > i { color: #c2410c; }
+    .tf-btn.tf-sm { height: 34px; padding: 0 10px; font-size: 13px; border-radius: 8px; }
+    #rateServiceSelector ~ div { display: none; }
 
     .tf-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 14px; padding-top: 12px; border-top: 1px solid #f3f4f6; font-size: 13px; color: #6b7280; }
     .tf-chips[hidden] { display: none; }
@@ -32,8 +45,9 @@
     .tf-chip b { font-weight: 600; margin-right: 4px; }
     .tf-chip button { flex: none; width: 26px; height: 26px; margin-left: 4px; border-radius: 50%; color: #9a3412; cursor: pointer; }
     .tf-chip button:hover { background: #fed7aa; }
+    .tf-alt { color: #9a3412; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 
-    #tfPop { position: fixed; z-index: 95; display: flex; flex-direction: column; background: #fff; border: 1px solid #d1d5db; border-radius: 14px; box-shadow: 0 16px 40px rgba(17, 24, 39, .2); overflow: hidden; font-size: 14px; color: #1f2937; }
+    #tfPop { position: fixed; z-index: 100000; display: flex; flex-direction: column; background: #fff; border: 1px solid #d1d5db; border-radius: 14px; box-shadow: 0 16px 40px rgba(17, 24, 39, .2); overflow: hidden; font-size: 14px; color: #1f2937; }
     #tfPop .tf-top { flex: none; padding: 12px 12px 10px; border-bottom: 1px solid #e5e7eb; }
     #tfPop .tf-search { width: 100%; height: 40px; margin-bottom: 8px; padding: 0 12px; border: 1px solid #d1d5db; border-radius: 10px; background: #fff; font-size: 14px; outline: none; }
     #tfPop .tf-search:focus { border-color: #c2410c; box-shadow: 0 0 0 3px rgba(194, 65, 12, .14); }
@@ -50,6 +64,12 @@
     #tfPop .tf-only { flex: none; margin-right: 6px; padding: 3px 9px; border-radius: 9999px; font-size: 12px; font-weight: 600; color: #c2410c; opacity: 0; cursor: pointer; }
     #tfPop .tf-only:hover { background: #ffedd5; }
     #tfPop .tf-row:hover .tf-only, #tfPop .tf-only:focus-visible { opacity: 1; }
+    #tfPop .tf-top[data-bare] { padding: 0; border: 0; }
+    #tfPop .tf-one { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 36px; padding: 5px 8px; border-radius: 8px; line-height: 1.45; text-align: left; cursor: pointer; }
+    #tfPop .tf-one:hover, #tfPop .tf-one:focus-visible { background: #f3f4f6; outline: none; }
+    #tfPop .tf-one i { flex: none; width: 16px; color: #c2410c; visibility: hidden; }
+    #tfPop .tf-one[aria-selected="true"] { background: #fff7ed; font-weight: 600; }
+    #tfPop .tf-one[aria-selected="true"] i { visibility: visible; }
     #tfPop .tf-none { padding: 24px 12px; text-align: center; color: #6b7280; }
     #tfPop .tf-foot { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 12px; border-top: 1px solid #e5e7eb; font-size: 13px; color: #4b5563; }
     #tfPop .tf-ok { flex: none; height: 36px; padding: 0 20px; border-radius: 9999px; background: #c2410c; color: #fff; font-weight: 700; cursor: pointer; }
@@ -58,149 +78,245 @@
     #tfBack { display: none; }
     @media (hover: none) { #tfPop .tf-only { opacity: 1; } }
     @media (max-width: 767.98px) {
-        #tfBack { display: block; position: fixed; inset: 0; z-index: 94; background: rgba(17, 24, 39, .45); }
+        #tfBack { display: block; position: fixed; inset: 0; z-index: 99999; background: rgba(17, 24, 39, .45); }
         #tfPop { left: 0 !important; right: 0; top: auto !important; bottom: 0 !important; width: auto !important; max-height: 82dvh !important; border-radius: 18px 18px 0 0; border-width: 1px 0 0; }
         #tfPop .tf-title { display: block; }
         #tfPop .tf-cols { columns: 1 !important; }
-        #tfPop .tf-row label { min-height: 44px; }
+        #tfPop .tf-row label, #tfPop .tf-one { min-height: 44px; }
+        #tfPop .tf-top[data-bare] { padding: 12px 12px 4px; }
         #tfPop .tf-ok { height: 44px; padding: 0 28px; }
         #tfPop .tf-foot { padding-bottom: calc(10px + env(safe-area-inset-bottom)); }
-        #tfPop .tf-search, #revenueFiltersContainer .group-filter :is(input, select), #visitFiltersContainer .group-filter input { font-size: 16px !important; }
+        #tfPop .tf-search, :is(#revenueFiltersContainer, #visitFiltersContainer, #bigLotFiltersContainer) .group-filter :is(input, select) { font-size: 16px !important; }
     }
 </style>
 <script>
+    // ค่าของตัวกรองแบบหลายรายการ: '' = ทั้งหมด
+    window.thpHas = function (v, x) { return !v || ('\n' + v + '\n').indexOf('\n' + x + '\n') !== -1; };
     (function () {
-        // dd = กล่อง checkbox เดิม, cls = class ของตัวเลือก, w = ความกว้างบนจอใหญ่, cols = จำนวนคอลัมน์
+        // cls = class ของตัวเลือก, w = ความกว้างบนจอใหญ่, cols = จำนวนคอลัมน์, group = จัดกลุ่มตามทีม/รหัสไปรษณีย์
+        var RB = 'revenueFiltersContainer', VB = 'visitFiltersContainer';
         var F = {
-            revFilterTeamDropdown: { name: 'ทีมขาย', unit: 'ทีม', cls: '.team-checkbox', w: 640, cols: 3, group: true, box: 'revenueFiltersContainer' },
-            revFilterLevelDropdown: { name: 'ระดับ', unit: 'ระดับ', cls: '.level-checkbox', w: 280, cols: 1, box: 'revenueFiltersContainer' },
-            revFilterServiceDropdown: { name: 'บริการ', unit: 'บริการ', cls: '.service-checkbox', w: 640, cols: 2, box: 'revenueFiltersContainer' },
-            filterSubjectDropdown: { name: 'หัวข้อการพบ', unit: 'หัวข้อ', cls: '.subj-checkbox', w: 340, cols: 1, box: 'visitFiltersContainer' },
-            filterSalesDropdown: { name: 'ทีมขาย', unit: 'ทีม', cls: '.sales-checkbox', w: 640, cols: 3, group: true, box: 'visitFiltersContainer' },
-            filterCustomerGroupDropdown: { name: 'กลุ่มลูกค้า', unit: 'กลุ่ม', cls: '.cg-checkbox', w: 320, cols: 1, box: 'visitFiltersContainer' }
+            revFilterProvDropdown: { name: 'จังหวัด', unit: 'จังหวัด', cls: '.prov-checkbox', w: 280, cols: 1, box: RB },
+            revFilterTeamDropdown: { name: 'ทีมขาย', unit: 'ทีม', cls: '.team-checkbox', w: 640, cols: 3, group: 'team', box: RB },
+            revFilterLevelDropdown: { name: 'ระดับ', unit: 'ระดับ', cls: '.level-checkbox', w: 280, cols: 1, box: RB },
+            revFilterServiceDropdown: { name: 'บริการ', unit: 'บริการ', cls: '.service-checkbox', w: 640, cols: 2, box: RB },
+            filterProvDropdown: { name: 'จังหวัด', unit: 'จังหวัด', cls: '.vprov-checkbox', w: 280, cols: 1, box: VB },
+            filterSubjectDropdown: { name: 'หัวข้อการพบ', unit: 'หัวข้อ', cls: '.subj-checkbox', w: 340, cols: 1, box: VB },
+            filterSalesDropdown: { name: 'ทีมขาย', unit: 'ทีม', cls: '.sales-checkbox', w: 640, cols: 3, group: 'team', box: VB },
+            filterCustomerGroupDropdown: { name: 'กลุ่มลูกค้า', unit: 'กลุ่ม', cls: '.cg-checkbox', w: 320, cols: 1, box: VB }
         };
+        // bw = ความกว้างปุ่ม
+        var TEAM = { name: 'ทีม', unit: 'ทีม', multi: true, group: 'team', w: 640, cols: 3, bw: '200px' }, ZIP = { name: 'ที่ทำการ', unit: 'ที่ทำการ', multi: true, group: 'zip', w: 640, cols: 2, bw: '260px' };
+        var mix = function (a, b) { return Object.assign({}, a, b); };
+        var SEL = {
+            rvpMonth: { name: 'เดือนที่วางแผน', unit: 'เดือน', multi: true, w: 280, cols: 1, bw: '180px' }, rvpTeam: TEAM, rvpOffice: ZIP, rvpStatus: { name: 'สถานะ', bw: '180px' },
+            umFTeam: TEAM, umFStatus: { name: 'Status', unit: 'Status', multi: true, w: 280, cols: 1, bw: '180px' },
+            tpTeamFilter: mix(TEAM, { bw: '240px' }), vpTeam: mix(TEAM, { bw: '240px' }), cfOffice: mix(ZIP, { bw: '300px' }),
+            cpYear: { name: 'ปีที่ฝากส่ง', bw: '100%' }, cpMonth: { name: 'เดือนที่ฝากส่ง', bw: '100%' }, cpPkg: { name: 'Package', unit: 'Package', multi: true, w: 320, cols: 1, bw: '100%' }, cpTeam: mix(TEAM, { bw: '100%' }), cpZip: mix(ZIP, { bw: '100%' }),
+            rateServiceSelector: { name: 'บริการ', bw: '100%', w: 480 }, rsOffice: { name: 'ที่ทำการ', bw: '260px', w: 340 }, thpAmrYear: { name: 'ปี', bw: '150px' },
+            inactiveMonthSelect: { name: 'เงื่อนไข', sm: 1, bw: '150px' }, newCustomerMonthSelect: { name: 'เดือน', sm: 1, bw: '160px' }, topCustomersLimitSelect: { name: 'จำนวนอันดับ', sm: 1, bw: '130px' },
+            volAlertServiceSelect: { name: 'บริการ', sm: 1, bw: '220px', w: 380 }, volAlertMonthSelect: { name: 'เดือน', sm: 1, bw: '160px' }, khorLorMonthSelect: { name: 'เดือน', sm: 1, bw: '160px' }
+        };
+        var RENEW = { name: 'ที่ทำการ', bw: '320px', w: 420 }; // หน้าสร้างสัญญา (สร้างใหม่ทุกครั้งที่กรอง จึงไม่มี id)
         var $ = function (id) { return document.getElementById(id); };
         var esc = function (s) { return String(s).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); };
         var btnOf = function (id) { return $(id.replace('Dropdown', 'Btn')); };
         var cbs = function (id) { return Array.from($(id).querySelectorAll(F[id].cls)); };
         var text = function (c) { return (c.nextElementSibling ? c.nextElementSibling.textContent : c.value).trim(); };
         var on = function (c) { return c.checked; };
+        var noCount = function (t) { return t.replace(/\s*(\([\d,]+\)|· [\d,]+ (ไฟล์|ราย))$/, ''); };
         var cur = null, timer = null;
 
+        // ===== แหล่งข้อมูลของกล่องเลือก: { key, f, btn, items: [{ t, v, checked }], commit } =====
+        function boxSrc(id) {
+            return {
+                key: id, f: F[id], btn: btnOf(id), items: cbs(id).map(function (c) { return { t: text(c), v: c.value, checked: c.checked }; }),
+                commit: function (items) {
+                    var st = {}, l = cbs(id); items.forEach(function (x) { st[x.v] = x.checked; });
+                    l.forEach(function (c) { if (c.value in st) c.checked = st[c.value]; });
+                    if (l[0]) l[0].dispatchEvent(new Event('change', { bubbles: true }));
+                }
+            };
+        }
+        function selSrc(sel) {
+            var f = sel.tf, vals = sel.value;
+            var items = Array.from(sel.options).filter(function (p) { return !p.disabled && !(f.multi && !p.value); }).map(function (p) { return { t: p.text.trim(), v: p.value, checked: f.multi ? window.thpHas(vals, p.value) : p.value === vals }; });
+            return {
+                key: sel, f: f, btn: sel.tfBtn, items: items,
+                commit: function (it) {
+                    var v = it.filter(on).map(function (x) { return x.v; }), nv = f.multi && v.length === it.length ? '' : v.join('\n');
+                    if (nv === sel.value) return;
+                    sel.value = nv; sel.dispatchEvent(new Event('change', { bubbles: true }));
+                }
+            };
+        }
+        // แทน <select> ด้วยปุ่มแบบเดียวกันทุกหน้า (select เดิมซ่อนไว้ ใช้เก็บค่าและ onchange เดิม)
+        function skin(sel, f) {
+            var D = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value'), b = document.createElement('button'), vals = [];
+            sel.tf = f; sel.tfBtn = b;
+            b.type = 'button'; b.className = 'tf-btn' + (f.sm ? ' tf-sm' : ''); b.style.width = f.bw;
+            b.setAttribute('aria-haspopup', 'dialog'); b.setAttribute('aria-expanded', 'false');
+            b.innerHTML = '<span></span><i class="fas fa-chevron-down" aria-hidden="true"></i>';
+            var label = function () {
+                var op = Array.from(sel.options), all = op.filter(function (p) { return !p.value; })[0], v = sel.value, t;
+                if (f.multi) {
+                    var pick = op.filter(function (p) { return p.value && vals.indexOf(p.value) !== -1; });
+                    t = !vals.length ? (all ? all.text : 'ทั้งหมด') : pick.length === 1 ? noCount(pick[0].text) : vals.length + ' ' + f.unit;
+                } else t = sel.selectedIndex >= 0 ? sel.options[sel.selectedIndex].text : '';
+                b.firstChild.textContent = t.trim(); b.title = t.trim();
+                b.setAttribute('aria-label', f.name + ': ' + t.trim());
+                b.classList.toggle('is-on', !!v && (f.multi || !!(all && !all.disabled)));
+                b.disabled = sel.disabled; b.hidden = sel.classList.contains('hidden');
+            };
+            Object.defineProperty(sel, 'value', {
+                configurable: true,
+                get: function () { return f.multi ? vals.join('\n') : D.get.call(sel); },
+                set: function (v) {
+                    if (f.multi) { var ok = {}; Array.from(sel.options).forEach(function (p) { ok[p.value] = 1; }); vals = String(v == null ? '' : v).split('\n').filter(function (x) { return x && ok[x]; }); }
+                    else D.set.call(sel, v);
+                    label();
+                }
+            });
+            sel.focus = function () { b.focus(); };
+            b.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); var same = cur && cur.key === sel; close(); if (!same) open(selSrc(sel)); });
+            sel.classList.add('tf-native'); sel.after(b);
+            new MutationObserver(label).observe(sel, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['class', 'disabled'] });
+            sel.addEventListener('change', label);
+            label();
+        }
+        var SELQ = Object.keys(SEL).map(function (k) { return 'select#' + k + ':not(.tf-native)'; }).join(',') + ',select.ct-rn-zip-sel:not(.tf-native)';
+        function scan() { document.querySelectorAll(SELQ).forEach(function (s) { if (!s.tfBtn) skin(s, SEL[s.id] || RENEW); else s.classList.add('tf-native'); }); }
+
         // ===== กล่องเลือก =====
-        function apply() { clearTimeout(timer); timer = null; var c = cur && cbs(cur)[0]; if (c) c.dispatchEvent(new Event('change', { bubbles: true })); }
+        function apply() { clearTimeout(timer); timer = null; if (cur) cur.commit(cur.items); }
         // รอให้หยุดติ๊กก่อนค่อยคำนวณ (หน้ารายได้มีข้อมูลหลายหมื่นแถว) · ยังไม่ได้เลือกเลย = รอไว้ก่อน ไม่ให้หน้าว่าง
-        function later() { clearTimeout(timer); timer = cbs(cur).some(on) ? setTimeout(apply, 350) : -1; }
+        function later() { clearTimeout(timer); timer = cur.items.some(on) ? setTimeout(apply, 350) : -1; }
         function close(back) {
             if (!cur) return;
-            var id = cur, b = btnOf(id), list = cbs(id);
-            if (list.length && !list.some(on)) { list.forEach(function (c) { c.checked = true; }); timer = -1; }
+            var c = cur, b = c.btn;
+            if (c.items.length && !c.items.some(on) && timer) c.items.forEach(function (x) { x.checked = true; });
             if (timer) apply();
             cur = null;
             ['tfPop', 'tfBack'].forEach(function (i) { var e = $(i); if (e) e.remove(); });
             if (b) { b.setAttribute('aria-expanded', 'false'); var ch = b.querySelector('.fa-chevron-down'); if (ch) ch.style.transform = ''; if (back) b.focus(); }
         }
         function sync() {
-            var list = cbs(cur), n = list.filter(on).length, pop = $('tfPop');
+            var list = cur.items, n = list.filter(on).length, pop = $('tfPop');
             pop.querySelectorAll('[data-i]').forEach(function (x) { x.checked = list[+x.dataset.i].checked; });
             pop.querySelectorAll('[data-g]').forEach(function (x) {
                 var g = x.dataset.g.split(',').map(function (i) { return list[+i].checked; }), k = g.filter(Boolean).length;
                 x.checked = k === g.length; x.indeterminate = k > 0 && k < g.length;
             });
-            var all = pop.querySelector('[data-all]'); 
-            var seen = Array.from(pop.querySelectorAll('[data-i]')), sn = seen.filter(on).length, s = pop.querySelector('.tf-search');
+            var all = pop.querySelector('[data-all]'), seen = Array.from(pop.querySelectorAll('[data-i]')), sn = seen.filter(on).length, s = pop.querySelector('.tf-search');
             all.checked = seen.length > 0 && sn === seen.length; all.indeterminate = sn > 0 && sn < seen.length;
             all.nextElementSibling.textContent = s && s.value.trim() ? 'เลือกทุกรายการที่ค้นเจอ' : 'เลือกทั้งหมด';
-            pop.querySelector('.tf-cnt').textContent = n ? 'เลือก ' + n + ' จาก ' + list.length + ' ' + F[cur].unit : 'ถ้าไม่เลือกเลย จะแสดงทั้งหมด';
+            pop.querySelector('.tf-cnt').textContent = n ? 'เลือก ' + n + ' จาก ' + list.length + ' ' + cur.f.unit : 'ถ้าไม่เลือกเลย จะแสดงทั้งหมด';
         }
         function row(cls, attr, label, only) {
             return '<div class="tf-row ' + cls + '"><label><input type="checkbox" ' + attr + '><span>' + esc(label) + '</span></label>' +
                 (only != null ? '<button type="button" class="tf-only" data-only="' + only + '" aria-label="เลือกเฉพาะ ' + esc(label) + '">เฉพาะ</button>' : '') + '</div>';
         }
+        // กลุ่ม + ชื่อย่อในกลุ่ม: ทีม → จังหวัด/"ทีม 1", ที่ทำการ → จังหวัดตามรหัสไปรษณีย์
+        function groupOf(x) {
+            if (cur.f.group === 'zip') { var z = /\d{5}/.exec(x.v) || /\d{5}/.exec(x.t); return [z && window.thpProvOfZip ? window.thpProvOfZip(z[0]) : 'อื่นๆ', x.t]; }
+            var m = /^(?:ทีม\s*)?(.*?)\s*(\d+)?(\s*\([\d,]+\))?$/.exec(x.t);
+            return m && m[2] ? [m[1], 'ทีม ' + m[2] + (m[3] || '')] : [x.t.replace(/^ทีม\s*/, ''), x.t];
+        }
         function body() {
-            var f = F[cur], list = cbs(cur), s = $('tfPop').querySelector('.tf-search'), q = s ? s.value.trim().toLowerCase() : '', html = '';
-            var show = list.map(function (c, i) { return { i: i, t: text(c) }; }).filter(function (x) { return x.t.toLowerCase().indexOf(q) !== -1; });
-            if (!show.length) html = '<div class="tf-none">ไม่พบ “' + esc(s.value.trim()) + '”</div>';
+            var f = cur.f, s = $('tfPop').querySelector('.tf-search'), q = s ? s.value.trim().toLowerCase() : '', html = '';
+            var show = cur.items.map(function (x, i) { return { i: i, t: x.t, v: x.v, c: x.checked }; }).filter(function (x) { return x.t.toLowerCase().indexOf(q) !== -1; });
+            if (!show.length) html = '<div class="tf-none">ไม่พบ “' + esc(s ? s.value.trim() : '') + '”</div>';
+            else if (!f.multi && !f.cls) html = '<div role="listbox" aria-label="' + f.name + '">' + show.map(function (x) { return '<button type="button" role="option" class="tf-one" data-one="' + x.i + '" aria-selected="' + x.c + '"><i class="fas fa-check" aria-hidden="true"></i><span>' + esc(x.t) + '</span></button>'; }).join('') + '</div>';
             else if (f.group) {
                 var g = {}, keys = [];
-                show.forEach(function (x) { var k = x.t.replace(/\s*\d+$/, '').replace(/^ทีม\s*/, '') || x.t; if (!g[k]) { g[k] = []; keys.push(k); } g[k].push(x); });
+                show.forEach(function (x) { var k = groupOf(x); x.s = k[1]; if (!g[k[0]]) { g[k[0]] = []; keys.push(k[0]); } g[k[0]].push(x); });
                 html = keys.map(function (k) {
                     var ids = g[k].map(function (x) { return x.i; }).join(',');
                     if (g[k].length === 1) return '<div class="tf-grp">' + row('tf-head', 'data-i="' + g[k][0].i + '"', g[k][0].t.replace(/^ทีม\s*/, ''), ids) + '</div>';
-                    return '<div class="tf-grp">' + row('tf-head', 'data-g="' + ids + '"', k, ids) + g[k].map(function (x) { return row('tf-sub', 'data-i="' + x.i + '" aria-label="' + esc(x.t) + '"', x.t.replace(/^.*?(\d+)$/, 'ทีม $1'), x.i); }).join('') + '</div>';
+                    return '<div class="' + (g[k].length > 12 ? '' : 'tf-grp') + '">' + row('tf-head', 'data-g="' + ids + '"', k, ids) + g[k].map(function (x) { return row('tf-sub', 'data-i="' + x.i + '" aria-label="' + esc(x.t) + '"', x.s, x.i); }).join('') + '</div>';
                 }).join('');
             } else html = show.map(function (x) { return row('', 'data-i="' + x.i + '"', x.t, x.i); }).join('');
             $('tfPop').querySelector('.tf-cols').innerHTML = html;
-            sync();
+            if (f.multi || f.cls) sync();
         }
         function place() {
-            var pop = $('tfPop'), b = cur && btnOf(cur); if (!pop || !b) return;
+            var pop = $('tfPop'), b = cur && cur.btn; if (!pop || !b) return;
             var r = b.getBoundingClientRect(), vw = document.documentElement.clientWidth, vh = window.innerHeight;
             if (!r.width || (vw >= 768 && (r.bottom < 0 || r.top > vh))) { close(); return; }
-            var w = Math.min(Math.max(r.width, F[cur].w), vw - 24), below = vh - r.bottom - 18, above = r.top - 18, up = below < 320 && above > below;
+            var few = cur.f.group && cur.items.length < 9, w = Math.min(Math.max(r.width, few ? 340 : cur.f.w || 240), vw - 24), below = vh - r.bottom - 18, above = r.top - 18, up = below < 320 && above > below;
+            if (few) pop.querySelector('.tf-cols').style.columns = 1;
             pop.style.width = w + 'px';
             pop.style.left = Math.max(12, r.left + w > vw - 24 ? r.right - w : r.left) + 'px';
             pop.style.maxHeight = Math.min(560, up ? above : below) + 'px';
             pop.style.top = up ? 'auto' : r.bottom + 6 + 'px'; pop.style.bottom = up ? vh - r.top + 6 + 'px' : 'auto';
         }
-        function open(id) {
-            var f = F[id], list = cbs(id), b = btnOf(id); if (!list.length || !b) return;
-            cur = id;
+        function open(src) {
+            var f = src.f, b = src.btn, many = f.multi || !!f.cls; if (!src.items.length || !b) return;
+            cur = src;
             var back = document.createElement('div'); back.id = 'tfBack'; back.onclick = function () { close(); };
             var pop = document.createElement('div'); pop.id = 'tfPop'; pop.setAttribute('role', 'dialog'); pop.setAttribute('aria-label', 'เลือก' + f.name);
-            pop.innerHTML = '<div class="tf-top"><div class="tf-title">' + f.name + '</div>' +
-                (list.length > 8 ? '<input type="search" class="tf-search" placeholder="ค้นหา' + f.name + '" aria-label="ค้นหา' + f.name + '" autocomplete="off">' : '') +
-                row('', 'data-all', 'เลือกทั้งหมด') + '</div><div class="tf-body"><div class="tf-cols" style="columns:' + f.cols + '"></div></div>' +
-                '<div class="tf-foot"><span class="tf-cnt" aria-live="polite"></span><button type="button" class="tf-ok">เสร็จ</button></div>';
+            pop.innerHTML = '<div class="tf-top"' + (many || src.items.length > 12 ? '' : ' data-bare') + '><div class="tf-title">' + f.name + '</div>' +
+                (src.items.length > (many ? 8 : 12) ? '<input type="search" class="tf-search" placeholder="ค้นหา' + f.name + '" aria-label="ค้นหา' + f.name + '" autocomplete="off">' : '') +
+                (many ? row('', 'data-all', 'เลือกทั้งหมด') : '') + '</div><div class="tf-body"><div class="tf-cols" style="columns:' + (f.cols || 1) + '"></div></div>' +
+                (many ? '<div class="tf-foot"><span class="tf-cnt" aria-live="polite"></span><button type="button" class="tf-ok">เสร็จ</button></div>' : '');
             document.body.appendChild(back); document.body.appendChild(pop);
             pop.addEventListener('change', function (e) {
                 if (!cur) return; // ช่องค้นหาส่ง change ตอนกล่องถูกปิด
-                var d = e.target.dataset, l = cbs(cur), v = e.target.checked;
-                if ('all' in d) {
-                    // ค้นหาอยู่ = เลือก/ยกเลิกเฉพาะรายการที่เห็น
-                    pop.querySelectorAll('[data-i]').forEach(function (x) { l[+x.dataset.i].checked = v; });
-                } else if (d.g) d.g.split(',').forEach(function (i) { l[+i].checked = v; });
+                var d = e.target.dataset, l = cur.items, v = e.target.checked;
+                // ค้นหาอยู่ = เลือก/ยกเลิกเฉพาะรายการที่เห็น
+                if ('all' in d) pop.querySelectorAll('[data-i]').forEach(function (x) { l[+x.dataset.i].checked = v; });
+                else if (d.g) d.g.split(',').forEach(function (i) { l[+i].checked = v; });
                 else if (d.i) l[+d.i].checked = v; else return;
                 sync(); later();
             });
             pop.addEventListener('input', function (e) { if (e.target.classList.contains('tf-search')) body(); });
             pop.addEventListener('click', function (e) {
+                e.stopPropagation(); // หน้าต่างที่เปิดกล่องนี้ไม่ต้องนับว่าเป็นการคลิกนอกหน้าต่าง
                 if (e.target.closest('.tf-ok')) { close(true); return; }
-                var o = e.target.closest('.tf-only'); if (!o) return;
-                var keep = o.dataset.only.split(',');
-                cbs(cur).forEach(function (c, i) { c.checked = keep.indexOf(String(i)) !== -1; });
+                var one = e.target.closest('[data-one]');
+                if (one) { cur.items.forEach(function (x, i) { x.checked = i === +one.dataset.one; }); timer = -1; close(true); return; }
+                var only = e.target.closest('.tf-only'); if (!only) return;
+                var keep = only.dataset.only.split(',');
+                cur.items.forEach(function (x, i) { x.checked = keep.indexOf(String(i)) !== -1; });
                 sync(); later();
             });
             pop.addEventListener('keydown', function (e) {
                 if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(true); return; }
+                var fs = Array.from(pop.querySelectorAll('input,button')), a = fs[0], z = fs[fs.length - 1], at = document.activeElement;
+                if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && !many) {
+                    e.preventDefault(); var n = fs[fs.indexOf(at) + (e.key === 'ArrowDown' ? 1 : -1)]; if (n) n.focus(); return;
+                }
                 if (e.key !== 'Tab') return;
-                var fs = Array.from(pop.querySelectorAll('input,button')), a = fs[0], z = fs[fs.length - 1];
-                if (e.shiftKey && document.activeElement === a) { e.preventDefault(); z.focus(); }
-                else if (!e.shiftKey && document.activeElement === z) { e.preventDefault(); a.focus(); }
+                if (e.shiftKey && at === a) { e.preventDefault(); z.focus(); }
+                else if (!e.shiftKey && at === z) { e.preventDefault(); a.focus(); }
             });
             b.setAttribute('aria-expanded', 'true');
-            var ch = b.querySelector('.fa-chevron-down'); if (ch) ch.style.transform = 'rotate(180deg)';
+            var ch = b.querySelector('.fa-chevron-down'); if (ch && !b.classList.contains('tf-btn')) ch.style.transform = 'rotate(180deg)';
             body(); place();
             // มือถือไม่โฟกัสช่องค้นหา ไม่ให้แป้นพิมพ์เด้งบังรายการ
-            (window.innerWidth < 768 ? pop.querySelector('[data-all]') : pop.querySelector('input')).focus({ preventScroll: true });
+            var sch = pop.querySelector('.tf-search'), picked = pop.querySelector('[aria-selected="true"]');
+            ((window.innerWidth >= 768 && sch) || pop.querySelector('[data-all]') || picked || pop.querySelector('button')).focus({ preventScroll: true });
+            if (picked) picked.scrollIntoView({ block: 'nearest' });
         }
-        document.addEventListener('mousedown', function (e) { if (cur && !e.target.closest('#tfPop, #tfBack') && !btnOf(cur).contains(e.target)) close(); });
+        document.addEventListener('mousedown', function (e) { if (cur && !e.target.closest('#tfPop, #tfBack') && !cur.btn.contains(e.target)) close(); });
         window.addEventListener('resize', place);
         window.addEventListener('scroll', function (e) { if (cur && !(e.target.closest && e.target.closest('#tfPop'))) place(); }, true);
 
         // ===== ช่วงเวลา: ปุ่มลัด =====
         var p2 = function (n) { return String(n).padStart(2, '0'); };
         var ym = function (d) { return d.getFullYear() + '-' + p2(d.getMonth() + 1); };
-        function range(isRev) {
+        function range(box) {
+            var isRev = isRevBox(box);
             var t = new Date(), y = t.getFullYear(), m = t.getMonth(), full = function (a, b) { return isRev ? [ym(a), ym(b)] : [ym(a) + '-01', ym(b) + '-' + p2(new Date(b.getFullYear(), b.getMonth() + 1, 0).getDate())]; };
             var D = function (yy, mm) { return new Date(yy, mm, 1); };
+            if (box === 'bigLotFiltersContainer') return [['เดือนนี้', full(D(y, m), D(y, m))], ['เดือนก่อน', full(D(y, m - 1), D(y, m - 1))], ['ปี ' + (y + 543), full(D(y, 0), D(y, 11))], ['ทั้งหมด', ['', '']], ['2 เดือนล่าสุด', full(D(y, m - 1), D(y, m))]];
             return (isRev ? [['3 เดือนล่าสุด', full(D(y, m - 2), D(y, m))]] : [['เดือนนี้', full(D(y, m), D(y, m))], ['เดือนก่อน', full(D(y, m - 1), D(y, m - 1))]]).concat([
                 ['ปี ' + (y + 543), full(D(y, 0), D(y, isRev ? m : 11))], ['ปี ' + (y + 542), full(D(y - 1, 0), D(y - 1, 11))],
                 [(y + 542) + '–' + (y + 543), full(D(y - 1, 0), D(y, isRev ? m : 11))]]); // ตัวสุดท้าย = ค่าเริ่มต้นของหน้า
         }
-        var DATES = { revenueFiltersContainer: ['revFilterDateStart', 'revFilterDateEnd'], visitFiltersContainer: ['filterDateStart', 'filterDateEnd'] };
+        var DATES = { revenueFiltersContainer: ['revFilterDateStart', 'revFilterDateEnd'], visitFiltersContainer: ['filterDateStart', 'filterDateEnd'], bigLotFiltersContainer: ['bigLotReportStartDate', 'bigLotReportEndDate'] };
         var isRevBox = function (box) { return box === 'revenueFiltersContainer'; };
-        function run(box) { if (isRevBox(box)) { if (typeof applyRevenueFilters === 'function') applyRevenueFilters(); } else if (typeof applyFilters === 'function') applyFilters(); }
+        function run(box) { if (isRevBox(box)) { if (typeof applyRevenueFilters === 'function') applyRevenueFilters(); } else if (box === 'bigLotFiltersContainer') window.handleBigLotReportDateChange(); else if (typeof applyFilters === 'function') applyFilters(); }
         function setRange(box, r) {
             DATES[box].forEach(function (id, k) { var e = $(id); e.value = r[k]; if (!isRevBox(box) && window.updateDateDisplay) window.updateDateDisplay(e); });
             run(box);
@@ -211,14 +327,33 @@
                 var lab = $(DATES[box][0]).closest('.group-filter').querySelector('label'), wrap = document.createElement('div');
                 wrap.className = 'tf-lab'; lab.replaceWith(wrap); wrap.appendChild(lab);
                 pre = document.createElement('div'); pre.className = 'tf-pre'; wrap.appendChild(pre);
-                pre.innerHTML = range(isRevBox(box)).map(function (r, i) { return '<button type="button" data-r="' + i + '">' + r[0] + '</button>'; }).join('');
-                pre.addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) setRange(box, range(isRevBox(box))[+b.dataset.r][1]); });
+                pre.innerHTML = range(box).map(function (r, i) { return '<button type="button" data-r="' + i + '">' + r[0] + '</button>'; }).join('');
+                pre.addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) setRange(box, range(box)[+b.dataset.r][1]); });
             }
-            range(isRevBox(box)).forEach(function (r, i) { pre.children[i].setAttribute('aria-pressed', String(r[1][0] === v[0] && r[1][1] === v[1])); });
+            range(box).forEach(function (r, i) { pre.children[i].setAttribute('aria-pressed', String(r[1][0] === v[0] && r[1][1] === v[1])); });
         }
 
         // ===== ป้ายตัวกรองที่ใช้อยู่ (กด ✕ เอาออกทีละอย่าง) =====
-        var TEXTS = { revenueFiltersContainer: [['revFilterOffice', 'ปณ.'], ['revFilterCustomer', 'ลูกค้า'], ['revFilterMemberID', 'รหัสสมาชิก']], visitFiltersContainer: [['filterCustomer', 'ลูกค้า'], ['filterZip', 'รหัสไปรษณีย์']] };
+        var TEXTS = { revenueFiltersContainer: [['revFilterOffice', 'ที่ทำการ'], ['revFilterCustomer', 'ลูกค้า'], ['revFilterMemberID', 'รหัสสมาชิก']], visitFiltersContainer: [['filterCustomer', 'ลูกค้า'], ['filterZip', 'ที่ทำการ']] };
+        // ===== ช่องค้นหาเดียว (ผู้ใช้ขอ 2026-12-29): ดูจากข้อมูลจริงว่าคำค้นคือที่ทำการ ลูกค้า หรือรหัสสมาชิก แล้วใส่ช่องเดิม (ซ่อน) ที่โค้ดกรอง/AI/PDF ใช้อยู่ =====
+        var Q = {
+            revenueFiltersContainer: { id: 'revFilterQ', rows: function () { return allRevenueRows; }, cols: [['revFilterOffice', 'ที่ทำการ', function (r) { return r[0]; }], ['revFilterMemberID', 'รหัสสมาชิก', function (r) { return r[2]; }], ['revFilterCustomer', 'ชื่อลูกค้า', function (r) { return r[1]; }]] },
+            visitFiltersContainer: { id: 'visitFilterQ', rows: function () { return window.allFetchedRows || []; }, cols: [['filterZip', 'ที่ทำการ', function (r) { return r[5] + ' ' + r[4]; }], ['filterCustomer', 'ชื่อลูกค้า', function (r) { return r[7]; }]] }
+        };
+        function search(box) {
+            var c = Q[box], q = $(c.id).value.trim(), ql = q.toLowerCase(), rows = c.rows(); clearTimeout(c.t); c.t = 0; c.alt = null;
+            if (c.src !== rows) { c.src = rows; c.pool = c.cols.map(function (k) { var s = {}; rows.forEach(function (r) { s[String(k[2](r) || '').toLowerCase()] = 1; }); return Object.keys(s); }); }
+            var hit = q ? c.cols.filter(function (k, i) {
+                if (k[0] === 'revFilterMemberID' && !/\d/.test(q)) return false;
+                return i === 0 ? c.pool[0].some(function (x) { return window.thpOfficeMatch(ql, x); }) : c.pool[i].some(function (x) { return x.indexOf(ql) !== -1; });
+            }) : [];
+            var use = hit.filter(function (k) { return k[0] === c.force; })[0] || hit[0] || c.cols[c.cols.length - 1];
+            c.cols.forEach(function (k) { $(k[0]).value = k === use ? q : ''; });
+            var other = hit[(hit.indexOf(use) + 1) % hit.length];
+            if (hit.length > 1) c.alt = [other[0], other[1]];
+            run(box);
+        }
+
         function thDate(s) { var a = s.split('-'), M = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.']; return (a[2] ? +a[2] + ' ' : '') + M[a[1] - 1] + ' ' + (+a[0] + 543); }
         function chips(box) {
             var host = $(box); if (!host) return;
@@ -227,20 +362,25 @@
                 el = document.createElement('div'); el.className = 'tf-chips'; host.after(el);
                 el.addEventListener('click', function (e) {
                     var b = e.target.closest('button'); if (!b) return;
+                    if (b.dataset.alt) { Q[box].force = b.dataset.alt; search(box); return; }
                     var k = b.dataset.k;
-                    if (k === 'date') { setRange(box, range(isRevBox(box)).pop()[1]); return; }
+                    if (k === 'date') { setRange(box, range(box).pop()[1]); return; }
                     if (F[k]) { var l = cbs(k); l.forEach(function (c) { c.checked = true; }); l[0].dispatchEvent(new Event('change', { bubbles: true })); return; }
-                    $(k).value = ''; run(box);
+                    $(k).value = ''; $(Q[box].id).value = ''; run(box);
                 });
             }
+            var qe = $(Q[box].id), has = TEXTS[box].some(function (x) { return $(x[0]).value; });
+            if (!has && !Q[box].t) qe.value = ''; // กดล้างตัวกรอง
+            qe.classList.toggle('is-on', has);
             var out = [], add = function (k, n, t) { out.push('<div class="tf-chip"><span title="' + esc(t) + '"><b>' + n + ':</b>' + esc(t) + '</span><button type="button" data-k="' + k + '" aria-label="เอาตัวกรอง' + n + 'ออก"><i class="fas fa-times"></i></button></div>'); };
             TEXTS[box].forEach(function (x) { var v = $(x[0]) ? $(x[0]).value.trim() : ''; if (v) add(x[0], x[1], v); });
+            if (has && Q[box].alt) out.push('<button type="button" class="tf-alt" data-alt="' + Q[box].alt[0] + '">ค้นใน' + Q[box].alt[1] + 'แทน</button>');
             Object.keys(F).forEach(function (id) {
                 if (F[id].box !== box || !$(id)) return;
                 var l = cbs(id), s = l.filter(on); if (!l.length || s.length === l.length) return;
                 add(id, F[id].name, s.length > 2 ? s.length + ' ' + F[id].unit : s.map(text).join(', ') || 'ไม่ได้เลือก');
             });
-            var v = DATES[box].map(function (i) { return $(i).value; }), df = range(isRevBox(box)).pop()[1];
+            var v = DATES[box].map(function (i) { return $(i).value; }), df = range(box).pop()[1];
             if (v[0] !== df[0] || v[1] !== df[1]) add('date', 'ช่วงเวลา', (v[0] ? thDate(v[0]) : 'เริ่มแรก') + (v[0] === v[1] ? '' : ' – ' + (v[1] ? thDate(v[1]) : 'ล่าสุด')));
             el.innerHTML = out.length ? '<span>กรองอยู่</span>' + out.join('') : '';
             el.hidden = !out.length;
@@ -250,14 +390,22 @@
             var oldToggle = window.toggleDropdown, oldBadge = window.thpUpdateFilterBadge;
             window.toggleDropdown = function (id) {
                 if (!F[id]) return oldToggle.apply(this, arguments);
-                var same = cur === id; close(); if (!same) open(id);
+                var same = cur && cur.key === id; close(); if (!same) open(boxSrc(id));
             };
             window.thpUpdateFilterBadge = function (box) {
                 oldBadge.apply(this, arguments);
-                if (DATES[box] && $(box)) { presets(box); chips(box); }
+                if (TEXTS[box] && $(box)) { presets(box); chips(box); }
             };
             Object.keys(F).forEach(function (id) { var b = btnOf(id); if (b) { b.setAttribute('aria-haspopup', 'dialog'); b.setAttribute('aria-expanded', 'false'); } });
-            Object.keys(DATES).forEach(function (b) { if ($(b)) window.thpUpdateFilterBadge(b); });
+            Object.keys(TEXTS).forEach(function (b) {
+                if (!$(b)) return;
+                $(Q[b].id).addEventListener('input', function () { Q[b].force = ''; clearTimeout(Q[b].t); Q[b].t = setTimeout(function () { search(b); }, 300); });
+                window.thpUpdateFilterBadge(b);
+            });
+            var bl = window.renderBigLotReportUI;
+            if (bl && $('bigLotFiltersContainer')) window.renderBigLotReportUI = function () { presets('bigLotFiltersContainer'); return bl.apply(this, arguments); };
+            scan();
+            new MutationObserver(function (l) { if (l.some(function (m) { return m.addedNodes.length; })) scan(); }).observe(document.body, { childList: true, subtree: true });
         });
     })();
 </script>

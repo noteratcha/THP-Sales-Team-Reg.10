@@ -1257,6 +1257,7 @@
             var tv = ft.value, sv = fs.value;
             ft.innerHTML = '<option value="">ทุก Team</option>' + UM.teams.map(function (t) { return '<option' + (t === tv ? ' selected' : '') + '>' + esc(t) + '</option>'; }).join('') + '<option value="__none"' + (tv === '__none' ? ' selected' : '') + '>(ไม่มี Team)</option>';
             fs.innerHTML = '<option value="">ทุก Status</option>' + UM.statuses.map(function (s) { return '<option value="' + esc(s) + '"' + (s === sv ? ' selected' : '') + '>' + esc(s) + ' · ' + esc(ST_TH[s] || '') + '</option>'; }).join('');
+            ft.value = tv; fs.value = sv;
             bs.innerHTML = '<option value="">— ปรับ Status —</option>' + UM.statuses.map(function (s) { return '<option value="' + esc(s) + '">' + esc(s) + ' · ' + esc(ST_TH[s] || '') + '</option>'; }).join('');
             dl.innerHTML = UM.teams.map(function (t) { return '<option value="' + esc(t) + '">'; }).join('');
         };
@@ -1264,8 +1265,8 @@
             var q = String((document.getElementById('umQ') || {}).value || '').trim().toLowerCase();
             var ft = (document.getElementById('umFTeam') || {}).value || '', fs = (document.getElementById('umFStatus') || {}).value || '';
             return UM.users.filter(function (u) {
-                if (ft && (ft === '__none' ? u.team : u.team !== ft)) return false;
-                if (fs && u.status !== fs) return false;
+                if (!thpHas(ft, u.team || '__none')) return false;
+                if (!thpHas(fs, u.status)) return false;
                 return !q || u.user.toLowerCase().indexOf(q) >= 0 || u.name.toLowerCase().indexOf(q) >= 0;
             });
         };

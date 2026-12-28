@@ -2131,18 +2131,18 @@ function revCleanFilters_(f) {
   if (!f || typeof f !== 'object') return null;
   var txt = function (v) { return String(v || '').trim().substring(0, 200); };
   var arr = function (v) { return Array.isArray(v) ? v.slice(0, 200).map(txt).filter(function (x, i, a) { return x && a.indexOf(x) === i; }).sort() : null; };
-  var o = { office: txt(f.office).toLowerCase(), customer: txt(f.customer).toLowerCase(), member: txt(f.member).toLowerCase(), teams: arr(f.teams), levels: arr(f.levels), services: arr(f.services) };
-  return o.office || o.customer || o.member || o.teams || o.levels || o.services ? o : null;
+  var o = { office: txt(f.office).toLowerCase(), customer: txt(f.customer).toLowerCase(), member: txt(f.member).toLowerCase(), teams: arr(f.teams), levels: arr(f.levels), services: arr(f.services), provs: arr(f.provs) };
+  return o.office || o.customer || o.member || o.teams || o.levels || o.services || o.provs ? o : null;
 }
 function revFilterText_(f) {
   if (!f) return '';
   var list = function (a) { return a.slice(0, 6).join(', ') + (a.length > 6 ? ' และอีก ' + (a.length - 6) + ' รายการ' : ''); };
-  return [['ที่ทำการ: ', f.office], ['ทีม: ', f.teams && list(f.teams)], ['บริการ: ', f.services && list(f.services)], ['ระดับลูกค้า: ', f.levels && list(f.levels)], ['ลูกค้า: ', f.customer], ['รหัสสมาชิก: ', f.member]]
+  return [['ที่ทำการ: ', f.office], ['จังหวัด: ', f.provs && list(f.provs)], ['ทีม: ', f.teams && list(f.teams)], ['บริการ: ', f.services && list(f.services)], ['ระดับลูกค้า: ', f.levels && list(f.levels)], ['ลูกค้า: ', f.customer], ['รหัสสมาชิก: ', f.member]]
     .filter(function (x) { return x[1]; }).map(function (x) { return x[0] + x[1]; }).join(' · ');
 }
 // คืน { rows, refRows, noTarget, tgtOk } · noTarget = กรองระดับลูกค้า/บริการ เทียบเป้าของทั้งที่ทำการไม่ได้
 function revApplyFilters_(rows, f, targets) {
-  f = f || { office: '', customer: '', member: '', teams: null, levels: null, services: null }; // ไม่ได้กรอง: ยังต้องตัดที่ทำการที่ไม่มีทีม เหมือนหน้าเว็บ
+  f = f || { office: '', customer: '', member: '', teams: null, levels: null, services: null, provs: null }; // ไม่ได้กรอง: ยังต้องตัดที่ทำการที่ไม่มีทีม เหมือนหน้าเว็บ
   var teamYm = {}, teamZip = {};
   targets.forEach(function (t) {
     var y = parseInt(t[0], 10); if (y > 2500) y -= 543;
@@ -2156,11 +2156,12 @@ function revApplyFilters_(rows, f, targets) {
   });
   var offOk = function (s) { s = String(s || '').toLowerCase(); return !f.office || terms.some(function (t) { return s.indexOf(t) !== -1; }); };
   var has = function (a, v) { return !a || a.indexOf(v) !== -1; };
+  var provOk = function (z) { if (!f.provs) return true; var p = contractProvinceOfZip_(z); return f.provs.indexOf(Object.keys(PROVINCIAL_HUBS).some(function (k) { return PROVINCIAL_HUBS[k].province === p; }) ? p : 'อื่นๆ') !== -1; };
   var zips = {};
   var teamOf = function (r) { var z = String(r[0] || '').trim().substring(0, 5); return teamYm[String(r[6]).trim() + '_' + String(r[5]).trim() + '_' + z] || teamZip[z] || ''; };
   var out = rows.filter(function (r) {
     var z = String(r[0] || '').trim().substring(0, 5), tm = teamOf(r);
-    if (!tm || !has(f.teams, tm) || !offOk(r[0])) return false;
+    if (!tm || !has(f.teams, tm) || !provOk(z) || !offOk(r[0])) return false;
     if (f.customer && String(r[1]).toLowerCase().indexOf(f.customer) === -1) return false;
     if (f.member && String(r[2]).toLowerCase().indexOf(f.member) === -1) return false;
     if (!has(f.levels, String(r[3])) || !has(f.services, String(r[4]).trim())) return false;
@@ -2169,7 +2170,7 @@ function revApplyFilters_(rows, f, targets) {
   });
   return {
     rows: out, refRows: rows, teamOf: teamOf, noTarget: !!(f.customer || f.member || f.levels || f.services),
-    tgtOk: function (z, name, tm) { tm = tm || teamZip[z]; return !!tm && has(f.teams, tm) && (!f.office || !!zips[z] || offOk(z + ' - ' + name)); }
+    tgtOk: function (z, name, tm) { tm = tm || teamZip[z]; return !!tm && has(f.teams, tm) && provOk(z) && (!f.office || !!zips[z] || offOk(z + ' - ' + name)); }
   };
 }
 

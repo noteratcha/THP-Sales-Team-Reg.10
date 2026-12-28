@@ -242,28 +242,44 @@
             </div>
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-4" id="visitFiltersContainer">
-            <!-- Date Range Filter -->
-            <div class="group-filter flex flex-col justify-end col-span-1 sm:col-span-2 md:col-span-2 lg:col-span-2">
-                <label class="text-[10px] font-bold text-gray-400 mb-1.5 block uppercase tracking-wider"><i
-                        class="far fa-calendar-alt text-theme-orange mr-1"></i> ช่วงวันที่</label>
-                <div class="flex flex-col sm:flex-row items-center gap-2">
-                    <input type="date" id="filterDateStart" onchange="updateDateDisplay(this); applyFilters()"
-                        class="w-full text-xs p-2 border border-gray-200 rounded-lg bg-gray-50 focus:bg-white focus:ring-1 focus:ring-theme-orange/40 focus:border-theme-orange transition outline-none font-sans custom-date-th"
-                        data-date="วว/ดด/ปปปป">
-                    <span class="text-gray-400 text-xs font-light hidden sm:inline">-</span>
-                    <input type="date" id="filterDateEnd" onchange="updateDateDisplay(this); applyFilters()"
-                        class="w-full text-xs p-2 border border-gray-200 rounded-lg bg-gray-50 focus:bg-white focus:ring-1 focus:ring-theme-orange/40 focus:border-theme-orange transition outline-none font-sans custom-date-th"
-                        data-date="วว/ดด/ปปปป">
-                </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4" id="visitFiltersContainer">
+            <!-- ค้นหาช่องเดียว (ผู้ใช้ขอ 2026-12-29): Module_FilterUI แยกว่าเป็นอะไร แล้วใส่ช่องซ่อนด้านล่าง -->
+            <div class="group-filter sm:col-span-2">
+                <label for="visitFilterQ">ค้นหา</label>
+                <div class="tf-qw"><i class="fas fa-search" aria-hidden="true"></i><input type="text" id="visitFilterQ" class="tf-q font-sans" autocomplete="off" placeholder="ชื่อ/รหัส ปณ. หรือชื่อลูกค้า" title="ใส่หลายที่ทำการได้ คั่นด้วย , เช่น 34000, 47120"></div>
+                <input type="hidden" id="filterZip">
+                <input type="hidden" id="filterCustomer">
             </div>
 
-            <!-- Customer Name Filter [NEW] -->
-            <div class="group-filter">
+            <!-- จังหวัด -->
+            <div class="group-filter relative">
+                <label>จังหวัด</label>
+                <button type="button" id="filterProvBtn" onclick="toggleDropdown('filterProvDropdown')" class="w-full text-left flex justify-between items-center relative cursor-pointer">
+                    <span id="filterProvText" class="truncate font-sans pr-4">ทั้งหมด</span>
+                    <i class="fas fa-chevron-down text-gray-400 text-[10px] absolute right-3 transition-transform duration-200"></i>
+                </button>
+                <div id="filterProvDropdown" class="hidden"></div>
+            </div>
+
+            <!-- Sales Team Filter Dropdown -->
+            <div class="group-filter relative">
                 <label class="text-[10px] font-bold text-gray-400 mb-1.5 block uppercase tracking-wider"><i
-                        class="fas fa-user-tie text-theme-orange mr-1"></i> ชื่อลูกค้า</label>
-                <input type="text" id="filterCustomer" oninput="applyFilters()" placeholder="ระบุชื่อลูกค้า"
-                    class="w-full text-xs p-2 border border-gray-200 rounded-lg bg-gray-50 focus:bg-white focus:ring-1 focus:ring-theme-orange/40 focus:border-theme-orange transition outline-none font-sans">
+                        class="fas fa-users text-theme-orange mr-1"></i> ทีมขาย</label>
+                <button type="button" id="filterSalesBtn" onclick="toggleDropdown('filterSalesDropdown')"
+                    class="w-full text-xs p-2 border border-gray-200 rounded-lg bg-gray-50 hover:bg-white text-left flex justify-between items-center relative focus:ring-1 focus:ring-theme-orange/40 focus:border-theme-orange outline-none transition cursor-pointer">
+                    <span id="filterSalesText" class="truncate font-sans pr-4">ทั้งหมด</span>
+                    <i
+                        class="fas fa-chevron-down text-gray-400 text-[10px] absolute right-3 transition-transform duration-200"></i>
+                </button>
+                <div id="filterSalesDropdown"
+                    class="hidden absolute z-50 w-full min-w-[200px] bg-white border border-gray-200/80 rounded-xl shadow-2xl mt-1.5 max-h-60 overflow-y-auto custom-scrollbar bg-white/95">
+                    <label
+                        class="flex items-center px-3 py-2.5 hover:bg-gray-50 cursor-pointer border-b border-gray-100 sticky top-0 bg-white/95 z-10">
+                        <input type="checkbox" value="ALL" checked onchange="toggleFilterSalesAll(this)"
+                            class="mr-2 accent-theme-orange w-3.5 h-3.5 rounded">
+                        <span class="text-xs font-bold text-gray-700">เลือกทั้งหมด</span>
+                    </label>
+                </div>
             </div>
 
             <!-- Subject Filter Dropdown -->
@@ -315,35 +331,6 @@
                 </div>
             </div>
 
-            <!-- Zip Code Filter -->
-            <div class="group-filter">
-                <label class="text-[10px] font-bold text-gray-400 mb-1.5 block uppercase tracking-wider"><i
-                        class="fas fa-map-marker-alt text-theme-orange mr-1"></i> รหัสไปรษณีย์</label>
-                <input type="text" id="filterZip" oninput="applyFilters()" placeholder="ระบุรหัส ปณ."
-                    class="w-full text-xs p-2 border border-gray-200 rounded-lg bg-gray-50 focus:bg-white focus:ring-1 focus:ring-theme-orange/40 focus:border-theme-orange transition outline-none font-sans">
-            </div>
-
-            <!-- Sales Team Filter Dropdown -->
-            <div class="group-filter relative">
-                <label class="text-[10px] font-bold text-gray-400 mb-1.5 block uppercase tracking-wider"><i
-                        class="fas fa-users text-theme-orange mr-1"></i> ทีมขาย</label>
-                <button type="button" id="filterSalesBtn" onclick="toggleDropdown('filterSalesDropdown')"
-                    class="w-full text-xs p-2 border border-gray-200 rounded-lg bg-gray-50 hover:bg-white text-left flex justify-between items-center relative focus:ring-1 focus:ring-theme-orange/40 focus:border-theme-orange outline-none transition cursor-pointer">
-                    <span id="filterSalesText" class="truncate font-sans pr-4">ทั้งหมด</span>
-                    <i
-                        class="fas fa-chevron-down text-gray-400 text-[10px] absolute right-3 transition-transform duration-200"></i>
-                </button>
-                <div id="filterSalesDropdown"
-                    class="hidden absolute z-50 w-full min-w-[200px] bg-white border border-gray-200/80 rounded-xl shadow-2xl mt-1.5 max-h-60 overflow-y-auto custom-scrollbar bg-white/95">
-                    <label
-                        class="flex items-center px-3 py-2.5 hover:bg-gray-50 cursor-pointer border-b border-gray-100 sticky top-0 bg-white/95 z-10">
-                        <input type="checkbox" value="ALL" checked onchange="toggleFilterSalesAll(this)"
-                            class="mr-2 accent-theme-orange w-3.5 h-3.5 rounded">
-                        <span class="text-xs font-bold text-gray-700">เลือกทั้งหมด</span>
-                    </label>
-                </div>
-            </div>
-
             <!-- Customer Group Filter Dropdown -->
             <div class="group-filter relative">
                 <label class="text-[10px] font-bold text-gray-400 mb-1.5 block uppercase tracking-wider"><i
@@ -380,6 +367,21 @@
                             value="Fuze Post" checked onchange="updateFilterCustomerGroupText()"
                             class="cg-checkbox mr-2 accent-theme-orange w-3.5 h-3.5 rounded"><span
                             class="text-xs text-gray-600">Fuze Post</span></label>
+                </div>
+            </div>
+
+            <!-- Date Range Filter -->
+            <div class="group-filter flex flex-col justify-end col-span-1 sm:col-span-2 md:col-span-2 lg:col-span-2">
+                <label class="text-[10px] font-bold text-gray-400 mb-1.5 block uppercase tracking-wider"><i
+                        class="far fa-calendar-alt text-theme-orange mr-1"></i> ช่วงวันที่</label>
+                <div class="flex flex-col sm:flex-row items-center gap-2">
+                    <input type="date" id="filterDateStart" onchange="updateDateDisplay(this); applyFilters()"
+                        class="w-full text-xs p-2 border border-gray-200 rounded-lg bg-gray-50 focus:bg-white focus:ring-1 focus:ring-theme-orange/40 focus:border-theme-orange transition outline-none font-sans custom-date-th"
+                        data-date="วว/ดด/ปปปป">
+                    <span class="text-gray-400 text-xs font-light hidden sm:inline">-</span>
+                    <input type="date" id="filterDateEnd" onchange="updateDateDisplay(this); applyFilters()"
+                        class="w-full text-xs p-2 border border-gray-200 rounded-lg bg-gray-50 focus:bg-white focus:ring-1 focus:ring-theme-orange/40 focus:border-theme-orange transition outline-none font-sans custom-date-th"
+                        data-date="วว/ดด/ปปปป">
                 </div>
             </div>
         </div>
@@ -1420,6 +1422,14 @@
             const filterSalesText = document.getElementById('filterSalesText'); if (filterSalesText) filterSalesText.textContent = "ทั้งหมด";
         }
 
+        const provBox = document.getElementById('filterProvDropdown');
+        if (provBox) {
+            const provs = Array.from(new Set(allFetchedRows.map(row => window.thpProvOfZip(row[5])))).sort((a, b) => a === 'อื่นๆ' ? 1 : b === 'อื่นๆ' ? -1 : a.localeCompare(b, 'th'));
+            provBox.innerHTML = '<label><input type="checkbox" value="ALL" checked></label>' + provs.map(p => `<label><input type="checkbox" value="${p}" checked onchange="updateFilterProvText()" class="vprov-checkbox"><span>${p}</span></label>`).join('');
+            provBox.closest('.group-filter').style.display = provs.length > 1 ? '' : 'none'; // มีจังหวัดเดียว = ไม่แสดงตัวกรอง
+            document.getElementById('filterProvText').textContent = 'ทั้งหมด';
+        }
+
         applyFilters();
         if (allFetchedRows.length > 0 && typeof populatePostNewsSelector === 'function') populatePostNewsSelector();
     }
@@ -1456,6 +1466,9 @@
         const allGrpChecked = document.querySelector('#filterCustomerGroupDropdown input[value="ALL"]')?.checked;
         const allSalesChecked = document.querySelector('#filterSalesDropdown input[value="ALL"]')?.checked;
 
+        const provCbs = Array.from(document.querySelectorAll('.vprov-checkbox')), provOn = provCbs.filter(cb => cb.checked).map(cb => cb.value);
+        const selectedProvs = provOn.length === provCbs.length ? null : provOn;
+
         filteredRows = allFetchedRows.filter(row => {
             const dateParts = row[0].split(' ')[0].split('/');
             if (dateParts.length >= 3) {
@@ -1483,7 +1496,8 @@
                 if (!selectedGroups.some(g => rowGroups.includes(g))) return false;
             }
             if (!allSalesChecked) { if (selectedSales.length === 0 || !selectedSales.includes(String(row[6]).trim())) return false; }
-            if (fZip && !String(row[5]).toLowerCase().includes(fZip)) return false;
+            if (fZip && !window.thpOfficeMatch(fZip, row[5], row[4])) return false;
+            if (selectedProvs && !selectedProvs.includes(window.thpProvOfZip(row[5]))) return false;
             if (fCustomer && !String(row[7]).toLowerCase().includes(fCustomer)) return false;
             return true;
         });
@@ -1527,6 +1541,7 @@
         toggleHighlight('filterDateEnd', fDateEnd !== `${thisYear}-12-31`);
         toggleHighlight('filterCustomer', !!fCustomer);
         toggleHighlight('filterZip', !!fZip);
+        toggleHighlight('filterProvBtn', !!selectedProvs, true);
         toggleHighlight('filterSubjectBtn', !allSubjChecked, true);
         toggleHighlight('filterSalesBtn', !allSalesChecked, true);
         toggleHighlight('filterCustomerGroupBtn', !allGrpChecked, true);
@@ -1555,6 +1570,7 @@
 
         resetDropdown('filterSubjectDropdown', '.subj-checkbox', 'filterSubjectText');
         resetDropdown('filterSalesDropdown', '.sales-checkbox', 'filterSalesText');
+        resetDropdown('filterProvDropdown', '.vprov-checkbox', 'filterProvText');
         resetDropdown('filterCustomerGroupDropdown', '.cg-checkbox', 'filterCustomerGroupText');
 
         applyFilters();
@@ -1562,6 +1578,7 @@
 
     function toggleFilterSalesAll(source) { document.querySelectorAll('.sales-checkbox').forEach(cb => cb.checked = source.checked); updateFilterSalesText(); }
     function updateFilterSalesText() { updateFilterTextVisit('filterSalesDropdown', '.sales-checkbox', 'filterSalesText'); applyFilters(); }
+    function updateFilterProvText() { updateFilterTextVisit('filterProvDropdown', '.vprov-checkbox', 'filterProvText'); applyFilters(); }
     function toggleFilterSubjectAll(source) { document.querySelectorAll('.subj-checkbox').forEach(cb => cb.checked = source.checked); updateFilterSubjectText(); }
     function updateFilterSubjectText() { updateFilterTextVisit('filterSubjectDropdown', '.subj-checkbox', 'filterSubjectText'); applyFilters(); }
     function toggleFilterCustomerGroupAll(source) { document.querySelectorAll('.cg-checkbox').forEach(cb => cb.checked = source.checked); updateFilterCustomerGroupText(); }

@@ -196,9 +196,9 @@
         };
         var match = function (c, skip) {
             var f = st.f;
-            if (skip !== 'pkg' && f.pkg && pkgOf(c) !== f.pkg) return false;
-            if (skip !== 'team' && f.team && teamOf(c) !== f.team) return false;
-            if (skip !== 'zip' && f.zip && c.zip !== f.zip) return false;
+            if (skip !== 'pkg' && !thpHas(f.pkg, pkgOf(c))) return false;
+            if (skip !== 'team' && !thpHas(f.team, teamOf(c))) return false;
+            if (skip !== 'zip' && !thpHas(f.zip, c.zip)) return false;
             var sf = st.sf; // เลือกช่องในตารางสถิติ → กรองรายชื่อ (ผู้ใช้ขอ 2026-11-24)
             if (sf && skip !== 'sf') {
                 if (c.sc == null || (sf.col >= 0 && c.sc !== sf.col)) return false;
@@ -352,17 +352,19 @@
             var ys = document.getElementById('cpYear'); if (ys) { var o0 = ys.querySelector('option[value=""]'); if (o0) o0.disabled = true; ys.classList.remove('is-set'); }
             fillSelect('cpMonth', 'ทั้งปี', MO_FULL.map(function (x, i) { return [String(i), x]; }), f.month);
             var cnt = function (skip, fn) { var o = {}; all.forEach(function (c) { if (match(c, skip)) { var k = fn(c); o[k] = (o[k] || 0) + 1; } }); return o; };
+            var lost = function (v, o) { return v ? v.split('\n').filter(function (x) { return !o[x]; }) : []; }; // เลือกไว้แต่ตัวกรองอื่นทำให้เหลือ 0 ราย ยังต้องอยู่ในรายการ
+            var few = function (v, fn, unit) { var a = v.split('\n'); return a.length > 2 ? a.length + ' ' + unit : a.map(fn).join(', '); };
             var pc = cnt('pkg', pkgOf), tc = cnt('team', teamOf), zc = {}, zn = {};
             all.forEach(function (c) { if (!zn[c.zip]) zn[c.zip] = c.office; if (match(c, 'zip')) zc[c.zip] = (zc[c.zip] || 0) + 1; });
-            fillSelect('cpPkg', 'ทุก Package', Object.keys(pc).concat(f.pkg && !pc[f.pkg] ? [f.pkg] : []).sort(pkgSort).map(function (k) { return [k, k + ' (' + fmt(pc[k] || 0) + ')']; }), f.pkg);
-            fillSelect('cpTeam', 'ทุกทีม', Object.keys(tc).concat(f.team && !tc[f.team] ? [f.team] : []).sort(teamSort).map(function (k) { return [k, k + ' (' + fmt(tc[k] || 0) + ')']; }), f.team);
-            fillSelect('cpZip', 'ทุกที่ทำการ (' + fmt(Object.keys(zc).length) + ' แห่ง)', Object.keys(zc).concat(f.zip && !zc[f.zip] ? [f.zip] : []).sort().map(function (z) { return [z, z + ' ' + (zn[z] || '') + ' (' + fmt(zc[z] || 0) + ')']; }), f.zip);
+            fillSelect('cpPkg', 'ทุก Package', Object.keys(pc).concat(lost(f.pkg, pc)).sort(pkgSort).map(function (k) { return [k, k + ' (' + fmt(pc[k] || 0) + ')']; }), f.pkg);
+            fillSelect('cpTeam', 'ทุกทีม', Object.keys(tc).concat(lost(f.team, tc)).sort(teamSort).map(function (k) { return [k, k + ' (' + fmt(tc[k] || 0) + ')']; }), f.team);
+            fillSelect('cpZip', 'ทุกที่ทำการ (' + fmt(Object.keys(zc).length) + ' แห่ง)', Object.keys(zc).concat(lost(f.zip, zc)).sort().map(function (z) { return [z, z + ' ' + (zn[z] || '') + ' (' + fmt(zc[z] || 0) + ')']; }), f.zip);
             // ----- ป้ายตัวกรองที่ใช้อยู่ -----
             var chips = [];
             if (f.month !== '') chips.push(['month', 'เดือน ' + MO_FULL[m]]);
-            if (f.pkg) chips.push(['pkg', 'Package ' + pkgLabel(f.pkg)]);
-            if (f.team) chips.push(['team', f.team]);
-            if (f.zip) chips.push(['zip', f.zip + ' ' + (zn[f.zip] || '')]);
+            if (f.pkg) chips.push(['pkg', few(f.pkg, function (x) { return 'Package ' + pkgLabel(x); }, 'Package')]);
+            if (f.team) chips.push(['team', few(f.team, String, 'ทีม')]);
+            if (f.zip) chips.push(['zip', few(f.zip, function (z) { return z + ' ' + (zn[z] || ''); }, 'ที่ทำการ')]);
             if (f.q) chips.push(['q', 'ค้นหา “' + f.q + '”']);
             if (st.sf) chips.push(['sf', 'สถิติ: ' + st.sf.label]);
             var ch = document.getElementById('cpChips');
@@ -432,7 +434,7 @@
                 '<div class="cp-right"><small>' + (V === 'zip' ? 'เรียงรหัสไปรษณีย์น้อยไปมาก · ' : '') + 'คลิกแถวเพื่อกรอง</small>' + seg + '</div></div>' +
                 '<div class="cp-scroll" role="tabpanel"><table class="cp-t"><thead><tr><th>' + head1 + '</th>' + extraHead + '<th class="n">ลูกค้า</th><th>ฝากส่งในช่วงนี้</th><th class="n">ชิ้นงาน</th><th class="n">รายได้ (บาท)</th><th>สัดส่วน' + (st.metric === 'pcs' ? 'ชิ้นงาน' : 'รายได้') + '</th></tr></thead><tbody>' +
                 gs.map(function (g) {
-                    var on = sel === g.k, arg = esc(JSON.stringify(g.k));
+                    var on = !!sel && thpHas(sel, g.k), arg = esc(JSON.stringify(g.k));
                     return '<tr class="cp-click' + (on ? ' is-on' : '') + '" tabindex="0" role="button" aria-pressed="' + on + '" onclick="thpCpSet(\'' + key + '\', ' + arg + ')" onkeydown="thpCpKey(event, \'' + key + '\', ' + arg + ')">' +
                         '<td>' + g.label + '</td>' + (extraCell ? extraCell(g) : '') + '<td class="n">' + fmt(g.n) + '</td>' +
                         '<td><div class="cp-act"><span class="cp-frac"><b>' + fmt(g.a) + '</b><span>/' + fmt(g.n) + '</span></span>' + meter(pctOf(g.a, g.n), true) + '</div></td>' +

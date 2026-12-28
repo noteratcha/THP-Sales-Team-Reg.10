@@ -3512,6 +3512,7 @@
         // ทุกหน้าอยู่ใน <main> ที่เลื่อนร่วมกัน: เปลี่ยนไปหน้าอื่นให้เริ่มบนสุด (เดิมค้างตำแหน่งเลื่อนของหน้าก่อน)
         var __thpMain = document.querySelector('main');
         if (__thpMain && window.__thpLastPageId !== pageId) __thpMain.scrollTop = 0;
+        if (pageId === 'revenue-report' && window.__thpLastPageId !== pageId && typeof window.setThpTargetMode === 'function') window.setThpTargetMode('total'); // เข้าหน้าใหม่เริ่มที่เป้ารวม
         window.__thpLastPageId = pageId;
         // เปิดหน้าบันทึกการเข้าพบ: กู้คืนร่างที่กรอกค้างไว้ (ถ้ามี) — Module_Visit
         if (pageId === 'form' && typeof window.restoreVisitDraft === 'function') setTimeout(window.restoreVisitDraft, 80);

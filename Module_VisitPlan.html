@@ -223,7 +223,7 @@
             var q = ($('vpSearch').value || '').trim().toLowerCase();
             var team = $('vpTeam').value;
             var list = state.plan.offices.filter(function (o) {
-                if (team && o.team !== team) return false;
+                if (!thpHas(team, o.team)) return false;
                 return !q || (o.zip + ' ' + o.name).toLowerCase().indexOf(q) !== -1;
             });
             var k = state.sortKey, d = state.sortDir;
@@ -339,7 +339,7 @@
             var sel = $('vpTeam'), cur = sel.value;
             sel.innerHTML = '<option value="">ทุกทีม</option>' + groupBy('team').map(function (g) { return '<option value="' + esc(g.label) + '">' + esc(g.label) + ' (' + g.n + ')</option>'; }).join('');
             sel.value = cur;
-            if (sel.value !== cur) sel.value = '';
+            if (sel.selectedIndex < 0) sel.value = '';
         };
 
         var setYearTexts = function () {

@@ -789,7 +789,7 @@
             var q = (document.getElementById('tpSearch').value || '').trim().toLowerCase();
             var team = document.getElementById('tpTeamFilter').value;
             var list = state.result.offices.filter(function (o) {
-                if (team && o.team !== team) return false;
+                if (!thpHas(team, o.team)) return false;
                 return !q || (o.name + ' ' + o.zip).toLowerCase().indexOf(q) !== -1;
             });
             var k = state.sortKey, d = state.sortDir;

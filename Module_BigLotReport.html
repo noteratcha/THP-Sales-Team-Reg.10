@@ -37,37 +37,20 @@
     </div>
 
     <!-- 🔍 Control Center (Filter Card) -->
-    <div
-        class="glass-card custom-radius shadow-lg p-5 mb-6 border border-gray-150 bg-white/65 flex flex-col xl:flex-row items-center justify-between gap-4 animate-fade-in">
-        <div class="flex flex-col lg:flex-row items-center gap-4 w-full flex-1">
-            <!-- Search field -->
-            <div class="relative w-full lg:w-72 shadow-sm rounded-xl">
-                <input type="text" id="bigLotReportSearch" onkeyup="window.handleBigLotReportSearch(this.value)"
-                    placeholder="ค้นหาโดย ที่ทำการ, จังหวัด, สินค้า..."
-                    class="w-full pl-9 pr-4 py-2.5 border border-gray-200 rounded-xl outline-none focus:border-orange-500 focus:ring-4 focus:ring-orange-500/10 transition font-sans text-sm text-gray-700 bg-white/90">
-                <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-gray-400">
-                    <i class="fas fa-search text-xs"></i>
-                </div>
+    <div class="bg-white p-5 rounded-2xl shadow-md border border-gray-150 mb-6 w-full">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4" id="bigLotFiltersContainer">
+            <div class="group-filter sm:col-span-2">
+                <label for="bigLotReportSearch">ค้นหา</label>
+                <div class="tf-qw"><i class="fas fa-search" aria-hidden="true"></i><input type="text" id="bigLotReportSearch" class="tf-q font-sans" autocomplete="off" oninput="window.handleBigLotReportSearch(this.value)" placeholder="ที่ทำการ จังหวัด หรือสินค้า"></div>
             </div>
-
-            <!-- Date Range Filters -->
-            <div class="flex flex-col sm:flex-row items-center gap-2.5 w-full lg:w-auto">
-                <div
-                    class="flex items-center gap-2 bg-white/95 border border-gray-200 rounded-xl px-4 py-2.5 shadow-sm text-xs font-bold text-gray-600 w-full sm:w-auto hover:border-gray-300 transition">
-                    <span class="shrink-0"><i class="far fa-calendar-alt text-orange-500 mr-1.5"></i> เริ่ม:</span>
-                    <input type="date" id="bigLotReportStartDate"
-                        onchange="if(typeof updateDateDisplay === 'function') updateDateDisplay(this); window.handleBigLotReportDateChange()"
-                        class="outline-none border-none bg-transparent text-gray-700 w-full sm:w-28 font-bold custom-date-th"
-                        data-date="วว/ดด/ปปปป">
-                </div>
-                <span class="text-gray-400 hidden sm:inline"><i class="fas fa-arrow-right text-xs"></i></span>
-                <div
-                    class="flex items-center gap-2 bg-white/95 border border-gray-200 rounded-xl px-4 py-2.5 shadow-sm text-xs font-bold text-gray-600 w-full sm:w-auto hover:border-gray-300 transition">
-                    <span class="shrink-0"><i class="far fa-calendar-alt text-orange-500 mr-1.5"></i> ถึง:</span>
-                    <input type="date" id="bigLotReportEndDate"
-                        onchange="if(typeof updateDateDisplay === 'function') updateDateDisplay(this); window.handleBigLotReportDateChange()"
-                        class="outline-none border-none bg-transparent text-gray-700 w-full sm:w-28 font-bold custom-date-th"
-                        data-date="วว/ดด/ปปปป">
+            <div class="group-filter sm:col-span-2">
+                <label>ช่วงวันที่</label>
+                <div class="flex flex-col sm:flex-row items-center gap-2">
+                    <input type="date" id="bigLotReportStartDate" aria-label="ตั้งแต่วันที่" onchange="if(typeof updateDateDisplay === 'function') updateDateDisplay(this); window.handleBigLotReportDateChange()"
+                        class="w-full outline-none font-sans custom-date-th" data-date="วว/ดด/ปปปป">
+                    <span class="text-gray-500 text-xs hidden sm:inline">ถึง</span>
+                    <input type="date" id="bigLotReportEndDate" aria-label="ถึงวันที่" onchange="if(typeof updateDateDisplay === 'function') updateDateDisplay(this); window.handleBigLotReportDateChange()"
+                        class="w-full outline-none font-sans custom-date-th" data-date="วว/ดด/ปปปป">
                 </div>
             </div>
         </div>
