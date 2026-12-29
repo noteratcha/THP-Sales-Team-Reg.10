@@ -169,7 +169,7 @@
             var first = (o.boxes ? '<div class="sum">' + o.boxes.map(function (b) { return '<div class="bx"><small>' + esc(b[0]) + '</small><b>' + esc(b[1]) + '</b><small>' + esc(b[2] || '') + '</small></div>'; }).join('') + '</div>' : '') +
                 (o.image && o.image.src ? '<div class="im"><p class="ct">' + esc(o.image.title) + '</p><img src="' + o.image.src + '"></div>' : '');
             var cols = '<colgroup>' + o.cols.map(function (c) { return '<col style="width:' + c.w + '%">'; }).join('') + '</colgroup><thead><tr>' + o.cols.map(function (c) { return '<th class="' + (c.a || '') + '">' + esc(c.t) + '</th>'; }).join('') + '</tr></thead>';
-            var tr = function (r) { return '<tr class="' + (r.g ? 'g' + r.g : r.tt ? 'tt' : '') + '">' + r.c.map(function (x, i) { return '<td class="' + (o.cols[i].a || '') + '">' + x + '</td>'; }).join('') + '</tr>'; };
+            var tr = function (r) { return '<tr class="' + (r.g ? 'g' + r.g : r.tt ? 'tt' : '') + '">' + r.c.map(function (x, i) { return '<td' + (r.c.length === 1 ? ' colspan="' + o.cols.length + '"' : '') + ' class="' + (o.cols[i].a || '') + '">' + x + '</td>'; }).join('') + '</tr>'; };
             var rows = o.rows.concat(o.total ? [{ tt: 1, c: o.total }] : []);
             // วัดความสูงจริงทุกแถวครั้งเดียว แล้วแบ่งหน้า
             var m = document.createElement('div'); m.className = 'sheet'; m.style.height = 'auto'; m.innerHTML = head + first + '<table>' + cols + '<tbody>' + rows.map(tr).join('') + '</tbody></table>'; root.appendChild(m);
@@ -588,7 +588,7 @@
     // ตัวอย่างเช่น วันที่ 5 มิ.ย. 2026 เวลา 14:30 น. -> Ver. 2026.06.05.1430
     // เวลาอัพเดตโค้ดครั้งใหญ่ ควรเปลี่ยนเลขเวอร์ชันนี้ด้วย เพื่อล้างแคชเก่าออก
     // ---------------------------------------------------------
-    var APP_VERSION = 'Ver. 2026.1229.0857';
+    var APP_VERSION = 'Ver. 2026.1229.1056';
 
     // ฟังก์ชันซ่อน/แสดงข้อมูลส่วนตัวและ Footer ใน Sidebar
     function toggleSidebarInfo() {

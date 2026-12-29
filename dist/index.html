@@ -900,7 +900,7 @@
             var first = (o.boxes ? '<div class="sum">' + o.boxes.map(function (b) { return '<div class="bx"><small>' + esc(b[0]) + '</small><b>' + esc(b[1]) + '</b><small>' + esc(b[2] || '') + '</small></div>'; }).join('') + '</div>' : '') +
                 (o.image && o.image.src ? '<div class="im"><p class="ct">' + esc(o.image.title) + '</p><img src="' + o.image.src + '"></div>' : '');
             var cols = '<colgroup>' + o.cols.map(function (c) { return '<col style="width:' + c.w + '%">'; }).join('') + '</colgroup><thead><tr>' + o.cols.map(function (c) { return '<th class="' + (c.a || '') + '">' + esc(c.t) + '</th>'; }).join('') + '</tr></thead>';
-            var tr = function (r) { return '<tr class="' + (r.g ? 'g' + r.g : r.tt ? 'tt' : '') + '">' + r.c.map(function (x, i) { return '<td class="' + (o.cols[i].a || '') + '">' + x + '</td>'; }).join('') + '</tr>'; };
+            var tr = function (r) { return '<tr class="' + (r.g ? 'g' + r.g : r.tt ? 'tt' : '') + '">' + r.c.map(function (x, i) { return '<td' + (r.c.length === 1 ? ' colspan="' + o.cols.length + '"' : '') + ' class="' + (o.cols[i].a || '') + '">' + x + '</td>'; }).join('') + '</tr>'; };
             var rows = o.rows.concat(o.total ? [{ tt: 1, c: o.total }] : []);
             // วัดความสูงจริงทุกแถวครั้งเดียว แล้วแบ่งหน้า
             var m = document.createElement('div'); m.className = 'sheet'; m.style.height = 'auto'; m.innerHTML = head + first + '<table>' + cols + '<tbody>' + rows.map(tr).join('') + '</tbody></table>'; root.appendChild(m);
@@ -1319,7 +1319,7 @@
     // ตัวอย่างเช่น วันที่ 5 มิ.ย. 2026 เวลา 14:30 น. -> Ver. 2026.06.05.1430
     // เวลาอัพเดตโค้ดครั้งใหญ่ ควรเปลี่ยนเลขเวอร์ชันนี้ด้วย เพื่อล้างแคชเก่าออก
     // ---------------------------------------------------------
-    var APP_VERSION = 'Ver. 2026.1229.0857';
+    var APP_VERSION = 'Ver. 2026.1229.1056';
 
     // ฟังก์ชันซ่อน/แสดงข้อมูลส่วนตัวและ Footer ใน Sidebar
     function toggleSidebarInfo() {
@@ -28626,6 +28626,9 @@
     .vs-t { width: 100%; border-collapse: collapse; font-size: 13.5px; } .vs-t th { background: #0b3d2e; color: #fff; font-size: 13px; padding: 9px 12px; text-align: left; white-space: nowrap; } .vs-t td { padding: 9px 12px; border-bottom: 1px solid #eceef1; vertical-align: top; white-space: normal; } .vs-t .num { text-align: right; font-variant-numeric: tabular-nums; } .vs-t .nw { white-space: nowrap; } .vs-t tr.day td { background: #f0f7f4; font-weight: 700; color: #0b3d2e; }
     .vs-t .nm { background: none; border: 0; padding: 0; font-weight: 700; color: #1f2937; text-align: left; cursor: pointer; } .vs-t button.nm:hover { color: #c2410c; text-decoration: underline; }
     .vs small.vs-hol { color: #b91c1c; font-weight: 600; } .vs-hol:empty { display: none; } .vs-wd .vs-hol { margin: -6px 0 8px; } .vs-dn em.hd { color: #b91c1c; }
+    .vs-t th.num { text-align: right; } .vs-t .tm { font-weight: 700; color: #0b3d2e; white-space: nowrap; border-right: 1px solid #eceef1; } .vs-t .tm small { font-weight: 400; } .vs-t td.tm.m { display: none; } .vs-t td small { overflow-wrap: anywhere; }
+    .vs-of td { vertical-align: middle; } .vs-of td:first-child { padding-left: 28px; } .vs-of tr.day td:first-child, .vs-of tr.tt td:first-child, .vs-of.flat td:first-child { padding-left: 12px; } .vs-of tr.tt td { background: #0b3d2e; color: #fff; font-weight: 700; border: 0; } .vs-of tr td.bad { color: #b91c1c; font-weight: 700; }
+    .vs-pc { display: flex; align-items: center; gap: 10px; min-width: 170px; } .vs-pc > span { flex: 1; height: 8px; border-radius: 9px; background: #e5e7eb; } .vs-pc i { display: block; height: 8px; border-radius: 9px; } .vs-pc b { width: 64px; text-align: right; font-variant-numeric: tabular-nums; }
     .vs-emp { padding: 34px 16px; text-align: center; color: #5b6472; }
     .vs-ln { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 7px 0; border-bottom: 1px solid #eceef1; } .vs-ln b { font-size: 18px; font-variant-numeric: tabular-nums; }
     .vs-note { background: #f0f7f4; border-radius: 10px; padding: 10px 14px; font-size: 13px; color: #0b3d2e; line-height: 1.6; }
@@ -28652,6 +28655,7 @@
         .vs-d { min-height: 58px; padding: 3px; } .vs-cal .h { padding: 6px 2px; text-align: center; font-size: 12px; } .vs-cal { grid-template-columns: repeat(7, minmax(0,1fr)); } .vs-d .vs-ev, .vs-d .vs-more { display: none; } .vs-dn { flex-direction: column; min-height: 50px; justify-content: flex-start; padding: 0; } .vs-dn em { font-size: 11px; background: #ffedd5; color: #7c2d12; border-radius: 99px; padding: 0 6px; font-weight: 600; } .vs-dn em.hd { background: none; padding: 0; font-weight: 400; max-width: 100%; }
         .vs-wk { grid-auto-flow: row; grid-auto-columns: auto; padding: 12px; } .vs-wd { min-height: 0; }
         .vs-pop { padding: 16px !important; } .vs-f { grid-template-columns: minmax(0,1fr); } .vs-f3 { grid-template-columns: 1fr 1fr; } .vs-f3 > :first-child { grid-column: 1 / -1; } .vs-dr { grid-template-columns: 96px 1fr; } .vs-ft .vs-b { flex: 1 1 auto; }
+        .vs-t.st td.tm { border: 0; } .vs-t.st td.tm.m { display: block; } .vs-t.st td.tm small { display: none; } .vs-seg.w { flex-wrap: wrap; } .vs-seg.w button { flex: 1 1 30%; } .vs-of { min-width: 760px; } .vs-of td:first-child, .vs-of th:first-child { position: sticky; left: 0; } .vs-of td:first-child { background: #fff; padding-left: 14px; max-width: 150px; }
         .vs-t.st thead { display: none; } .vs-t.st tr { display: block; border-bottom: 1px solid #e5e7eb; padding: 8px 0; } .vs-t.st td { display: block; border: 0; padding: 2px 14px; } .vs-t.st tr.day { padding: 0; } .vs-t.st tr.day td { padding: 6px 14px; } .vs-t.st td:empty { display: none; }
     }
 </style>
@@ -28681,9 +28685,10 @@
     <div class="vs-card vs-top" id="vsTopRep" hidden>
         <div class="vs-bar"><button type="button" class="vs-b" data-vs="back"><i class="fas fa-chevron-left"></i>กลับปฏิทิน</button><h3>รายงานแผนและการเข้าพบลูกค้า</h3><span class="vs-sp"></span>
             <button type="button" class="vs-b" data-vs="rxls"><i class="fas fa-file-excel"></i>Excel</button><button type="button" class="vs-b p" data-vs="rpdf"><i class="fas fa-file-pdf"></i>ดาวน์โหลด PDF</button></div>
-        <div class="vs-bar"><span class="vs-seg" role="group" aria-label="ช่วงเวลาของรายงาน"><button type="button" data-vs="rng" data-k="day">วันนี้</button><button type="button" data-vs="rng" data-k="week">สัปดาห์นี้</button><button type="button" data-vs="rng" data-k="month">เดือนนี้</button><button type="button" data-vs="rng" data-k="pick">เลือกช่วงวันที่</button></span>
+        <div class="vs-bar"><span class="vs-seg w" role="group" aria-label="ช่วงเวลาของรายงาน"><button type="button" data-vs="rng" data-k="day">วันนี้</button><button type="button" data-vs="rng" data-k="week">สัปดาห์นี้</button><button type="button" data-vs="rng" data-k="nweek">สัปดาห์หน้า</button><button type="button" data-vs="rng" data-k="month">เดือนนี้</button><button type="button" data-vs="rng" data-k="pick">เลือกช่วงวันที่</button></span>
             <span id="vsRngPick" class="vs-bar" hidden><input type="date" id="vsFrom" class="vs-in custom-date-th" style="width:160px" aria-label="ตั้งแต่วันที่">ถึง<input type="date" id="vsTo" class="vs-in custom-date-th" style="width:160px" aria-label="ถึงวันที่"></span>
-            <select id="vsRpOffice" aria-label="กรองที่ทำการในรายงาน"></select></div>
+            <select id="vsRpOffice" aria-label="กรองที่ทำการในรายงาน"></select><span class="vs-sp"></span>
+            <span class="vs-seg" id="vsRv" role="group" aria-label="มุมมองรายงาน"><button type="button" data-vs="rv" data-k="time">ตามวันและเวลา</button><button type="button" data-vs="rv" data-k="office">รายที่ทำการ</button></span></div>
     </div>
     <div class="vs-card vs-top" id="vsTopMeet" hidden>
         <div class="vs-bar"><button type="button" class="vs-b" data-vs="back"><i class="fas fa-chevron-left"></i>กลับปฏิทิน</button><h3>ประชุมที่แจ้งไว้</h3><span class="vs-sp"></span><button type="button" class="vs-b p" data-vs="mnew"><i class="fas fa-plus"></i>แจ้งประชุม</button></div>
@@ -28738,7 +28743,7 @@
     var has = (v, x) => window.thpHas ? window.thpHas(v, x) : !v || v === x;
     var val = id => { var e = $(id); return e ? e.value : ''; };
 
-    var blank = () => ({ view: '', cur: nowYmd(), who: me(), plans: null, meets: [], offices: null, todo: [], today: nowYmd(), role: '', hub: false, seq: 0, rep: null, rk: 'week', rf: '', rt: '', mt: null });
+    var blank = () => ({ view: '', cur: nowYmd(), who: me(), plans: null, meets: [], offices: null, todo: [], today: nowYmd(), role: '', hub: false, seq: 0, rep: null, rv: 'time', rs: 'prov', rk: 'week', rf: '', rt: '', mt: null });
     var D = blank(), H = { ym: '', plans: [], meets: [], at: 0, seq: 0, sel: '', err: '' }, I = { rem: [], meets: [], week: null, adds: [], seen: '', addsNew: false };
 
     var stOf = p => p.status === 'plan' ? (p.date < D.today ? 'late' : 'wait') : p.status;
@@ -29051,7 +29056,7 @@
     // ---------- รายงาน ----------
     function setRange(k) {
         D.rk = k; var t = D.today;
-        if (k === 'day') { D.rf = D.rt = t; } else if (k === 'week') { D.rf = monday(t); D.rt = add(D.rf, 6); } else if (k === 'month') { D.rf = t.slice(0, 7) + '-01'; D.rt = mEnd(t.slice(0, 7)); }
+        if (k === 'day') { D.rf = D.rt = t; } else if (k === 'week') { D.rf = monday(t); D.rt = add(D.rf, 6); } else if (k === 'nweek') { D.rf = add(monday(t), 7); D.rt = add(D.rf, 6); } else if (k === 'month') { D.rf = t.slice(0, 7) + '-01'; D.rt = mEnd(t.slice(0, 7)); }
         $('vsFrom').value = D.rf; $('vsTo').value = D.rt; paintDates();
         if (k !== 'pick') loadReport(); else draw();
     }
@@ -29060,42 +29065,99 @@
         run('getVisitPlanReport', { from: D.rf, to: D.rt }).then(r => { if (q !== D.seq || who !== me()) return; D.rep = need(r); D.rep.from = D.rf; D.rep.to = D.rt; draw(); closed($('vsClosed'), D.rf, D.rt); })
             .catch(e => { if (q === D.seq && who === me()) $('vsBody').innerHTML = '<div class="vs-card vs-emp">โหลดรายงานไม่สำเร็จ: ' + esc(e.message) + '</div>'; });
     }
+    // % ทำได้ตามแผน = เข้าพบแล้ว ÷ (เข้าพบแล้ว + เลยกำหนด) ไม่นับนัดที่ยังไม่ถึงวัน (ผู้ใช้อนุมัติ 2026-12-29) · null = ยังไม่มีนัดที่ถึงวัน
+    var pcOf = k => k.done + k.late ? k.done / (k.done + k.late) * 100 : null;
     function repRows(R, zip) {
         var l = R.plans.concat(R.extra).filter(p => has(zip || '', p.zip)).sort(byT), k = { plan: 0, done: 0, wait: 0, late: 0, cancel: 0, extra: 0 }, a = {};
         l.forEach(p => { var s = stOf(p); k[s]++; if (s !== 'cancel' && s !== 'extra') { k.plan++; String(p.acts).split(', ').forEach(x => { var n = /^อื่นๆ/.test(x) ? 'อื่นๆ' : ACTS.indexOf(x) !== -1 ? x : 'อื่นๆ'; a[n] = (a[n] || 0) + 1; }); } });
-        return { l: l, k: k, a: a, pc: k.plan ? k.done / k.plan * 100 : null, days: Object.keys(l.reduce((o, p) => { o[p.date] = 1; return o; }, {})).sort() };
+        return { l: l, k: k, a: a, pc: pcOf(k), days: Object.keys(l.reduce((o, p) => { o[p.date] = 1; return o; }, {})).sort() };
     }
     var resT = p => { var s = stOf(p); return s === 'cancel' ? p.reason : s === 'late' ? 'ยังไม่รายงานผล' : s === 'wait' ? '' : [p.result, p.service].filter(x => x && x !== '-').join(' · '); };
     var pcCol = p => p >= 100 ? '#22c55e' : p >= 50 ? '#f97316' : '#ef4444';
+    var pcNo = k => k.plan ? 'ยังไม่ถึงวันนัด' : 'ยังไม่มีแผน', pcTip = 'ไม่นับนัดที่ยังไม่ถึงวัน';
+    var pcBar = k => { var p = pcOf(k); return p === null ? '<span style="font-weight:600;color:' + (k.plan ? '#5b6472' : '#9a3412') + '">' + pcNo(k) + '</span>' : '<span class="vs-pc"><span><i style="width:' + p + '%;background:' + pcCol(p) + '"></i></span><b>' + p.toFixed(2) + '%</b></span>'; };
     var acTxt = p => p.status === 'extra' ? p.acts || p.subject || '' : p.acts;
     function drawReport() {
         document.querySelectorAll('[data-vs="rng"]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.k === D.rk))); $('vsRngPick').hidden = D.rk !== 'pick';
+        $('vsRv').hidden = (D.offices || []).length < 2; document.querySelectorAll('[data-vs="rv"]').forEach(b => b.setAttribute('aria-pressed', String((b.dataset.k === 'office') === isOf())));
         var ok = !!D.rep; document.querySelectorAll('[data-vs="rxls"],[data-vs="rpdf"]').forEach(b => { b.disabled = !ok; });
         if (!ok) { $('vsBody').innerHTML = '<div class="vs-card vs-emp" role="status"><i class="fas fa-circle-notch fa-spin"></i> กำลังโหลดรายงาน</div>'; return; }
         var x = repRows(D.rep, val('vsRpOffice')), k = x.k, old = $('vsClosed');
-        $('vsBody').innerHTML = '<div class="vs-grid" style="grid-template-columns:' + (window.innerWidth > 1100 ? '300px minmax(0,1fr)' : 'minmax(0,1fr)') + '"><div class="vs-card" style="padding:18px"><h3 style="font-size:16px;margin-bottom:8px">' + rng(D.rep.from, D.rep.to) + '</h3>'
+        $('vsBody').innerHTML = isOf() ? ofTable(ofRows(D.rep, val('vsRpOffice'))) : '<div class="vs-grid" style="grid-template-columns:' + (window.innerWidth > 1100 ? '300px minmax(0,1fr)' : 'minmax(0,1fr)') + '"><div class="vs-card" style="padding:18px"><h3 style="font-size:16px;margin-bottom:8px">' + rng(D.rep.from, D.rep.to) + '</h3>'
             + [['แผนทั้งหมด (Lead)', k.plan, '#1f2937'], ['เข้าพบแล้ว', k.done, '#047857'], ['รอเข้าพบ', k.wait, '#c2410c'], ['เลยกำหนด', k.late, '#b91c1c'], ['ยกเลิกนัด', k.cancel, '#4b5563'], ['เข้าพบนอกแผน', k.extra, '#1f2937']].map(r => '<div class="vs-ln">' + r[0] + '<b style="color:' + r[2] + '">' + num(r[1]) + '</b></div>').join('')
-            + (x.pc === null ? '' : '<div style="margin-top:14px;font-weight:600">ทำได้ตามแผน ' + x.pc.toFixed(2) + '%</div><div style="height:9px;border-radius:9px;background:#e5e7eb;margin-top:6px;overflow:hidden"><div style="height:9px;background:' + pcCol(x.pc) + ';width:' + Math.min(x.pc, 100) + '%"></div></div>')
-            + (k.plan ? '<h3 style="font-size:15px;margin:18px 0 4px">แยกตามกิจกรรม</h3>' + ACTS.concat('อื่นๆ').filter(a => x.a[a]).map(a => '<div style="display:flex;justify-content:space-between;padding:4px 0">' + a + '<b>' + num(x.a[a]) + '</b></div>').join('') : '') + '</div><div class="vs-card" style="overflow:hidden">' + repTable(x) + '</div></div>';
+            + (x.pc === null ? (k.plan ? '<div style="margin-top:14px;font-weight:600;color:#5b6472">ยังไม่ถึงวันนัด จึงยังไม่คิด %</div>' : '') : '<div style="margin-top:14px;font-weight:600">ทำได้ตามแผน ' + x.pc.toFixed(2) + '%</div><div style="height:9px;border-radius:9px;background:#e5e7eb;margin-top:6px;overflow:hidden"><div style="height:9px;background:' + pcCol(x.pc) + ';width:' + x.pc + '%"></div></div><small>' + pcTip + '</small>')
+            + (k.plan ? '<h3 style="font-size:15px;margin:18px 0 4px">แยกตามกิจกรรม</h3>' + ACTS.concat('อื่นๆ').filter(a => x.a[a]).map(a => '<div style="display:flex;justify-content:space-between;padding:4px 0">' + a + '<b>' + num(x.a[a]) + '</b></div>').join('') : '') + '</div><div class="vs-card" style="overflow:hidden">' + repTable(x, D.rep) + '</div></div>';
         if (!old || !old.parentElement) { old = document.createElement('div'); old.id = 'vsClosed'; old.style.marginTop = '16px'; }
         $('vsBody').appendChild(D.cl && D.cl.from === D.rep.from && D.cl.to === D.rep.to && D.cl.el ? D.cl.el : old);
     }
-    function repTable(x) {
+    // ---------- มุมมองตามวันและเวลา ----------
+    var tmT = p => p.e ? tR(p) : p.s ? hm(p.s) + ' น.' : 'ไม่ระบุเวลา', resS = p => /^(done|cancel|extra)$/.test(p.status) ? resT(p) : '';
+    // ช่วงไม่เกิน 1 สัปดาห์ แสดงวันทำการที่ไม่มีแผนด้วย
+    function dayList(x, R) {
+        if (!R || !x.l.length || add(R.from, 6) < R.to) return x.days;
+        var o = {}, d; x.days.forEach(v => { o[v] = 1; });
+        for (d = R.from; d <= R.to; d = add(d, 1)) if (dow(d) < 5 || holOf(d)) o[d] = 1;
+        return Object.keys(o).sort();
+    }
+    function dayHead(d, q) {
+        var n = q.filter(p => p.status === 'plan' || p.status === 'done').length, k = q.filter(p => p.status === 'done').length;
+        return 'วัน' + dL(d) + (d === D.today ? ' · วันนี้' : '') + (holOf(d) ? ' · ' + esc(holOf(d)) : '') + (n ? ' · แผน ' + n + ' ราย' + (k ? ' · เข้าพบแล้ว ' + k + ' ราย' : '') : q.length || !holOf(d) ? ' · ไม่มีแผน' : '');
+    }
+    function repTable(x, R) {
         if (!x.l.length) return '<div class="vs-emp">ไม่มีแผนหรือการเข้าพบในช่วงนี้</div>';
-        return '<div class="vs-tw"><table class="vs-t st"><thead><tr><th>เวลา</th><th>ลูกค้า</th><th>ที่ทำการ</th><th>กิจกรรม</th><th>สถานะ</th><th>ผล</th></tr></thead><tbody>' + x.days.map(function (d) {
-            var q = x.l.filter(p => p.date === d), n = q.filter(p => p.status === 'plan' || p.status === 'done').length;
-            return '<tr class="day"><td colspan="6">' + dL(d) + ' · แผน ' + n + ' ราย · เข้าพบแล้ว ' + q.filter(p => p.status === 'done').length + ' ราย</td></tr>' + q.map(p => '<tr><td class="nw">' + (p.e ? tR(p) : hm(p.s) + ' น.') + '</td><td>' + (p.id ? '<button type="button" class="nm" data-vs="open" data-k="' + esc(p.id) + '">' + esc(p.name) + '</button>' : '<b>' + esc(p.name) + '</b>') + '</td><td>' + esc(oName(p)) + '</td><td>' + esc(acTxt(p)) + '</td><td>' + pill(stOf(p)) + '</td><td>' + esc(resT(p)) + '</td></tr>').join('');
+        return '<div class="vs-tw"><table class="vs-t st"><thead><tr><th>เวลา</th><th>ลูกค้า</th><th>หัวข้อที่เข้าพบ</th><th>ที่ทำการ</th><th>สถานะและผล</th></tr></thead><tbody>' + dayList(x, R).map(function (d) {
+            var q = x.l.filter(p => p.date === d);
+            return '<tr class="day"><td colspan="5">' + dayHead(d, q) + '</td></tr>' + q.map(function (p, i) {
+                var t = tmT(p), n = 1; if (i && tmT(q[i - 1]) === t) n = 0; else while (q[i + n] && tmT(q[i + n]) === t) n++;
+                return '<tr>' + (n ? '<td class="tm" rowspan="' + n + '">' + t + (n > 1 ? '<small>' + n + ' ราย</small>' : '') + '</td>' : '<td class="tm m">' + t + '</td>') + '<td>' + (p.id ? '<button type="button" class="nm" data-vs="open" data-k="' + esc(p.id) + '">' + esc(p.name) + '</button>' : '<b>' + esc(p.name) + '</b>') + '</td><td><span style="font-weight:600">' + esc(acTxt(p) || '-') + '</span>' + (p.note ? '<small>' + esc(p.note) + '</small>' : '') + '</td><td>' + esc(oName(p)) + '</td><td>' + pill(stOf(p)) + (resS(p) ? '<small>' + esc(resS(p)) + '</small>' : '') + '</td></tr>';
+            }).join('');
         }).join('') + '</tbody></table></div>';
+    }
+    // ---------- มุมมองรายที่ทำการ (รวมที่ทำการที่ยังไม่มีแผน) ----------
+    var isOf = () => D.rv === 'office' && (D.offices || []).length > 1, OK = ['plan', 'done', 'wait', 'late', 'cancel', 'extra'], OT = ['แผน', 'เข้าพบแล้ว', 'รอเข้าพบ', 'เลยกำหนด', 'ยกเลิก', 'นอกแผน'];
+    var ofSum = l => l.reduce((a, o) => { OK.forEach(k => { a[k] += o[k]; }); return a; }, { plan: 0, done: 0, wait: 0, late: 0, cancel: 0, extra: 0 });
+    function ofRows(R, zip) {
+        var m = {}, pv = {}, mk = (z, n, p) => m[z] = Object.assign({ zip: z, name: n, prov: p }, ofSum([]));
+        (D.offices || []).forEach(o => { if (o.prov) pv[o.zip.slice(0, 2)] = o.prov; if (has(zip, o.zip)) mk(o.zip, o.name, o.prov); });
+        R.plans.concat(R.extra).forEach(function (p) { if (!has(zip, p.zip)) return; var o = m[p.zip] || mk(p.zip, p.office, ''), s = stOf(p); o[s]++; if (s !== 'cancel' && s !== 'extra') o.plan++; });
+        var l = Object.keys(m).sort().map(z => m[z]), g = []; l.forEach(function (o) { o.prov = o.prov || pv[o.zip.slice(0, 2)] || 'อื่นๆ'; var e = g.filter(x => x.p === o.prov)[0]; if (!e) g.push(e = { p: o.prov, l: [] }); e.l.push(o); });
+        var pc = o => { var v = pcOf(o); return v === null ? 999 : v; };
+        if (D.rs !== 'prov') l.sort((a, b) => D.rs === 'late' ? b.late - a.late || pc(a) - pc(b) : pc(a) - pc(b) || b.late - a.late);
+        return { l: l, g: D.rs === 'prov' ? g : null, t: ofSum(l), nl: l.filter(o => o.late).length, no: l.filter(o => !o.plan).length };
+    }
+    function ofTable(x) {
+        var c = o => OK.map(k => '<td class="num' + (k === 'late' && o[k] ? ' bad' : '') + '">' + (o[k] ? num(o[k]) : '-') + '</td>').join('') + '<td>' + pcBar(o) + '</td></tr>';
+        var r = o => '<tr><td><button type="button" class="nm" data-vs="rof" data-k="' + esc(o.zip) + '" title="ดูรายการนัดของที่ทำการนี้">' + esc(oName(o)) + '</button>' + (x.g ? '' : '<small>' + esc(o.prov) + '</small>') + '</td>' + c(o);
+        return '<div class="vs-card" style="overflow:hidden"><div class="vs-bar" style="padding:14px 18px"><div style="flex:1 1 300px"><h3 style="font-size:16px">เปรียบเทียบรายที่ทำการ ' + rng(D.rep.from, D.rep.to) + '</h3><small>มีนัดเลยกำหนด ' + x.nl + ' แห่ง · ยังไม่มีแผน ' + x.no + ' แห่ง · กดชื่อที่ทำการเพื่อดูรายการนัด<br>ทำได้ตามแผน = เข้าพบแล้ว ÷ (เข้าพบแล้ว + เลยกำหนด) ' + pcTip + '</small></div><label class="vs-bar" style="font-size:13px;margin:0">เรียงตาม<select id="vsRpSort" class="vs-in" style="width:190px">' + [['prov', 'จังหวัด'], ['late', 'เลยกำหนดมากที่สุด'], ['pc', '% น้อยที่สุด']].map(o => '<option value="' + o[0] + '"' + (o[0] === D.rs ? ' selected' : '') + '>' + o[1] + '</option>').join('') + '</select></label></div>'
+            + '<div class="vs-tw"><table class="vs-t vs-of' + (x.g ? '' : ' flat') + '"><thead><tr><th>ที่ทำการ</th>' + OT.map(t => '<th class="num">' + t + '</th>').join('') + '<th style="width:24%">ทำได้ตามแผน</th></tr></thead><tbody>'
+            + (x.g ? x.g.map(g => '<tr class="day"><td>' + (g.p === 'อื่นๆ' ? '' : 'จังหวัด') + esc(g.p) + '</td>' + c(ofSum(g.l)) + g.l.map(r).join('')).join('') : x.l.map(r).join('')) + '<tr class="tt"><td>รวม ' + num(x.l.length) + ' ที่ทำการ</td>' + c(x.t).replace(' bad"', '"').replace(/color:#(5b6472|9a3412)/, 'color:#fff') + '</tbody></table></div></div>';
+    }
+    function pdfOffice(R, zip) {
+        var x = ofRows(R, zip), k = x.t, p = pcOf(k), b = o => { var v = pcOf(o); return v === null ? pcNo(o) : v.toFixed(2) + '%<div style="height:6px;border-radius:6px;background:#e5e7eb;margin-top:9px"><div style="height:6px;border-radius:6px;width:' + v + '%;background:' + pcCol(v) + '"></div></div>'; };
+        var c = (n, o) => [n].concat(OK.map(i => !o[i] ? '-' : i === 'late' ? '<b style="color:#b91c1c">' + num(o[i]) + '</b>' : num(o[i])), b(o));
+        window.thpPdf({
+            title: 'รายงานเปรียบเทียบการเข้าพบลูกค้ารายที่ทำการ ' + who(zip), sub: 'ระหว่างวันที่ ' + rng(R.from, R.to) + ' · % ที่ทำได้ตามแผน' + pcTip, file: 'เปรียบเทียบการเข้าพบรายที่ทำการ_' + fDate(R.from) + '-' + fDate(R.to) + '.pdf',
+            boxes: [['แผนทั้งหมด (Lead)', num(k.plan) + ' ราย', 'รอเข้าพบ ' + num(k.wait) + ' ราย · ยกเลิก ' + num(k.cancel) + ' ราย'], ['เข้าพบแล้ว', num(k.done) + ' ราย', p === null ? pcNo(k) : 'ทำได้ตามแผน ' + p.toFixed(2) + '%'], ['เลยกำหนด', num(k.late) + ' ราย', x.nl + ' ที่ทำการ · ยังไม่มีแผน ' + x.no + ' แห่ง']],
+            cols: [{ t: 'ที่ทำการ', w: 28 }].concat(OT.map((t, i) => ({ t: t, w: [7, 10, 10, 10, 8, 9][i], a: 'r' })), { t: 'ทำได้ตามแผน', w: 18, a: 'r' }),
+            rows: x.g ? x.g.reduce((a, g) => a.concat([Object.assign({ g: 1 }, { c: c((g.p === 'อื่นๆ' ? '' : 'จังหวัด') + esc(g.p), ofSum(g.l)) })], g.l.map(o => ({ c: c(esc(oName(o)), o) }))), []) : x.l.map(o => ({ c: c(esc(oName(o)), o) })),
+            total: c('รวม ' + num(x.l.length) + ' ที่ทำการ', k)
+        });
+    }
+    function xlsOffice(R, zip) {
+        if (typeof XLSX === 'undefined') { toast('ตัวสร้างไฟล์ Excel ยังโหลดไม่เสร็จ', 'warning'); return; }
+        var x = ofRows(R, zip), c = o => OK.map(k => o[k]).concat(pcOf(o) === null ? pcNo(o) : +pcOf(o).toFixed(2)), rows = x.l.map(o => [o.prov, o.zip, o.name].concat(c(o))).concat([['รวม', '', num(x.l.length) + ' ที่ทำการ'].concat(c(x.t))]);
+        var wb = sheet('รายที่ทำการ', ['จังหวัด', 'รหัสไปรษณีย์', 'ที่ทำการ'].concat(OT, 'ทำได้ตามแผน (%)'), rows, [16, 13, 28, 9, 12, 12, 12, 10, 10, 18], [['J', '0.00']]); wb.Sheets['รายที่ทำการ']['!autofilter'] = { ref: 'A1:J' + rows.length };
+        window.thpXlsx(wb, 'เปรียบเทียบการเข้าพบรายที่ทำการ_' + fDate(R.from) + '-' + fDate(R.to) + '.xlsx');
     }
     var who = zip => { var z = String(zip || '').split('\n').filter(Boolean); if (z.length === 1) { var o = (D.offices || []).filter(x => x.zip === z[0])[0]; return o ? oName(o) : z[0]; } if (z.length) return z.length + ' ที่ทำการ'; if (me() === 'admin' || me() === 'viewer') return 'ปข.10'; return D.hub && D.offices && D.offices[0] ? 'จังหวัด' + D.offices[0].prov : String((currentUserInfo || {}).name || ''); };
     var fDate = d => d.slice(8) + d.slice(5, 7) + be(d);
     function pdfReport(R, zip, title, area) {
         var x = repRows(R, zip), k = x.k; if (!x.l.length) { toast('ไม่มีข้อมูลในช่วงนี้', 'info'); return; }
         window.thpPdf({
-            title: (title || 'รายงานแผนและการเข้าพบลูกค้า') + ' ' + (area || who(zip)), sub: 'ระหว่างวันที่ ' + rng(R.from, R.to), file: 'รายงานแผนเข้าพบลูกค้า_' + fDate(R.from) + '-' + fDate(R.to) + '.pdf',
-            boxes: [['แผนทั้งหมด (Lead)', num(k.plan) + ' ราย', 'ยกเลิกนัด ' + num(k.cancel) + ' ราย'], ['เข้าพบแล้ว', num(k.done) + ' ราย', 'ทำได้ตามแผน ' + (x.pc || 0).toFixed(2) + '%'], ['ยังไม่ได้เข้าพบ', num(k.wait + k.late) + ' ราย', 'เลยกำหนด ' + num(k.late) + ' ราย · นอกแผน ' + num(k.extra) + ' ราย']],
-            cols: [{ t: 'วันและเวลา', w: 17 }, { t: 'ลูกค้า', w: 23 }, { t: 'ที่ทำการ', w: 18 }, { t: 'กิจกรรม', w: 17 }, { t: 'สถานะ', w: 11 }, { t: 'ผล', w: 14 }],
-            rows: x.days.reduce(function (a, d) { var q = x.l.filter(p => p.date === d); a.push({ g: 1, c: [DS[dow(d)] + ' ' + dS(d), 'แผน ' + q.filter(p => p.status === 'plan' || p.status === 'done').length + ' ราย', 'เข้าพบแล้ว ' + q.filter(p => p.status === 'done').length + ' ราย', '', '', ''] }); return a.concat(q.map(p => ({ c: [p.e ? tR(p) : hm(p.s) + ' น.', esc(p.name), esc(oName(p)), esc(acTxt(p)), ST[stOf(p)][0], esc(resT(p))] }))); }, [])
+            title: (title || 'แผนเข้าพบลูกค้าตามวันและเวลา') + ' ' + (area || who(zip)), sub: 'ระหว่างวันที่ ' + rng(R.from, R.to), file: 'รายงานแผนเข้าพบลูกค้า_' + fDate(R.from) + '-' + fDate(R.to) + '.pdf',
+            boxes: [['แผนทั้งหมด (Lead)', num(k.plan) + ' ราย', 'ยกเลิกนัด ' + num(k.cancel) + ' ราย'], ['เข้าพบแล้ว', num(k.done) + ' ราย', x.pc === null ? pcNo(k) : 'ทำได้ตามแผน ' + x.pc.toFixed(2) + '%'], ['ยังไม่ได้เข้าพบ', num(k.wait + k.late) + ' ราย', 'เลยกำหนด ' + num(k.late) + ' ราย · นอกแผน ' + num(k.extra) + ' ราย']],
+            cols: [{ t: 'เวลา', w: 16 }, { t: 'ลูกค้า', w: 24 }, { t: 'หัวข้อที่เข้าพบ', w: 28 }, { t: 'ที่ทำการ', w: 17 }, { t: 'สถานะและผล', w: 15 }],
+            rows: dayList(x, R).reduce(function (a, d) { var q = x.l.filter(p => p.date === d); return a.concat([{ g: 1, c: [dayHead(d, q).replace(' · วันนี้', '')] }], q.map(p => ({ c: [tmT(p), esc(p.name), esc(acTxt(p) || '-') + (p.note ? '<small>' + esc(p.note) + '</small>' : ''), esc(oName(p)), ST[stOf(p)][0] + (resS(p) ? '<small>' + esc(resS(p)) + '</small>' : '')] }))); }, [])
         });
     }
     function sheet(name, head, rows, w, fmt) {
@@ -29107,7 +29169,7 @@
     function xlsReport(R, zip) {
         if (typeof XLSX === 'undefined') { toast('ตัวสร้างไฟล์ Excel ยังโหลดไม่เสร็จ', 'warning'); return; }
         var x = repRows(R, zip); if (!x.l.length) { toast('ไม่มีข้อมูลในช่วงนี้', 'info'); return; }
-        window.thpXlsx(sheet('แผนและการเข้าพบ', ['วันที่', 'เวลาเริ่ม', 'เวลาสิ้นสุด', 'ลูกค้า', 'เลขสมาชิก', 'เบอร์โทร', 'รหัสไปรษณีย์', 'ที่ทำการ', 'ผู้รับผิดชอบ', 'กลุ่มลูกค้า', 'กิจกรรม', 'สถานะ', 'ผลหรือเหตุผล'], x.l.map(p => [beD(p.date), hm(p.s), hm(p.e), p.name, p.member || '', p.phone || '', p.zip, p.office, p.team, gName(p.group), acTxt(p), ST[stOf(p)][0], resT(p)]), [12, 10, 11, 30, 15, 13, 13, 24, 22, 22, 28, 12, 34]), 'รายงานแผนเข้าพบลูกค้า_' + fDate(R.from) + '-' + fDate(R.to) + '.xlsx');
+        window.thpXlsx(sheet('แผนและการเข้าพบ', ['วันที่', 'เวลาเริ่ม', 'เวลาสิ้นสุด', 'ลูกค้า', 'เลขสมาชิก', 'เบอร์โทร', 'รหัสไปรษณีย์', 'ที่ทำการ', 'ผู้รับผิดชอบ', 'กลุ่มลูกค้า', 'กิจกรรม', 'สิ่งที่จะคุย', 'สถานะ', 'ผลหรือเหตุผล'], x.l.map(p => [beD(p.date), hm(p.s), hm(p.e), p.name, p.member || '', p.phone || '', p.zip, p.office, p.team, gName(p.group), acTxt(p), p.note || '', ST[stOf(p)][0], resT(p)]), [12, 10, 11, 30, 15, 13, 13, 24, 22, 22, 28, 36, 12, 34]), 'รายงานแผนเข้าพบลูกค้า_' + fDate(R.from) + '-' + fDate(R.to) + '.xlsx');
     }
 
     // ---------- ลูกค้าที่ปิดการขายได้ + การใช้บริการของเดือนนั้น ----------
@@ -29304,7 +29366,7 @@
         var w = I.week; if (!w) return; if (w.isNew) { w.isNew = false; bell(); run('markVisitPlanInbox', { week: w.from }).catch(() => { }); }
         var t = 'แผนเข้าพบ' + (w.next ? 'สัปดาห์หน้า' : 'สัปดาห์นี้');
         dlg(t + ' ' + esc(w.prov ? 'จังหวัด' + w.prov : 'ปข.10'), '<div id="vsWk" class="vs-emp"><i class="fas fa-circle-notch fa-spin"></i> กำลังโหลด</div>', btn('close', 'ปิด') + btn('wpdf', 'ดาวน์โหลด PDF', 'fa-file-pdf', 'p', ' disabled'), { w: 980, sub: rng(w.from, w.to) + ' · แผน ' + w.n + ' ราย · ' + w.offices + ' ที่ทำการ' });
-        run('getVisitPlanReport', { from: w.from, to: w.to }).then(function (r) { need(r); r.from = w.from; r.to = w.to; r.t = t; r.area = w.prov ? 'จังหวัด' + w.prov : 'ปข.10'; F = { wk: r }; r.extra = []; var e = $('vsWk'); if (!e) return; e.className = ''; e.style.cssText = 'max-height:60vh;overflow:auto'; e.innerHTML = repTable(repRows(r, '')); var b = document.querySelector('.vs-pop [data-vs="wpdf"]'); if (b) b.disabled = false; }).catch(e => { if ($('vsWk')) $('vsWk').textContent = 'โหลดไม่สำเร็จ: ' + e.message; });
+        run('getVisitPlanReport', { from: w.from, to: w.to }).then(function (r) { need(r); r.from = w.from; r.to = w.to; r.t = t; r.area = w.prov ? 'จังหวัด' + w.prov : 'ปข.10'; F = { wk: r }; r.extra = []; var e = $('vsWk'); if (!e) return; e.className = ''; e.style.cssText = 'max-height:60vh;overflow:auto'; e.innerHTML = repTable(repRows(r, ''), r); var b = document.querySelector('.vs-pop [data-vs="wpdf"]'); if (b) b.disabled = false; }).catch(e => { if ($('vsWk')) $('vsWk').textContent = 'โหลดไม่สำเร็จ: ' + e.message; });
     }
 
     // ---------- Lead บนหน้าข้อมูลการเข้าพบลูกค้า ----------
@@ -29324,7 +29386,8 @@
         view: k => { D.view = k; load(); }, back: () => { D.view = D.last || 'month'; load(); },
         report: () => { D.last = D.view; D.view = 'report'; setRange(D.rk === 'pick' ? 'week' : D.rk); },
         meets: () => { Swal.close(); if (D.view !== 'meet' && D.view !== 'report') D.last = D.view; D.view = 'meet'; loadMeets(); },
-        rng: k => setRange(k), rpdf: () => pdfReport(D.rep, val('vsRpOffice')), rxls: () => xlsReport(D.rep, val('vsRpOffice')),
+        rng: k => setRange(k), rpdf: () => (isOf() ? pdfOffice : pdfReport)(D.rep, val('vsRpOffice')), rxls: () => (isOf() ? xlsOffice : xlsReport)(D.rep, val('vsRpOffice')),
+        rv: k => { D.rv = k; draw(); }, rof: k => { D.rv = 'time'; var e = $('vsRpOffice'); e.value = k; e.dispatchEvent(new Event('change', { bubbles: true })); $('vsTopRep').scrollIntoView({ block: 'nearest' }); },
         ics: k => { var a = k.split('|'); saveIcs(a[0] === 'm' ? findM(a[1]) : findP(a[1]), a[0] === 'm'); },
         hnav: k => { H.sel = ''; H.ym = addM(H.ym, +k); homeLoad(); }, hday: k => { H.sel = H.sel === k ? '' : k; homeDraw(); }, hnow: () => { H.sel = ''; var c = D.today.slice(0, 7), same = H.ym === c; H.ym = c; if (same) homeDraw(); else homeLoad(); }, hre: () => homeLoad(), hall: () => switchPage('revisit-plan'), hlate: () => { var l = H.plans.filter(p => stOf(p) === 'late').sort(byT); go({ view: 'list', status: 'late', date: l.length ? l[l.length - 1].date : D.today }); },
         new: k => openForm({ date: k || '' }), day: k => dayDlg(k), open: k => { closePop(); detail(findP(k)); }, mopen: k => meetDetail(k),
@@ -29357,6 +29420,7 @@
         var t = e.target, id = t && t.id;
         if (id === 'vsOffice' || id === 'vsTeam' || id === 'vsStatus') draw();
         else if (id === 'vsRpOffice') { if (D.rep) { draw(); if (CL.vsClosed) drawClosed('vsClosed'); } }
+        else if (id === 'vsRpSort') { D.rs = t.value; draw(); var e2 = $('vsRpSort'); if (e2) e2.focus(); }
         else if (id === 'vsFrom' || id === 'vsTo') { paintDates(); var f = val('vsFrom'), o = val('vsTo'); if (f && o) { if (o < f) { toast('วันที่สิ้นสุดต้องไม่ก่อนวันเริ่ม', 'warning'); return; } if (add(f, 366) < o) { toast('เลือกช่วงเวลาได้ไม่เกิน 1 ปี', 'warning'); return; } D.rf = f; D.rt = o; loadReport(); } }
         else if (t && t.dataset && t.dataset.vsm) closed(CL[t.dataset.vsm].el, t.value + '-01', mEnd(t.value));
         else if (t && t.closest && t.closest('.vs-pop') && $('vfSave')) { formChanged(id); if (F.kind === 'meet') clashSoon(); }
@@ -36847,7 +36911,7 @@
         <li><b>รายงานผล:</b> เมื่อถึงวันนัด กดที่นัดแล้วเลือก <b>"รายงานผลการเข้าพบ"</b> ระบบเปิดฟอร์มเพิ่มข้อมูลใหม่และเติมข้อมูลจากแผนให้ กรอกผล แนบรูป แล้วบันทึก นัดจะเปลี่ยนเป็น "เข้าพบแล้ว"</li>
         <li><b>ให้โทรศัพท์เตือน:</b> กดที่นัดแล้วเลือก <b>"เพิ่มลงปฏิทินมือถือ"</b> เปิดไฟล์ที่ดาวน์โหลดแล้วกดเพิ่ม โทรศัพท์จะเตือนล่วงหน้า 1 วันและ 1 ชั่วโมงแม้ไม่ได้เปิดเว็บ ถ้าเลื่อนหรือยกเลิกนัดภายหลัง ให้แก้ในปฏิทินมือถือด้วย เพราะปฏิทินมือถือไม่เปลี่ยนตามเอง</li>
         <li><b>รับทราบประชุม:</b> เมื่อ Admin แจ้งประชุม จะเห็นที่กระดิ่ง กด <b>"รับทราบ"</b> ช่วงเวลาประชุมจะวางแผนเข้าพบไม่ได้ ถ้ามีนัดเดิมชนกับประชุม ให้กดเลื่อนนัดจากกระดิ่ง</li>
-        <li><b>รายงานสรุป:</b> กด <b>"รายงานสรุป"</b> ในหน้าแผน เลือกวัน สัปดาห์ เดือน หรือช่วงวันที่ แล้วดาวน์โหลด PDF หรือ Excel ปจ. จะได้รับรายงานแผนของสัปดาห์หน้าที่กระดิ่งทุกวันศุกร์</li>
+        <li><b>รายงานสรุป:</b> กด <b>"รายงานสรุป"</b> ในหน้าแผน เลือกวัน สัปดาห์นี้ สัปดาห์หน้า เดือน หรือช่วงวันที่ แล้วเลือกมุมมอง <b>"ตามวันและเวลา"</b> (แต่ละเวลามีนัดกับลูกค้ารายใด หัวข้ออะไร) หรือ <b>"รายที่ทำการ"</b> (เปรียบเทียบแผน เข้าพบแล้ว และเลยกำหนดของแต่ละแห่ง สำหรับ Admin และ ปจ.) ดาวน์โหลดเป็น PDF หรือ Excel ได้ทั้งสองมุมมอง % ทำได้ตามแผนไม่นับนัดที่ยังไม่ถึงวัน ปจ. จะได้รับรายงานแผนของสัปดาห์หน้าที่กระดิ่งทุกวันศุกร์</li>
       </ol>
     </div>
   </section>
