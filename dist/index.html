@@ -1319,7 +1319,7 @@
     // ตัวอย่างเช่น วันที่ 5 มิ.ย. 2026 เวลา 14:30 น. -> Ver. 2026.06.05.1430
     // เวลาอัพเดตโค้ดครั้งใหญ่ ควรเปลี่ยนเลขเวอร์ชันนี้ด้วย เพื่อล้างแคชเก่าออก
     // ---------------------------------------------------------
-    var APP_VERSION = 'Ver. 2026.1229.0833';
+    var APP_VERSION = 'Ver. 2026.1229.0857';
 
     // ฟังก์ชันซ่อน/แสดงข้อมูลส่วนตัวและ Footer ใน Sidebar
     function toggleSidebarInfo() {
@@ -2315,79 +2315,109 @@
         <div class="p-4 sm:p-8 max-w-full mx-auto">
             <!-- PAGE: HOME -->
             <div id="page-home" class="animate-fade-in">
-                <!-- Flex Container for Layout -->
-                <div class="flex flex-col lg:flex-row gap-6 mb-8 items-start w-full" id="homeLayoutWrapper">
-                    
-                    <!-- Main Content Column (Greeting + Dashboards) -->
-                    <div class="flex-1 min-w-0 flex flex-col gap-6 w-full" id="mainContentColumn">
-                        <!-- Greeting Section -->
-                        <div class="w-full bg-gradient-to-r from-theme-black to-[#0b4a37] custom-radius p-4 sm:p-5 text-white shadow-lg relative overflow-hidden" id="homeGreetingSection">
-                            <div class="relative z-10">
-                                <h2 class="text-base sm:text-xl font-bold mb-1">สวัสดี, <span id="welcomeName">คุณ...</span> 👋
-                                </h2>
-                                <p class="opacity-90 text-xs sm:text-sm">ยินดีต้อนรับสู่ระบบ THP Sales Team Reg.10</p>
-                                <!-- เมนูลัด: 2x2 บนจอแคบ / 4 ช่องบนจอกว้าง -->
-                                <div class="grid grid-cols-2 2xl:grid-cols-4 gap-2 sm:gap-3 mt-3 sm:mt-4 w-full">
-                                    <button type="button" onclick="switchPage('form')" title="เพิ่มการเข้าพบ"
-                                        class="group flex items-center gap-3 text-left bg-white/10 hover:bg-white/20 border border-white/15 hover:border-white/40 rounded-2xl p-2.5 sm:p-3 transition-all duration-200 hover:-translate-y-0.5 active:scale-[0.98] focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70 min-w-0">
-                                        <span class="shrink-0 w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-[#c2410c] flex items-center justify-center shadow-md group-hover:scale-105 transition-transform">
-                                            <i class="fas fa-user-plus text-sm text-white"></i>
-                                        </span>
-                                        <span class="min-w-0 flex-1">
-                                            <span class="block text-[13px] sm:text-sm font-bold leading-tight truncate">เพิ่มการเข้าพบ</span>
-                                            <span class="block text-xs text-white/80 leading-snug line-clamp-2 mt-0.5">บันทึกข้อมูลลูกค้า</span>
-                                        </span>
-                                        <i class="fas fa-chevron-right text-[10px] text-white/40 group-hover:text-white/80 group-hover:translate-x-0.5 transition-all hidden sm:block"></i>
-                                    </button>
-                                    <button type="button" onclick="switchPage('postnews')" title="สร้างภาพข่าว"
-                                        class="group flex items-center gap-3 text-left bg-white/10 hover:bg-white/20 border border-white/15 hover:border-white/40 rounded-2xl p-2.5 sm:p-3 transition-all duration-200 hover:-translate-y-0.5 active:scale-[0.98] focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70 min-w-0">
-                                        <span class="shrink-0 w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-[#c2410c] flex items-center justify-center shadow-md group-hover:scale-105 transition-transform">
-                                            <i class="fas fa-newspaper text-sm text-white"></i>
-                                        </span>
-                                        <span class="min-w-0 flex-1">
-                                            <span class="block text-[13px] sm:text-sm font-bold leading-tight truncate">สร้างภาพข่าว</span>
-                                            <span class="block text-xs text-white/80 leading-snug line-clamp-2 mt-0.5">ประชาสัมพันธ์</span>
-                                        </span>
-                                        <i class="fas fa-chevron-right text-[10px] text-white/40 group-hover:text-white/80 group-hover:translate-x-0.5 transition-all hidden sm:block"></i>
-                                    </button>
-                                    <button type="button" onclick="switchPage('rateprice')" title="อัตราค่าบริการ"
-                                        class="group flex items-center gap-3 text-left bg-white/10 hover:bg-white/20 border border-white/15 hover:border-white/40 rounded-2xl p-2.5 sm:p-3 transition-all duration-200 hover:-translate-y-0.5 active:scale-[0.98] focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70 min-w-0">
-                                        <span class="shrink-0 w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-[#c2410c] flex items-center justify-center shadow-md group-hover:scale-105 transition-transform">
-                                            <i class="fas fa-file-invoice-dollar text-sm text-white"></i>
-                                        </span>
-                                        <span class="min-w-0 flex-1">
-                                            <span class="block text-[13px] sm:text-sm font-bold leading-tight truncate">อัตราค่าบริการ</span>
-                                            <span class="block text-xs text-white/80 leading-snug line-clamp-2 mt-0.5">ตรวจสอบราคา</span>
-                                        </span>
-                                        <i class="fas fa-chevron-right text-[10px] text-white/40 group-hover:text-white/80 group-hover:translate-x-0.5 transition-all hidden sm:block"></i>
-                                    </button>
-                                    <button type="button" onclick="openVisitSummaryModal()" title="สรุปการเข้าพบ"
-                                        class="group flex items-center gap-3 text-left bg-white/10 hover:bg-white/20 border border-white/15 hover:border-white/40 rounded-2xl p-2.5 sm:p-3 transition-all duration-200 hover:-translate-y-0.5 active:scale-[0.98] focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70 min-w-0">
-                                        <span class="shrink-0 w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-[#c2410c] flex items-center justify-center shadow-md group-hover:scale-105 transition-transform">
-                                            <i class="fas fa-chart-bar text-sm text-white"></i>
-                                        </span>
-                                        <span class="min-w-0 flex-1">
-                                            <span class="block text-[13px] sm:text-sm font-bold leading-tight truncate">สรุปการเข้าพบ</span>
-                                            <span class="block text-xs text-white/80 leading-snug line-clamp-2 mt-0.5">ภาพรวมรายเดือน</span>
-                                        </span>
-                                        <i class="fas fa-chevron-right text-[10px] text-white/40 group-hover:text-white/80 group-hover:translate-x-0.5 transition-all hidden sm:block"></i>
-                                    </button>
-                                </div>
-                            </div>
+                <!-- หน้าหลักแบบใหม่ (ผู้ใช้อนุมัติตัวอย่าง 2026-12-29): ทางลัด → ตัวเลข 4 ช่อง → ปฏิทินนัดหมาย/สินค้าแนะนำ → กราฟ/อันดับ → สัญญา/ลูกค้า Active
+                     ปฏิทินและ "นัดวันนี้" วาดโดย Module_VisitSchedule (thpVP.home) · การเข้าพบ/รายได้ updateHomeVisitSummary · สัญญา loadHomeContractSummary -->
+                <style>
+                    .hm { font-size: 14px; color: #1f2937; line-height: 1.5; }
+                    .hm [hidden] { display: none !important; }
+                    .hm-c { background: #fff; border: 1px solid #e5e7eb; border-radius: 16px; padding: 18px 20px; box-shadow: 0 1px 3px rgba(6, 46, 33, .06); min-width: 0; }
+                    .hm h3 { font-size: 16px; font-weight: 700; color: #0b3d2e; margin: 0; line-height: 1.4; }
+                    .hm small { color: #5b6472; font-size: 12.5px; }
+                    .hm-hd { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 12px; }
+                    .hm .lk { background: none; border: 0; padding: 4px 0; min-height: 28px; color: #c2410c; font-weight: 600; font-size: 13px; white-space: nowrap; cursor: pointer; } .hm .lk:hover { color: #9a3412; text-decoration: underline; } .hm .lk i { font-size: 10px; margin-left: 4px; }
+                    .hm button:focus-visible, .hm summary:focus-visible { outline: 2px solid #c2410c; outline-offset: 2px; }
+                    .hm-top { display: flex; justify-content: space-between; align-items: center; gap: 14px; flex-wrap: wrap; margin-bottom: 16px; }
+                    .hm-top h2 { font-size: 20px; font-weight: 700; color: #0b3d2e; margin: 0; line-height: 1.4; }
+                    .hm-bs { display: flex; gap: 8px; flex-wrap: wrap; }
+                    .hm-b { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px; padding: 0 15px; border: 1px solid #d1d5db; border-radius: 99px; background: #fff; font-weight: 600; font-size: 13px; color: #374151; white-space: nowrap; cursor: pointer; }
+                    .hm-b i { color: #c2410c; } .hm-b:hover { background: #fff7ed; border-color: #fdba74; color: #9a3412; } .hm-b.p { background: #c2410c; border-color: #c2410c; color: #fff; } .hm-b.p i { color: #fff; } .hm-b.p:hover { background: #9a3412; }
+                    .hm-kp { display: flex; flex-wrap: wrap; gap: 1px; background: #e5e7eb; border: 1px solid #e5e7eb; border-radius: 16px; overflow: hidden; margin-bottom: 16px; box-shadow: 0 1px 3px rgba(6, 46, 33, .06); }
+                    .hm-kp > div { flex: 1 1 0; min-width: 0; background: #fff; padding: 16px 20px; }
+                    .hm-kp small { display: block; line-height: 1.6; } .hm-kp small button { background: none; border: 0; padding: 0; color: #b91c1c; font-weight: 600; cursor: pointer; } .hm-kp small button:hover { text-decoration: underline; }
+                    .hm-kp .v { font-size: 26px; font-weight: 700; line-height: 1.4; font-variant-numeric: tabular-nums; white-space: nowrap; } .hm-kp .v em { font-style: normal; font-size: 13px; font-weight: 400; color: #5b6472; }
+                    .hm .bar { height: 7px; border-radius: 9px; background: #e9ecef; overflow: hidden; display: flex; } .hm .bar i { display: block; height: 100%; } .hm-kp .bar { margin: 6px 0 5px; }
+                    .hm-r { display: flex; flex-wrap: wrap; gap: 16px; margin-bottom: 16px; align-items: stretch; } .hm-r:not(:has(> :not(.hidden):not([hidden]))) { display: none; }
+                    .hm-r:has(.hm-more[open]), .hm-r:has(.hm-rank.all) { align-items: flex-start; } .hm-more .hcf3 { margin-top: 18px; }
+                    .hm-r > .big { flex: 1 1 560px; } .hm-r > .side { flex: 0 0 300px; } .hm-r > .half { flex: 1 1 380px; }
+                    /* ปฏิทินย่อ */
+                    .hm-cal .cl { display: grid; grid-template-columns: 330px minmax(0, 1fr); gap: 24px; } .hm-cal .mh { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; } .hm-cal .mh .vs-b { width: 36px; min-height: 36px; }
+                    .hm-cal .mc { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; text-align: center; } .hm-cal .mc .h { font-size: 12px; color: #5b6472; padding: 2px 0 4px; } .hm-cal .mc .we { color: #b91c1c; }
+                    .hm-cal .d { position: relative; height: 40px; border: 1px solid transparent; border-radius: 9px; background: none; font-size: 13.5px; padding: 3px 0 0; line-height: 1.5; display: block; vertical-align: top; cursor: pointer; font-variant-numeric: tabular-nums; } .hm-cal .d:hover:not(:disabled) { background: #fff7ed; }
+                    .hm-cal .d.o { color: #9ca3af; cursor: default; } .hm-cal .d.hd { color: #b91c1c; font-weight: 600; } .hm-cal .d.o.hd { font-weight: 400; color: #d9a3a3; } .hm-cal .d.s { border-color: #c2410c; background: #fff7ed; } .hm-cal .d.t, .hm-cal .d.t:hover:not(:disabled) { background: #c2410c; color: #fff; font-weight: 700; }
+                    .hm-cal .d { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; } .hm-cal .d u { display: flex; gap: 3px; text-decoration: none; margin-top: 3px; } .hm-cal .d u i, .hm-cal .lg i { width: 6px; height: 6px; border-radius: 9px; } .hm-cal .d.t u i { background: #fff !important; }
+                    .hm-cal i.done { background: #10b981 !important; } .hm-cal i.wait { background: #f97316 !important; } .hm-cal i.late { background: #dc2626 !important; } .hm-cal i.meet { background: #0b3d2e !important; }
+                    .hm-cal .lg { display: flex; flex-wrap: wrap; gap: 2px 14px; margin-top: 8px; font-size: 12.5px; color: #5b6472; } .hm-cal .lg span { white-space: nowrap; } .hm-cal .lg i { display: inline-block; width: 7px; height: 7px; margin-right: 6px; vertical-align: 1px; } .hm-cal .hl { display: block; margin-top: 4px; }
+                    .hm-cal .agd { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font-weight: 700; color: #0b3d2e; background: #f0f7f4; border-radius: 8px; padding: 6px 10px; margin-top: 12px; } .hm-cal .agd:first-child { margin-top: 0; } .hm-cal .agd em { font-style: normal; font-weight: 600; color: #b91c1c; font-size: 12.5px; } .hm-cal .agd small { white-space: nowrap; }
+                    .hm-cal .ag { display: grid; grid-template-columns: 48px minmax(0, 1fr) auto; gap: 10px; align-items: center; width: 100%; text-align: left; background: none; border: 0; border-bottom: 1px solid #eceef1; padding: 7px 10px; cursor: pointer; } .hm-cal .ag:hover { background: #fffaf5; } .hm-cal .ag .tm { font-weight: 700; color: #0b3d2e; font-variant-numeric: tabular-nums; } .hm-cal .ag b, .hm-cal .ag small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.6; }
+                    .hm-cal .no { margin: 0; padding: 9px 10px; color: #5b6472; } .hm-cal .sc { max-height: 300px; overflow: auto; } .hm-cal .agw .lk { padding: 6px 10px; }
+                    /* สินค้าแนะนำ */
+                    .hm-pd { display: flex; gap: 12px; align-items: center; width: 100%; text-align: left; background: none; border: 0; border-bottom: 1px solid #eceef1; padding: 8px 0; cursor: pointer; } .hm-pd:last-child { border: 0; } .hm-pd:hover b { color: #c2410c; } .hm-pd .im { flex: none; width: 52px; height: 52px; border-radius: 10px; background: #f0f7f4; color: #0b3d2e; display: grid; place-items: center; overflow: hidden; } .hm-pd img { width: 100%; height: 100%; object-fit: contain; background: #fff; } .hm-pd > span:last-child { min-width: 0; } .hm-pd b { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 13.5px; line-height: 1.55; }
+                    #biglot-recommended-grid { max-height: 372px; overflow-y: auto; }
+                    /* อันดับลูกค้า */
+                    .hm-rk { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; gap: 3px 10px; padding: 6px 0; align-items: baseline; } .hm-rk .bar { grid-column: 2 / 4; height: 5px; } .hm-rk .no { color: #5b6472; font-weight: 600; } .hm-rk .nm { overflow-wrap: anywhere; } .hm-rk b { font-variant-numeric: tabular-nums; } .hm-rank:not(.all) .hm-rk:nth-child(n+6) { display: none; }
+                    /* สัญญา + ลูกค้า Active */
+                    .hm-sg { display: flex; flex-wrap: wrap; gap: 6px 22px; margin: 10px 0 12px; } .hm-sg span { white-space: nowrap; } .hm-sg i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; } .hm-sg b { margin-left: 5px; font-variant-numeric: tabular-nums; }
+                    .hm-ar { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 26px; } .hm-ar > button { display: block; width: 100%; text-align: left; background: none; border: 0; border-top: 1px solid #eceef1; padding: 8px 0; cursor: pointer; } .hm-ar > button:hover b { color: #c2410c; } .hm-ar p { display: flex; justify-content: space-between; gap: 8px; margin: 0 0 4px; } .hm-ar p span { overflow-wrap: anywhere; }
+                    .hm-more { border-top: 1px solid #eceef1; margin-top: 6px; } .hm-more > summary { padding: 12px 0 4px; cursor: pointer; font-weight: 600; font-size: 13px; color: #9a3412; } .hm-more[open] > summary { margin-bottom: 10px; } .hm-more .hcf2-top { grid-template-columns: minmax(0, 1fr); }
+                    .hm-ln { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 9px 0 5px; border-top: 1px solid #eceef1; } .hm-ln:first-child { border: 0; padding-top: 0; } .hm-ln b { font-size: 18px; font-variant-numeric: tabular-nums; } .hm-ln + .bar { margin-bottom: 4px; } .hm-ln ~ small { display: block; margin-bottom: 6px; }
+                    #homeContractCard { container-type: inline-size; } @container (max-width: 700px) { .hm-ar { grid-template-columns: repeat(2, minmax(0, 1fr)); } } @container (max-width: 460px) { .hm-ar { grid-template-columns: minmax(0, 1fr); } }
+                    @media (max-width: 1240px) { .hm-kp > div { flex-basis: calc(50% - 1px); } .hm-r > .side { flex: 1 1 300px; } .hm-cal .cl { grid-template-columns: 290px minmax(0, 1fr); gap: 18px; } }
+                    @media (max-width: 820px) {
+                        .hm-c { padding: 14px; } .hm-r > .big, .hm-r > .side, .hm-r > .half { flex: 1 1 100%; } .hm-cal .cl { grid-template-columns: minmax(0, 1fr); gap: 14px; } .hm-cal .d { height: 44px; }
+                        .hm-kp > div { padding: 12px 14px; } .hm-kp .v { font-size: 20px; } .hm-kp .v em { font-size: 12px; }
+                        .hm-bs { display: grid; grid-template-columns: 1fr 1fr; width: 100%; } .hm-b { min-height: 44px; padding: 0 8px; } .hm-b.p { grid-column: 1 / 3; } .hm-hd { flex-wrap: wrap; }
+                    }
+                </style>
+                <div class="hm mb-8" id="homeLayoutWrapper">
+                    <div class="hm-top" id="homeGreetingSection">
+                        <div><h2>สวัสดี <span id="welcomeName">คุณ...</span></h2><small><span id="hmDate"></span> <span id="dashboardSyncStatus" class="hidden"></span></small></div>
+                        <div class="hm-bs">
+                            <button type="button" class="hm-b" onclick="switchPage('form')"><i class="fas fa-user-plus" aria-hidden="true"></i>เพิ่มการเข้าพบ</button>
+                            <button type="button" class="hm-b" onclick="switchPage('postnews')"><i class="fas fa-newspaper" aria-hidden="true"></i>สร้างภาพข่าว</button>
+                            <button type="button" class="hm-b" onclick="switchPage('rateprice')"><i class="fas fa-file-invoice-dollar" aria-hidden="true"></i>อัตราค่าบริการ</button>
+                            <button type="button" class="hm-b" onclick="openVisitSummaryModal()"><i class="fas fa-chart-bar" aria-hidden="true"></i>สรุปการเข้าพบ</button>
+                            <button type="button" class="hm-b p" id="homePlanBtn" data-vs="new" hidden><i class="fas fa-plus" aria-hidden="true"></i>วางแผนเข้าพบ</button>
                         </div>
-
-                    <!-- 📑 สรุปสัญญาที่ต้องขยาย (ผู้ใช้ขอ 2026-11-23; ออกแบบใหม่ 2026-11-24): ข้อมูลเดียวกับหน้าไฟล์สัญญา (listContractFiles — สิทธิ์ตามที่ทำการ/จังหวัด) + ลูกค้า Active (getPackageDashboard) -->
-                    <section id="homeContractCard" class="hcf hidden" aria-labelledby="hcfTitle">
-                        <div class="hcf-h">
-                            <span class="hcf-ic" aria-hidden="true"><i class="fas fa-file-signature"></i></span>
-                            <div class="hcf-tt"><h3 id="hcfTitle">ความคืบหน้าต่อสัญญาขนส่ง ปี 2570</h3><p id="hcfScope">กำลังโหลด...</p></div>
-                            <div class="hcf-act">
-                                <button type="button" class="hcf-ref" onclick="loadHomeContractSummary(true)" aria-label="โหลดข้อมูลใหม่" title="โหลดใหม่"><i class="fas fa-sync-alt"></i></button>
-                                <button type="button" class="hcf-go" onclick="switchPage('contract-files')">ไปที่ไฟล์สัญญา <i class="fas fa-arrow-right"></i></button>
-                            </div>
-                        </div>
-                        <div id="hcfBody" class="hcf-body"><div class="hcf-sk" style="height:180px"></div></div>
-                    </section>
+                    </div>
+                    <div class="hm-kp">
+                        <div id="hmKpiToday" hidden></div>
+                        <div><small>เข้าพบเดือน <span id="homeSummaryMonth">...</span></small><div id="homeSummaryCountContainer"><span class="thp-skel" style="height:26px;width:60%;margin:5px 0"></span><div class="bar"></div><small>กำลังโหลด</small></div></div>
+                        <div><small>รายได้เดือน <span id="homeSummaryRevMonth">...</span></small><div id="homeSummaryRevContainer"><span class="thp-skel" style="height:26px;width:60%;margin:5px 0"></span><div class="bar"></div><small>กำลังโหลด</small></div></div>
+                        <div id="hmKpiContract" hidden></div>
+                    </div>
+                    <div class="hm-r">
+                        <section class="hm-c hm-cal vs big" id="homePlanCard" aria-labelledby="hmPlanT" hidden>
+                            <div class="hm-hd"><h3 id="hmPlanT">ปฏิทินนัดหมายลูกค้า</h3><button type="button" class="lk" data-vs="hall">เปิดแผนทั้งหมด <i class="fas fa-chevron-right" aria-hidden="true"></i></button></div>
+                            <div id="homePlanBody"></div>
+                        </section>
+                        <section class="hm-c side hidden" id="biglot-recommended-container" aria-labelledby="hmBigT">
+                            <div class="hm-hd"><h3 id="hmBigT">สินค้าแนะนำ Big Lot</h3><button type="button" class="lk" onclick="switchPage('biglot')">ดูสินค้า <i class="fas fa-chevron-right" aria-hidden="true"></i></button></div>
+                            <div id="biglot-recommended-grid"></div>
+                        </section>
+                    </div>
+                    <div id="homeDashboardsContainer" style="display: none;" class="hm-r">
+                        <section class="hm-c half" id="homeVisitSummaryCard" aria-labelledby="hmVisT">
+                            <div class="hm-hd"><h3 id="hmVisT">การเข้าพบ 10 วันล่าสุด</h3><button type="button" class="lk" onclick="switchPage('data')">ดูรายละเอียด <i class="fas fa-chevron-right" aria-hidden="true"></i></button></div>
+                            <div class="relative" style="height:220px"><div id="homeVisitChartSkeleton" class="absolute inset-0 thp-skel rounded-xl hidden"></div><canvas id="homeVisitChart" role="img" aria-label="กราฟจำนวนการเข้าพบ 10 วันล่าสุด"></canvas></div>
+                        </section>
+                        <section class="hm-c half" id="homeRevenueSummaryCard" aria-labelledby="hmRevT">
+                            <div class="hm-hd"><h3 id="hmRevT">ลูกค้ารายได้สูงสุด <small style="font-weight:400">(บาท)</small></h3><button type="button" class="lk" onclick="switchPage('revenue-report')">ดูรายละเอียด <i class="fas fa-chevron-right" aria-hidden="true"></i></button></div>
+                            <div class="relative" style="min-height:220px"><div id="homeRevenueChartSkeleton" class="absolute inset-0 thp-skel rounded-xl"></div><div id="homeRevenueChart" class="hidden"></div></div>
+                        </section>
+                    </div>
+                    <div class="hm-r">
+                        <!-- สรุปสัญญาที่ต้องขยาย (ผู้ใช้ขอ 2026-11-23): ข้อมูลเดียวกับหน้าไฟล์สัญญา (listContractFiles) ตามสิทธิ์พื้นที่ -->
+                        <section id="homeContractCard" class="hm-c big hidden" aria-labelledby="hcfTitle">
+                            <div class="hm-hd"><div style="min-width:0"><h3 id="hcfTitle">ความคืบหน้าต่อสัญญาขนส่ง ปี 2570</h3><small id="hcfScope">กำลังโหลด...</small></div>
+                                <div style="display:flex;align-items:center;gap:12px;flex:none"><button type="button" class="hcf-ref" onclick="loadHomeContractSummary(true)" aria-label="รีเฟรชข้อมูล" title="รีเฟรชข้อมูล"><i class="fas fa-sync-alt"></i></button><button type="button" class="lk" onclick="switchPage('contract-files')">ไปที่ไฟล์สัญญา <i class="fas fa-chevron-right" aria-hidden="true"></i></button></div></div>
+                            <div id="hcfBody"><div class="hcf-sk" style="height:180px"></div></div>
+                        </section>
+                        <!-- ลูกค้า Active (ผู้ใช้ขอ 2026-11-23) -->
+                        <section id="homeActiveCard" class="hm-c side hidden" aria-labelledby="hcaTitle">
+                            <div class="hm-hd"><h3 id="hcaTitle">ลูกค้า Active</h3><button type="button" class="lk" onclick="switchPage('contract-packages')">ดูรายละเอียด <i class="fas fa-chevron-right" aria-hidden="true"></i></button></div>
+                            <div id="hcfActive"><div class="hcf-sk"></div></div>
+                        </section>
+                    </div>
                     <!-- 📢 popup อินโฟกราฟิก "การจัดทำและดาวน์โหลดสัญญาขนส่งภายในประเทศ ปี 2570" (ผู้ใช้ขอ 2026-11-27)
                          แสดงเมื่อเข้าหน้าหลักหลังล็อกอิน ครั้งละ 1 ครั้งต่อการเปิดเบราว์เซอร์ จนถึง 20 ธ.ค. 2569 23:59 น. — คลิกการ์ด 1 = ไฟล์สัญญา, การ์ด 2 = สร้างสัญญาขนส่ง
                          รูปอยู่ที่ dist/img (ต้นฉบับ อินโฟกราฟิก_สัญญาขนส่งปี2570.png ที่โฟลเดอร์หลัก) -->
@@ -2726,16 +2756,8 @@
                             };
                         })();
                     </script>
-                    <!-- 👥 ลูกค้า Active แยกเป็นการ์ดของตัวเอง (ผู้ใช้ถาม 2026-11-24 ควรแยกไหม) -->
-                    <section id="homeActiveCard" class="hcf hidden" aria-labelledby="hcaTitle">
-                        <div class="hcf-h">
-                            <span class="hcf-ic hcf-ic-g" aria-hidden="true"><i class="fas fa-user-check"></i></span>
-                            <div class="hcf-tt"><h3 id="hcaTitle">ลูกค้า Active</h3><p>ลูกค้าที่ทำสัญญา มาฝากส่งกี่ราย (ไม่รวมยกเลิกสัญญา)</p></div>
-                            <div class="hcf-act"><button type="button" class="hcf-a-go" onclick="switchPage('contract-packages')">ดูรายละเอียด <i class="fas fa-arrow-right"></i></button></div>
-                        </div>
-                        <div id="hcfActive" class="hcf-active"><div class="hcf-sk"></div></div>
-                    </section>
                     <style>
+                        #homeContractCard, #homeActiveCard { --c-ink: #0f172a; --c-mute: #64748b; --c-faint: #94a3b8; --c-line: #eef1f4; }
                         .hcf { --c-dl: #16a34a; --c-view: #3b82f6; --c-none: #f59e0b; --c-none-soft: #fde68a; --c-ink: #0f172a; --c-mute: #64748b; --c-faint: #94a3b8; --c-line: #eef1f4;
                             width: 100%; background: #fff; border: 1px solid #eef0f3; border-radius: 1.5rem; box-shadow: 0 8px 30px rgba(15, 23, 42, .05); padding: 20px 22px; }
                         .hcf.hidden { display: none; }
@@ -2751,7 +2773,7 @@
                         @keyframes hcfSpin { to { transform: rotate(360deg); } }
                         .hcf-go { height: 36px; padding: 0 14px; border-radius: 10px; border: 0; background: #c2410c; color: #fff; font-size: 13px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
                         .hcf-go:hover { background: #9a3412; }
-                        .hcf button:focus-visible { outline: 2px solid #c2410c; outline-offset: 2px; }
+                        .hcf-ref:focus-visible { outline: 2px solid #c2410c; outline-offset: 2px; }
                         .hcf-body { margin-top: 18px; display: flex; flex-direction: column; gap: 20px; }
                         /* ภาพรวม: วงแหวน + ตัวเลข */
                         .hcf-ov { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 22px; align-items: center; padding: 18px; border-radius: 18px; background: linear-gradient(180deg, #fffaf5, #fff); border: 1px solid #fdebd8; }
@@ -2958,7 +2980,7 @@
                                 var stamp = sd.getDate() + ' ' + ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'][sd.getMonth()] + ' ' + (sd.getFullYear() + 543) + ' เวลา ' + ('0' + sd.getHours()).slice(-2) + ':' + ('0' + sd.getMinutes()).slice(-2) + ' น.';
                                 if (sc) sc.innerHTML = esc((res.scope === 'all' ? 'ทุกที่ทำการ ปข.10' : res.scope === 'province' ? 'ที่ทำการในจังหวัด' + (res.prov || '') : 'ที่ทำการ ' + (res.zip || '')) + ' · ข้อมูล ณ ' + stamp + (nc ? ' · ไม่รวมยกเลิกสัญญา ' + fmt(nc) + ' ไฟล์' : '')) +
                                     (snapAt ? ' <span style="color:#c2410c;font-weight:600"><i class="fas fa-circle-notch fa-spin"></i> ข้อมูลที่บันทึกไว้ · กำลังอัปเดต…</span>' : '');
-                                if (!n) { body.innerHTML = '<div class="hcf-err">ยังไม่มีไฟล์สัญญาที่ต้องขยายในพื้นที่ของคุณ</div>'; return; }
+                                if (!n) { var kc0 = document.getElementById('hmKpiContract'); if (kc0) kc0.hidden = true; body.innerHTML = '<div class="hcf-err">ยังไม่มีไฟล์สัญญาที่ต้องขยายในพื้นที่ของคุณ</div>'; return; }
                                 var cnt = { none: 0, v: 0, dl: 0, sg: 0, nr: 0 };
                                 L.forEach(function (f) { cnt[stageOf(f)]++; });
                                 var sg = cnt.sg + cnt.nr, nNr = cnt.nr, left = n - sg;
@@ -2981,17 +3003,11 @@
                                         return '<div class="hcf2-act">' + m('fa-eye', 'เปิดดูแล้ว', nv, 'รวม ' + fmt(tv) + ' ครั้ง') + m('fa-download', 'ดาวน์โหลดแล้ว', nd, 'รวม ' + fmt(td) + ' ครั้ง') + m('fa-file-circle-plus', 'สร้างเองจากเมนู', nn, 'ต่อสัญญาเดิม ' + fmt(L.filter(function (f) { return f.self && f.existing; }).length) + ' · รายใหม่ ' + fmt(L.filter(function (f) { return f.self && !f.existing; }).length)) + '</div>';
                                     })() +
                                     (res.signErr ? '<p class="hcf2-err">ตรวจไฟล์แนบปี ' + sy + ' ไม่ได้: ' + esc(res.signErr) + '</p>' : '') + '</div>' +
-                                    '<div class="hcf2-pipe"><div class="hcf2-ph"><h4>สัญญาทั้ง ' + fmt(n) + ' ฉบับ อยู่ขั้นไหนแล้ว</h4><span>แต่ละสัญญานับขั้นล่าสุดขั้นเดียว</span></div>' +
-                                    '<div class="hcf2-bar" role="img" aria-label="' + STAGES.map(function (s) { return s.t + ' ' + cnt[s.k]; }).join(', ') + '">' +
-                                    STAGES.map(function (s) { return cnt[s.k] ? '<span style="width:' + (cnt[s.k] * 100 / n) + '%;background:' + s.c + '"></span>' : ''; }).join('') + '</div>' +
-                                    '<div class="hcf2-stg">' + STAGES.map(function (s) {
-                                        return '<div><span class="hcf2-k"><i style="background:' + s.c + '"></i>' + s.t + '</span><b>' + fmt(cnt[s.k]) + '</b><small>' + pct(cnt[s.k], n) + '%</small></div>';
-                                    }).join('') + '</div>';
+                                    '</div>'; // แถบขั้นตอนย้ายไปส่วนสรุปย่อด้านบน (2026-12-29)
                                 var tips = [];
                                 if (cnt.none) tips.push(fmt(cnt.none) + ' สัญญา (' + pct(cnt.none, n) + '%) ยังไม่มีใครเปิด');
                                 if (cnt.dl) tips.push('ดาวน์โหลดไปแล้ว ' + fmt(cnt.dl) + ' ฉบับแต่ยังไม่ส่งกลับ ควรตามเก็บสัญญาที่ลงนามแล้วก่อน');
-                                if (tips.length) html += '<p class="hcf2-tip">' + tips.join(' · ') + '</p>';
-                                html += '</div></div>';
+                                var brief = '', areas = '';
                                 // ----- ตารางพื้นที่: แยกจังหวัด + 2 ศป. (admin) / แยกที่ทำการ (ที่ทำการจังหวัด) — เรียงคืบหน้าน้อยไปมาก -----
                                 if (res.scope !== 'office') {
                                     var byProv = res.scope === 'all', g = {};
@@ -3040,9 +3056,19 @@
                                         box('ดาวน์โหลดแล้ว', fmt(T.fd), w(T.fd, T.n).toFixed(1) + '%', '#2563eb') + box('ยังไม่มีใครเปิด', fmt(T.n - T.fd - T.fv), w(T.n - T.fd - T.fv, T.n).toFixed(1) + '%', '#94a3b8') + '</div>' +
                                         '<div class="hcf3-tb"><div class="hcf3-rw is-th"><div>' + (byProv ? 'พื้นที่' : 'ที่ทำการ') + '</div><div style="text-align:right">ดำเนินการแล้ว</div><div>ความคืบหน้า (แถบบน) · การเปิดไฟล์ (แถบล่าง)</div><div>สถานะ</div></div>' +
                                         rows.map(function (r) { return row(r); }).join('') + row(T, true) + '</div></div>';
+                                    areas = '<div class="hm-ar">' + rows.map(function (r) {
+                                        var p = w(r.sg, r.n);
+                                        return '<button type="button" onclick="switchPage(\'contract-files\')"><p><span>' + esc(r.k.charAt(0) === '@' ? r.k.slice(1) : r.k) + ' <small>' + fmt(r.sg) + '/' + fmt(r.n) + '</small></span><b>' + p.toFixed(2) + '%</b></p><div class="bar"><i style="width:' + p + '%;background:' + tone(p) + '"></i></div></button>';
+                                    }).join('') + '</div>';
                                 }
-                                body.innerHTML = html;
+                                brief = '<div class="bar" style="height:12px" role="img" aria-label="' + STAGES.map(function (s) { return s.t + ' ' + cnt[s.k]; }).join(', ') + '">' + STAGES.map(function (s) { return cnt[s.k] ? '<i style="width:' + (cnt[s.k] * 100 / n) + '%;background:' + s.c + '"></i>' : ''; }).join('') + '</div>' +
+                                    '<div class="hm-sg">' + STAGES.map(function (s) { return '<span title="' + pct(cnt[s.k], n) + '%"><i style="background:' + s.c + '"></i>' + s.t + '<b>' + fmt(cnt[s.k]) + '</b></span>'; }).join('') + '</div>';
+                                var det = body.querySelector('.hm-more'), wasOpen = !!(det && det.open);
+                                body.innerHTML = brief + areas + '<details class="hm-more"' + (wasOpen ? ' open' : '') + '><summary>ดูรายละเอียดเพิ่ม: ลูกค้าเดิม/รายใหม่ การเปิดและดาวน์โหลดไฟล์แยกพื้นที่ กำหนดส่ง</summary>' + (tips.length ? '<p class="hcf2-tip" style="margin:0 0 12px">' + tips.join(' · ') + '</p>' : '') + html + '</details>';
+                                var kc = document.getElementById('hmKpiContract'), kp = sg * 100 / n;
+                                if (kc) { kc.hidden = false; kc.innerHTML = '<small>ต่อสัญญาปี ' + sy + '</small><div class="v">' + fmt(sg) + ' <em>/ ' + fmt(n) + ' สัญญา</em></div><div class="bar"><i style="width:' + kp + '%;background:' + tone(kp) + '"></i></div><small>ทำได้ ' + kp.toFixed(2) + '%' + (left ? ' · เหลือ ' + fmt(left) + ' สัญญา' : ' · ครบแล้ว') + '</small>'; }
                             };
+                            var tone = function (p) { return p >= 100 ? '#22c55e' : p >= 50 ? '#f97316' : '#ef4444'; };
                             // ----- ลูกค้า Active: ทำสัญญากี่ราย มีการฝากส่งกี่ราย (ผู้ใช้ขอ 2026-11-23) — ข้อมูลเดียวกับหน้า ลูกค้าแต่ละ Package (ไม่รวมยกเลิกสัญญา) -----
                             var aCache = null, aSeq = 0;
                             var MOF = ['มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน', 'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'];
@@ -3063,14 +3089,10 @@
                                     if (lastM >= 0 && (a[lastM * 2] > 0 || a[lastM * 2 + 1] > 0)) mo++;
                                 });
                                 var be = y ? y + 543 : '';
-                                var col = function (cls, icon, label, val, unit, sub, p) {
-                                    return '<div class="' + cls + '"><span class="hcf-st-l"><i class="fas ' + icon + '"></i>' + label + '</span><span class="hcf-st-v"><b>' + fmt(val) + '</b><small>' + unit + '</small>' + (p != null ? pill(p, '#dcfce7', '#15803d') : '') + '</span>' +
-                                        (p != null ? '<span class="hcf-bar"><span style="width:' + p + '%"></span></span>' : '') + '<span class="hcf-st-s">' + sub + '</span></div>';
-                                };
-                                el.innerHTML = '<div class="hcf-a">' +
-                                    col('hcf-a-first', 'fa-users', 'ลูกค้าที่ทำสัญญา', n, 'ราย', res.cancelled ? 'ไม่รวมยกเลิกสัญญา ' + fmt(res.cancelled) + ' ราย' : 'ตามชีตรายชื่อลูกค้า', null) +
-                                    col('', 'fa-truck', 'มีการฝากส่ง ปี ' + be, yr, 'ราย', 'ไม่มีการฝากส่ง ' + fmt(n - yr) + ' ราย', pct(yr, n)) +
-                                    col('', 'fa-calendar-check', 'มีการฝากส่ง ' + (lastM >= 0 ? MOF[lastM] + ' ' + be : 'เดือนล่าสุด'), mo, 'ราย', 'เดือนล่าสุดที่มีข้อมูลรายได้', pct(mo, n)) + '</div>' +
+                                var ln = function (label, val, p) { return '<div class="hm-ln"><span>' + label + '</span><b>' + fmt(val) + '</b></div>' + (p == null ? '' : '<div class="bar"><i style="width:' + p + '%;background:' + (p >= 100 ? '#22c55e' : p >= 50 ? '#f97316' : '#ef4444') + '"></i></div><small>' + p + '%'); };
+                                el.innerHTML = ln('ลูกค้าที่ทำสัญญา (ราย)', n) + (res.cancelled ? '<small>ไม่รวมยกเลิกสัญญา ' + fmt(res.cancelled) + ' ราย</small>' : '') +
+                                    ln('ฝากส่งในปี ' + be, yr, pct(yr, n)) + ' · ไม่มีการฝากส่ง ' + fmt(n - yr) + ' ราย</small>' +
+                                    ln('ฝากส่งเดือน' + (lastM >= 0 ? MOF[lastM] : 'ล่าสุด'), mo, pct(mo, n)) + ' · เดือนล่าสุดที่มีข้อมูล</small>' +
                                     (noThp ? '<p class="hcf-a-note"><i class="fas fa-info-circle"></i> ' + fmt(noThp) + ' รายไม่มีหมายเลข THP ในชีตรายชื่อ จึงตรวจการฝากส่งไม่ได้ (นับเป็นไม่มีการฝากส่ง)</p>' : '');
                             };
                             var loadActive = function (force, u) {
@@ -3086,7 +3108,7 @@
                                     aCache = { u: u, at: Date.now(), res: res }; renderActive(res);
                                 }).withFailureHandler(function () { if (my === aSeq && !aSnap) { var ac = document.getElementById('homeActiveCard'); if (ac) ac.classList.add('hidden'); } }).getPackageDashboard(currentUserInfo);
                             };
-                            window.clearHomeContractSummary = function () { window.thpContractRes = null; cache = null; seq++; aCache = null; aSeq++; var ea = document.getElementById('hcfActive'); if (ea) ea.innerHTML = ''; ['homeContractCard', 'homeActiveCard'].forEach(function (id) { var c = document.getElementById(id); if (c) c.classList.add('hidden'); }); };
+                            window.clearHomeContractSummary = function () { window.thpContractRes = null; cache = null; seq++; aCache = null; aSeq++; var ea = document.getElementById('hcfActive'); if (ea) ea.innerHTML = ''; ['homeContractCard', 'homeActiveCard'].forEach(function (id) { var c = document.getElementById(id); if (c) c.classList.add('hidden'); }); var kc = document.getElementById('hmKpiContract'); if (kc) { kc.hidden = true; kc.innerHTML = ''; } };
                             // force = กดโหลดใหม่ · ไม่ force = ใช้ข้อมูลเดิมถ้าโหลดไว้ไม่เกิน 5 นาที
                             window.loadHomeContractSummary = function (force) {
                                 var u = who(), card = document.getElementById('homeContractCard');
@@ -3119,171 +3141,8 @@
                         })();
                     </script>
 
-                    <!-- Dashboards Container -->
-                    <div id="homeDashboardsContainer" style="display: none;" class="w-full grid grid-cols-1 lg:grid-cols-2 gap-5">
-                            
-                            <!-- Visit Dashboard -->
-                            <div id="homeVisitSummaryCard" class="w-full bg-white rounded-3xl shadow-[0_8px_30px_rgb(0,0,0,0.04)] hover:shadow-[0_8px_30px_rgb(0,0,0,0.08)] border border-gray-100/50 p-5 relative flex flex-col gap-3 overflow-hidden cursor-pointer group transition-shadow" onclick="switchPage('data')">
-                                <!-- Background accent -->
-                                <div class="absolute top-0 right-0 w-32 h-32 bg-orange-50 rounded-full blur-3xl -mr-10 -mt-10 pointer-events-none"></div>
-                                
-                                <div class="flex items-center justify-between border-b border-gray-50 pb-3 mb-1 relative z-10">
-                                    <div class="flex items-center gap-2 flex-wrap">
-                                        <div class="w-8 h-8 rounded-xl bg-orange-100 text-theme-orange flex items-center justify-center shadow-sm">
-                                            <i class="fas fa-handshake text-sm"></i>
-                                        </div>
-                                        <h3 class="text-theme-black text-lg font-bold">สถิติการเข้าพบลูกค้า</h3>
-                                        <span id="dashboardSyncStatus" class="hidden text-[11px] font-medium px-2 py-0.5 rounded-full transition-all"></span>
-                                    </div>
-                                    <span class="text-[11px] text-theme-orange flex items-center gap-1 bg-orange-50 group-hover:bg-orange-100 px-2 py-1 rounded-full transition-colors shrink-0"><span class="hidden 2xl:inline">ดูรายละเอียด</span> <i class="fas fa-chevron-right text-[10px]"></i></span>
-                                </div>
-                                
-                                <div class="flex flex-col w-full flex-1 justify-center relative z-10">
-                                    <!-- Summary Section -->
-                                    <div class="w-full flex flex-col items-center justify-center mb-5 mt-1 bg-orange-50/70 rounded-2xl px-3 sm:px-4 py-4">
-                                        <div class="text-[13px] text-gray-500 font-medium mb-1 flex items-center gap-1.5">
-                                            <i class="fas fa-calendar-alt text-orange-400"></i> รวมการเข้าพบประจำเดือน <span id="homeSummaryMonth" class="text-theme-orange font-bold">...</span>
-                                        </div>
-                                        <div id="homeSummaryCountContainer" class="flex flex-col items-center justify-center mt-2">
-                                            <div class="text-6xl font-black leading-none drop-shadow-sm flex items-baseline gap-2 pb-1">
-                                                <span id="homeSummaryCount" class="text-orange-600">0</span> 
-                                                <span class="text-xl font-bold text-gray-400">ครั้ง</span>
-                                            </div>
-                                        </div>
-                                    </div>
-                                    
-                                    <!-- Chart Section -->
-                                    <div class="w-full flex flex-col h-full">
-                                        <div class="flex items-center justify-between mb-2 px-2">
-                                            <h3 class="text-gray-600 text-[13px] font-bold flex items-center gap-1.5">
-                                                <i class="fas fa-chart-line text-theme-orange"></i> สถิติการเข้าพบลูกค้า 10 วันล่าสุด
-                                            </h3>
-                                        </div>
-                                        <div class="w-full relative flex-1 min-h-[220px] lg:min-h-[260px] flex items-center justify-center transition-transform duration-300 group-hover:scale-[1.01]">
-                                            <div id="homeVisitChartSkeleton" class="absolute inset-0 animate-pulse bg-gray-100 rounded-xl hidden"></div>
-                                            <canvas id="homeVisitChart" class="w-full h-full"></canvas>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                            
-                            <!-- Revenue Dashboard -->
-                            <style>
-                                .hrt-row { display: flex; align-items: flex-start; gap: 10px; }
-                                .hrt-no { flex: none; width: 22px; height: 22px; border-radius: 7px; background: #f3f4f6; color: #4b5563; font-size: 11px; font-weight: 700; display: grid; place-items: center; }
-                                .hrt-no.is-top { background: #0b3d2e; color: #fff; }
-                                .hrt-name { font-size: 12.5px; line-height: 1.45; color: #374151; overflow-wrap: anywhere; }
-                                .hrt-val { flex: none; font-size: 12.5px; color: #111827; font-variant-numeric: tabular-nums; }
-                                .hrt-bar { height: 5px; margin-top: 3px; border-radius: 99px; background: #f3f4f6; overflow: hidden; }
-                                .hrt-bar i { display: block; height: 100%; border-radius: 99px; background: #86b8a0; }
-                                .hrt-bar i.is-top { background: #166534; }
-                            </style>
-                            <div id="homeRevenueSummaryCard" class="w-full bg-white rounded-3xl shadow-[0_8px_30px_rgb(0,0,0,0.04)] hover:shadow-[0_8px_30px_rgb(0,0,0,0.08)] border border-gray-100/50 p-5 relative flex flex-col gap-3 group cursor-pointer transition-shadow" onclick="switchPage('revenue-report')">
-                                <div class="flex items-center justify-between border-b border-gray-50 pb-3 mb-1 relative z-10">
-                                    <div class="flex items-center gap-2">
-                                        <div class="w-8 h-8 rounded-xl bg-green-100 text-green-600 flex items-center justify-center shadow-sm">
-                                            <i class="fas fa-chart-line text-sm"></i>
-                                        </div>
-                                        <h3 class="text-theme-black text-lg font-bold">สถิติรายได้</h3>
-                                    </div>
-                                    <span class="text-[11px] text-green-600 flex items-center gap-1 bg-green-50 group-hover:bg-green-100 px-2 py-1 rounded-full transition-colors cursor-pointer shrink-0"><span class="hidden 2xl:inline">ดูรายละเอียด</span> <i class="fas fa-chevron-right text-[10px]"></i></span>
-                                </div>
-                                
-                                <div class="flex flex-col w-full flex-1 justify-center relative z-10">
-                                    <!-- Summary Section -->
-                                    <div class="w-full flex flex-col items-center justify-center mb-5 mt-1 bg-green-50/70 rounded-2xl px-3 sm:px-4 py-4">
-                                        <div class="text-[13px] text-gray-500 font-medium mb-1 flex items-center gap-1.5">
-                                            <i class="fas fa-calendar-alt text-green-500"></i> รายได้ประจำเดือน <span id="homeSummaryRevMonth" class="text-green-600 font-bold">...</span>
-                                        </div>
-                                        <div id="homeSummaryRevContainer" class="flex flex-col items-center justify-center mt-2 w-full px-2">
-                                            <div class="grid grid-cols-2 xl:grid-cols-3 gap-2 w-full">
-                                                <div class="col-span-2 xl:col-span-1 thp-skel rounded-xl h-[88px] w-full"></div>
-                                                <div class="thp-skel rounded-xl h-[88px] w-full"></div>
-                                                <div class="thp-skel rounded-xl h-[88px] w-full"></div>
-                                            </div>
-                                        </div>
-                                    </div>
-                                    
-                                    <!-- Chart Section -->
-                                    <div class="w-full flex flex-col h-full">
-                                        <div class="flex items-center justify-between mb-2 px-2">
-                                            <h3 class="text-gray-600 text-[13px] font-bold flex items-center gap-1.5">
-                                                <i class="fas fa-chart-bar text-green-500"></i> รายชื่อลูกค้า 10 อันดับสูงสุด <span class="font-normal text-gray-500">(บาท)</span>
-                                            </h3>
-                                        </div>
-                                        <div class="w-full relative flex-1 min-h-[220px] lg:min-h-[260px] flex">
-                                            <div id="homeRevenueChartSkeleton" class="absolute inset-0 thp-skel rounded-xl"></div>
-                                            <div id="homeRevenueChart" class="hidden"></div>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-
-                        </div>
-                    </div> <!-- End of Main Content Column -->
-                    
-                    <!-- Right Sidebar (Big Lot) -->
-                    <div class="w-full lg:w-[280px] xl:w-[320px] shrink-0 hidden lg:flex flex-col gap-5" id="rightSidebarColumn">
-                        <div id="biglot-recommended-container" class="hidden w-full bg-white rounded-3xl shadow-[0_8px_30px_rgb(0,0,0,0.04)] hover:shadow-[0_8px_30px_rgb(0,0,0,0.08)] border border-gray-100/50 p-4 relative z-10 flex flex-col gap-3 group transition-shadow overflow-hidden">
-                        <div class="absolute top-0 right-0 w-48 h-48 bg-gradient-to-bl from-orange-50 to-transparent rounded-full -mr-16 -mt-16 z-0"></div>
-                    <div class="flex flex-col items-center justify-center gap-2 mb-4 relative z-10 w-full text-center">
-                        <h2 class="text-lg font-black flex items-center justify-center gap-2">
-                            <span class="inline-flex items-center justify-center bg-amber-500/10 text-amber-500 rounded-xl p-1.5 w-8 h-8 shadow-sm border border-amber-500/20 shrink-0">
-                                <i class="fas fa-star text-sm text-amber-500"></i>
-                            </span>
-                            <span class="text-theme-black">สินค้าแนะนำ Big Lot</span>
-                        </h2>
-                    </div>
-                    <!-- Swiper Carousel Container -->
-                    <div class="swiper biglot-swiper-container pb-8 px-1 overflow-hidden w-full mx-auto relative z-10">
-                        <div id="biglot-recommended-grid" class="swiper-wrapper flex items-stretch">
-                            <!-- Recommended products filled dynamically -->
-                        </div>
-                        <div class="swiper-pagination" style="bottom: 0;"></div>
-                    </div>
-                    </div> <!-- End of Big Lot Card -->
-                    </div> <!-- End of Right Sidebar Column -->
                 </div>
             </div>
-
-            <!-- JS for Mobile Reordering of Big Lot Card -->
-            <script>
-                function adjustBigLotPosition() {
-                    const bigLot = document.getElementById('biglot-recommended-container');
-                    const mainCol = document.getElementById('mainContentColumn');
-                    const rightCol = document.getElementById('rightSidebarColumn');
-                    const dashboards = document.getElementById('homeDashboardsContainer');
-                    const sidebarWrapper = document.getElementById('rightSidebarColumn');
-                    
-                    if (!bigLot || !mainCol || !rightCol || !dashboards) return;
-                    
-                    let moved = false;
-                    if (window.innerWidth < 1024) {
-                        // Mobile: Put Big Lot before Dashboards
-                        if (bigLot.parentElement !== mainCol) {
-                            mainCol.insertBefore(bigLot, dashboards);
-                            sidebarWrapper.classList.add('hidden');
-                            sidebarWrapper.classList.remove('lg:flex');
-                            moved = true;
-                        }
-                    } else {
-                        // Desktop: Put Big Lot in Right Sidebar
-                        if (bigLot.parentElement !== rightCol) {
-                            rightCol.appendChild(bigLot);
-                            sidebarWrapper.classList.add('hidden', 'lg:flex');
-                            moved = true;
-                        }
-                    }
-                    
-                    if (moved && window.homeAdsSwiper) {
-                        setTimeout(() => window.homeAdsSwiper.update(), 100);
-                    }
-                }
-                
-                window.addEventListener('resize', adjustBigLotPosition);
-                // Also run on DOM load or dynamically via google script run eval
-                setTimeout(adjustBigLotPosition, 100);
-            </script>
 
             <!-- PAGE: FORM -->
 <div id="page-form" class="hidden animate-fade-in w-full pb-10">
@@ -28766,6 +28625,7 @@
     .vs-tw { overflow-x: auto; }
     .vs-t { width: 100%; border-collapse: collapse; font-size: 13.5px; } .vs-t th { background: #0b3d2e; color: #fff; font-size: 13px; padding: 9px 12px; text-align: left; white-space: nowrap; } .vs-t td { padding: 9px 12px; border-bottom: 1px solid #eceef1; vertical-align: top; white-space: normal; } .vs-t .num { text-align: right; font-variant-numeric: tabular-nums; } .vs-t .nw { white-space: nowrap; } .vs-t tr.day td { background: #f0f7f4; font-weight: 700; color: #0b3d2e; }
     .vs-t .nm { background: none; border: 0; padding: 0; font-weight: 700; color: #1f2937; text-align: left; cursor: pointer; } .vs-t button.nm:hover { color: #c2410c; text-decoration: underline; }
+    .vs small.vs-hol { color: #b91c1c; font-weight: 600; } .vs-hol:empty { display: none; } .vs-wd .vs-hol { margin: -6px 0 8px; } .vs-dn em.hd { color: #b91c1c; }
     .vs-emp { padding: 34px 16px; text-align: center; color: #5b6472; }
     .vs-ln { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 7px 0; border-bottom: 1px solid #eceef1; } .vs-ln b { font-size: 18px; font-variant-numeric: tabular-nums; }
     .vs-note { background: #f0f7f4; border-radius: 10px; padding: 10px 14px; font-size: 13px; color: #0b3d2e; line-height: 1.6; }
@@ -28837,7 +28697,9 @@
     var esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
     var DN = ['จันทร์', 'อังคาร', 'พุธ', 'พฤหัสบดี', 'ศุกร์', 'เสาร์', 'อาทิตย์'], DS = ['จ.', 'อ.', 'พ.', 'พฤ.', 'ศ.', 'ส.', 'อา.'];
     var MN = ['มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน', 'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'], MS = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
-    var HOL = { '01-01': 'วันขึ้นปีใหม่', '04-06': 'วันจักรี', '04-13': 'สงกรานต์', '04-14': 'สงกรานต์', '04-15': 'สงกรานต์', '05-01': 'วันแรงงาน', '05-04': 'วันฉัตรมงคล', '06-03': 'วันเฉลิมฯ พระราชินี', '07-28': 'วันเฉลิมฯ ร.10', '08-12': 'วันแม่แห่งชาติ', '10-13': 'วันนวมินทรมหาราช', '10-23': 'วันปิยมหาราช', '12-05': 'วันพ่อแห่งชาติ', '12-10': 'วันรัฐธรรมนูญ', '12-31': 'วันสิ้นปี' }; // เฉพาะวันหยุดที่วันที่คงเดิมทุกปี
+    var HOL = { '01-01': 'วันขึ้นปีใหม่', '04-06': 'วันจักรี', '04-13': 'สงกรานต์', '04-14': 'สงกรานต์', '04-15': 'สงกรานต์', '05-01': 'วันแรงงาน', '05-04': 'วันฉัตรมงคล', '06-03': 'วันเฉลิมฯ พระราชินี', '07-28': 'วันเฉลิมฯ ร.10', '08-12': 'วันแม่แห่งชาติ', '10-13': 'วันนวมินทรมหาราช', '10-23': 'วันปิยมหาราช', '12-05': 'วันพ่อแห่งชาติ', '12-10': 'วันรัฐธรรมนูญ', '12-31': 'วันสิ้นปี' }; // ใช้เมื่อหลังบ้านโหลดปฏิทินวันหยุดของปีนั้นไม่ได้ (เฉพาะวันที่คงเดิมทุกปี)
+    var HX = {}, holY = {}; // วันหยุดจริงจากปฏิทิน Google (getVisitPlans base) รวมวันพระใหญ่และวันชดเชย
+    var holOf = d => holY[d.slice(0, 4)] ? HX[d] || '' : HOL[d.slice(5)] || '';
     var GROUPS = ['e-Commerce (ขล.)', 'ระหว่างประเทศ (ขร.)', 'ไปรษณียภัณฑ์/การเงิน/ค้าปลีก (ขป.)', 'Fuze Post'];
     var ACTS = ['เข้าพบที่ร้าน', 'โทรนัดหมาย', 'เสนอราคา / Package', 'ติดตามลูกค้าที่หายไป', 'ต่อสัญญาขนส่ง'];
     var SUBJ = { 'เข้าพบที่ร้าน': 'เข้าพบลูกค้ารายเดือน', 'โทรนัดหมาย': 'นัดโทรหาลูกค้า', 'เสนอราคา / Package': 'ส่งใบเสนอราคา', 'ติดตามลูกค้าที่หายไป': 'ติดตามลูกค้าที่หายไป' };
@@ -28877,7 +28739,7 @@
     var val = id => { var e = $(id); return e ? e.value : ''; };
 
     var blank = () => ({ view: '', cur: nowYmd(), who: me(), plans: null, meets: [], offices: null, todo: [], today: nowYmd(), role: '', hub: false, seq: 0, rep: null, rk: 'week', rf: '', rt: '', mt: null });
-    var D = blank(), I = { rem: [], meets: [], week: null, adds: [], seen: '', addsNew: false };
+    var D = blank(), H = { ym: '', plans: [], meets: [], at: 0, seq: 0, sel: '', err: '' }, I = { rem: [], meets: [], week: null, adds: [], seen: '', addsNew: false };
 
     var stOf = p => p.status === 'plan' ? (p.date < D.today ? 'late' : 'wait') : p.status;
     var pill = s => '<span class="vs-pill ' + s + '"><i class="fas ' + ST[s][1] + '" aria-hidden="true"></i>' + ST[s][0] + '</span>';
@@ -28903,7 +28765,8 @@
         });
     }
     function base(x) {
-        D.today = x.today; D.role = x.role; D.hub = x.hub; D.offices = x.offices;
+        D.today = x.today; D.role = x.role; D.hub = x.hub; D.offices = x.offices; D.who = me();
+        if (x.hol) { HX = x.hol; holY = {}; Object.keys(HX).forEach(d => { holY[d.slice(0, 4)] = 1; }); window.realTimeThaiHolidays = Object.keys(HX).map(beD); } // กราฟ 10 วันหน้าหลักใช้ด้วย
         var opt = (id, all, l) => { var s = $(id), v = s.value; s.innerHTML = '<option value="">' + all + '</option>' + l.map(o => '<option value="' + esc(o[0]) + '">' + esc(o[1]) + '</option>').join(''); s.value = v; if (s.selectedIndex < 0) s.value = ''; };
         var zs = x.offices.map(o => [o.zip, oName(o)]), ts = Object.keys(x.offices.reduce((a, o) => { if (o.team) a[o.team] = 1; return a; }, {})).sort().map(t => [t, t]);
         opt('vsOffice', 'ทุกที่ทำการ', zs); opt('vsRpOffice', 'ทุกที่ทำการ', zs); opt('vsTeam', 'ทุกทีม', ts);
@@ -28946,7 +28809,7 @@
     function monthHtml(r, l, m) {
         var h = '<div class="vs-cal">' + (window.innerWidth < 768 ? DS : DN).map(x => '<div class="h">' + x + '</div>').join('');
         for (var d = r.from; d <= r.to; d = add(d, 1)) {
-            var q = l.filter(p => p.date === d), g = m.filter(p => p.date === d), out = d < r.a || d > r.b, w = canWrite() && d >= D.today, hol = HOL[d.slice(5)], max = 3 - Math.min(g.length, 1), show = q.length > max ? max - 1 : max;
+            var q = l.filter(p => p.date === d), g = m.filter(p => p.date === d), out = d < r.a || d > r.b, w = canWrite() && d >= D.today, hol = holOf(d), max = 3 - Math.min(g.length, 1), show = q.length > max ? max - 1 : max;
             h += '<div class="vs-d ' + (out ? 'o ' : '') + (d === D.today ? 't ' : '') + (w ? 'w' : '') + '" data-day="' + d + '"><button type="button" class="vs-dn" data-vs="day" data-k="' + d + '" aria-label="' + dL(d) + (hol ? ' ' + hol : '') + ' มีแผน ' + q.length + ' ราย"><span>' + +d.slice(8) + '</span>' + (q.length + g.length ? '<em>' + (q.length ? q.length + ' ราย' : 'ประชุม') + '</em>' : hol ? '<em class="hd">' + hol + '</em>' : '') + '</button>'
                 + g.slice(0, 1).map(evM).join('') + q.slice(0, show).map(ev).join('') + (q.length > show || g.length > 1 ? '<button type="button" class="vs-more" data-vs="day" data-k="' + d + '">อีก ' + (q.length - Math.min(show, q.length) + Math.max(g.length - 1, 0)) + ' รายการ</button>' : '') + '</div>';
         }
@@ -28956,8 +28819,8 @@
         var h = '<div class="vs-wk">';
         for (var i = 0; i < 7; i++) {
             var d = add(r.a, i), q = l.filter(p => p.date === d), g = m.filter(p => p.date === d);
-            if (i > 4 && !q.length && !g.length) continue;
-            h += '<div class="vs-wd ' + (d === D.today ? 't' : '') + '" data-day="' + d + '"><h4><span>' + DN[i] + ' ' + +d.slice(8) + (d === D.today ? ' · วันนี้' : '') + '</span><em>' + q.length + ' ราย</em></h4>' + g.map(evM).join('')
+            if (i > 4 && !q.length && !g.length) continue; 
+            h += '<div class="vs-wd ' + (d === D.today ? 't' : '') + '" data-day="' + d + '"><h4><span>' + DN[i] + ' ' + +d.slice(8) + (d === D.today ? ' · วันนี้' : '') + '</span><em>' + q.length + ' ราย</em></h4>' + (holOf(d) ? '<small class="vs-hol">' + esc(holOf(d)) + '</small>' : '') + g.map(evM).join('')
                 + q.map(p => '<button type="button" class="vs-wc" data-vs="open" data-k="' + esc(p.id) + '"><span class="tm"><span>' + tR(p) + '</span>' + pill(stOf(p)) + '</span><b>' + esc(p.name) + '</b><small>' + esc(oName(p)) + '<br>' + esc(p.acts) + '</small></button>').join('')
                 + (canWrite() && d >= D.today ? '<button type="button" class="vs-add" data-vs="new" data-k="' + d + '"><i class="fas fa-plus" aria-hidden="true"></i> เพิ่มแผน</button>' : '') + '</div>';
         }
@@ -28969,7 +28832,7 @@
         var ds = Object.keys(l.concat(m).reduce((a, p) => { a[p.date] = 1; return a; }, {})).sort();
         return '<div class="vs-tw"><table class="vs-t st"><thead><tr><th>เวลา</th><th>ลูกค้า</th><th>ที่ทำการ</th><th>กิจกรรม</th><th>สถานะ</th></tr></thead><tbody>' + ds.map(function (d) {
             var q = l.filter(p => p.date === d);
-            return '<tr class="day"><td colspan="5">' + dL(d) + (d === D.today ? ' · วันนี้' : '') + (q.length ? ' · แผน ' + q.length + ' ราย' : '') + '</td></tr>' + m.filter(p => p.date === d).map(p => '<tr><td class="nw">' + tR(p) + '</td><td><button type="button" class="nm" data-vs="mopen" data-k="' + esc(p.id) + '">' + esc(p.title) + '</button></td><td>' + esc(p.aud) + '</td><td>' + esc(p.mode) + '</td><td>' + pill('meet') + '</td></tr>').join('')
+            return '<tr class="day"><td colspan="5">' + dL(d) + (d === D.today ? ' · วันนี้' : '') + (holOf(d) ? ' · ' + esc(holOf(d)) : '') + (q.length ? ' · แผน ' + q.length + ' ราย' : '') + '</td></tr>' + m.filter(p => p.date === d).map(p => '<tr><td class="nw">' + tR(p) + '</td><td><button type="button" class="nm" data-vs="mopen" data-k="' + esc(p.id) + '">' + esc(p.title) + '</button></td><td>' + esc(p.aud) + '</td><td>' + esc(p.mode) + '</td><td>' + pill('meet') + '</td></tr>').join('')
                 + q.map(p => '<tr><td class="nw">' + tR(p) + '</td><td><button type="button" class="nm" data-vs="open" data-k="' + esc(p.id) + '">' + esc(p.name) + '</button></td><td>' + esc(oName(p)) + '<small>' + esc(p.team) + '</small></td><td>' + esc(p.acts) + '</td><td>' + pill(stOf(p)) + '</td></tr>').join('');
         }).join('') + '</tbody></table></div>';
     }
@@ -28982,6 +28845,25 @@
             + (me() === 'admin' ? '<div style="border-top:1px solid #eceef1;margin-top:10px;padding-top:12px">' + btn('old', 'ดูแผนรายเดือนทั้งหมด', 'fa-list', 's') + '</div>' : '') + '</div>';
     }
 
+    // ---------- เพิ่มลงปฏิทินมือถือ (.ics) — โทรศัพท์เตือนเอง ไม่ต้องเปิดเว็บ · uid คงเดิม เพิ่มซ้ำหลังเลื่อนนัด = แทนรายการเดิม ----------
+    function ics(o, meet) {
+        var tx = v => String(v || '').replace(/\\/g, '\\\\').replace(/\r?\n/g, '\\n').replace(/([,;])/g, '\\$1'), utc = t => new Date(t).toISOString().replace(/[-:]|\.\d{3}/g, ''), at = t => utc(o.date + 'T' + t + ':00+07:00');
+        var al = [60], now = Date.now(), t0 = Date.parse(o.date + 'T' + o.s + ':00+07:00');
+        if (meet || String(o.remind || '').split(',').indexOf('3') === -1) al.push(1440); else al.push(1440, 4320);
+        var L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//THP Sales Team Reg.10//TH', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', 'BEGIN:VEVENT', 'UID:' + o.id + '@salesreg10', 'DTSTAMP:' + utc(now), 'SEQUENCE:' + Math.floor(now / 6e4) % 2147483647, 'DTSTART:' + at(o.s), 'DTEND:' + at(o.e),
+            'SUMMARY:' + tx(meet ? 'ประชุม: ' + o.title : 'เข้าพบ: ' + o.name), 'DESCRIPTION:' + tx(meet ? [o.mode, o.note].filter(Boolean).join('\n') : [o.acts, o.phone ? 'โทร ' + tel(o.phone) : '', o.note, 'ที่ทำการ ' + oName(o)].filter(Boolean).join('\n'))]
+            .concat(meet ? 'LOCATION:' + tx(o.place) : [], al.filter(m => t0 - m * 6e4 > now).reduce((a, m) => a.concat('BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:' + tx(meet ? o.title : 'เข้าพบ ' + o.name), 'TRIGGER:-PT' + m + 'M', 'END:VALARM'), []), 'END:VEVENT', 'END:VCALENDAR');
+        // บรรทัดยาวเกิน 75 ไบต์ต้องตัดต่อบรรทัด (อักษรไทย 3 ไบต์ต่อตัว)
+        var enc = new TextEncoder(), fold = l => { var r = '', n = 0; Array.from(l).forEach(ch => { var b = enc.encode(ch).length; if (n + b > 73) { r += '\r\n '; n = 1; } r += ch; n += b; }); return r; };
+        return L.map(fold).join('\r\n') + '\r\n';
+    }
+    function saveIcs(o, meet) {
+        if (!o) return; var a = document.createElement('a'), u = URL.createObjectURL(new Blob([ics(o, meet)], { type: 'text/calendar;charset=utf-8' }));
+        a.href = u; a.download = (meet ? 'ประชุม_' : 'นัดเข้าพบ_') + o.date.slice(8) + o.date.slice(5, 7) + be(o.date) + '_' + o.s.replace(':', '') + '.ics'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000);
+        var n = $('vsIcsMsg'); if (n) { var lf = Date.parse(o.date + 'T' + o.s + ':00+07:00') - Date.now(); n.textContent = 'ดาวน์โหลดแล้ว เปิดไฟล์แล้วกดเพิ่มหรือบันทึก' + (lf > 864e5 ? ' โทรศัพท์จะเตือนล่วงหน้า 1 วันและ 1 ชั่วโมง' : lf > 36e5 ? ' โทรศัพท์จะเตือนล่วงหน้า 1 ชั่วโมง' : ''); }
+    }
+    var icsBtn = (k, id) => '<div class="vs-bar" style="margin-top:12px">' + btn('ics', 'เพิ่มลงปฏิทินมือถือ', 'fa-mobile-screen-button', 's', ' data-k="' + k + '|' + esc(id) + '"') + '<small id="vsIcsMsg" role="status" style="flex:1 1 200px">ให้โทรศัพท์เตือนเอง แม้ไม่ได้เปิดเว็บ</small></div>';
+
     // ---------- หน้าต่าง ----------
     function dlg(title, body, foot, o) {
         o = o || {};
@@ -28989,20 +28871,20 @@
             html: '<div class="vs-hd"><div><h3 id="vsDlgT">' + title + '</h3>' + (o.sub ? '<small>' + o.sub + '</small>' : '') + '</div><button type="button" class="vs-x" data-vs="close" aria-label="ปิดหน้าต่าง"><i class="fas fa-times"></i></button></div>' + body + (foot ? '<div class="vs-ft">' + foot + '</div>' : '') });
     }
     var dr = (a, b) => b ? '<div class="vs-dr"><span>' + a + '</span><span>' + b + '</span></div>' : '';
-    var findP = id => (D.plans || []).concat(D.rep ? D.rep.plans : [], I.rem, I.meets.reduce((a, m) => a.concat(m.clash), []), D.lead || [], D.mt ? D.mt.reduce((a, m) => a.concat(m.clash), []) : []).filter(p => p.id === id)[0];
+    var findP = id => (D.plans || []).concat(H.plans, D.rep ? D.rep.plans : [], I.rem, I.meets.reduce((a, m) => a.concat(m.clash), []), D.lead || [], D.mt ? D.mt.reduce((a, m) => a.concat(m.clash), []) : []).filter(p => p.id === id)[0];
     function detail(p) {
         if (!p) return;
         var s = stOf(p), act = p.can && p.status === 'plan', early = p.date > D.today;
         var hist = String(p.hist || '').split('\n').filter(Boolean).map(x => esc(x.replace(/(\d{2}\/\d{2}\/)(20\d{2})/g, (m, a, y) => a + (+y + 543)).replace(/ \(([^()]*)\)$/, ' · $1'))).join('<br>');
         dlg(esc(p.name) + ' ' + pill(s), dr('วันและเวลา', '<b>' + dL(p.date) + ' · ' + tR(p) + '</b>') + dr('กิจกรรม', esc(p.acts)) + dr('ที่ทำการ', esc(oName(p))) + dr('ผู้รับผิดชอบ', esc(p.team)) + dr('กลุ่มลูกค้า', esc(gName(p.group))) + dr('เลขสมาชิก', esc(p.member))
-            + dr('เบอร์โทร', p.phone && /^\d+$/.test(p.phone) ? '<a href="tel:' + p.phone + '" style="color:#c2410c;text-decoration:underline">' + esc(tel(p.phone)) + '</a>' : esc(p.phone)) + dr('สิ่งที่จะคุย', esc(p.note)) + dr('เหตุผลที่ยกเลิก', esc(p.reason)) + dr('ประวัติ', hist ? '<small>' + hist + '</small>' : ''),
+            + dr('เบอร์โทร', p.phone && /^\d+$/.test(p.phone) ? '<a href="tel:' + p.phone + '" style="color:#c2410c;text-decoration:underline">' + esc(tel(p.phone)) + '</a>' : esc(p.phone)) + dr('สิ่งที่จะคุย', esc(p.note)) + dr('เหตุผลที่ยกเลิก', esc(p.reason)) + dr('ประวัติ', hist ? '<small>' + hist + '</small>' : '') + (p.status === 'plan' && p.date >= D.today && me() !== 'viewer' ? icsBtn('p', p.id) : ''),
             act ? btn('edit', 'แก้ไข', 'fa-pen', '', ' data-k="' + esc(p.id) + '"') + btn('cancel', 'ยกเลิกนัด', 'fa-ban', 'r', ' data-k="' + esc(p.id) + '"') + '<span class="msg">' + (early ? 'รายงานผลได้ตั้งแต่วันนัด' : '') + '</span>' + btn('result', 'รายงานผลการเข้าพบ', 'fa-clipboard-check', 'p', ' data-k="' + esc(p.id) + '"' + (early ? ' disabled' : ''))
                 : p.status === 'done' ? '<span class="msg">รายงานผลแล้ว ดูรายละเอียดได้ที่หน้าข้อมูลการเข้าพบลูกค้า</span>' + btn('godata', 'ไปหน้าข้อมูลการเข้าพบ', 'fa-folder-open') : !p.can && p.status === 'plan' && me() !== 'viewer' ? '<span class="msg">แก้ไขได้เฉพาะที่ทำการเจ้าของแผน</span>' : '', { w: 620 });
     }
     function dayDlg(d) {
         var q = shown().filter(p => p.date === d), m = D.meets.filter(x => x.date === d && meetIn(x)), w = canWrite() && d >= D.today;
         if (!q.length && !m.length) { if (w) openForm({ date: d }); return; }
-        dlg(dL(d), m.map(evM).join('') + q.map(p => '<button type="button" class="vs-wc" data-vs="open" data-k="' + esc(p.id) + '"><span class="tm"><span>' + tR(p) + '</span>' + pill(stOf(p)) + '</span><b>' + esc(p.name) + '</b><small>' + esc(oName(p)) + ' · ' + esc(p.acts) + '</small></button>').join(''), w ? btn('new', 'เพิ่มแผน', 'fa-plus', 'p', ' data-k="' + d + '"') : '', { w: 520, sub: 'แผน ' + q.length + ' ราย' });
+        dlg(dL(d), m.map(evM).join('') + q.map(p => '<button type="button" class="vs-wc" data-vs="open" data-k="' + esc(p.id) + '"><span class="tm"><span>' + tR(p) + '</span>' + pill(stOf(p)) + '</span><b>' + esc(p.name) + '</b><small>' + esc(oName(p)) + ' · ' + esc(p.acts) + '</small></button>').join(''), w ? btn('new', 'เพิ่มแผน', 'fa-plus', 'p', ' data-k="' + d + '"') : '', { w: 520, sub: 'แผน ' + q.length + ' ราย' + (holOf(d) ? ' · ' + esc(holOf(d)) : '') });
     }
 
     // ---------- เครื่องมือฟอร์ม ----------
@@ -29015,8 +28897,8 @@
         if (!hit) o += '<option value="' + esc(v) + '" selected>' + hm(v) + ' น.</option>';
         return '<select id="vf_' + k + '" class="vs-in">' + o + '</select>';
     }
-    var dateIn = (k, v) => '<input type="date" id="vf_' + k + '" class="vs-in custom-date-th" min="' + D.today + '" max="' + add(D.today, 730) + '" value="' + (v || '') + '" data-date="วว/ดด/ปปปป">';
-    var paintDates = () => ['vf_date', 'vsFrom', 'vsTo'].forEach(id => { var e = $(id); if (e) e.setAttribute('data-date', e.value ? e.value.slice(8) + '/' + e.value.slice(5, 7) + '/' + be(e.value) : 'วว/ดด/ปปปป'); });
+    var dateIn = (k, v) => '<input type="date" id="vf_' + k + '" class="vs-in custom-date-th" min="' + D.today + '" max="' + add(D.today, 730) + '" value="' + (v || '') + '" data-date="วว/ดด/ปปปป"><small id="vfHol" class="vs-hol" aria-live="polite"></small>';
+    var paintDates = () => ['vf_date', 'vsFrom', 'vsTo'].forEach(id => { var e = $(id); if (e) e.setAttribute('data-date', e.value ? e.value.slice(8) + '/' + e.value.slice(5, 7) + '/' + be(e.value) : 'วว/ดด/ปปปป'); if (e && id === 'vf_date') { var h = $('vfHol'), t = e.value && holOf(e.value); if (h) h.textContent = t ? 'วันหยุดราชการ: ' + t : ''; } });
     var toMin = t => +t.slice(0, 2) * 60 + +t.slice(3), toT = m => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
     function errs(list) {
         document.querySelectorAll('.vs-pop .vs-bad').forEach(e => e.classList.remove('vs-bad'));
@@ -29123,7 +29005,7 @@
     }
     function after(date) {
         CU = null; if (window.__vsLeadsReset) window.__vsLeadsReset();
-        inbox();
+        inbox(); H.at = 0; if (H.ym && $('page-home') && !$('page-home').classList.contains('hidden')) homeLoad(true);
         if (window.__thpLastPageId !== 'revisit-plan') return;
         if (D.view === 'report') { loadReport(); return; } if (D.view === 'meet') { loadMeets(); return; }
         if (date && D.plans) { var r = range(); if (date < r.a || date > r.b) D.cur = date; }
@@ -29348,13 +29230,48 @@
     function meetRemind(m) {
         Swal.fire({ icon: 'question', title: 'แจ้งซ้ำใน LINE', text: 'ส่งข้อความพร้อมรายชื่อที่ทำการที่ยังไม่กดรับทราบ', showCancelButton: true, confirmButtonText: 'ส่ง LINE', cancelButtonText: 'ไม่ส่ง', confirmButtonColor: '#c2410c', showLoaderOnConfirm: true, allowOutsideClick: () => !Swal.isLoading(), preConfirm: () => run('remindSalesMeeting', { id: m.id }).then(need).catch(e => { Swal.showValidationMessage(esc(e.message)); return false; }) }).then(r => { if (r.isConfirmed && r.value) toast('ส่ง LINE แล้ว'); });
     }
+    var findM = id => D.meets.concat(H.meets, I.meets).filter(x => x.id === id)[0];
     function meetDetail(id) {
-        var ib = I.meets.filter(x => x.id === id)[0], m = D.meets.filter(x => x.id === id)[0] || ib; if (!m) return;
-        dlg(esc(m.title) + ' ' + pill('meet'), dr('วันและเวลา', '<b>' + mLine(m) + '</b>') + dr('รูปแบบ', esc(m.mode)) + dr(m.mode === 'ออนไลน์' ? 'ลิงก์' : 'สถานที่', place(m)) + dr('ผู้เข้าร่วม', esc(m.aud)) + dr('รายละเอียด', esc(m.note)), me() === 'admin' ? btn('meets', 'ดูการรับทราบ', 'fa-list-check') : ib && !ib.ack ? btn('ack', 'รับทราบ', 'fa-check', 'p', ' data-k="' + esc(id) + '"') : '', { w: 600 });
+        var ib = I.meets.filter(x => x.id === id)[0], m = findM(id); if (!m) return;
+        dlg(esc(m.title) + ' ' + pill('meet'), dr('วันและเวลา', '<b>' + mLine(m) + '</b>') + dr('รูปแบบ', esc(m.mode)) + dr(m.mode === 'ออนไลน์' ? 'ลิงก์' : 'สถานที่', place(m)) + dr('ผู้เข้าร่วม', esc(m.aud)) + dr('รายละเอียด', esc(m.note)) + (m.status === 'on' && m.date >= D.today && me() !== 'viewer' ? icsBtn('m', id) : ''), me() === 'admin' ? btn('meets', 'ดูการรับทราบ', 'fa-list-check') : ib && !ib.ack ? btn('ack', 'รับทราบ', 'fa-check', 'p', ' data-k="' + esc(id) + '"') : '', { w: 600 });
     }
     function ack(id, b) {
         var m = I.meets.filter(x => x.id === id)[0]; if (!m) return; if (b) b.disabled = true;
         run('ackSalesMeeting', { id: id, rev: m.rev }).then(r => { if (r.code === 'STALE') { toast(r.message, 'warning'); inbox(); if (b) b.disabled = false; return; } need(r); m.ack = true; if (Swal.isVisible() && b && b.closest('.vs-pop')) Swal.close(); if (m.status !== 'on') I.meets = I.meets.filter(x => x !== m); toast('รับทราบแล้ว'); bell(); }).catch(e => { if (b) b.disabled = false; toast(e.message, 'error'); });
+    }
+
+    // ---------- หน้าหลัก: ปฏิทินย่อ + นัดวันนี้และพรุ่งนี้ + ตัวเลข "นัดวันนี้" (ผู้ใช้ขอ 2026-12-29) ----------
+    function home(force) {
+        var ok = allowed(), c = $('homePlanCard'), k = $('hmKpiToday'), b = $('homePlanBtn'); if (!c) return;
+        c.hidden = !ok; k.hidden = !ok; b.hidden = !canWrite(); if (!ok) return;
+        if (H.who !== me()) H = { ym: nowYmd().slice(0, 7), plans: [], meets: [], at: 0, seq: H.seq + 1, sel: '', err: '', who: me() };
+        if (!force && H.at && Date.now() - H.at < 60000) { homeDraw(); return; }
+        homeLoad(!!H.at);
+    }
+    // โหลดตั้งแต่ 90 วันก่อน (นับที่เลยกำหนด) ถึงสิ้นเดือนปัจจุบันหรือเดือนที่เลือก
+    function homeLoad(quiet) {
+        var t = nowYmd(), a = H.ym + '-01', f = monday(a), e = add(monday(mEnd(H.ym)), 6), q = ++H.seq, u = me(), lo = add(t, -90), hi = add(t, 1);
+        H.err = ''; if (!quiet) H.at = 0; homeDraw();
+        run('getVisitPlans', { from: f < lo ? f : lo, to: e > hi ? e : hi, base: true }).then(function (x) {
+            if (q !== H.seq || u !== me()) return; need(x); base(x); H.plans = x.plans.sort(byT); H.meets = x.meets.sort(byT); H.at = Date.now(); homeDraw();
+        }).catch(e => { if (q === H.seq && u === me()) { H.err = e.message; homeDraw(); } });
+    }
+    function homeDraw() {
+        var c = $('homePlanBody'); if (!c) return; var t = D.today, L = H.plans.filter(p => p.status !== 'cancel'), ld = !H.at, k = $('hmKpiToday');
+        if (H.err && ld) { c.innerHTML = '<div class="vs-emp">โหลดนัดหมายไม่สำเร็จ: ' + esc(H.err) + '<br><br>' + btn('hre', 'ลองใหม่', 'fa-rotate', 's') + '</div>'; k.innerHTML = '<small>นัดวันนี้</small><div class="v">–</div><small>โหลดไม่สำเร็จ</small>'; return; }
+        var td = L.filter(p => p.date === t), dn = td.filter(p => p.status === 'done').length, lt = L.filter(p => stOf(p) === 'late').length;
+        k.innerHTML = ld ? '<small>นัดวันนี้</small><div class="v"><span class="thp-skel" style="height:26px;width:90px;margin:5px 0"></span></div><div class="bar"></div><small>กำลังโหลด</small>' : '<small>นัดวันนี้</small><div class="v">' + td.length.toLocaleString() + ' <em>ราย</em></div><div class="bar"><i style="width:' + (td.length ? dn / td.length * 100 : 0) + '%;background:#0b3d2e"></i></div><small>เข้าพบแล้ว ' + dn + (lt ? ' · <button type="button" data-vs="hlate" title="ดูนัดที่เลยกำหนดและยังไม่รายงานผล">เลยกำหนด ' + lt.toLocaleString() + ' ราย</button>' : ' · ไม่มีเลยกำหนด') + '</small>';
+        var a = H.ym + '-01', z = mEnd(H.ym), h = DS.map((x, i) => '<div class="h' + (i > 4 ? ' we' : '') + '">' + x + '</div>').join('');
+        for (var d = monday(a), e = add(monday(z), 6); d <= e; d = add(d, 1)) {
+            var out = d < a || d > z, q = out || ld ? [] : L.filter(p => p.date === d), g = out || ld ? [] : H.meets.filter(m => m.date === d), ho = holOf(d), has3 = ['late', 'wait', 'done'].filter(s => q.some(p => stOf(p) === s)).concat(g.length ? 'meet' : []);
+            h += '<button type="button" class="d' + (out ? ' o' : '') + (d === t ? ' t' : '') + (d === H.sel ? ' s' : '') + (ho ? ' hd' : '') + '" data-vs="hday" data-k="' + d + '"' + (out ? ' disabled' : '') + ' aria-pressed="' + (d === H.sel) + '"' + (ho ? ' title="' + esc(ho) + '"' : '') + ' aria-label="' + dL(d) + (ho ? ' ' + esc(ho) : '') + ' มีนัด ' + q.length + ' ราย' + (g.length ? ' ประชุม ' + g.length : '') + '">' + +d.slice(8) + (has3.length ? '<u>' + has3.map(s => '<i class="' + s + '"></i>').join('') + '</u>' : '') + '</button>';
+        }
+        var holM = Object.keys(HX).concat(holY[H.ym.slice(0, 4)] ? [] : Object.keys(HOL).map(x => H.ym.slice(0, 5) + x)).filter(d => d.slice(0, 7) === H.ym).sort();
+        var row = (o, m) => '<button type="button" class="ag" data-vs="' + (m ? 'mopen' : 'open') + '" data-k="' + esc(o.id) + '"><span class="tm">' + hm(o.s) + '</span><span class="nm"><b>' + esc(m ? o.title : o.name) + '</b><small>' + esc(m ? o.mode + ' · ' + o.aud : o.acts + ' · ' + oName(o)) + '</small></span>' + pill(m ? 'meet' : stOf(o)) + '</button>';
+        var day = (d, n) => { var g = H.meets.filter(m => m.date === d), q = L.filter(p => p.date === d), l = g.map(m => [m.s, row(m, 1)]).concat(q.map(p => [p.s, row(p)])).sort((x, y) => x[0] < y[0] ? -1 : 1), all = n === 'sel', cut = all ? l.length : d === t ? 4 : 2; return '<div class="agd"><span>' + (d === t ? 'วันนี้ · ' : d === add(t, 1) ? 'พรุ่งนี้ · ' : '') + dL(d) + (holOf(d) ? ' <em>' + esc(holOf(d)) + '</em>' : '') + '</span><small>' + (q.length ? q.length + ' ราย' : '') + '</small></div>' + (l.length ? '<div' + (all ? ' class="sc"' : '') + '>' + l.slice(0, cut).map(x => x[1]).join('') + '</div>' + (l.length > cut ? '<button type="button" class="lk" data-vs="hday" data-k="' + d + '">ดูอีก ' + (l.length - cut) + ' รายการ</button>' : '') : '<p class="no">ไม่มีนัด</p>'); };
+        c.innerHTML = '<div class="cl"><div><div class="mh"><button type="button" class="vs-b ic s" data-vs="hnav" data-k="-1" aria-label="เดือนก่อนหน้า"><i class="fas fa-chevron-left"></i></button><b aria-live="polite">' + mL(H.ym) + '</b><button type="button" class="vs-b ic s" data-vs="hnav" data-k="1" aria-label="เดือนถัดไป"><i class="fas fa-chevron-right"></i></button></div><div class="mc">' + h + '</div>'
+            + '<div class="lg"><span><i class="done"></i>เข้าพบแล้ว</span><span><i class="wait"></i>รอเข้าพบ</span><span><i class="late"></i>เลยกำหนด</span><span><i class="meet"></i>ประชุม</span></div>' + (holM.length ? '<small class="hl">วันหยุด: ' + holM.map(d => +d.slice(8) + ' ' + esc(holOf(d))).join(', ') + '</small>' : '') + '</div><div class="agw">'
+            + (ld ? '<span class="thp-skel" style="height:44px;margin-bottom:10px"></span>'.repeat(4) : H.sel ? day(H.sel, 'sel') + '<div class="vs-bar" style="margin-top:12px">' + (canWrite() && H.sel >= t ? btn('new', 'วางแผนวันนี้'.replace('วันนี้', H.sel === t ? 'วันนี้' : 'วันที่ ' + +H.sel.slice(8)), 'fa-plus', 's', ' data-k="' + H.sel + '"') : '') + btn('hnow', 'กลับไปวันนี้', '', 's') + '</div>' : day(t) + day(add(t, 1)) + (H.ym !== t.slice(0, 7) ? '<div class="vs-bar" style="margin-top:12px">' + btn('hnow', 'กลับไปเดือนนี้', '', 's') + '</div>' : '')) + '</div></div>';
     }
 
     // ---------- กล่องข้อความ (Module_Revisit เรียก bellHtml/bellCount) ----------
@@ -29408,6 +29325,8 @@
         report: () => { D.last = D.view; D.view = 'report'; setRange(D.rk === 'pick' ? 'week' : D.rk); },
         meets: () => { Swal.close(); if (D.view !== 'meet' && D.view !== 'report') D.last = D.view; D.view = 'meet'; loadMeets(); },
         rng: k => setRange(k), rpdf: () => pdfReport(D.rep, val('vsRpOffice')), rxls: () => xlsReport(D.rep, val('vsRpOffice')),
+        ics: k => { var a = k.split('|'); saveIcs(a[0] === 'm' ? findM(a[1]) : findP(a[1]), a[0] === 'm'); },
+        hnav: k => { H.sel = ''; H.ym = addM(H.ym, +k); homeLoad(); }, hday: k => { H.sel = H.sel === k ? '' : k; homeDraw(); }, hnow: () => { H.sel = ''; var c = D.today.slice(0, 7), same = H.ym === c; H.ym = c; if (same) homeDraw(); else homeLoad(); }, hre: () => homeLoad(), hall: () => switchPage('revisit-plan'), hlate: () => { var l = H.plans.filter(p => stOf(p) === 'late').sort(byT); go({ view: 'list', status: 'late', date: l.length ? l[l.length - 1].date : D.today }); },
         new: k => openForm({ date: k || '' }), day: k => dayDlg(k), open: k => { closePop(); detail(findP(k)); }, mopen: k => meetDetail(k),
         edit: k => { closePop(); var p = findP(k); if (p) openForm(p); }, cancel: k => { closePop(); var p = findP(k); if (p) cancelDlg(p); }, docancel: k => doCancel(findP(k)), result: k => { closePop(); record(findP(k)); },
         save: () => savePlan(), close: () => Swal.close(), godata: () => { Swal.close(); switchPage('data'); }, toplan: () => switchPage('revisit-plan'),
@@ -29465,7 +29384,8 @@
             load().then(function () { if (first && w.zip) { $('vsOffice').value = w.zip; draw(); } });
         },
         month: function () { var el = $('visitSummaryClosed'), y = add(nowYmd(), -1).slice(0, 7); if (el) { el.hidden = !allowed(); closed(el, y + '-01', mEnd(y)); } },
-        clear: function () { D = blank(); D.who = ''; I = { rem: [], meets: [], week: null, adds: [], seen: '', addsNew: false }; CU = null; Object.keys(CL).forEach(k => { CL[k].q++; CL[k].items = null; if (CL[k].el) CL[k].el.innerHTML = ''; }); if ($('vsBody')) $('vsBody').innerHTML = ''; var l = $('vsLead'); if (l) { l.open = false; $('vsLeadBody').innerHTML = ''; } window.thpVisitPlanReset(); }
+        home: home,
+        clear: function () { H = { ym: '', plans: [], meets: [], at: 0, seq: H.seq + 1, sel: '', err: '' }; if ($('homePlanBody')) { $('homePlanBody').innerHTML = ''; $('hmKpiToday').innerHTML = ''; } D = blank(); D.who = ''; I = { rem: [], meets: [], week: null, adds: [], seen: '', addsNew: false }; CU = null; Object.keys(CL).forEach(k => { CL[k].q++; CL[k].items = null; if (CL[k].el) CL[k].el.innerHTML = ''; }); if ($('vsBody')) $('vsBody').innerHTML = ''; var l = $('vsLead'); if (l) { l.open = false; $('vsLeadBody').innerHTML = ''; } window.thpVisitPlanReset(); }
     };
 })();
 </script>
@@ -36719,7 +36639,7 @@
         <span id="manualSectionCount">คู่มือฉบับสมบูรณ์ (12 หมวดหมู่)</span>
       </span>
       <span class="text-gray-300">|</span>
-      <span class="text-gray-400">อัปเดต พ.ย. 2569</span>
+      <span class="text-gray-400">อัปเดต ธ.ค. 2569</span>
     </div>
   </div>
 
@@ -36793,28 +36713,36 @@
           </thead>
           <tbody>
             <tr>
-              <td><b>ปุ่มลัด 4 เมนู (Quick Actions)</b></td>
-              <td>ทางลัดด่วนสำหรับ <b>เพิ่มการเข้าพบ</b>, <b>สร้างภาพข่าว</b>, <b>อัตราค่าบริการ</b> และ <b>สรุปการเข้าพบ (ภาพรวมรายเดือน)</b></td>
+              <td><b>ปุ่มลัดด้านบน</b></td>
+              <td>ทางลัดด่วนสำหรับ <b>เพิ่มการเข้าพบ</b>, <b>สร้างภาพข่าว</b>, <b>อัตราค่าบริการ</b> <b>สรุปการเข้าพบ (ภาพรวมรายเดือน)</b> และ <b>วางแผนเข้าพบ</b></td>
             </tr>
             <tr>
-              <td><b>การ์ดสัญญาขนส่งที่ต้องขยายระยะเวลา สำหรับปี 2570</b><br><span class="manual-badge mt-1">ตามสิทธิ์พื้นที่</span></td>
-              <td>แสดงกราฟวงแหวนสัดส่วนการดาวน์โหลด (% ทศนิยม 2 ตำแหน่ง), ตัวเลข 4 ช่อง (สัญญาที่ต้องขยาย / ดาวน์โหลดแล้ว / เปิดดูแล้ว / ยังไม่มีใครเปิด พร้อมป้าย <b>"ต้องติดตาม"</b>) และแถบความคืบหน้าแยกจังหวัด + ศป.อุบลราชธานี / ศป.สกลนคร (สำหรับ Admin) หรือแยกที่ทำการเรียงจากน้อยไปมาก (สำหรับ ปจ.) คลิกแถวเพื่อไปหน้า <b>ไฟล์สัญญา</b> ได้ทันที (ไม่นับลูกค้าที่ยกเลิกสัญญา)</td>
+              <td><b>แถบตัวเลข 4 ช่อง</b></td>
+              <td>นัดวันนี้ (เข้าพบแล้วและเลยกำหนด กดที่ "เลยกำหนด" เพื่อดูรายการ), เข้าพบเดือนนี้, รายได้เดือนนี้ และการต่อสัญญาปี 2570 เทียบเป้าหมาย (เขียว ≥100%, ส้ม 50–99%, แดง &lt;50%)</td>
+            </tr>
+            <tr>
+              <td><b>ปฏิทินนัดหมายลูกค้า</b></td>
+              <td>จุดใต้วันที่บอกสถานะนัด: เขียว เข้าพบแล้ว, ส้ม รอเข้าพบ, แดง เลยกำหนด, เขียวเข้ม ประชุม ตัวเลขวันที่สีแดงคือวันหยุดราชการ คลิกวันเพื่อดูนัดของวันนั้น หรือกด <b>"เปิดแผนทั้งหมด"</b> (ดูวิธีใช้ในข้อ 3.3)</td>
+            </tr>
+            <tr>
+              <td><b>ความคืบหน้าต่อสัญญาขนส่ง ปี 2570</b><br><span class="manual-badge mt-1">ตามสิทธิ์พื้นที่</span></td>
+              <td>แถบสีบอกว่าสัญญาอยู่ขั้นไหน (ยังไม่เปิด / เปิดดูอย่างเดียว / ดาวน์โหลดรอส่งกลับ / ส่งฉบับใหม่แล้ว / ไม่ต่อสัญญา) และความคืบหน้าแยกพื้นที่ คลิกพื้นที่เพื่อไปหน้า <b>ไฟล์สัญญา</b> กด <b>"ดูรายละเอียดเพิ่ม"</b> เพื่อดูลูกค้าเดิม/รายใหม่ การเปิดและดาวน์โหลดไฟล์แยกพื้นที่ และกำหนดส่ง</td>
             </tr>
             <tr>
               <td><b>การ์ดลูกค้า Active</b><br><span class="manual-badge mt-1">ตามสิทธิ์พื้นที่</span></td>
               <td>สรุปจำนวนลูกค้าที่ทำสัญญา เทียบจำนวนรายที่มีการฝากส่งในปีล่าสุดและเดือนล่าสุด (ไม่รวมลูกค้ายกเลิกสัญญา) คลิก <b>"ดูรายละเอียด"</b> เพื่อเปิดหน้า <b>ลูกค้าแต่ละ Package</b></td>
             </tr>
             <tr>
-              <td><b>การ์ดสถิติการเข้าพบลูกค้า</b></td>
-              <td>แสดงจำนวนการเข้าพบประจำเดือนปัจจุบันและกราฟแนวโน้ม 10 วันล่าสุด คลิกการ์ดเพื่อเปิดหน้า <b>ข้อมูลการเข้าพบลูกค้า</b></td>
+              <td><b>การเข้าพบ 10 วันล่าสุด</b></td>
+              <td>กราฟจำนวนการเข้าพบรายวัน ชี้ที่แท่งเพื่อดูแยกกลุ่มบริการ กด <b>"ดูรายละเอียด"</b> เพื่อเปิดหน้า <b>ข้อมูลการเข้าพบลูกค้า</b></td>
             </tr>
             <tr>
-              <td><b>การ์ดสถิติรายได้</b></td>
-              <td>แสดงรายได้สะสม (ตัวเลขเต็ม 2 ตำแหน่ง) เทียบเป้าหมายและปีก่อน พร้อมกราฟ 10 อันดับ โดยดึงข้อมูลล่าสุดจากเซิร์ฟเวอร์เสมอ คลิกการ์ดเพื่อเปิดหน้า <b>สรุปการใช้บริการ</b></td>
+              <td><b>ลูกค้ารายได้สูงสุด</b></td>
+              <td>5 อันดับแรกของเดือน กด <b>"ดูครบ 10 อันดับ"</b> เพื่อดูเพิ่ม ชี้ที่ชื่อเพื่อดูบริการที่ใช้และยอดย้อนหลัง 12 เดือน กด <b>"ดูรายละเอียด"</b> เพื่อเปิดหน้า <b>สรุปการใช้บริการ</b></td>
             </tr>
             <tr>
               <td><b>สินค้า BigLot แนะนำ</b></td>
-              <td>สไลด์สินค้าโปรโมชันราคาพิเศษสำหรับทีมขายนำไปเสนอขายและกดสั่งซื้อได้ทันที</td>
+              <td>รายการสินค้าราคาพิเศษ คลิกสินค้าเพื่อเพิ่มลงตะกร้าในหน้าสินค้า BigLot</td>
             </tr>
           </tbody>
         </table>
@@ -36908,6 +36836,19 @@
         <li><b>สร้างภาพข่าว (Post News):</b> สร้างภาพข่าวประชาสัมพันธ์กิจกรรมทีมขาย เลือกภาพแม่แบบ ใส่ข้อความและรูปภาพ (รองรับปุ่ม <b>รวมรูปภาพ</b> และ <b>เริ่มใหม่</b>) แล้วกด <b>ดาวน์โหลด</b> เพื่อนำไปเผยแพร่ได้ทันที</li>
         <li><b>เป้าหมายการเข้าพบลูกค้า:</b> แสดงตารางเป้าหมายการเข้าพบลูกค้าปีถัดไป (อ้างอิงฐานเป้าหมายปีก่อนหน้า) แบบรายที่ทำการ-รายเดือน พร้อมแท็บ <b>รายที่ทำการ / สรุปแยกทีม / สรุปแยกจังหวัด</b> (คลิกแถวทีมหรือจังหวัดเพื่อเจาะดูรายที่ทำการได้) และปุ่มส่งออก <b>Excel</b> <span class="manual-badge manual-badge-gray">ทุกคนดูได้ · Admin กดบันทึกเป้าลงชีตได้</span></li>
       </ul>
+
+      <h3 class="font-bold text-gray-800 text-base pt-2">3.3 แผนเข้าพบลูกค้า</h3>
+      <div class="manual-tip">
+        <i class="fas fa-circle-info mr-1.5 text-blue-600"></i> <b>แผนนับเป็น Lead เท่านั้น</b> จะนับเป็นการเข้าพบเมื่อรายงานผลแล้ว
+      </div>
+      <ol class="list-decimal list-inside space-y-2 pl-1">
+        <li><b>วางแผน:</b> กด <b>"วางแผนเข้าพบ"</b> ที่หน้าหลักหรือหน้าแผนเข้าพบลูกค้า เลือกลูกค้า วันที่ เวลา กิจกรรม และกลุ่มลูกค้า ช่องที่มี * ต้องกรอก ถ้าเลือกตรงวันหยุดราชการหรือซ้ำกับนัดอื่น ระบบจะเตือนก่อนบันทึก</li>
+        <li><b>เลื่อนหรือยกเลิกนัด:</b> กดที่นัด แล้วเลือก <b>"แก้ไข"</b> เพื่อเปลี่ยนวันเวลา หรือ <b>"ยกเลิกนัด"</b> พร้อมเลือกเหตุผล</li>
+        <li><b>รายงานผล:</b> เมื่อถึงวันนัด กดที่นัดแล้วเลือก <b>"รายงานผลการเข้าพบ"</b> ระบบเปิดฟอร์มเพิ่มข้อมูลใหม่และเติมข้อมูลจากแผนให้ กรอกผล แนบรูป แล้วบันทึก นัดจะเปลี่ยนเป็น "เข้าพบแล้ว"</li>
+        <li><b>ให้โทรศัพท์เตือน:</b> กดที่นัดแล้วเลือก <b>"เพิ่มลงปฏิทินมือถือ"</b> เปิดไฟล์ที่ดาวน์โหลดแล้วกดเพิ่ม โทรศัพท์จะเตือนล่วงหน้า 1 วันและ 1 ชั่วโมงแม้ไม่ได้เปิดเว็บ ถ้าเลื่อนหรือยกเลิกนัดภายหลัง ให้แก้ในปฏิทินมือถือด้วย เพราะปฏิทินมือถือไม่เปลี่ยนตามเอง</li>
+        <li><b>รับทราบประชุม:</b> เมื่อ Admin แจ้งประชุม จะเห็นที่กระดิ่ง กด <b>"รับทราบ"</b> ช่วงเวลาประชุมจะวางแผนเข้าพบไม่ได้ ถ้ามีนัดเดิมชนกับประชุม ให้กดเลื่อนนัดจากกระดิ่ง</li>
+        <li><b>รายงานสรุป:</b> กด <b>"รายงานสรุป"</b> ในหน้าแผน เลือกวัน สัปดาห์ เดือน หรือช่วงวันที่ แล้วดาวน์โหลด PDF หรือ Excel ปจ. จะได้รับรายงานแผนของสัปดาห์หน้าที่กระดิ่งทุกวันศุกร์</li>
+      </ol>
     </div>
   </section>
 
@@ -38370,10 +38311,7 @@
                                 if (typeof window.renderHomeAds === 'function') window.renderHomeAds(window.bigLotProducts);
                             } else {
                                 container.classList.remove('hidden');
-                                grid.innerHTML = `<div class="col-span-full py-10 flex flex-col items-center justify-center text-gray-400">
-                                    <i class="fas fa-circle-notch fa-spin text-3xl mb-3 text-orange-400"></i>
-                                    <p class="text-sm font-medium">กำลังจัดเตรียมดีลพิเศษสำหรับคุณ...</p>
-                                </div>`;
+                                grid.innerHTML = '<span class="thp-skel" style="height:52px;margin:8px 0"></span>'.repeat(4);
                                 if (typeof window.fetchBigLotProducts === 'function') {
                                     window.fetchBigLotProducts(products => {
                                         if (typeof window.renderHomeAds === 'function') {
@@ -38385,6 +38323,7 @@
                         }
                         setTimeout(() => {
                             if (typeof updateHomeVisitSummary === 'function') updateHomeVisitSummary();
+                            if (window.thpVP) window.thpVP.home(); // ปฏิทินนัดหมายย่อ + นัดวันนี้
                             if (typeof window.loadHomeContractSummary === 'function') window.loadHomeContractSummary(false); // สรุปสัญญาที่ต้องขยาย (ผู้ใช้ขอ 2026-11-23)
                             if (typeof window.thpPromoShow === 'function') window.thpPromoShow(); // popup อินโฟกราฟิกสัญญาปี 2570 (ผู้ใช้ขอ 2026-11-27)
                         }, 300);
@@ -39140,69 +39079,15 @@
             container.classList.remove('hidden', '!hidden');
         }
         
-        let adsHtml = '';
-        recommendedList.forEach(p => {
-            const priceFormatted = Number(p.price || 0).toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-            
-            let imageHTML = '';
-            const processedImageUrl = typeof window.transformGoogleDriveUrl === 'function' ? window.transformGoogleDriveUrl(p.image) : p.image;
-            if (processedImageUrl && processedImageUrl.trim() !== '') {
-                imageHTML = `<img src="${window.escapeHtml(processedImageUrl)}" alt="${window.escapeHtml(p.name)}" class="w-full h-auto object-contain group-hover:scale-105 transition-transform duration-700 ease-out" onerror="window.handleProductImageError &amp;&amp; window.handleProductImageError(this)">
-                             <div class="hidden absolute inset-0 bg-gradient-to-br from-orange-100 to-amber-50 flex-col items-center justify-center text-orange-400 z-0">
-                                 <div class="absolute inset-0 bg-white/10 opacity-30 pointer-events-none" style="background-image: radial-gradient(#ea580c 0.75px, transparent 0.75px); background-size: 12px 12px;"></div>
-                                 <i class="fas fa-box-open text-4xl mb-2 filter drop-shadow-sm"></i>
-                                 <span class="text-[10px] text-orange-600/70 font-bold tracking-wide">${window.escapeHtml(p.code)}</span>
-                             </div>`;
-            } else {
-                imageHTML = `
-                    <div class="absolute inset-0 bg-gradient-to-br from-orange-100 to-amber-50 flex flex-col items-center justify-center text-orange-400 z-0">
-                        <div class="absolute inset-0 bg-white/10 opacity-30 pointer-events-none" style="background-image: radial-gradient(#ea580c 0.75px, transparent 0.75px); background-size: 12px 12px;"></div>
-                        <i class="fas fa-box-open text-4xl mb-2 filter drop-shadow-sm"></i>
-                        <span class="text-[10px] text-orange-600/70 font-bold tracking-wide">${window.escapeHtml(p.code)}</span>
-                    </div>`;
-            }
-            
-            adsHtml += `
-                <div class="swiper-slide h-auto pt-2 pb-6">
-                    <div onclick="window.clickRecommendAd('${window.escapeJs(p.code)}')"
-                        class="bg-white flex flex-col h-full relative hover:shadow-[0_15px_30px_-5px_rgba(0,0,0,0.1)] transition-all duration-300 cursor-pointer border border-gray-100 group overflow-hidden rounded-2xl shadow-sm">
-                        
-                        <!-- Top Glowing Corner Light Effect -->
-                        <div class="absolute -top-10 -right-10 w-24 h-24 bg-orange-400/5 rounded-full blur-2xl transition-all duration-500 z-0"></div>
-                        
-                        <!-- Product Image -->
-                        <div class="relative w-full overflow-hidden bg-gray-50 flex items-center justify-center z-10 shrink-0">
-                            ${imageHTML}
-                        </div>
-                        
-                        <!-- Removed Info Section as requested -->
-                    </div>
-                </div>
-            `;
-        });
-        grid.innerHTML = adsHtml;
-        
-        // Initialize Swiper
-        if (typeof Swiper !== 'undefined') {
-            if (window.homeAdsSwiper) {
-                window.homeAdsSwiper.destroy(true, true);
-            }
-            window.homeAdsSwiper = new Swiper('.biglot-swiper-container', {
-                slidesPerView: 1,
-                centeredSlides: true,
-                spaceBetween: 20,
-                loop: true,
-                autoplay: {
-                    delay: 5000,
-                    disableOnInteraction: false,
-                    pauseOnMouseEnter: true
-                },
-                pagination: {
-                    el: '.swiper-pagination',
-                    clickable: true,
-                }
-            });
-        }
+        // รายการสินค้าแบบกะทัดรัด (2026-12-29) คลิก = เพิ่มลงตะกร้าเหมือนเดิม
+        const esc = window.escapeHtml;
+        grid.innerHTML = recommendedList.map(p => {
+            const img = String((typeof window.transformGoogleDriveUrl === 'function' ? window.transformGoogleDriveUrl(p.image) : p.image) || '').trim();
+            const price = Number(p.price || 0).toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            return `<button type="button" class="hm-pd" onclick="window.clickRecommendAd('${window.escapeJs(p.code)}')" title="เพิ่มลงตะกร้า: ${esc(p.name)}">
+                <span class="im">${img ? `<img src="${esc(img)}" alt="" loading="lazy" onerror="this.parentElement.innerHTML='<i class=&quot;fas fa-box-open&quot;></i>'">` : '<i class="fas fa-box-open" aria-hidden="true"></i>'}</span>
+                <span><b>${esc(p.name)}</b><small>${price} บาท</small></span></button>`;
+        }).join('');
     };
 
     // 🛍️ CLICK HANDLER: click recommend product on homepage
@@ -42005,9 +41890,7 @@
                 if (typeof window.thpSkeletonText === 'function') window.thpSkeletonText(monthSpan, 'h-3.5 w-12');
                 const countBox = document.getElementById('homeSummaryCountContainer');
                 if (countBox && !countBox.querySelector('.thp-skel')) {
-                    countBox.className = 'w-full';
-                    countBox.innerHTML = '<div class="w-full flex flex-col items-center gap-3 py-2" aria-hidden="true">' +
-                        '<span class="thp-skel h-12 w-32"></span><span class="thp-skel h-3 w-2/3"></span><span class="thp-skel h-2 w-full"></span></div>';
+                    countBox.innerHTML = '<span class="thp-skel" style="height:26px;width:60%;margin:5px 0"></span><div class="bar"></div><small>กำลังโหลด</small>';
                 }
                 const chartSkel = document.getElementById('homeVisitChartSkeleton');
                 if (chartSkel) { chartSkel.className = 'absolute inset-0 thp-skel rounded-xl'; }
@@ -42274,112 +42157,22 @@
 
         // Removed province/recorder name display
 
-        // Helper: คำนวณ class ขนาดตัวอักษรเริ่มต้นตามความยาวของตัวเลข เพื่อให้แสดงผลในกรอบสี่เหลี่ยมได้พอดี
-        function getAdaptiveKpiClass(val) {
-            var len = String(val || '').trim().length;
-            if (len <= 6) return 'text-2xl xl:text-3xl';
-            if (len <= 8) return 'text-xl xl:text-2xl';
-            if (len <= 10) return 'text-lg xl:text-xl';
-            if (len <= 12) return 'text-base xl:text-lg';
-            if (len <= 14) return 'text-[14px] xl:text-[15px]';
-            if (len <= 16) return 'text-[12px] xl:text-[13px]';
-            return 'text-[11px]';
-        }
+        const hd = document.getElementById('hmDate');
+        if (hd) hd.textContent = date.toLocaleDateString('th-TH-u-ca-buddhist', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).replace(/^วัน/, 'วัน').replace(/ที่ /, ' ').replace(/พ\.ศ\. /, '');
 
-        // Helper: ตรวจสอบและลดขนาดตัวอักษรลงอัตโนมัติหากยาวเกินความกว้างของกรอบสี่เหลี่ยม (Auto-Fit)
-        function autoFitAllKpiValues() {
-            var elements = document.querySelectorAll('[data-kpi-autofit="true"]');
-            elements.forEach(function(el) {
-                var parent = el.parentElement;
-                if (!parent || parent.clientWidth <= 0) return;
-                
-                el.style.whiteSpace = 'nowrap';
-                el.style.display = 'inline-block';
-                el.style.maxWidth = '100%';
-                
-                var availableWidth = parent.clientWidth - 4;
-                if (availableWidth <= 0) return;
-                
-                var maxPx = parseInt(el.getAttribute('data-max-size') || '28', 10);
-                var minPx = parseInt(el.getAttribute('data-min-size') || '10', 10);
-                var curSize = parseFloat(window.getComputedStyle(el).fontSize) || maxPx;
-                curSize = Math.min(curSize, maxPx);
-                
-                var safety = 0;
-                while (el.scrollWidth > availableWidth && curSize > minPx && safety < 40) {
-                    curSize -= 0.5;
-                    el.style.fontSize = curSize + 'px';
-                    safety++;
-                }
-            });
-        }
-
-        // แผงตัวเลขหลัก (ใช้ร่วมกันทั้งการ์ดเข้าพบและรายได้): ตัวเลขใหญ่ 1 ตัว + เป้าหมาย + แถบความคืบหน้า
-        function buildKpiPanel(o) {
-            const hasTarget = o.target > 0;
-            let pct = hasTarget ? (o.value / o.target) * 100 : 0;
-            pct = pct < 10 ? Math.round(pct * 10) / 10 : Math.round(pct);
-            const done = pct >= 100;
-            const barColor = done ? 'bg-emerald-500' : o.bar;
-            const pctColor = done ? 'text-emerald-600' : o.pctColor;
-            return `
-                <div class="w-full px-1">
-                    <div class="flex items-end justify-between gap-3">
-                        <div class="min-w-0 flex-1">
-                            <div class="text-[11px] font-semibold text-gray-500 flex items-center gap-1.5 whitespace-nowrap"><i class="fas ${o.icon} ${o.iconColor}"></i> ${o.label}</div>
-                            <div class="mt-1 flex items-baseline gap-1.5 overflow-hidden">
-                                <span class="text-4xl font-black tracking-tight ${o.valueColor} leading-none whitespace-nowrap inline-block max-w-full" data-kpi-autofit="true" data-max-size="40" data-min-size="16" title="${o.valueTitle}">${o.valueText}</span>
-                                <span class="text-xs font-bold text-gray-400 whitespace-nowrap">${o.unit}</span>
-                            </div>
-                        </div>
-                        <div class="text-right shrink-0">
-                            <div class="text-[11px] font-semibold text-gray-500 flex items-center justify-end gap-1"><i class="fas fa-bullseye text-gray-400"></i> เป้าหมาย</div>
-                            <div class="mt-1 text-lg font-black text-gray-700 leading-none whitespace-nowrap" title="${o.targetTitle || ''}">${hasTarget ? o.targetText : '<span class="text-sm font-medium text-gray-400">ยังไม่กำหนด</span>'}</div>
-                        </div>
-                    </div>
-                    ${hasTarget ? `
-                    <div class="mt-3">
-                        <div class="flex justify-between items-center mb-1">
-                            <span class="text-[11px] font-medium text-gray-500">ความสำเร็จ</span>
-                            <span class="text-sm font-black ${pctColor}">${pct}%</span>
-                        </div>
-                        <div class="w-full bg-gray-100 rounded-full h-2 overflow-hidden">
-                            <div class="${barColor} h-full rounded-full transition-all duration-700" style="width: ${Math.min(pct, 100)}%"></div>
-                        </div>
-                    </div>` : ''}
-                </div>`;
-        }
-
-        // auto-fit ตัวเลขให้พอดีกรอบ
-        function autoFitAllKpiValues() {
-            document.querySelectorAll('[data-kpi-autofit="true"]').forEach(function(el) {
-                const parent = el.parentElement;
-                if (!parent || parent.clientWidth <= 0) return;
-                const maxPx = parseInt(el.getAttribute('data-max-size') || '36', 10);
-                const minPx = parseInt(el.getAttribute('data-min-size') || '12', 10);
-                let size = maxPx;
-                el.style.fontSize = size + 'px';
-                const avail = parent.clientWidth - 40;
-                let guard = 0;
-                while (el.scrollWidth > avail && size > minPx && guard++ < 60) { size -= 1; el.style.fontSize = size + 'px'; }
-            });
+        // ตัวเลข 1 ช่องในแถบบน: ค่า + แถบ + เทียบเป้า (สีตามเกณฑ์กลาง ≥100 เขียว · 50–99 ส้ม · ต่ำกว่า 50 แดง)
+        function kpiHtml(value, valueText, unit, target, targetText) {
+            const p = target > 0 ? value / target * 100 : 0;
+            return `<div class="v">${valueText} <em>${unit}</em></div><div class="bar"><i style="width:${Math.min(p, 100)}%;background:${p >= 100 ? '#22c55e' : p >= 50 ? '#f97316' : '#ef4444'}"></i></div><small>${target > 0 ? 'ทำได้ ' + p.toFixed(2) + '% · เป้า ' + targetText : 'ยังไม่กำหนดเป้าหมาย'}</small>`;
         }
 
         const countContainer = document.getElementById('homeSummaryCountContainer');
         if (countContainer) {
-            countContainer.className = "w-full";
-            countContainer.innerHTML = buildKpiPanel({
-                label: 'เข้าพบแล้ว', icon: 'fa-walking', iconColor: 'text-orange-500', unit: 'ครั้ง',
-                value: myMonthlyCount, valueText: myMonthlyCount.toLocaleString(), valueTitle: myMonthlyCount.toLocaleString() + ' ครั้ง',
-                valueColor: 'text-orange-600', border: 'border-orange-100',
-                target: myTarget, targetText: myTarget.toLocaleString(), targetTitle: myTarget.toLocaleString() + ' ครั้ง',
-                bar: 'bg-orange-500', pctColor: 'text-orange-600'
-            });
-            setTimeout(autoFitAllKpiValues, 30);
+            countContainer.innerHTML = kpiHtml(myMonthlyCount, myMonthlyCount.toLocaleString(), 'ครั้ง', myTarget, myTarget.toLocaleString() + ' ครั้ง');
         }
 
         const monthRevSpan = document.getElementById('homeSummaryRevMonth');
-        if (monthRevSpan) monthRevSpan.textContent = thaiMonths[revMonth] + ' ' + (revYear + 543) + (revIsFallback ? ' (ล่าสุดที่มีข้อมูล)' : '') + (window.thpRevHub && window.thpRevHub() ? ' · จ.' + window.thpRevHub() : '');
+        if (monthRevSpan) monthRevSpan.textContent = thaiMonths[revMonth] + ' ' + (revYear + 543) + (revIsFallback ? ' (ล่าสุด)' : '') + (window.thpRevHub && window.thpRevHub() ? ' · จ.' + window.thpRevHub() : '');
 
         const revContainer = document.getElementById('homeSummaryRevContainer');
         if (revContainer) {
@@ -42389,43 +42182,13 @@
                 return v.toLocaleString('en-US', { maximumFractionDigits: 0 });
             };
             const renderRevUI = function(actualRevVal) {
-                revContainer.className = "w-full";
                 if (window.__homeRevError) {
-                    revContainer.innerHTML = `
-                        <div class="w-full bg-red-50 border border-red-100 rounded-2xl p-4 text-center">
-                            <div class="text-sm font-bold text-red-600"><i class="fas fa-exclamation-triangle mr-1"></i> โหลดข้อมูลรายได้ไม่สำเร็จ</div>
-                            <button type="button" class="mt-2 text-xs font-bold text-white bg-red-500 hover:bg-red-600 px-3 py-1.5 rounded-full" onclick="event.stopPropagation(); window.__homeRevError = false; window.globalRevenueData = undefined; updateHomeVisitSummary(true);"><i class="fas fa-redo mr-1"></i> ลองใหม่</button>
-                        </div>`;
+                    revContainer.innerHTML = '<div style="color:#b91c1c;font-weight:600;padding:6px 0">โหลดข้อมูลรายได้ไม่สำเร็จ</div><button type="button" class="lk" onclick="window.__homeRevError = false; window.globalRevenueData = undefined; updateHomeVisitSummary(true);">ลองใหม่</button>';
                     return;
                 }
-                revContainer.innerHTML = buildKpiPanel({
-                    label: 'รายได้สะสม', icon: 'fa-coins', iconColor: 'text-green-600', unit: 'บาท',
-                    // รายได้สะสมแสดงตัวเลขเต็ม ไม่ย่อเป็น "ล้าน" (ผู้ใช้ขอ 2026-11-20) — ขนาดตัวอักษรปรับเองด้วย autoFitAllKpiValues
-                    value: actualRevVal, valueText: actualRevVal.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
-                    valueTitle: actualRevVal.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' บาท',
-                    valueColor: 'text-green-600', border: 'border-green-100',
-                    target: myRevTarget, targetText: formatCompactBaht(myRevTarget),
-                    targetTitle: myRevTarget.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' บาท',
-                    bar: 'bg-green-500', pctColor: 'text-green-700'
-                });
-                setTimeout(autoFitAllKpiValues, 30);
+                // รายได้แสดงตัวเลขเต็ม ไม่ย่อเป็น "ล้าน" (ผู้ใช้ขอ 2026-11-20) เป้าแสดงแบบย่อ
+                revContainer.innerHTML = kpiHtml(actualRevVal, actualRevVal.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }), 'บาท', myRevTarget, '<span title="' + myRevTarget.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' บาท">' + formatCompactBaht(myRevTarget) + (Math.abs(myRevTarget) >= 1000000 ? 'บาท' : ' บาท') + '</span>');
             };
-
-            // แนบ ResizeObserver เพื่อคำนวณขนาดตัวอักษรใหม่อัตโนมัติเมื่อขนาดหน้าจอเปลี่ยน
-            if (typeof ResizeObserver !== 'undefined' && !window.__kpiResizeObserverAttached) {
-                window.__kpiResizeObserverAttached = true;
-                let roFrame = 0;
-                const ro = new ResizeObserver(function() {
-                    // เลื่อนไปเฟรมถัดไป กัน ResizeObserver loop (ปรับขนาดตัวอักษรในกรอบที่กำลังถูกสังเกต)
-                    cancelAnimationFrame(roFrame);
-                    roFrame = requestAnimationFrame(autoFitAllKpiValues);
-                });
-                if (countContainer) ro.observe(countContainer);
-                if (revContainer) ro.observe(revContainer);
-                window.addEventListener('resize', function() {
-                    autoFitAllKpiValues();
-                });
-            }
 
             const calcActualRev = function(data) {
                 let sum = 0;
@@ -42454,8 +42217,7 @@
             if (window.globalRevenueData && window.__homeRevFresh) renderRevUI(calcActualRev(revenueRowsToProcess || []));
             else if (!window.__homeRevFresh) {
                 // ยังไม่ได้ข้อมูลล่าสุด (มีแต่แคชในเครื่อง) → skeleton แทนตัวเลขเก่า
-                revContainer.className = 'flex flex-col items-center justify-center mt-2 w-full px-2';
-                revContainer.innerHTML = '<div class="grid grid-cols-2 xl:grid-cols-3 gap-2 w-full"><div class="col-span-2 xl:col-span-1 thp-skel rounded-xl h-[88px] w-full"></div><div class="thp-skel rounded-xl h-[88px] w-full"></div><div class="thp-skel rounded-xl h-[88px] w-full"></div></div>';
+                revContainer.innerHTML = '<span class="thp-skel" style="height:26px;width:60%;margin:5px 0"></span><div class="bar"></div><small>กำลังโหลด</small>';
                 if (monthRevSpan) monthRevSpan.textContent = '...';
             }
         }
@@ -42481,20 +42243,10 @@
         if (typeof Chart !== 'undefined' && chartCanvas) {
             const ctx = chartCanvas.getContext('2d');
             window.homeVisitChartInstance = new Chart(ctx, {
-                type: 'line',
+                type: 'bar',
                 data: {
                     labels: labels,
-                    datasets: [{
-                        label: 'เข้าพบ',
-                        data: data,
-                        borderColor: 'rgba(249, 115, 22, 1)',
-                        backgroundColor: 'rgba(249, 115, 22, 0.1)',
-                        borderWidth: 2,
-                        pointBackgroundColor: 'rgba(249, 115, 22, 1)',
-                        pointRadius: 4,
-                        fill: true,
-                        tension: 0.3
-                    }]
+                    datasets: [{ label: 'เข้าพบ', data: data, backgroundColor: '#0b3d2e', hoverBackgroundColor: '#c2410c', borderRadius: 6, maxBarThickness: 46 }]
                 },
                 options: {
                     responsive: true,
@@ -42522,13 +42274,13 @@
                             }
                         },
                         datalabels: {
-                            color: '#c2410c', // orange-700 for better visibility
+                            color: '#1f2937',
                             align: 'top',
                             anchor: 'end',
-                            offset: 4,
+                            offset: 0,
                             font: {
-                                weight: '900',
-                                size: 14
+                                weight: '700',
+                                size: 13
                             },
                             formatter: function(value) {
                                 return value > 0 ? value : '';
@@ -42539,9 +42291,10 @@
                         y: {
                             beginAtZero: true,
                             max: Math.ceil(maxDataValue * 1.2) || 5,
-                            ticks: { stepSize: 1, precision: 0 } 
+                            display: false
                         },
                         x: { 
+                            grid: { display: false },
                             offset: true,
                             ticks: {
                                 maxRotation: 0,
@@ -42745,16 +42498,18 @@
                 
                 tooltipEl.style.transform = `translate(${transformX}, ${transformY})`;
             };
-            revChartCanvas.className = 'w-full h-full flex flex-col justify-between gap-1.5 px-2 pb-1';
-            revChartCanvas.innerHTML = top10Arr.map((c, i) => `
-                <div class="hrt-row">
-                    <span class="hrt-no${i < 3 ? ' is-top' : ''}">${i + 1}</span>
-                    <div class="min-w-0 flex-1">
-                        <div class="flex items-baseline justify-between gap-3"><span class="hrt-name">${window.escapeHtml(showName(c.name))}</span><b class="hrt-val">${c.rev.toLocaleString('en-US', { maximumFractionDigits: 0 })}</b></div>
-                        <div class="hrt-bar"><i class="${i < 3 ? 'is-top' : ''}" style="width:${Math.max(1, c.rev / maxRevValue * 100)}%"></i></div>
-                    </div>
-                </div>`).join('');
-            revChartCanvas.querySelectorAll('.hrt-row').forEach((el, i) => {
+            const wasAll = revChartCanvas.dataset.all === '1';
+            revChartCanvas.className = '';
+            revChartCanvas.innerHTML = '<div class="hm-rank' + (wasAll ? ' all' : '') + '">' + top10Arr.map((c, i) => `
+                <div class="hm-rk"><span class="no">${i + 1}</span><span class="nm">${window.escapeHtml(showName(c.name))}</span><b>${c.rev.toLocaleString('en-US', { maximumFractionDigits: 0 })}</b><div class="bar"><i style="width:${Math.max(1, c.rev / maxRevValue * 100)}%;background:#0b3d2e"></i></div></div>`).join('') + '</div>'
+                + (top10Arr.length > 5 ? '<button type="button" class="lk" aria-expanded="' + wasAll + '">' + (wasAll ? 'แสดง 5 อันดับ' : 'ดูครบ ' + top10Arr.length + ' อันดับ') + '</button>' : '');
+            const more = revChartCanvas.querySelector('.lk');
+            if (more) more.addEventListener('click', () => {
+                const on = revChartCanvas.dataset.all !== '1'; revChartCanvas.dataset.all = on ? '1' : '';
+                revChartCanvas.firstElementChild.classList.toggle('all', on); more.setAttribute('aria-expanded', String(on)); more.textContent = on ? 'แสดง 5 อันดับ' : 'ดูครบ ' + top10Arr.length + ' อันดับ';
+            });
+            const rt = document.getElementById('hmRevT'); if (rt) rt.innerHTML = 'ลูกค้ารายได้สูงสุด ' + thaiMonths[revMonth] + ' ' + (revYear + 543) + ' <small style="font-weight:400">(บาท)</small>';
+            revChartCanvas.querySelectorAll('.hm-rk').forEach((el, i) => {
                 const tip = on => showRevTip({ tooltip: { opacity: on, body: true, dataPoints: [{ dataIndex: i }], caretX: el.offsetWidth / 2, caretY: 0 }, chart: { canvas: el } });
                 el.addEventListener('mouseenter', () => tip(1));
                 el.addEventListener('mouseleave', () => { if (document.getElementById('chartjs-custom-tooltip')) tip(0); });
