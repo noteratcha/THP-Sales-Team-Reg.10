@@ -893,6 +893,7 @@
             '.tpd .r{text-align:right}.tpd .c{text-align:center}.tpd tr.g1 td{background:#f0f7f4;color:#0b3d2e;font-weight:600}.tpd tr.g2 td{font-weight:600}.tpd tr.tt td{background:#f1f5f4;font-weight:700}' +
             '.tpd .foot{position:absolute;left:40px;right:40px;bottom:20px;font-size:10.5px;color:#6b7280;border-top:1px solid #e5e7eb;padding-top:5px;display:flex;justify-content:space-between}';
         // o = { title, sub, boxes:[[ป้าย, ตัวเลข, หมายเหตุ]], image:{title,src}, html (ต่อจากกล่องสรุป ผู้เรียกต้อง escape เอง), cols:[{t,w,a}], rows:[{g,c:[html]}], total:[html], file }
+        //  เสริม: split = ตารางเริ่มหน้าใหม่, heading = หัวข้อเหนือตารางทุกหน้า, after = html ต่อท้ายตาราง (ไม่พอดีหน้า = ยกไปหน้าใหม่ทั้งชุด)
         window.thpPdfPages = function (o) {
             var root = document.createElement('div'); root.className = 'tpd'; root.innerHTML = '<' + 'style>' + CSS + '</' + 'style>'; document.body.appendChild(root);
             var head = '<span class="pn"></span><div class="h"><b>' + esc(o.title) + '</b>' + (o.sub ? '<span>' + esc(o.sub) + '</span>' : '') + '</div>';
@@ -902,13 +903,15 @@
             var cols = '<colgroup>' + o.cols.map(function (c) { return '<col style="width:' + c.w + '%">'; }).join('') + '</colgroup><thead><tr>' + o.cols.map(function (c) { return '<th class="' + (c.a || '') + '">' + esc(c.t) + '</th>'; }).join('') + '</tr></thead>';
             var tr = function (r) { return '<tr class="' + (r.g ? 'g' + r.g : r.tt ? 'tt' : '') + '">' + r.c.map(function (x, i) { return '<td' + (r.c.length === 1 ? ' colspan="' + o.cols.length + '"' : '') + ' class="' + (o.cols[i].a || '') + '">' + x + '</td>'; }).join('') + '</tr>'; };
             var rows = o.rows.concat(o.total ? [{ tt: 1, c: o.total }] : []);
+            var hd = function (k) { return o.heading ? '<p class="ct" style="color:#0b3d2e">' + esc(o.heading) + (k ? ' (ต่อ)' : '') + '</p>' : ''; }, after = o.after ? '<div class="af" style="padding-top:1px">' + o.after + '</div>' : '';
             // วัดความสูงจริงทุกแถวครั้งเดียว แล้วแบ่งหน้า
-            var m = document.createElement('div'); m.className = 'sheet'; m.style.height = 'auto'; m.innerHTML = head + first + '<table>' + cols + '<tbody>' + rows.map(tr).join('') + '</tbody></table>'; root.appendChild(m);
+            var m = document.createElement('div'); m.className = 'sheet'; m.style.height = 'auto'; m.innerHTML = head + first + hd() + '<table>' + cols + '<tbody>' + rows.map(tr).join('') + '</tbody></table>' + after; root.appendChild(m);
             return Promise.all(Array.prototype.map.call(m.querySelectorAll('img'), function (im) { return im.complete ? null : new Promise(function (ok) { im.onload = im.onerror = ok; }); })).then(function () {
                 var t = m.querySelector('table'), hs = Array.prototype.map.call(t.tBodies[0].rows, function (r) { return r.getBoundingClientRect().height; }), th = t.tHead.getBoundingClientRect().height;
-                var top1 = t.offsetTop, topN = 34 + m.querySelector('.h').offsetHeight + 14, LIMIT = 1123 - 58;
+                var top1 = t.offsetTop, hH = o.heading ? t.previousElementSibling.offsetHeight + 10 : 0, topN = 34 + m.querySelector('.h').offsetHeight + 14 + hH, afH = after ? m.querySelector('.af').offsetHeight : 0, LIMIT = 1123 - 58;
                 m.remove();
                 var pages = [[]], y = top1 + th, full = LIMIT - topN - th;
+                if (o.split) { pages.push([]); y = topN + th; }
                 for (var i = 0; i < rows.length; i++) {
                     var need = hs[i];
                     if (rows[i].g) { // ความสูงทั้งกลุ่ม: พอดีหนึ่งหน้า = ยกทั้งกลุ่ม, ยาวกว่าหน้า = หัวกลุ่มต้องมีแถวข้อมูลตามอย่างน้อย 2 แถว
@@ -918,9 +921,11 @@
                     if (y + need > LIMIT && (pages[pages.length - 1].length || pages.length === 1)) { pages.push([]); y = topN + th; }
                     pages[pages.length - 1].push(rows[i]); y += hs[i];
                 }
+                if (after && y + afH > LIMIT) pages.push([]);
+                var seen = 0;
                 pages.forEach(function (p, k) {
                     var s = document.createElement('div'); s.className = 'sheet';
-                    s.innerHTML = head + (k ? '' : first) + (p.length ? '<table>' + cols + '<tbody>' + p.map(tr).join('') + '</tbody></table>' : '') + foot;
+                    s.innerHTML = head + (k ? '' : first) + (p.length ? hd(seen++) + '<table>' + cols + '<tbody>' + p.map(tr).join('') + '</tbody></table>' : '') + (k === pages.length - 1 ? after : '') + foot;
                     s.querySelector('.pn').textContent = String(k + 1); root.appendChild(s);
                 });
                 return { root: root, sheets: Array.prototype.slice.call(root.querySelectorAll('.sheet')) };
@@ -1319,7 +1324,7 @@
     // ตัวอย่างเช่น วันที่ 5 มิ.ย. 2026 เวลา 14:30 น. -> Ver. 2026.06.05.1430
     // เวลาอัพเดตโค้ดครั้งใหญ่ ควรเปลี่ยนเลขเวอร์ชันนี้ด้วย เพื่อล้างแคชเก่าออก
     // ---------------------------------------------------------
-    var APP_VERSION = 'Ver. 2026.1229.1542';
+    var APP_VERSION = 'Ver. 2026.1229.1930';
 
     // ฟังก์ชันซ่อน/แสดงข้อมูลส่วนตัวและ Footer ใน Sidebar
     function toggleSidebarInfo() {
@@ -28606,7 +28611,7 @@
 <div class="vs" id="drRoot">
     <div class="vs-card vs-top">
         <div class="vs-bar"><h3>สำรวจสวนทุเรียน</h3><span class="vs-seg" role="group" aria-label="มุมมอง"><button type="button" data-dr="view" data-k="list">รายสวน</button><button type="button" data-dr="view" data-k="sum">สรุปกล่องที่ต้องการ</button></span><span class="vs-sp"></span>
-            <button type="button" class="vs-b" data-dr="xls"><i class="fas fa-file-excel"></i>Excel</button><button type="button" class="vs-b" data-dr="pdf"><i class="fas fa-file-pdf"></i>รายงาน (PDF)</button><button type="button" class="vs-b p" data-dr="new" id="drNew"><i class="fas fa-plus"></i>สำรวจสวนใหม่</button></div>
+            <button type="button" class="vs-b" data-dr="xls"><i class="fas fa-file-excel"></i>Excel</button><button type="button" class="vs-b" data-dr="pdf"><i class="fas fa-file-pdf"></i>รายงาน (PDF)</button><button type="button" class="vs-b" data-dr="exec"><i class="fas fa-file-pdf"></i>รายงานผู้บริหาร (PDF)</button><button type="button" class="vs-b p" data-dr="new" id="drNew"><i class="fas fa-plus"></i>สำรวจสวนใหม่</button></div>
         <div class="vs-bar"><select id="drOffice" aria-label="กรองที่ทำการ"><option value="">ทุกที่ทำการ</option></select><select id="drBox" aria-label="กรองชนิดกล่อง"><option value="">ทุกชนิดกล่อง</option></select><select id="drChan" aria-label="กรองช่องทางจำหน่าย"><option value="">ทุกช่องทางจำหน่าย</option></select>
             <select id="drMonth" aria-label="กรองเดือนที่เก็บเกี่ยว"><option value="">ทุกเดือนที่เก็บเกี่ยว</option></select><select id="drKeep" aria-label="กรองการสำรองกล่อง"><option value="">สำรองที่สวน: ทั้งหมด</option><option value="y">ต้องการสำรอง</option><option value="n">ไม่ต้องการสำรอง</option></select></div>
         <div class="vs-bar vs-kp" id="drKpi" style="margin-top:14px"></div>
@@ -28644,7 +28649,7 @@
     }
     function draw() {
         document.querySelectorAll('[data-dr="view"]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.k === S.view))); $('drNew').hidden = K.me() === 'viewer';
-        var ok = !!S.items; document.querySelectorAll('[data-dr="xls"],[data-dr="pdf"]').forEach(b => { b.disabled = !ok; });
+        var ok = !!S.items; document.querySelectorAll('[data-dr="xls"],[data-dr="pdf"],[data-dr="exec"]').forEach(b => { b.disabled = !ok; });
         if (!ok) { $('drKpi').innerHTML = ''; $('drBody').innerHTML = '<div class="vs-card vs-emp" role="status"><i class="fas fa-circle-notch fa-spin"></i> กำลังโหลดข้อมูล</div>'; return; }
         var l = shown(), e = K.esc;
         $('drKpi').innerHTML = [['สวนที่สำรวจ', l.length], ['กล่องที่ต้องการ/เดือน', sum(tot(l, 'box'))], ['สวนที่ต้องการสำรอง', l.filter(o => o.keep).length], ['กล่องสำรอง', sum(tot(l, 'spare'))], ['ชิ้นงาน/เดือน', sum(l.map(o => o.qty))], ['สมาชิก Post Family', l.filter(o => o.member).length]].map(x => '<div>' + x[0] + '<b>' + nf(x[1]) + '</b></div>').join('');
@@ -28745,6 +28750,36 @@
         else { o.cols = [{ t: 'สวน', w: 25 }, { t: 'กล่องที่ต้องการ/เดือน', w: 20 }, { t: 'สำรองที่สวน', w: 18 }, { t: 'ช่องทางและสินค้า', w: 23 }, { t: 'ชิ้นงาน/เดือน', w: 14, a: 'r' }]; o.rows = byOffice(l).reduce((a, g) => a.concat({ g: 1, c: [e(K.oName(g)) + ' ' + g.l.length + ' สวน กล่อง ' + nf(sum(g.box)) + ' ใบ/เดือน'] }, g.l.map(x => ({ c: ['<b style="font-weight:600">' + e(x.name) + '</b><small>' + (e(x.member) || 'ยังไม่เป็นสมาชิก') + '</small><small>' + stT(x) + '</small>', boxes(x.box, '<br>') || 'ไม่ต้องการกล่อง', x.keep ? boxes(x.spare, '<br>') : 'ไม่ต้องการ', e(x.chan) + '<small>' + e(x.goods) + (x.months ? '<br>เก็บเกี่ยว ' + mons(x.months) : '') + '</small>', nf(x.qty)] }))), []); }
         window.thpPdf(o);
     }
+    // รายงานผู้บริหาร: หน้า 1 สรุปผล + กราฟ, หน้าถัดไป รายจังหวัด/ที่ทำการ + สวนที่ต้องการมากที่สุด (ผู้ใช้อนุมัติตัวอย่าง 2026-12-29)
+    var EXCSS = '.tpd .ex h2,.tpd .ex-h{font-size:15px;font-weight:600;color:#0b3d2e;margin:15px 0 7px;line-height:1.5}.tpd .ex-h{margin-bottom:12px}.tpd .ex-k{background:#f0f7f4;border-radius:10px;padding:8px 18px 14px}.tpd .ex-k h2{margin:0 0 3px}.tpd .ex-k p{margin:0 0 3px;padding-left:14px;position:relative}.tpd .ex-k p:before{content:"";position:absolute;left:0;top:15px;width:5px;height:5px;border-radius:50%;background:#0b3d2e}.tpd .ex b{font-weight:600}'
+        + '.tpd .ex-4{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:12px}.tpd .ex .bx b{font-size:20px;font-weight:700}.tpd .ex-r{display:grid;grid-template-columns:128px 1fr 235px;gap:12px;align-items:center;height:23px}.tpd .ex-2{display:grid;grid-template-columns:1fr 1fr;gap:30px}.tpd .ex-2 .ex-r{grid-template-columns:120px 1fr 40px}.tpd .ex-b{height:14px;margin-top:14px;border-radius:0 3px 3px 0;background:#0b3d2e}'
+        + '.tpd .ex-m{display:grid;grid-template-columns:repeat(12,1fr);align-items:end;text-align:center;font-size:11.5px}.tpd .ex-m i{display:block;margin:11px 9px 0;background:#0b3d2e;border-radius:3px 3px 0 0}.tpd .ex-m span{display:block;border-top:1px solid #9ca3af;padding:1px 0 4px}.tpd .ex-n{font-size:11px;color:#4b5563}';
+    function exec() {
+        var l = shown(), e = K.esc; if (!l.length) { K.toast('ไม่มีข้อมูลให้ออกรายงาน', 'info'); return; }
+        var N = l.length, B = tot(l, 'box'), R = tot(l, 'spare'), A = sum(B), Q = sum(l.map(o => o.qty)), BN = BS.map((b, i) => (i < 4 ? 'กล่อง ' : '') + b), nb = o => sum(o.box), done = a => a.filter(o => o.st === 'done').length;
+        var pc = (a, b) => (b ? a / b * 100 : 0).toFixed(2) + '%', keep = l.filter(o => o.keep).length, lead = l.filter(o => o.st === 'plan').length, off = l.filter(o => o.st === 'cancel').length, g = byOffice(l);
+        var best = (v, n) => { var m = Math.max.apply(null, v); return { v: m, t: v.map((x, i) => x === m ? n[i] : '').filter(Boolean).join(', ') }; };
+        var mon = MO.map((_, i) => sum(l.filter(o => (',' + o.months + ',').indexOf(',' + (i + 1) + ',') !== -1).map(nb))), pk = best(mon, MO), bb = best(B, BN), bo = best(g.map(x => sum(x.box)), g.map(x => K.oName(x)));
+        var count = (k, list) => list.concat('อื่นๆ').map(x => [x, l.filter(o => x === 'อื่นๆ' ? /(^|, )อื่นๆ: /.test(o[k]) : split(o[k]).indexOf(x) !== -1).length]).filter(x => x[1]).sort((a, b) => b[1] - a[1]);
+        var bar = (t, v, m, r) => '<div class="ex-r"><span>' + t + '</span><div><div class="ex-b" style="width:' + (m ? v / m * 100 : 0) + '%"></div></div><span>' + r + '</span></div>', kp = (a, b, c) => '<div class="bx"><small>' + a + '</small><b>' + b + '</b><small>' + c + '</small></div>';
+        var say = [A ? 'สำรวจแล้ว ' + N + ' สวน ต้องการกล่องรวม <b>' + nf(A) + ' ใบต่อเดือน</b> มากที่สุดคือ' + bb.t + ' ' + nf(bb.v) + ' ใบ (' + pc(bb.v, A) + ')' : 'สำรวจแล้ว ' + N + ' สวน ยังไม่มีสวนที่ต้องการกล่อง',
+            keep ? 'มี ' + keep + ' สวนต้องการสำรองกล่องไว้ที่สวน รวม <b>' + nf(sum(R)) + ' ใบ</b>' : 'ไม่มีสวนที่ต้องการสำรองกล่องไว้ที่สวน',
+            pk.v ? 'เดือนที่ใช้กล่องมากที่สุดคือ <b>' + pk.t + '</b> ประมาณ ' + nf(pk.v) + ' ใบ' : '', g.length > 1 && bo.v ? e(bo.t) + ' มีความต้องการมากที่สุด ' + nf(bo.v) + ' ใบต่อเดือน (' + pc(bo.v, A) + ')' : '',
+            'เข้าพบแล้ว ' + done(l) + ' สวน' + (lead ? ' เหลือ Lead ที่ต้องเข้าพบอีก <b>' + lead + ' สวน</b>' : '') + (off ? ' ยกเลิกนัด ' + off + ' สวน' : '')].filter(Boolean);
+        var html = '<' + 'style>' + EXCSS + '</' + 'style><div class="ex"><div class="ex-k"><h2>สรุปผล</h2>' + say.map(x => '<p>' + x + '</p>').join('') + '</div><div class="ex-4">' + kp('สวนที่สำรวจ', nf(N) + ' สวน', 'Post Family ' + l.filter(o => o.member).length + ' สวน') + kp('กล่องที่ต้องการ', nf(A) + ' ใบ', 'ต่อเดือน') + kp('สำรองที่สวน', nf(sum(R)) + ' ใบ', keep + ' สวน') + kp('ชิ้นงานโดยประมาณ', nf(Q) + ' ชิ้น', 'ต่อเดือน') + '</div>'
+            + '<h2>กล่องที่ต้องการต่อเดือน แยกตามชนิด</h2>' + B.map((v, i) => bar(BN[i], v, bb.v, '<b>' + nf(v) + ' ใบ</b> (' + pc(v, A) + ')' + (R[i] ? ' สำรอง ' + nf(R[i]) : ''))).join('')
+            + '<h2>กล่องที่ต้องใช้ ตามเดือนที่เก็บเกี่ยว (ใบ)</h2>' + (pk.v ? '<div class="ex-m">' + mon.map((v, i) => '<div>' + (v ? (v === pk.v ? '<b>' + nf(v) + '</b>' : nf(v)) + '<i style="height:' + Math.max(2, Math.round(v / pk.v * 95)) + 'px' + (v === pk.v ? ';background:#c2410c' : '') + '"></i>' : '') + '<span>' + MO[i] + '</span></div>').join('') + '</div><div class="ex-n">รวมกล่องต่อเดือนของสวนที่เก็บเกี่ยวในเดือนนั้น นับเฉพาะสวนที่ระบุเดือน</div>' : '<div class="ex-n">ยังไม่มีสวนที่ระบุเดือนที่เก็บเกี่ยวและจำนวนกล่อง</div>')
+            + '<div class="ex-2"><div><h2>ช่องทางการจำหน่าย (สวน)</h2>' + count('chan', CHAN).map(x => bar(x[0], x[1], N, nf(x[1]))).join('') + '</div><div><h2>ชนิดสินค้า (สวน)</h2>' + count('goods', GOODS).map(x => bar(x[0], x[1], N, nf(x[1]))).join('') + '<div class="ex-n" style="margin-top:4px">1 สวนตอบได้มากกว่า 1 ข้อ</div></div></div></div>';
+        // จังหวัด: จากรายชื่อที่ทำการ ถ้าที่ทำการปิดใช้งานแล้วใช้รหัส 2 หลักแรกเทียบ
+        var prov = z => (S.offices.filter(o => o.zip === z)[0] || S.offices.filter(o => o.zip.slice(0, 2) === z.slice(0, 2))[0] || {}).prov || 'อื่นๆ', P = {}; g.forEach(x => { var k = prov(x.zip); (P[k] = P[k] || []).push(x); });
+        var row = (t, a) => [t, nf(a.length)].concat(tot(a, 'box').map(nf), ['<b style="font-weight:700">' + nf(sum(a.map(nb))) + '</b>', nf(sum(tot(a, 'spare'))), nf(sum(a.map(o => o.qty))), done(a) + '/' + a.length]), all = x => x.reduce((a, b) => a.concat(b.l), []);
+        var rows = Object.keys(P).sort((a, b) => sum(all(P[b]).map(nb)) - sum(all(P[a]).map(nb))).reduce((a, k) => a.concat({ g: 1, c: row(e(k), all(P[k])) }, P[k].map(x => ({ c: row(e(K.oName(x)), x.l) }))), []);
+        var top = l.filter(nb).sort((a, b) => nb(b) - nb(a) || b.qty - a.qty).slice(0, 10), td = (x, r) => '<td' + (r ? ' class="r"' : '') + '>' + x + '</td>', th = (x, w, r) => '<th style="width:' + w + '%"' + (r ? ' class="r"' : '') + '>' + x + '</th>';
+        var after = top.length ? '<div class="ex-h">สวนที่ต้องการกล่องมากที่สุด' + (top.length === 10 ? ' 10 อันดับ' : '') + '</div><table><thead><tr>' + th('สวน', 27) + th('ที่ทำการ', 22) + th('กล่อง/เดือน', 11, 1) + th('สำรอง', 8, 1) + th('ชิ้นงาน/เดือน', 12, 1) + th('สถานะ', 20) + '</tr></thead><tbody>' + top.map((o, i) => '<tr>' + td((i + 1) + '. ' + e(o.name)) + td(e(K.oName(o))) + td('<b style="font-weight:700">' + nf(nb(o)) + '</b>', 1) + td(nf(sum(o.spare)), 1) + td(nf(o.qty), 1) + td(stT(o)) + '</tr>').join('') + '</tbody></table>' : '';
+        var t = K.now(), flt = [['drBox', 'ชนิดกล่อง'], ['drChan', 'ช่องทาง'], ['drMonth', 'เดือนที่เก็บเกี่ยว'], ['drKeep', '']].map(x => { var s = $(x[0]), v = s.value.split('\n').filter(Boolean); return v.length ? (x[1] + ' ' + v.map(k => (Array.from(s.options).filter(o => o.value === k)[0] || { text: k }).text).join(', ')).trim() : ''; }).filter(Boolean);
+        window.thpPdf({ title: 'รายงานผลการสำรวจสวนทุเรียน ' + area(), sub: 'ข้อมูลสำรวจครั้งล่าสุดของแต่ละสวน ณ วันที่ ' + K.dS(t) + (flt.length ? ' เฉพาะสวนที่ตรงกับ: ' + flt.join(' / ') : ''), file: 'รายงานผลสำรวจสวนทุเรียน_' + K.beD(t).replace(/\//g, '') + '.pdf', html: html, split: true, heading: 'ความต้องการกล่องรายจังหวัดและที่ทำการ (ใบต่อเดือน)', after: after,
+            cols: [['ที่ทำการ', 22], ['สวน', 6.5], ['S', 7], ['M', 8], ['M+', 8], ['L', 7], ['ตะกร้า', 8.5], ['รวม', 8], ['สำรอง', 8], ['ชิ้นงาน', 8.5], ['เข้าพบแล้ว', 11]].map((c, i) => ({ t: c[0], w: c[1], a: i ? 'r' : '' })), rows: rows, total: row('รวมทั้งหมด', l) });
+    }
     function xls() {
         if (typeof XLSX === 'undefined') { K.toast('ตัวสร้างไฟล์ Excel ยังโหลดไม่เสร็จ', 'warning'); return; }
         var l = shown(); if (!l.length) { K.toast('ไม่มีข้อมูลให้ส่งออก', 'info'); return; }
@@ -28753,7 +28788,7 @@
         XLSX.utils.book_append_sheet(wb, w2.Sheets['สรุปที่ทำการ'], 'สรุปที่ทำการ'); window.thpXlsx(wb, 'สำรวจสวนทุเรียน_' + K.beD(K.now()).replace(/\//g, '') + '.xlsx');
     }
 
-    var A = { view: k => { S.view = k; draw(); }, reload: () => load(), new: () => form(), save: save, open: k => detail(find(k)), edit: () => form(S.cur, true), again: () => form(Object.assign({}, S.cur)), void: del, plan: () => { Swal.close(); switchPage('revisit-plan'); }, pdf: pdf, xls: xls };
+    var A = { view: k => { S.view = k; draw(); }, reload: () => load(), new: () => form(), save: save, open: k => detail(find(k)), edit: () => form(S.cur, true), again: () => form(Object.assign({}, S.cur)), void: del, plan: () => { Swal.close(); switchPage('revisit-plan'); }, pdf: pdf, exec: exec, xls: xls };
     document.addEventListener('click', function (e) {
         if (!e.target.closest) return; var b = e.target.closest('[data-dr]'); if (b) { if (!b.disabled) A[b.dataset.dr](b.dataset.k, b); return; }
         var c = e.target.closest('[data-chips]'); if (!c || !$('drBx')) return;
@@ -37373,6 +37408,7 @@
         <li><b>โทรศัพท์หรือออนไลน์:</b> เลือกวันนัด ระบบสร้างแผนเข้าพบและนับเป็น Lead เมื่อไปพบแล้วให้รายงานผลจากหน้าแผนเข้าพบลูกค้า</li>
         <li><b>สำรวจซ้ำ:</b> กดชื่อสวน แล้วกด <b>"สำรวจอีกครั้ง"</b> ระบบเก็บครั้งเดิมไว้ และใช้ครั้งล่าสุดในยอดรวม</li>
         <li><b>สรุปกล่องที่ต้องการ:</b> ดูยอดกล่องแต่ละชนิดรายที่ทำการ แล้วออกเป็น Excel หรือ PDF ได้</li>
+        <li><b>รายงานผู้บริหาร (PDF):</b> สรุปผลสำรวจ ชนิดกล่อง เดือนที่ต้องใช้กล่อง ความต้องการรายจังหวัดและที่ทำการ และสวนที่ต้องการมากที่สุด ตามตัวกรองที่เลือกไว้</li>
       </ol>
     </div>
   </section>

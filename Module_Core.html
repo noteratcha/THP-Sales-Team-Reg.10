@@ -162,6 +162,7 @@
             '.tpd .r{text-align:right}.tpd .c{text-align:center}.tpd tr.g1 td{background:#f0f7f4;color:#0b3d2e;font-weight:600}.tpd tr.g2 td{font-weight:600}.tpd tr.tt td{background:#f1f5f4;font-weight:700}' +
             '.tpd .foot{position:absolute;left:40px;right:40px;bottom:20px;font-size:10.5px;color:#6b7280;border-top:1px solid #e5e7eb;padding-top:5px;display:flex;justify-content:space-between}';
         // o = { title, sub, boxes:[[ป้าย, ตัวเลข, หมายเหตุ]], image:{title,src}, html (ต่อจากกล่องสรุป ผู้เรียกต้อง escape เอง), cols:[{t,w,a}], rows:[{g,c:[html]}], total:[html], file }
+        //  เสริม: split = ตารางเริ่มหน้าใหม่, heading = หัวข้อเหนือตารางทุกหน้า, after = html ต่อท้ายตาราง (ไม่พอดีหน้า = ยกไปหน้าใหม่ทั้งชุด)
         window.thpPdfPages = function (o) {
             var root = document.createElement('div'); root.className = 'tpd'; root.innerHTML = '<' + 'style>' + CSS + '</' + 'style>'; document.body.appendChild(root);
             var head = '<span class="pn"></span><div class="h"><b>' + esc(o.title) + '</b>' + (o.sub ? '<span>' + esc(o.sub) + '</span>' : '') + '</div>';
@@ -171,13 +172,15 @@
             var cols = '<colgroup>' + o.cols.map(function (c) { return '<col style="width:' + c.w + '%">'; }).join('') + '</colgroup><thead><tr>' + o.cols.map(function (c) { return '<th class="' + (c.a || '') + '">' + esc(c.t) + '</th>'; }).join('') + '</tr></thead>';
             var tr = function (r) { return '<tr class="' + (r.g ? 'g' + r.g : r.tt ? 'tt' : '') + '">' + r.c.map(function (x, i) { return '<td' + (r.c.length === 1 ? ' colspan="' + o.cols.length + '"' : '') + ' class="' + (o.cols[i].a || '') + '">' + x + '</td>'; }).join('') + '</tr>'; };
             var rows = o.rows.concat(o.total ? [{ tt: 1, c: o.total }] : []);
+            var hd = function (k) { return o.heading ? '<p class="ct" style="color:#0b3d2e">' + esc(o.heading) + (k ? ' (ต่อ)' : '') + '</p>' : ''; }, after = o.after ? '<div class="af" style="padding-top:1px">' + o.after + '</div>' : '';
             // วัดความสูงจริงทุกแถวครั้งเดียว แล้วแบ่งหน้า
-            var m = document.createElement('div'); m.className = 'sheet'; m.style.height = 'auto'; m.innerHTML = head + first + '<table>' + cols + '<tbody>' + rows.map(tr).join('') + '</tbody></table>'; root.appendChild(m);
+            var m = document.createElement('div'); m.className = 'sheet'; m.style.height = 'auto'; m.innerHTML = head + first + hd() + '<table>' + cols + '<tbody>' + rows.map(tr).join('') + '</tbody></table>' + after; root.appendChild(m);
             return Promise.all(Array.prototype.map.call(m.querySelectorAll('img'), function (im) { return im.complete ? null : new Promise(function (ok) { im.onload = im.onerror = ok; }); })).then(function () {
                 var t = m.querySelector('table'), hs = Array.prototype.map.call(t.tBodies[0].rows, function (r) { return r.getBoundingClientRect().height; }), th = t.tHead.getBoundingClientRect().height;
-                var top1 = t.offsetTop, topN = 34 + m.querySelector('.h').offsetHeight + 14, LIMIT = 1123 - 58;
+                var top1 = t.offsetTop, hH = o.heading ? t.previousElementSibling.offsetHeight + 10 : 0, topN = 34 + m.querySelector('.h').offsetHeight + 14 + hH, afH = after ? m.querySelector('.af').offsetHeight : 0, LIMIT = 1123 - 58;
                 m.remove();
                 var pages = [[]], y = top1 + th, full = LIMIT - topN - th;
+                if (o.split) { pages.push([]); y = topN + th; }
                 for (var i = 0; i < rows.length; i++) {
                     var need = hs[i];
                     if (rows[i].g) { // ความสูงทั้งกลุ่ม: พอดีหนึ่งหน้า = ยกทั้งกลุ่ม, ยาวกว่าหน้า = หัวกลุ่มต้องมีแถวข้อมูลตามอย่างน้อย 2 แถว
@@ -187,9 +190,11 @@
                     if (y + need > LIMIT && (pages[pages.length - 1].length || pages.length === 1)) { pages.push([]); y = topN + th; }
                     pages[pages.length - 1].push(rows[i]); y += hs[i];
                 }
+                if (after && y + afH > LIMIT) pages.push([]);
+                var seen = 0;
                 pages.forEach(function (p, k) {
                     var s = document.createElement('div'); s.className = 'sheet';
-                    s.innerHTML = head + (k ? '' : first) + (p.length ? '<table>' + cols + '<tbody>' + p.map(tr).join('') + '</tbody></table>' : '') + foot;
+                    s.innerHTML = head + (k ? '' : first) + (p.length ? hd(seen++) + '<table>' + cols + '<tbody>' + p.map(tr).join('') + '</tbody></table>' : '') + (k === pages.length - 1 ? after : '') + foot;
                     s.querySelector('.pn').textContent = String(k + 1); root.appendChild(s);
                 });
                 return { root: root, sheets: Array.prototype.slice.call(root.querySelectorAll('.sheet')) };
@@ -588,7 +593,7 @@
     // ตัวอย่างเช่น วันที่ 5 มิ.ย. 2026 เวลา 14:30 น. -> Ver. 2026.06.05.1430
     // เวลาอัพเดตโค้ดครั้งใหญ่ ควรเปลี่ยนเลขเวอร์ชันนี้ด้วย เพื่อล้างแคชเก่าออก
     // ---------------------------------------------------------
-    var APP_VERSION = 'Ver. 2026.1229.1542';
+    var APP_VERSION = 'Ver. 2026.1229.1930';
 
     // ฟังก์ชันซ่อน/แสดงข้อมูลส่วนตัวและ Footer ใน Sidebar
     function toggleSidebarInfo() {
