@@ -170,7 +170,7 @@
     var val = id => { var e = $(id); return e ? e.value : ''; };
 
     var blank = () => ({ view: '', cur: nowYmd(), who: me(), plans: null, meets: [], offices: null, todo: [], today: nowYmd(), role: '', hub: false, seq: 0, rep: null, rv: 'time', rs: 'prov', rk: 'week', rf: '', rt: '', mt: null });
-    var D = blank(), H = { ym: '', plans: [], meets: [], at: 0, seq: 0, sel: '', err: '' }, I = { rem: [], meets: [], week: null, adds: [], seen: '', addsNew: false };
+    var D = blank(), H = { ym: '', plans: [], meets: [], at: 0, seq: 0, sel: '', err: '' }, I = { rem: [], meets: [], week: null, adds: [], seen: '', addsNew: false, iss: null };
 
     var stOf = p => p.status === 'plan' ? (p.date < D.today ? 'late' : 'wait') : p.status;
     var pill = s => '<span class="vs-pill ' + s + '"><i class="fas ' + ST[s][1] + '" aria-hidden="true"></i>' + ST[s][0] + '</span>';
@@ -372,7 +372,7 @@
         box.innerHTML = hit.map((c, i) => '<button type="button" data-vs="pick" data-k="' + i + '"><b>' + esc(c.name) + '</b><small>' + esc([c.member, c.zip, tel(c.phone)].filter(Boolean).join(' · ')) + '</small></button>').join('') + (hit.length ? '<button type="button" data-vs="pick" data-k="-1"><b style="color:#c2410c">+ ลูกค้าใหม่</b><small>ใช้ชื่อที่พิมพ์ “' + esc(val('vf_name').trim()) + '”</small></button>' : ''); $('vfMem').textContent = hit.length ? '' : 'ไม่พบในรายชื่อเดิม จะบันทึกเป็นลูกค้าใหม่';
     }
     var F = {};
-    function setZip(z) { var s = $('vf_zip'); if (!s) return; s.value = z; if (s.selectedIndex < 0) s.value = ''; var o = D.offices.filter(x => x.zip === z)[0]; if (o && o.team) { var t = $('vf_team'); t.value = o.team; if (t.selectedIndex < 0) t.value = ''; } }
+    function setZip(z) { var s = $('vf_zip'); if (!s) return; s.value = z; if (s.selectedIndex < 0) s.value = ''; if (s.value && s.closest('.vs-bad')) s.closest('.vs-bad').classList.remove('vs-bad'); var o = D.offices.filter(x => x.zip === z)[0]; if (o && o.team && $('vf_team')) { var t = $('vf_team'); t.value = o.team; if (t.selectedIndex < 0) t.value = ''; } }
     function openForm(p) {
         if (!canWrite()) return;
         p = p || {}; if (window.thpRevisit && window.thpRevisit.closePop) window.thpRevisit.closePop();
@@ -768,14 +768,15 @@
         if (!canWrite()) return Promise.resolve(); var u = me();
         return run('getVisitPlanInbox').then(function (r) {
             if (u !== me() || r.status !== 'success') return; D.today = r.today;
-            var keep = !r.adds.length && I.adds.length ? I.adds : r.adds; I = { rem: r.rem, meets: r.meets, week: r.week, adds: keep, addsNew: r.adds.length > 0, seen: r.seen || '' }; bell();
+            var keep = !r.adds.length && I.adds.length ? I.adds : r.adds; I = { rem: r.rem, meets: r.meets, week: r.week, adds: keep, addsNew: r.adds.length > 0, seen: r.seen || '', iss: r.iss }; bell();
         }).catch(() => { });
     }
     var soon = m => m.status === 'on' && m.date <= add(D.today, 1);
-    var bellCount = () => I.rem.length + I.meets.filter(m => !m.ack || soon(m)).length + (I.week && I.week.isNew ? 1 : 0) + (I.addsNew ? I.adds.length : 0);
+    var bellCount = () => I.rem.length + I.meets.filter(m => !m.ack || soon(m)).length + (I.week && I.week.isNew ? 1 : 0) + (I.addsNew ? I.adds.length : 0) + (I.iss ? I.iss.late + I.iss.nw + I.iss.op : 0);
     function bellHtml() {
         var b = (a, k, t, p) => '<button type="button" class="rv-btn' + (p ? ' pri' : '') + '" data-vs="' + a + '" data-k="' + esc(k) + '">' + t + '</button>', it = (t, m, x) => '<div class="rv-it"><div class="n">' + t + '</div><div class="m">' + m + '</div>' + (x ? '<div class="b">' + x + '</div>' : '') + '</div>';
-        var tg = (t, c) => ' <span class="rv-due ' + c + '">' + t + '</span>', h = '';
+        var tg = (t, c) => ' <span class="rv-due ' + c + '">' + t + '</span>', h = '', q = I.iss;
+        if (q && q.late + q.nw + q.op) h += it('ปัญหาลูกค้าที่ต้องติดตาม' + (q.late ? tg('เกินกำหนด ' + q.late, 'late') : ''), [q.nw ? 'รอรับเรื่อง ' + q.nw + ' เรื่อง' : '', q.op ? 'มีความเห็นที่ปรึกษา ' + q.op + ' เรื่อง' : ''].filter(Boolean).join(' · ') || 'เลยวันที่ต้องแก้ให้เสร็จ', b('issue', q.late ? 'late' : 'open', 'ดูรายการ', 1));
         I.meets.forEach(m => {
             h += it((m.status === 'on' ? 'แจ้งประชุม: ' : 'ยกเลิกประชุม: ') + esc(m.title) + (m.ack ? '' : tg('ใหม่', 'now')) + (soon(m) ? tg(m.date === D.today ? 'วันนี้' : 'พรุ่งนี้', 'late') : ''), mLine(m) + (m.status === 'on' ? '<br>' + esc(m.mode) + ' ' + place(m) + (m.note ? '<br>' + esc(m.note) : '') : ''), m.ack ? '' : b('ack', m.id, 'รับทราบ', 1));
             if (m.clash.length) h += it('นัดลูกค้าชนกับเวลาประชุม ' + m.clash.length + ' ราย' + tg('ต้องเลื่อน', 'now'), m.clash.map(p => dS(p.date) + ' · ' + hm(p.s) + ' ' + esc(p.name)).join('<br>'), m.clash.slice(0, 3).map(p => b('edit', p.id, 'เลื่อนนัด ' + hm(p.s) + ' น.')).join(''));
@@ -825,11 +826,12 @@
             var o = $('vf_other'); if (o && (n === 'acts' || n === 'why')) { o.hidden = chipVal(n).indexOf('อื่นๆ') === -1; if (!o.hidden && k === 'อื่นๆ') o.focus(); }
             if (n === 'aud') { $('vfAudBox').innerHTML = audBox(k, []); clashSoon(); } if (n === 'mode') $('vfPl').textContent = k === 'online' ? 'ลิงก์ประชุม' : 'สถานที่';
         },
-        pick: k => { var c = +k >= 0 ? F.sg[+k] : null; $('vfSg').innerHTML = ''; if (!c) { F.member = ''; $('vfMem').textContent = 'ลูกค้าใหม่'; return; } $('vf_name').value = c.name; F.member = c.member; F.pick = c.name; $('vfMem').textContent = [c.member, tel(c.phone)].filter(Boolean).join(' · '); setZip(c.zip); if (c.phone) $('vf_phone').value = c.phone; if (c.group) $('vf_group').value = c.group; formChanged(); },
+        pick: k => { var c = +k >= 0 ? F.sg[+k] : null; $('vfSg').innerHTML = ''; if (!c) { F.member = ''; $('vfMem').textContent = 'ลูกค้าใหม่'; return; } $('vf_name').value = c.name; F.member = c.member; F.pick = c.name; $('vfMem').textContent = [c.member, tel(c.phone)].filter(Boolean).join(' · '); setZip(c.zip); if (c.phone && $('vf_phone')) $('vf_phone').value = c.phone; if (c.group && $('vf_group')) $('vf_group').value = c.group; formChanged(); },
         slot: k => { var t = k.split('|'); $('vf_s').value = t[0]; $('vf_e').value = t[1]; $('vfAl').innerHTML = ''; errs([]); },
         todo: k => openTodo(+k), alltodo: () => { D.allTodo = true; draw(); }, old: () => { $('vsRoot').hidden = true; $('vsOld').hidden = false; window.loadRevisitPlanPage(); }, unold: () => { $('vsRoot').hidden = false; $('vsOld').hidden = true; },
         cpdf: k => pdfClosed(k), cxls: k => xlsClosed(k), mem: k => memDlg(k),
         mnew: () => meetForm(), medit: k => meetForm(D.mt.filter(m => m.id === k)[0]), mcancel: k => meetCancel(D.mt.filter(m => m.id === k)[0]), mrem: k => meetRemind(D.mt.filter(m => m.id === k)[0]), ack: (k, b) => ack(k, b),
+        issue: k => { closePop(); if (window.thpIssue) window.thpIssue.go(k); },
         week: () => { closePop(); weekDlg(); }, wpdf: () => { var r = F.wk; if (r) pdfReport(r, '', r.t, r.area); },
         goto: k => { closePop(); var a = k.split('|'); go({ date: a[0], zip: a[1] }); }, golate: () => { closePop(); go({ view: 'list', status: 'late', date: I.rem[0] && I.rem[0].date }); }
     };
@@ -875,7 +877,9 @@
         },
         month: function () { var el = $('visitSummaryClosed'), y = add(nowYmd(), -1).slice(0, 7); if (el) { el.hidden = !allowed(); closed(el, y + '-01', mEnd(y)); } },
         home: home,
-        clear: function () { H = { ym: '', plans: [], meets: [], at: 0, seq: H.seq + 1, sel: '', err: '' }; if ($('homePlanBody')) { $('homePlanBody').innerHTML = ''; $('hmKpiToday').innerHTML = ''; } D = blank(); D.who = ''; I = { rem: [], meets: [], week: null, adds: [], seen: '', addsNew: false }; CU = null; Object.keys(CL).forEach(k => { CL[k].q++; CL[k].items = null; if (CL[k].el) CL[k].el.innerHTML = ''; }); if ($('vsBody')) $('vsBody').innerHTML = ''; var l = $('vsLead'); if (l) { l.open = false; $('vsLeadBody').innerHTML = ''; } window.thpVisitPlanReset(); }
+        // เครื่องมือฟอร์ม/หน้าต่างที่ Module_Issue ใช้ร่วม
+        kit: { esc: esc, me: me, run: run, need: need, toast: toast, fail: fail, uid: uid, has: has, val: val, btn: btn, dlg: dlg, fld: fld, chips: chips, chipVal: chipVal, errs: errs, busy: busyBtn, sheet: sheet, oName: oName, dS: d => dS(d.slice(0, 10)), beD: beD, rng: rng, add: add, monday: monday, mEnd: mEnd, now: nowYmd, F: o => { F = o; }, ready: () => ready().then(() => { Swal.close(); return D.offices; }) },
+        clear: function () { H = { ym: '', plans: [], meets: [], at: 0, seq: H.seq + 1, sel: '', err: '' }; if ($('homePlanBody')) { $('homePlanBody').innerHTML = ''; $('hmKpiToday').innerHTML = ''; } D = blank(); D.who = ''; I = { rem: [], meets: [], week: null, adds: [], seen: '', addsNew: false, iss: null }; CU = null; Object.keys(CL).forEach(k => { CL[k].q++; CL[k].items = null; if (CL[k].el) CL[k].el.innerHTML = ''; }); if ($('vsBody')) $('vsBody').innerHTML = ''; var l = $('vsLead'); if (l) { l.open = false; $('vsLeadBody').innerHTML = ''; } window.thpVisitPlanReset(); }
     };
 })();
 </script>

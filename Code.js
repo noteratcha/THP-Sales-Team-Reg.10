@@ -561,6 +561,8 @@ function saveData_(data, actor) {
     sheet.appendRow(newRow);
     // แผนเข้าพบของลูกค้ารายนี้ → เข้าพบแล้ว (ผิดพลาดไม่กระทบการบันทึก)
     try { vpLinkVisit_(data, actor, newRow[0]); } catch (eVp) { if (typeof sendErrorToLine_ === 'function') sendErrorToLine_(eVp, 'vpLinkVisit_'); }
+    // ข้อ 10 ปัญหาที่พบ → สร้างเรื่องติดตาม (ผิดพลาดไม่กระทบการบันทึก)
+    try { issueFromVisit_(data, actor); } catch (eIs) { if (typeof sendErrorToLine_ === 'function') sendErrorToLine_(eIs, 'issueFromVisit_'); }
 
     // อัปเดตไปยังชีตลูกค้า ปก. อัตโนมัติ (ฟังก์ชันจะอยู่ใน Code_PK.gs)
     if (typeof updatePKSheet === 'function') {
@@ -9976,8 +9978,9 @@ function remindSalesMeeting_(payload, actor) {
 // rem = แผนของตนที่ถึงเวลาเตือน/เลยกำหนด · meets = ประชุมที่ต้องเข้าร่วม · week = รายงานแผนรายสัปดาห์ (ปจ./admin: วันศุกร์เป็นต้นไป = สัปดาห์หน้า) · adds = แผนที่ที่ทำการในสังกัดเพิ่ม (ปจ.)
 function getVisitPlanInbox_(actor) {
   try {
-    var role = vpRole_(actor), out = { status: 'success', today: vpNow_(), now: vpNow_('HH:mm'), rem: [], meets: [], week: null, adds: [] };
+    var role = vpRole_(actor), out = { status: 'success', today: vpNow_(), now: vpNow_('HH:mm'), rem: [], meets: [], week: null, adds: [], iss: null };
     if (role !== 'admin' && role !== 'user') return out;
+    try { out.iss = issueInbox_(actor); } catch (eIs) { console.error(eIs); }
     var u = vpLogin_(actor), z = vpZip_(actor), today = out.today, all = vpPlans_(), props = PropertiesService.getScriptProperties(), hub = !!PROVINCIAL_HUBS[z];
     var mine = all.filter(function (p) { return p.status === 'plan' && (p.zip === z || p.by === u); });
     out.rem = mine.filter(function (p) {
@@ -10016,6 +10019,216 @@ function markVisitPlanInbox_(payload, actor) {
   return { status: 'success' };
 }
 
+// ==========================================
+// 🚩 SECTION: ติดตามปัญหาลูกค้า (ผู้ใช้อนุมัติ 2026-12-29)
+// ==========================================
+// ที่มา: กดแจ้งเอง หรือข้อ 10 ในฟอร์มเข้าพบ (issueFromVisit_) · ขอบเขตเดียวกับแผนเข้าพบ (vpSee_/vpEdit_): ปจ. ดูทั้งจังหวัด แก้ของตน · viewer ดูแบบปิดบัง
+// LINE: เรื่องใหม่ทุกเรื่อง + เมื่อแก้ไขแล้ว + สรุปเกินกำหนดเช้าวันทำการ (sendIssueOverdueLine) — ห้ามมีชื่อลูกค้า เบอร์โทร หมายเลขสิ่งของ หรือข้อความที่พิมพ์เอง
+var IS_SHEET = 'ปัญหาลูกค้า';
+var IS_HEADERS = ['เลขที่', 'รหัสส่งข้อมูล', 'แจ้งเมื่อ', 'ผู้แจ้ง', 'ชื่อลูกค้า', 'รหัสไปรษณีย์', 'ที่ทำการ', 'ทีม', 'ประเภทปัญหา', 'รายละเอียด', 'ความเร่งด่วน', 'กำหนดเสร็จ', 'ข้อเสนอแนะ', 'หมายเลขสิ่งของ',
+  'เสนอผู้บริหาร', 'สถานะ', 'ผลล่าสุด', 'วันที่แก้ไขแล้ว', 'ความพอใจของลูกค้า', 'แนวทางป้องกัน', 'ความเห็นที่ปรึกษา', 'ไฟล์แนบ', 'ประวัติ', 'ที่มา', 'แก้ไขล่าสุด'];
+var IS_KEYS = ['id', 'key', 'made', 'by', 'name', 'zip', 'office', 'team', 'type', 'detail', 'urg', 'due', 'suggest', 'track', 'exec', 'status', 'result', 'doneAt', 'happy', 'prevent', 'opinion', 'files', 'log', 'src', 'rev'];
+var IS_TYPES = ['สินค้าเสียหาย', 'สินค้าสูญหาย', 'จัดส่งล่าช้า', 'พนักงานไม่เข้ารับสิ่งของตามนัดหมาย', 'ข้อมูลสถานะสิ่งของไม่ถูกต้อง/ไม่เป็นปัจจุบัน', 'ปัญหาการเคลมค่าเสียหาย', 'พนักงานไม่สุภาพ', 'ระบบขัดข้อง', 'ติดต่อ Call Center ยาก', 'อื่นๆ'];
+var IS_DAYS = { 'ปกติ': 10, 'ด่วน': 5, 'ด่วนมาก': 1 }; // จำนวนวันที่ต้องแก้ให้เสร็จ (นับวันปฏิทิน)
+var IS_HAPPY = ['พอใจ', 'ยังไม่พอใจ', 'ยังติดต่อไม่ได้'];
+var IS_MIME = ['application/pdf', 'image/jpeg', 'image/png', 'image/webp'];
+var IS_MAX_FILES = 5;
+
+function issueAll_() { return vpLoad_(IS_SHEET, IS_HEADERS, IS_KEYS); }
+function issueSave_(o) { return vpWrite_(IS_SHEET, IS_HEADERS, IS_KEYS, o); }
+function issueJson_(s) { try { var a = JSON.parse(s || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
+function issueLog_(o, actor, k, x) {
+  var l = issueJson_(o.log); l.push({ t: vpNow_('yyyy-MM-dd HH:mm'), u: vpLogin_(actor) || String(o.zip), k: k, x: x || '' });
+  while (l.length > 2 && JSON.stringify(l).length > 40000) l.splice(1, 1); // ช่องในชีตเก็บได้ 50,000 ตัวอักษร
+  o.log = JSON.stringify(l);
+}
+function issueLate_(o, today) { return (o.status === 'new' || o.status === 'work') && o.due < today; }
+function issueDays_(a, b) { return Math.max(0, Math.round((Date.parse(b.slice(0, 10)) - Date.parse(a.slice(0, 10))) / 86400000)); }
+// viewer: ปิดบังชื่อลูกค้า ทั้งในช่องชื่อและในข้อความที่พิมพ์เอง รวมถึงเลข 7 หลักขึ้นไป (เบอร์โทร เลขสมาชิก หมายเลขสิ่งของ)
+function issueMask_(s, name, masked) {
+  s = String(s || ''); if (name && name.length > 2) s = s.split(name).join(masked);
+  return s.replace(/[A-Za-z]{2}\d{9}[A-Za-z]{2}/g, '*************').replace(/\d[\d -]{5,}\d/g, function (m) { return m.replace(/\D/g, '').length < 7 ? m : m.slice(0, 2) + '*****'; });
+}
+function issueOut_(o, actor) {
+  var v = vpRole_(actor) === 'viewer', nm = v ? revMaskName_(o.name) : o.name, tx = function (s) { return v ? issueMask_(s, o.name, nm) : s; };
+  return {
+    id: o.id, made: o.made, by: o.by, name: nm, zip: o.zip, office: o.office, team: o.team, type: o.type, detail: tx(o.detail), urg: o.urg, due: o.due, suggest: tx(o.suggest), track: v ? '' : o.track, exec: o.exec === '1', status: o.status,
+    result: tx(o.result), doneAt: o.doneAt, happy: o.happy, prevent: tx(o.prevent), opinion: tx(o.opinion), files: v ? [] : issueJson_(o.files), log: issueJson_(o.log).map(function (l) { return { t: l.t, u: l.u, k: l.k, x: tx(l.x) }; }),
+    src: o.src, rev: o.rev, can: vpEdit_(actor, o)
+  };
+}
+function issueLineSend_(text) {
+  try { var r = sendLinePushWithFailover_({ to: getLineDestinationId_(0), messages: [{ type: 'text', text: text.slice(0, 4900) }] }); return r.success ? 'ok' : r.quotaMessage || 'ส่ง LINE ไม่สำเร็จ (' + r.responseCode + ')'; }
+  catch (e) { return 'ส่ง LINE ไม่สำเร็จ: ' + (e && e.message ? e.message : e); }
+}
+function issueDate_(ymd) { return Number(ymd.slice(8, 10)) + ' ' + VP_TH_MONTHS[Number(ymd.slice(5, 7)) - 1] + ' ' + (Number(ymd.slice(0, 4)) + 543); }
+function issueLineNew_(o) {
+  return issueLineSend_('🔔 แจ้งปัญหาใหม่ (' + o.urg + ')\nเลขที่ ' + o.id + '\nประเภท: ' + o.type + '\nที่ทำการ: ' + o.zip + ' ' + o.office + '\nต้องเสร็จภายใน: ' + issueDate_(o.due) + '\nเสนอผู้บริหารและที่ปรึกษา: ' + (o.exec === '1' ? 'ใช่' : 'ไม่') + '\n\nดูรายละเอียดที่ https://salesreg10.vercel.app');
+}
+function issueLineDone_(o) {
+  var d = issueDays_(o.made, o.doneAt);
+  return issueLineSend_('✅ แก้ไขปัญหาแล้ว\nเลขที่ ' + o.id + '\nประเภท: ' + o.type + '\nที่ทำการ: ' + o.zip + ' ' + o.office + '\n' + (d ? 'ใช้เวลา ' + d + ' วัน' : 'แก้ไขเสร็จภายในวันที่แจ้ง') + ' · ' + (o.happy === 'ยังติดต่อไม่ได้' ? 'ยังติดต่อลูกค้าไม่ได้' : 'ลูกค้า' + o.happy));
+}
+
+// ---------- งานอัตโนมัติ: สรุปเรื่องเกินกำหนด 08:00–09:00 น. ของวันทำการ (ไม่มีเรื่องค้าง = ไม่ส่ง) ----------
+function sendIssueOverdueLine() {
+  try {
+    var today = vpNow_(), w = new Date(today + 'T00:00:00Z').getUTCDay(), props = PropertiesService.getScriptProperties();
+    if (w === 0 || w === 6 || props.getProperty('ISSUE_LINE_DAY') === today || vpHolidays_()[today]) return;
+    var late = issueAll_().filter(function (o) { return issueLate_(o, today); }), by = {}; if (!late.length) return;
+    late.forEach(function (o) { var k = o.zip + ' ' + o.office; by[k] = (by[k] || 0) + 1; });
+    var ks = Object.keys(by).sort(function (a, b) { return by[b] - by[a] || (a < b ? -1 : 1); });
+    var r = issueLineSend_('⏰ ปัญหาลูกค้าเกินกำหนด ' + late.length + ' เรื่อง\n' + ks.slice(0, 30).map(function (k) { return '• ' + k + ' ' + by[k] + ' เรื่อง'; }).join('\n') + (ks.length > 30 ? '\nและอีก ' + (ks.length - 30) + ' ที่ทำการ' : '') + '\n\nดูรายละเอียดที่ https://salesreg10.vercel.app');
+    if (r === 'ok') props.setProperty('ISSUE_LINE_DAY', today); else console.warn(r);
+  } catch (e) { if (typeof sendErrorToLine_ === 'function') sendErrorToLine_(e, 'sendIssueOverdueLine'); }
+}
+function issueTrigger_() {
+  try {
+    if (ScriptApp.getProjectTriggers().some(function (t) { return t.getHandlerFunction() === 'sendIssueOverdueLine'; })) return;
+    ScriptApp.newTrigger('sendIssueOverdueLine').timeBased().everyDays(1).atHour(8).inTimezone('Asia/Bangkok').create();
+  } catch (e) { if (typeof sendErrorToLine_ === 'function') sendErrorToLine_(e, 'issueTrigger_'); }
+}
+
+// ---------- อ่าน ----------
+// payload = { from, to } → เรื่องที่แจ้งหรือแก้ไขแล้วในช่วง + เรื่องค้างจากก่อนหน้า
+function getIssues_(payload, actor) {
+  try {
+    var role = vpRole_(actor); if (!role) return { status: 'error', message: 'บัญชีนี้ใช้หน้าติดตามปัญหาไม่ได้' };
+    var r = vpRange_(payload), offices = vpOffices_();
+    return {
+      status: 'success', role: role, today: vpNow_(), offices: offices.filter(function (o) { return !o.off && (role !== 'user' || revInScope_(vpZip_(actor), o.zip)); }),
+      items: issueAll_().filter(function (o) {
+        var d = o.made.slice(0, 10);
+        return o.status !== 'void' && d <= r[1] && (d >= r[0] || o.status !== 'done' || o.doneAt >= r[0]) && vpSee_(actor, o);
+      }).map(function (o) { return issueOut_(o, actor); })
+    };
+  } catch (e) { return { status: 'error', message: e && e.message ? e.message : String(e) }; }
+}
+// กระดิ่ง: admin = ทุกเรื่อง · ที่ทำการ/ปจ. = เรื่องที่ตนต้องแก้
+function issueInbox_(actor) {
+  var today = vpNow_(), admin = vpRole_(actor) === 'admin', out = { late: 0, nw: 0, op: 0 };
+  issueAll_().forEach(function (o) {
+    if ((o.status !== 'new' && o.status !== 'work') || !vpEdit_(actor, o)) return;
+    var l = issueJson_(o.log), last = l[l.length - 1] || {};
+    if (issueLate_(o, today)) out.late++; else if (o.status === 'new') out.nw++;
+    if (!admin && last.k === 'op') out.op++;
+  });
+  return out;
+}
+
+// ---------- บันทึก ----------
+// ต้องถือล็อกอยู่ก่อนเรียก
+function issueCreate_(o, actor, all) {
+  var y = Number(vpNow_('yyyy')) + 543, pre = 'PB-' + y + '-', n = 0;
+  all.forEach(function (x) { if (x.id.indexOf(pre) === 0) n = Math.max(n, Number(x.id.slice(pre.length)) || 0); });
+  o.id = pre + ('000' + (n + 1)).slice(-Math.max(4, String(n + 1).length)); o.made = vpNow_('yyyy-MM-dd HH:mm'); o.by = vpLogin_(actor); o.due = vpAdd_(vpNow_(), IS_DAYS[o.urg]); o.status = 'new'; o.files = '[]'; o.log = '';
+  issueLog_(o, actor, 'new', o.exec === '1' ? 'เสนอผู้บริหารและที่ปรึกษา' : '');
+  return issueSave_(o);
+}
+// payload = { key, name, zip, type, detail, urg, suggest, track, exec }
+function saveIssue_(payload, actor) {
+  var lock = LockService.getScriptLock(), locked = false, o;
+  try {
+    var role = vpRole_(actor); if (role !== 'admin' && role !== 'user') return { status: 'error', message: 'บัญชีนี้แจ้งปัญหาไม่ได้' };
+    var p = payload || {}, bad = []; if (!/^I[\w-]{6,40}$/.test(String(p.key || ''))) return { status: 'error', message: 'ข้อมูลไม่ถูกต้อง' };
+    o = { key: String(p.key), name: vpText_(p.name, 200), zip: String(p.zip || ''), type: String(p.type || ''), detail: vpText_(p.detail, 1000), urg: String(p.urg || ''), suggest: vpText_(p.suggest, 500), track: vpText_(p.track, 100), exec: p.exec === true ? '1' : '', src: '' };
+    var of = vpOffices_().filter(function (x) { return x.zip === o.zip && !x.off && (role === 'admin' || revInScope_(vpZip_(actor), x.zip)); })[0];
+    if (!o.name) bad.push(['name', 'เลือกลูกค้า หรือพิมพ์ชื่อลูกค้า']); if (!of) bad.push(['zip', 'เลือกที่ทำการ']);
+    if (IS_TYPES.indexOf(o.type) === -1) bad.push(['type', 'เลือกประเภทปัญหา']); if (!o.detail) bad.push(['detail', 'ระบุรายละเอียด']); if (!IS_DAYS.hasOwnProperty(o.urg)) bad.push(['urg', 'เลือกความเร่งด่วน']);
+    if (bad.length) return { status: 'invalid', message: 'ข้อมูลยังไม่ครบ', fields: bad };
+    o.office = of.name; o.team = of.team;
+    locked = lock.tryLock(20000); if (!locked) return { status: 'error', message: VP_BUSY_MSG };
+    var all = issueAll_(), old = all.filter(function (x) { return x.key === o.key; })[0];
+    if (old) return { status: 'success', item: issueOut_(old, actor), line: 'ok' }; // ส่งซ้ำเพราะเน็ตหลุด (ไม่ส่ง LINE ซ้ำ)
+    issueCreate_(o, actor, all);
+  } catch (e) {
+    if (typeof sendErrorToLine_ === 'function') sendErrorToLine_(e, 'saveIssue_');
+    return { status: 'error', message: e.toString() };
+  } finally { if (locked) lock.releaseLock(); }
+  issueTrigger_();
+  return { status: 'success', item: issueOut_(o, actor), line: issueLineNew_(o) };
+}
+// ข้อ 10 ในฟอร์มเข้าพบ → สร้างเรื่องให้ · ลูกค้าเดิม ประเภทเดิม ที่ยังไม่เสร็จ = เพิ่มในประวัติเรื่องเดิม (ไม่ส่ง LINE ซ้ำ)
+function issueFromVisit_(data, actor) {
+  var t = vpText_(data.problems, 1000), zip = String(data.zipCode || '').trim(), lock = LockService.getScriptLock(), locked = false, o;
+  if (!t || /^[-–.\s]+$/.test(t) || /^(ไม่(มี|พบ)(ปัญหา.*|ข้อมูล|อะไร|ค่ะ|ครับ)?|ไม่ระบุ|ปกติ|none|no|n\/a)$/i.test(t) || !/^\d{5}$/.test(zip) || EXCLUDED_ZIPCODES.indexOf(zip) !== -1) return;
+  var type = IS_TYPES.filter(function (x) { return t.indexOf(x) === 0; })[0] || 'อื่นๆ', name = vpText_(data.entrepreneurName, 200);
+  try {
+    locked = lock.tryLock(10000); if (!locked) throw new Error(VP_BUSY_MSG);
+    var all = issueAll_(), nm = revisitNormName_(name);
+    var old = all.filter(function (x) { return x.zip === zip && x.type === type && (x.status === 'new' || x.status === 'work') && revisitNormName_(x.name) === nm; })[0];
+    if (old) { issueLog_(old, actor, 'again', t); issueSave_(old); return; }
+    o = { key: '', name: name || '-', zip: zip, office: vpText_(data.officeName, 200), team: vpText_(data.salesName, 100), type: type, detail: t, urg: 'ปกติ', suggest: vpText_(data.suggestions, 500).replace(/^-+$/, ''), track: '', exec: '', src: 'visit' };
+    var of = vpOffices_().filter(function (x) { return x.zip === zip; })[0]; if (of) { o.office = of.name; o.team = of.team || o.team; }
+    issueCreate_(o, actor, all);
+  } finally { if (locked) lock.releaseLock(); }
+  issueTrigger_(); issueLineNew_(o);
+}
+// payload = { id, rev, act: take|work|done|op|exec|void, text, happy, prevent }
+function updateIssue_(payload, actor) {
+  var lock = LockService.getScriptLock(), locked = false, o, line = '';
+  try {
+    var p = payload || {}, act = String(p.act || ''), x = vpText_(p.text, 1000), role = vpRole_(actor), bad = [];
+    if (['take', 'work', 'done', 'op', 'exec', 'void'].indexOf(act) === -1) return { status: 'error', message: 'ข้อมูลไม่ถูกต้อง' };
+    if (act === 'op' && role !== 'admin') return { status: 'error', message: 'บันทึกความเห็นที่ปรึกษาได้เฉพาะผู้ดูแลระบบ (admin)' };
+    if (act !== 'take' && act !== 'exec' && !x) bad.push(['text', act === 'void' ? 'ระบุเหตุผล' : 'ระบุผลการดำเนินการ']);
+    if (act === 'done' && IS_HAPPY.indexOf(p.happy) === -1) bad.push(['happy', 'เลือกความพอใจของลูกค้า']);
+    if (bad.length) return { status: 'invalid', message: 'ข้อมูลยังไม่ครบ', fields: bad };
+    locked = lock.tryLock(20000); if (!locked) return { status: 'error', message: VP_BUSY_MSG };
+    o = vpById_(issueAll_(), String(p.id || '')); if (!o || o.status === 'void') return { status: 'error', message: 'ไม่พบเรื่องนี้' };
+    if (!vpEdit_(actor, o)) return { status: 'error', message: 'เรื่องนี้เป็นของที่ทำการอื่น ดูได้อย่างเดียว' };
+    if (o.rev !== String(p.rev || '')) return { status: 'error', code: 'STALE', message: VP_STALE_MSG };
+    if (act === 'take') { if (o.status !== 'new') return { status: 'error', message: 'เรื่องนี้รับไว้แล้ว' }; o.status = 'work'; }
+    if (act === 'work') { o.result = x; o.status = 'work'; o.doneAt = ''; o.happy = ''; o.prevent = ''; }
+    if (act === 'done') { if (o.status === 'done') return { status: 'error', message: 'เรื่องนี้แก้ไขแล้ว' }; o.result = x; o.status = 'done'; o.doneAt = vpNow_(); o.happy = p.happy; o.prevent = vpText_(p.prevent, 500); }
+    if (act === 'op') o.opinion = x;
+    if (act === 'exec') { o.exec = o.exec === '1' ? '' : '1'; x = o.exec ? 'เสนอผู้บริหารและที่ปรึกษา' : 'ยกเลิกการเสนอผู้บริหาร'; }
+    if (act === 'void') o.status = 'void';
+    issueLog_(o, actor, act, x); issueSave_(o);
+  } catch (e) {
+    if (typeof sendErrorToLine_ === 'function') sendErrorToLine_(e, 'updateIssue_');
+    return { status: 'error', message: e.toString() };
+  } finally { if (locked) lock.releaseLock(); }
+  if (act === 'done') line = issueLineDone_(o);
+  return { status: 'success', item: issueOut_(o, actor), line: line };
+}
+
+// ---------- ไฟล์แนบ (โฟลเดอร์ส่วนตัวใน Drive ไม่เปิดลิงก์สาธารณะ เปิดผ่านระบบเท่านั้น) ----------
+function issueFolder_() {
+  var props = PropertiesService.getScriptProperties(), id = props.getProperty('ISSUE_FOLDER_ID');
+  if (id) try { var f = DriveApp.getFolderById(id); if (!f.isTrashed()) return f; } catch (e) { }
+  var n = DriveApp.createFolder('ไฟล์แนบปัญหาลูกค้า (THP Sales Team Reg.10)'); props.setProperty('ISSUE_FOLDER_ID', n.getId()); return n;
+}
+// payload = { id, name, mime, data (base64) } ทีละไฟล์
+function addIssueFile_(payload, actor) {
+  var lock = LockService.getScriptLock(), locked = false, file = null, kept = false;
+  try {
+    var p = payload || {}, o = vpById_(issueAll_(), String(p.id || '')); if (!o || o.status === 'void') return { status: 'error', message: 'ไม่พบเรื่องนี้' };
+    if (!vpEdit_(actor, o)) return { status: 'error', message: 'เรื่องนี้เป็นของที่ทำการอื่น ดูได้อย่างเดียว' };
+    if (IS_MIME.indexOf(p.mime) === -1) return { status: 'error', message: 'แนบได้เฉพาะ PDF และรูป JPG, PNG, WEBP' };
+    if (issueJson_(o.files).length >= IS_MAX_FILES) return { status: 'error', message: 'แนบได้ไม่เกิน ' + IS_MAX_FILES + ' ไฟล์ต่อเรื่อง' };
+    if (String(p.data || '').length > 14 * 1024 * 1024) return { status: 'error', message: 'ไฟล์ใหญ่เกิน 10 MB' };
+    var bytes = Utilities.base64Decode(String(p.data || '')); if (!bytes.length) return { status: 'error', message: 'ไฟล์ว่าง' };
+    var name = vpText_(p.name, 100).replace(/[\\/:*?"<>|]/g, ' ') || 'ไฟล์แนบ';
+    file = issueFolder_().createFile(Utilities.newBlob(bytes, p.mime, o.id + '_' + name));
+    locked = lock.tryLock(20000); if (!locked) return { status: 'error', message: VP_BUSY_MSG };
+    o = vpById_(issueAll_(), o.id); var l = issueJson_(o.files); if (l.length >= IS_MAX_FILES) return { status: 'error', message: 'แนบได้ไม่เกิน ' + IS_MAX_FILES + ' ไฟล์ต่อเรื่อง' };
+    l.push({ id: file.getId(), n: name }); o.files = JSON.stringify(l); issueLog_(o, actor, 'file', name); issueSave_(o); kept = true;
+    return { status: 'success', item: issueOut_(o, actor) };
+  } catch (e) {
+    if (typeof sendErrorToLine_ === 'function') sendErrorToLine_(e, 'addIssueFile_');
+    return { status: 'error', message: e.toString() };
+  } finally { if (locked) lock.releaseLock(); if (file && !kept) try { file.setTrashed(true); } catch (e2) { } }
+}
+function getIssueFile_(payload, actor) {
+  try {
+    var p = payload || {}, o = vpById_(issueAll_(), String(p.id || ''));
+    if (!o || vpRole_(actor) === 'viewer' || !vpSee_(actor, o) || !issueJson_(o.files).some(function (f) { return f.id === p.file; })) return { status: 'error', message: 'ไม่พบไฟล์' };
+    var f = DriveApp.getFileById(p.file), b = f.getBlob();
+    return { status: 'success', name: f.getName(), mime: f.getMimeType(), data: Utilities.base64Encode(b.getBytes()) };
+  } catch (e) { return { status: 'error', message: e.toString() }; }
+}
+
 var API_ALLOWED_FUNCTIONS = [
   'endSession',
   'getRevenueAnalysisReport',
@@ -10049,7 +10262,8 @@ var API_ALLOWED_FUNCTIONS = [
   'getMyRevisitAlerts', 'dismissRevisitAlert', 'getRevisitPlans',
   'saveCustomerGoods', 'saveRevenueVisitPlan', 'getMyFollowupDigest', 'markFollowupDigestRead',
   'getVisitPlans', 'saveVisitPlan', 'cancelVisitPlan', 'getVisitPlanLeads', 'getVisitPlanReport', 'getClosedSales', 'saveVisitMember', 'getVisitPlanInbox', 'markVisitPlanInbox',
-  'getSalesMeetings', 'saveSalesMeeting', 'cancelSalesMeeting', 'remindSalesMeeting', 'checkMeetingClash', 'ackSalesMeeting'
+  'getSalesMeetings', 'saveSalesMeeting', 'cancelSalesMeeting', 'remindSalesMeeting', 'checkMeetingClash', 'ackSalesMeeting',
+  'getIssues', 'saveIssue', 'updateIssue', 'addIssueFile', 'getIssueFile'
 ];
 
 
@@ -10138,6 +10352,7 @@ var AUTH_SESSION_USER_ARG = {
   getVisitPlanReport: 1, getClosedSales: 1, saveVisitMember: 1, markVisitPlanInbox: 1, // (payload, actor)
   getSalesMeetings: 0,           // (actor) — admin เท่านั้น
   saveSalesMeeting: 1, cancelSalesMeeting: 1, remindSalesMeeting: 1, checkMeetingClash: 1, // (payload, actor) — admin เท่านั้น
+  getIssues: 1, saveIssue: 1, updateIssue: 1, addIssueFile: 1, getIssueFile: 1, // (payload, actor) — ติดตามปัญหาลูกค้า ตามขอบเขตพื้นที่ (2026-12-29)
   ackSalesMeeting: 1             // (payload, actor) — ที่ทำการที่เข้าร่วม
 };
 // ฟังก์ชันที่ใช้ผู้ใช้จาก session ถ้ามี แต่ไม่บังคับ (ไม่มี session ก็ทำงานต่อแบบเดิม) — saveData: บันทึกผู้บันทึกแผนเข้าพบอีกครั้ง

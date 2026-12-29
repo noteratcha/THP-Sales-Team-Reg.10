@@ -892,12 +892,12 @@
             '.tpd th,.tpd td{white-space:normal!important}.tpd td{padding:3px 7px 10px;border-bottom:1px solid #e5e7eb;font-size:11.5px;vertical-align:top;overflow-wrap:anywhere;text-align:left}.tpd td small{display:block;color:#4b5563;font-size:10.5px}' +
             '.tpd .r{text-align:right}.tpd .c{text-align:center}.tpd tr.g1 td{background:#f0f7f4;color:#0b3d2e;font-weight:600}.tpd tr.g2 td{font-weight:600}.tpd tr.tt td{background:#f1f5f4;font-weight:700}' +
             '.tpd .foot{position:absolute;left:40px;right:40px;bottom:20px;font-size:10.5px;color:#6b7280;border-top:1px solid #e5e7eb;padding-top:5px;display:flex;justify-content:space-between}';
-        // o = { title, sub, boxes:[[ป้าย, ตัวเลข, หมายเหตุ]], image:{title,src}, cols:[{t,w,a}], rows:[{g,c:[html]}], total:[html], file }
+        // o = { title, sub, boxes:[[ป้าย, ตัวเลข, หมายเหตุ]], image:{title,src}, html (ต่อจากกล่องสรุป ผู้เรียกต้อง escape เอง), cols:[{t,w,a}], rows:[{g,c:[html]}], total:[html], file }
         window.thpPdfPages = function (o) {
             var root = document.createElement('div'); root.className = 'tpd'; root.innerHTML = '<' + 'style>' + CSS + '</' + 'style>'; document.body.appendChild(root);
             var head = '<span class="pn"></span><div class="h"><b>' + esc(o.title) + '</b>' + (o.sub ? '<span>' + esc(o.sub) + '</span>' : '') + '</div>';
             var foot = '<div class="foot"><span>https://salesreg10.vercel.app</span><span>พิมพ์เมื่อ ' + window.thpPrintedAt() + '</span></div>';
-            var first = (o.boxes ? '<div class="sum">' + o.boxes.map(function (b) { return '<div class="bx"><small>' + esc(b[0]) + '</small><b>' + esc(b[1]) + '</b><small>' + esc(b[2] || '') + '</small></div>'; }).join('') + '</div>' : '') +
+            var first = (o.boxes ? '<div class="sum">' + o.boxes.map(function (b) { return '<div class="bx"><small>' + esc(b[0]) + '</small><b>' + esc(b[1]) + '</b><small>' + esc(b[2] || '') + '</small></div>'; }).join('') + '</div>' : '') + (o.html || '') +
                 (o.image && o.image.src ? '<div class="im"><p class="ct">' + esc(o.image.title) + '</p><img src="' + o.image.src + '"></div>' : '');
             var cols = '<colgroup>' + o.cols.map(function (c) { return '<col style="width:' + c.w + '%">'; }).join('') + '</colgroup><thead><tr>' + o.cols.map(function (c) { return '<th class="' + (c.a || '') + '">' + esc(c.t) + '</th>'; }).join('') + '</tr></thead>';
             var tr = function (r) { return '<tr class="' + (r.g ? 'g' + r.g : r.tt ? 'tt' : '') + '">' + r.c.map(function (x, i) { return '<td' + (r.c.length === 1 ? ' colspan="' + o.cols.length + '"' : '') + ' class="' + (o.cols[i].a || '') + '">' + x + '</td>'; }).join('') + '</tr>'; };
@@ -1319,7 +1319,7 @@
     // ตัวอย่างเช่น วันที่ 5 มิ.ย. 2026 เวลา 14:30 น. -> Ver. 2026.06.05.1430
     // เวลาอัพเดตโค้ดครั้งใหญ่ ควรเปลี่ยนเลขเวอร์ชันนี้ด้วย เพื่อล้างแคชเก่าออก
     // ---------------------------------------------------------
-    var APP_VERSION = 'Ver. 2026.1229.1056';
+    var APP_VERSION = 'Ver. 2026.1229.1128';
 
     // ฟังก์ชันซ่อน/แสดงข้อมูลส่วนตัวและ Footer ใน Sidebar
     function toggleSidebarInfo() {
@@ -1571,6 +1571,15 @@
                         <i class="far fa-calendar-check text-xs"></i>
                     </div>
                     <span class="tracking-wide ml-2 flex-1 whitespace-nowrap leading-[20px] pt-1">แผนเข้าพบลูกค้า</span>
+                </div>
+                <!-- ติดตามปัญหาลูกค้า (สิทธิ์เดียวกับแผนเข้าพบ — 2026-12-29; หลังบ้านตรวจซ้ำ) -->
+                <div onclick="switchPage('issues')" id="menu-issues"
+                    class="hidden nav-item group flex items-center px-3 py-2.5 my-0.5 rounded-lg text-[11px] font-medium transition-all duration-300 cursor-pointer text-gray-400 hover:bg-white/5 hover:text-white">
+                    <div
+                        class="w-6 flex justify-center transition-all duration-300 group-hover:scale-125 group-hover:-translate-y-1">
+                        <i class="fas fa-flag text-xs"></i>
+                    </div>
+                    <span class="tracking-wide ml-2 flex-1 whitespace-nowrap leading-[20px] pt-1">ติดตามปัญหาลูกค้า</span>
                 </div>
             </div>
 
@@ -3239,6 +3248,7 @@
                     <input type="text" id="problems" class="form-input font-sans" list="problemsList"
                         placeholder="ระบุปัญหา (ไม่ระบุก็ได้)">
                     <datalist id="problemsList"></datalist>
+                    <p class="text-xs text-gray-600 mt-1">กรอกแล้วระบบจะสร้างเรื่องในหน้าติดตามปัญหาลูกค้าให้ และแจ้งไปที่ LINE โดยไม่มีชื่อลูกค้า</p>
                 </div>
 
                 <div class="mb-6">
@@ -19371,6 +19381,7 @@
         var SEL = {
             rvpMonth: { name: 'เดือนที่วางแผน', unit: 'เดือน', multi: true, w: 280, cols: 1, bw: '180px' }, rvpTeam: TEAM, rvpOffice: ZIP, rvpStatus: { name: 'สถานะ', bw: '180px' },
             vsOffice: ZIP, vsRpOffice: ZIP, vsTeam: mix(TEAM, { bw: '220px' }), vsStatus: { name: 'สถานะ', bw: '160px' },
+            isOffice: ZIP, isType: { name: 'ประเภทปัญหา', unit: 'ประเภท', multi: true, w: 340, cols: 1, bw: '200px' }, isStatus: { name: 'สถานะ', bw: '160px' },
             umFTeam: TEAM, umFStatus: { name: 'Status', unit: 'Status', multi: true, w: 280, cols: 1, bw: '180px' },
             tpTeamFilter: mix(TEAM, { bw: '240px' }), vpTeam: mix(TEAM, { bw: '240px' }), cfOffice: mix(ZIP, { bw: '300px' }),
             cpYear: { name: 'ปีที่ฝากส่ง', bw: '100%' }, cpMonth: { name: 'เดือนที่ฝากส่ง', bw: '100%' }, cpPkg: { name: 'Package', unit: 'Package', multi: true, w: 320, cols: 1, bw: '100%' }, cpTeam: mix(TEAM, { bw: '100%' }), cpZip: mix(ZIP, { bw: '100%' }),
@@ -28570,6 +28581,238 @@
 
             </div>
 
+            <!-- 🚩 PAGE: ติดตามปัญหาลูกค้า -->
+            <div id="page-issues" class="hidden animate-fade-in w-full pb-10">
+                <!-- =====================================================================
+    🚩 ติดตามปัญหาลูกค้า (ผู้ใช้อนุมัติ 2026-12-29)
+     - หลังบ้าน: Code.js ส่วน "ติดตามปัญหาลูกค้า" (getIssues / saveIssue / updateIssue / addIssueFile / getIssueFile)
+     - ใช้หน้าต่าง ฟอร์ม และสไตล์ .vs-* จาก Module_VisitSchedule ผ่าน thpVP.kit
+     - กระดิ่ง: จำนวนเรื่องมากับ getVisitPlanInbox (iss) วาดใน thpVP.bellHtml
+===================================================================== -->
+<style>
+    .is-ty { font-weight: 600; color: #0b3d2e; display: block; } .is-ex { color: #0b3d2e !important; font-weight: 600; margin-top: 4px; white-space: nowrap; }
+    .is-tl { border-left: 2px solid #d1d5db; margin: 0 0 0 7px; padding-left: 20px; } .is-tl > div { position: relative; padding-bottom: 14px; overflow-wrap: anywhere; } .is-tl > div::before { content: ""; position: absolute; left: -27px; top: 6px; width: 12px; height: 12px; border-radius: 99px; background: #0b3d2e; } .is-tl > div.op::before { background: #c2410c; }
+    .is-ck { display: flex; gap: 10px; align-items: center; cursor: pointer; } .is-ck input { width: 20px; height: 20px; accent-color: #c2410c; flex: none; }
+    .is-fl { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; } .is-fl button { border: 1px solid #d1d5db; border-radius: 99px; background: #fff; padding: 5px 12px; font-size: 12.5px; cursor: pointer; max-width: 100%; overflow-wrap: anywhere; text-align: left; } .is-fl button:hover { border-color: #c2410c; }
+    .is-h { font-size: 16px !important; margin: 18px 0 10px !important; }
+</style>
+<div class="vs" id="isRoot">
+    <div class="vs-card vs-top">
+        <div class="vs-bar"><h3>ติดตามปัญหาลูกค้า</h3><span class="vs-sp"></span>
+            <button type="button" class="vs-b" data-is="xls"><i class="fas fa-file-excel"></i>Excel</button><button type="button" class="vs-b" data-is="pdf"><i class="fas fa-file-pdf"></i>รายงานผู้บริหาร (PDF)</button><button type="button" class="vs-b p" data-is="new" id="isNew"><i class="fas fa-plus"></i>แจ้งปัญหา</button></div>
+        <div class="vs-bar"><span class="vs-seg" role="group" aria-label="ช่วงเวลา"><button type="button" data-is="rng" data-k="week">สัปดาห์นี้</button><button type="button" data-is="rng" data-k="month">เดือนนี้</button><button type="button" data-is="rng" data-k="pick">เลือกช่วงวันที่</button></span>
+            <span id="isPick" class="vs-bar" style="margin:0" hidden><input type="date" id="isFrom" class="vs-in custom-date-th" style="width:160px" aria-label="ตั้งแต่วันที่">ถึง<input type="date" id="isTo" class="vs-in custom-date-th" style="width:160px" aria-label="ถึงวันที่"></span>
+            <select id="isOffice" aria-label="กรองที่ทำการ"><option value="">ทุกที่ทำการ</option></select><select id="isType" aria-label="กรองประเภทปัญหา"><option value="">ทุกประเภท</option></select>
+            <select id="isStatus" aria-label="กรองสถานะ"><option value="">ทุกสถานะ</option><option value="open">ยังไม่เสร็จ</option><option value="late">เกินกำหนด</option><option value="new">รอรับเรื่อง</option><option value="work">กำลังแก้ไข</option><option value="done">แก้ไขแล้ว</option></select>
+            <label class="is-ck" style="font-size:13px"><input type="checkbox" id="isExec">เฉพาะเรื่องเสนอผู้บริหาร</label></div>
+        <div class="vs-bar vs-kp" id="isKpi" style="margin-top:14px"></div>
+    </div>
+    <div id="isBody"></div>
+</div>
+<script>
+;(function () {
+    var $ = id => document.getElementById(id), K = null;
+    var TYPES = ['สินค้าเสียหาย', 'สินค้าสูญหาย', 'จัดส่งล่าช้า', 'พนักงานไม่เข้ารับสิ่งของตามนัดหมาย', 'ข้อมูลสถานะสิ่งของไม่ถูกต้อง/ไม่เป็นปัจจุบัน', 'ปัญหาการเคลมค่าเสียหาย', 'พนักงานไม่สุภาพ', 'ระบบขัดข้อง', 'ติดต่อ Call Center ยาก', 'อื่นๆ']; // ตรงกับ IS_TYPES ใน Code.js
+    var SHORT = { 'พนักงานไม่เข้ารับสิ่งของตามนัดหมาย': 'ไม่เข้ารับตามนัด', 'ข้อมูลสถานะสิ่งของไม่ถูกต้อง/ไม่เป็นปัจจุบัน': 'ข้อมูลสถานะไม่ถูกต้อง', 'ปัญหาการเคลมค่าเสียหาย': 'การเคลมค่าเสียหาย' };
+    var ST = { new: ['รอรับเรื่อง', 'extra', 'fa-inbox'], work: ['กำลังแก้ไข', 'wait', 'fa-wrench'], late: ['เกินกำหนด', 'late', 'fa-exclamation'], done: ['แก้ไขแล้ว', 'done', 'fa-check'] };
+    var LG = { new: 'แจ้งปัญหา', take: 'รับเรื่องแล้ว', work: 'กำลังแก้ไข', done: 'แก้ไขแล้ว', op: 'ความเห็นที่ปรึกษา / ข้อสั่งการ', exec: '', again: 'พบปัญหาซ้ำจากการเข้าพบ', file: 'แนบไฟล์' };
+    var URG = [['ปกติ', 'ปกติ (10 วัน)'], ['ด่วน', 'ด่วน (5 วัน)'], ['ด่วนมาก', 'ด่วนมาก (1 วัน)']], UC = { 'ปกติ': '#4b5563', 'ด่วน': '#c2410c', 'ด่วนมาก': '#b91c1c' };
+    var blank = () => ({ who: '', items: null, offices: [], role: '', today: '', rk: 'month', from: '', to: '', seq: 0, files: [], want: '' }), S = blank();
+    var stOf = o => o.status !== 'done' && o.due < S.today ? 'late' : o.status, sh = t => SHORT[t] || t, pill = s => '<span class="vs-pill ' + ST[s][1] + '"><i class="fas ' + ST[s][2] + '" aria-hidden="true"></i>' + ST[s][0] + '</span>';
+    var find = id => (S.items || []).filter(o => o.id === id)[0], days = o => Math.max(0, Math.round((Date.parse(o.doneAt) - Date.parse(o.made.slice(0, 10))) / 864e5));
+    var btn = (a, t, ic, c, x) => K.btn(a, t, ic, c, x).replace('data-vs=', 'data-is='), at = t => K.dS(t.slice(0, 10)) + ' ' + t.slice(11).replace(':', '.') + ' น.';
+    var can = () => S.role === 'admin' || S.role === 'user';
+
+    // ---------- โหลดและวาด ----------
+    function range(k) {
+        S.rk = k; var t = K.now();
+        if (k === 'week') { S.from = K.monday(t); S.to = K.add(S.from, 6); } else if (k === 'month') { S.from = t.slice(0, 7) + '-01'; S.to = K.mEnd(t.slice(0, 7)); }
+        $('isFrom').value = S.from; $('isTo').value = S.to; paint();
+        if (k === 'pick') draw(); else load();
+    }
+    function paint() { ['isFrom', 'isTo'].forEach(id => { var e = $(id); e.setAttribute('data-date', e.value ? K.beD(e.value) : 'วว/ดด/ปปปป'); }); }
+    function load(quiet) {
+        var q = ++S.seq, u = K.me(); if (!quiet) { S.items = null; draw(); }
+        return K.run('getIssues', { from: S.from, to: S.to }).then(function (r) {
+            if (q !== S.seq || u !== K.me()) return; K.need(r); S.items = r.items.sort((a, b) => a.made + a.id < b.made + b.id ? 1 : -1); S.today = r.today; S.role = r.role; S.offices = r.offices; S.rf = S.from; S.rt = S.to;
+            var s = $('isOffice'), v = s.value; s.innerHTML = '<option value="">ทุกที่ทำการ</option>' + r.offices.map(o => '<option value="' + K.esc(o.zip) + '">' + K.esc(K.oName(o)) + '</option>').join(''); s.value = v;
+            draw();
+        }).catch(e => { if (q === S.seq && u === K.me()) { S.items = S.items || null; $('isBody').innerHTML = '<div class="vs-card vs-emp">โหลดข้อมูลไม่สำเร็จ: ' + K.esc(e.message) + '<br><br>' + btn('reload', 'ลองใหม่', 'fa-rotate') + '</div>'; } });
+    }
+    function shown() {
+        var z = $('isOffice').value, t = $('isType').value, s = $('isStatus').value, x = $('isExec').checked;
+        return (S.items || []).filter(o => K.has(z, o.zip) && K.has(t, o.type) && (!x || o.exec) && (!s || (s === 'open' ? o.status !== 'done' : stOf(o) === s)));
+    }
+    function count(l) {
+        var d = l.filter(o => o.status === 'done'); return { all: l.length, open: l.length - d.length, late: l.filter(o => stOf(o) === 'late').length, done: d.length, exec: l.filter(o => o.exec).length, old: l.filter(o => o.made.slice(0, 10) < S.rf).length, avg: d.length ? (d.reduce((a, o) => a + days(o), 0) / d.length).toFixed(2) : '' };
+    }
+    function draw() {
+        document.querySelectorAll('[data-is="rng"]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.k === S.rk))); $('isPick').hidden = S.rk !== 'pick'; $('isNew').hidden = K.me() === 'viewer';
+        var ok = !!S.items; document.querySelectorAll('[data-is="xls"],[data-is="pdf"]').forEach(b => { b.disabled = !ok; });
+        if (!ok) { $('isKpi').innerHTML = ''; $('isBody').innerHTML = '<div class="vs-card vs-emp" role="status"><i class="fas fa-circle-notch fa-spin"></i> กำลังโหลดข้อมูล</div>'; return; }
+        var l = shown(), k = count(l), e = K.esc;
+        $('isKpi').innerHTML = [['ทั้งหมด', k.all, '#1f2937'], ['ยังไม่เสร็จ', k.open, '#c2410c'], ['เกินกำหนด', k.late, '#b91c1c'], ['แก้ไขแล้ว', k.done, '#047857'], ['เสนอผู้บริหาร', k.exec, '#1f2937']].map(x => '<div>' + x[0] + '<b style="color:' + x[2] + '">' + x[1].toLocaleString() + '</b></div>').join('') + (k.avg ? '<div>เวลาแก้ไขเฉลี่ย<b>' + k.avg + '</b> วัน</div>' : '') + (k.old ? '<div>รวมเรื่องที่แจ้งก่อนช่วงนี้ ' + k.old + ' เรื่อง</div>' : '');
+        $('isBody').innerHTML = '<div class="vs-card" style="overflow:hidden">' + (!l.length ? '<div class="vs-emp">' + (S.items.length ? 'ไม่มีเรื่องที่ตรงกับตัวกรอง' : 'ไม่มีปัญหาที่แจ้งในช่วงนี้') + '</div>' : '<div class="vs-tw"><table class="vs-t st"><thead><tr><th>วันที่แจ้ง</th><th style="width:34%">ลูกค้าและปัญหา</th><th>ที่ทำการ</th><th>ความเร่งด่วน</th><th>สถานะ</th><th style="width:22%">ผลล่าสุด</th></tr></thead><tbody>' + l.map(o => '<tr><td class="nw">' + K.dS(o.made) + '<small>' + e(o.id) + '</small></td><td><button type="button" class="nm" data-is="open" data-k="' + e(o.id) + '">' + e(o.name) + '</button><span class="is-ty">' + e(o.type) + '</span><small>' + e(o.detail.length > 160 ? o.detail.slice(0, 160) + '…' : o.detail) + '</small></td><td>' + e(K.oName(o)) + '</td><td><b style="font-weight:600;color:' + UC[o.urg] + '">' + e(o.urg) + '</b><small>ภายใน ' + K.dS(o.due) + '</small></td><td>' + pill(stOf(o)) + (o.exec ? '<small class="is-ex"><i class="fas fa-flag" aria-hidden="true"></i> เสนอผู้บริหาร</small>' : '') + '</td><td>' + (o.result ? e(o.result) : '<span style="color:#5b6472">' + (o.status === 'work' ? 'รับเรื่องแล้ว' : 'ยังไม่มีการบันทึก') + '</span>') + (o.opinion ? '<small>ที่ปรึกษา: ' + e(o.opinion) + '</small>' : '') + '</td></tr>').join('') + '</tbody></table></div>') + '</div>';
+    }
+
+    // ---------- แจ้งปัญหา ----------
+    function form() {
+        if (window.thpRevisit && window.thpRevisit.closePop) window.thpRevisit.closePop();
+        K.ready().then(function (of) {
+            var mine = String((currentUserInfo || {}).zipcode || ''), z = of.length === 1 ? of[0].zip : of.some(o => o.zip === mine) ? mine : '', f = K.fld, e = K.esc;
+            S.files = []; S.key = K.uid('I'); K.F({ kind: 'issue' });
+            K.dlg('แจ้งปัญหาลูกค้า', '<div class="vs-f">' + f('name', 'ลูกค้า', '<div style="position:relative"><input id="vf_name" class="vs-in" autocomplete="off" maxlength="200" placeholder="ค้นหาชื่อ หรือพิมพ์ชื่อลูกค้า"><div class="vs-sg" id="vfSg"></div></div><small id="vfMem"></small>')
+                + f('zip', 'ที่ทำการ', '<select id="vf_zip" class="vs-in"><option value="">เลือกที่ทำการ</option>' + of.map(o => '<option value="' + e(o.zip) + '"' + (o.zip === z ? ' selected' : '') + '>' + e(K.oName(o)) + '</option>').join('') + '</select>')
+                + f('type', 'ประเภทปัญหา', K.chips('type', TYPES.map(t => [t, sh(t)]), [], 1), { full: 1, g: 1 }) + f('detail', 'รายละเอียด', '<textarea id="vf_detail" class="vs-in" maxlength="1000" placeholder="เกิดอะไรขึ้น เมื่อใด และลูกค้าต้องการอะไร"></textarea>', { full: 1 })
+                + f('urg', 'ความเร่งด่วน', K.chips('urg', URG, ['ปกติ'], 1), { full: 1, g: 1 }) + f('suggest', 'ข้อเสนอแนะ', '<input id="vf_suggest" class="vs-in" maxlength="500">', { opt: 1 }) + f('track', 'หมายเลขสิ่งของ', '<input id="vf_track" class="vs-in" maxlength="100" autocapitalize="characters">', { opt: 1 })
+                + '<div class="full">' + fileBox('รูปหรือไฟล์แนบ (ไม่เกิน 5 ไฟล์)') + '</div><label class="full vs-note is-ck"><input type="checkbox" id="vf_exec"><span><b>เสนอผู้บริหารและที่ปรึกษา</b><br>เลือกเมื่อที่ทำการแก้เองไม่ได้ หรือต้องการคำแนะนำ</span></label></div>',
+                '<span class="msg" id="vfMsg" data-t="ส่งแล้วระบบแจ้งไปที่ LINE โดยไม่มีชื่อลูกค้า">ส่งแล้วระบบแจ้งไปที่ LINE โดยไม่มีชื่อลูกค้า</span>' + K.btn('close', 'ยกเลิก') + btn('save', 'ส่งแจ้งปัญหา', 'fa-paper-plane', 'p', ' id="vfSave"'), { w: 760, lock: 1, sub: 'ช่องที่มี <b style="color:#b91c1c">*</b> ต้องกรอก', open: () => $('vf_name').focus() });
+        }).catch(e => K.fail('เปิดฟอร์มไม่สำเร็จ', e));
+    }
+    var fileBox = t => '<label class="vs-add" style="display:block;cursor:pointer"><i class="fas fa-paperclip" aria-hidden="true"></i> ' + t + '<input type="file" id="vfFiles" multiple accept="image/jpeg,image/png,image/webp,application/pdf" style="position:absolute;opacity:0;width:1px;height:1px"></label><div class="is-fl" id="vfFl"></div>';
+    function filesDraw() { var e = $('vfFl'); if (e) e.innerHTML = S.files.map((f, i) => '<button type="button" data-is="unfile" data-k="' + i + '" aria-label="เอาไฟล์ ' + K.esc(f.name) + ' ออก">' + K.esc(f.name) + ' <i class="fas fa-times" aria-hidden="true"></i></button>').join(''); }
+    function filesAdd(l, max) {
+        Array.from(l).forEach(function (f) {
+            if (!/^(image\/(jpeg|png|webp)|application\/pdf)$/.test(f.type)) { note(f.name + ' ไม่ใช่รูปหรือ PDF'); return; }
+            if (f.size > (f.type === 'application/pdf' ? 10 : 25) * 1048576) { note(f.name + ' ใหญ่เกินไป'); return; }
+            if (S.files.length >= max) { note('แนบได้ไม่เกิน 5 ไฟล์ต่อเรื่อง'); return; } S.files.push(f);
+        }); filesDraw();
+    }
+    var note = t => { var m = $('vfMsg'); if (m) { m.textContent = t; m.classList.add('e'); } };
+    var read = b => new Promise((ok, no) => { var r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1] || ''); r.onerror = () => no(new Error('อ่านไฟล์ไม่ได้')); r.readAsDataURL(b); });
+    // รูปจากมือถือใหญ่: ย่อด้านยาวเหลือ 1800 จุดก่อนส่ง
+    function pack(f) {
+        if (!/^image\//.test(f.type) || f.size < 900000) return read(f).then(d => ({ mime: f.type, data: d, name: f.name }));
+        return new Promise(function (ok, no) {
+            var u = URL.createObjectURL(f), im = new Image(); im.onerror = () => { URL.revokeObjectURL(u); no(new Error('อ่านรูปไม่ได้')); };
+            im.onload = function () { var k = Math.min(1, 1800 / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); var x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(u); ok({ mime: 'image/jpeg', data: c.toDataURL('image/jpeg', .85).split(',')[1], name: f.name.replace(/\.\w+$/, '') + '.jpg' }); };
+            im.src = u;
+        });
+    }
+    // ส่งทีละไฟล์ คืนรายชื่อไฟล์ที่ส่งไม่สำเร็จ
+    async function upload(id) {
+        var bad = [], l = S.files, u = K.me();
+        for (var i = 0; i < l.length; i++) {
+            var b = $('vfSave'); if (b) b.innerHTML = '<i class="fas fa-circle-notch fa-spin"></i>แนบไฟล์ ' + (i + 1) + ' จาก ' + l.length; if (u !== K.me()) break;
+            try { var p = await pack(l[i]); p.id = id; K.need(await K.run('addIssueFile', p)); } catch (e) { bad.push(l[i].name + ': ' + e.message); }
+        }
+        S.files = []; return bad;
+    }
+    function finish(t, line, bad) {
+        var w = (line && line !== 'ok' ? ['บันทึกแล้ว แต่ส่ง LINE ไม่สำเร็จ: ' + line] : []).concat(bad && bad.length ? ['แนบไฟล์ไม่สำเร็จ ' + bad.join(', ') + ' เปิดเรื่องนี้แล้วแนบใหม่ได้'] : []);
+        Swal.close(); if (w.length) Swal.fire({ icon: 'warning', title: t, text: w.join(' · '), confirmButtonText: 'ปิด', confirmButtonColor: '#c2410c' }); else K.toast(t);
+        if (window.thpVP) window.thpVP.inbox(); if (window.__thpLastPageId === 'issues') load(true);
+    }
+    function save() {
+        var d = { key: S.key, name: K.val('vf_name').trim(), zip: K.val('vf_zip'), type: K.chipVal('type')[0] || '', detail: K.val('vf_detail').trim(), urg: K.chipVal('urg')[0] || '', suggest: K.val('vf_suggest').trim(), track: K.val('vf_track').trim(), exec: $('vf_exec').checked }, bad = [];
+        if (!d.name) bad.push(['name', 'เลือกลูกค้า หรือพิมพ์ชื่อลูกค้า']); if (!d.zip) bad.push(['zip', 'เลือกที่ทำการ']); if (!d.type) bad.push(['type', 'เลือกประเภทปัญหา']); if (!d.detail) bad.push(['detail', 'ระบุรายละเอียด']);
+        K.errs(bad); if (bad.length) return; K.busy(true);
+        K.run('saveIssue', d).then(async function (r) {
+            if (r.status === 'invalid') { K.busy(false); K.errs(r.fields); return; } K.need(r);
+            var f = await upload(r.item.id); finish('แจ้งปัญหาแล้ว เลขที่ ' + r.item.id, r.line, f);
+        }).catch(e => { K.busy(false); note(e.message); });
+    }
+
+    // ---------- รายละเอียดและบันทึกผล ----------
+    function detail(o) {
+        if (!o) return; var e = K.esc, dr = (a, b) => b ? '<div class="vs-dr"><span>' + a + '</span><span>' + b + '</span></div>' : '', w = o.can && can(), dn = o.status === 'done', f = K.fld;
+        var acts = (dn ? [['work', 'เปิดเรื่องอีกครั้ง']] : [['work', 'กำลังแก้ไข'], ['done', 'แก้ไขแล้ว']]).concat(S.role === 'admin' ? [['op', 'ความเห็นที่ปรึกษา / ข้อสั่งการ']] : []).concat([['void', 'ลบเรื่องที่แจ้งผิด']]);
+        S.files = []; S.cur = o; K.F({ kind: 'issue' });
+        K.dlg(e(o.type) + ' ' + pill(stOf(o)), dr('ลูกค้า', '<b>' + e(o.name) + '</b>') + dr('ที่ทำการ', e(K.oName(o)) + (o.team ? '<small>' + e(o.team) + '</small>' : '')) + dr('รายละเอียด', e(o.detail)) + dr('ความเร่งด่วน', '<b style="color:' + UC[o.urg] + '">' + e(o.urg) + '</b>') + dr('หมายเลขสิ่งของ', e(o.track)) + dr('ข้อเสนอแนะ', e(o.suggest))
+            + dr('เสนอผู้บริหาร', o.exec || w ? '<div class="vs-bar" style="gap:8px">' + (o.exec ? 'เสนอแล้ว' : 'ไม่ได้เสนอ') + (w ? btn('exec', o.exec ? 'ยกเลิกการเสนอ' : 'เสนอผู้บริหาร', 'fa-flag', 's') : '') + '</div>' : '')
+            + dr('ผลการแก้ไข', dn ? e(o.result) + '<small>แก้ไขแล้ว ' + K.dS(o.doneAt) + ' · ' + (o.happy === 'ยังติดต่อไม่ได้' ? 'ยังติดต่อลูกค้าไม่ได้' : 'ลูกค้า' + e(o.happy)) + '</small>' : '') + dr('แนวทางป้องกัน', e(o.prevent))
+            + dr('ไฟล์แนบ', o.files.length ? '<div class="is-fl" style="margin:0">' + o.files.map(x => '<button type="button" data-is="file" data-k="' + e(x.id) + '"><i class="fas fa-paperclip" aria-hidden="true"></i> ' + e(x.n) + '</button>').join('') + '</div>' : '')
+            + '<h3 class="is-h">การดำเนินการ</h3><div class="is-tl">' + o.log.map(l => '<div' + (l.k === 'op' ? ' class="op"' : '') + '><b>' + (LG[l.k] || '') + '</b>' + (LG[l.k] && l.x ? ': ' : '') + e(l.x) + (l.k === 'new' && o.src === 'visit' ? ' จากฟอร์มเข้าพบลูกค้า' : '') + '<small>' + at(l.t) + ' · ' + (l.k === 'op' ? 'บันทึกโดย ' : '') + e(l.u) + '</small></div>').join('') + '</div>'
+            + (!w ? '' : '<h3 class="is-h">บันทึกผล</h3><div class="vs-f">' + f('iact', 'สิ่งที่บันทึก', K.chips('iact', acts, [acts[0][0]], 1), { full: 1, g: 1 }) + f('text', '<span id="isTl" style="font-weight:600;color:inherit">ผลการดำเนินการ</span>', '<textarea id="vf_text" class="vs-in" maxlength="1000"></textarea>', { full: 1 })
+                + '<div class="full vs-f" id="isDone" hidden>' + f('happy', 'ลูกค้าพอใจกับผลหรือไม่', K.chips('happy', ['พอใจ', 'ยังไม่พอใจ', 'ยังติดต่อไม่ได้'].map(x => [x, x]), [], 1), { g: 1 }) + f('prevent', 'แนวทางป้องกันไม่ให้เกิดซ้ำ', '<input id="vf_prevent" class="vs-in" maxlength="500">', { opt: 1 }) + '</div>' + (o.files.length < 5 ? '<div class="full">' + fileBox('แนบรูปหรือไฟล์เพิ่ม') + '</div>' : '') + '</div>'),
+            '<span class="msg" id="vfMsg" data-t="">' + (!w && S.role === 'user' ? 'เรื่องนี้เป็นของที่ทำการอื่น ดูได้อย่างเดียว' : '') + '</span>' + K.btn('close', 'ปิด') + (w && o.status === 'new' ? btn('take', 'รับเรื่อง', 'fa-inbox') : '') + (w ? btn('upd', 'บันทึกผล', 'fa-check', 'p', ' id="vfSave"') : ''),
+            { w: 760, sub: e(o.id) + ' · แจ้ง ' + K.dS(o.made) + ' · ต้องเสร็จภายใน ' + K.dS(o.due) });
+    }
+    function actChanged() {
+        var a = K.chipVal('iact')[0]; if (!a || !$('isDone')) return; $('isDone').hidden = a !== 'done'; $('isTl').textContent = { work: 'ผลการดำเนินการ', done: 'ผลการแก้ไข', op: 'ความเห็นหรือข้อสั่งการ', void: 'เหตุผลที่ลบ' }[a];
+        var b = $('vfSave'); if (b && !b.disabled) { b.innerHTML = a === 'void' ? 'ลบเรื่องนี้' : '<i class="fas fa-check" aria-hidden="true"></i>บันทึกผล'; b.classList.toggle('rp', a === 'void'); b.classList.toggle('p', a !== 'void'); }
+    }
+    function put(o, d, t, reopen) {
+        d.id = o.id; d.rev = o.rev;
+        return K.run('updateIssue', d).then(function (r) {
+            if (r.status === 'invalid') { K.busy(false); K.errs(r.fields); return; }
+            K.need(r); S.items = (S.items || []).map(x => x.id === o.id ? r.item : x);
+            if (reopen) { draw(); if (window.thpVP) window.thpVP.inbox(); detail(r.item); var m = $('vfMsg'); if (m) m.innerHTML = '<span style="color:#047857"><i class="fas fa-check" aria-hidden="true"></i> ' + t + '</span>'; return; } // toast เป็น Swal ตัวเดียวกัน จะปิดหน้าต่างนี้
+            return upload(o.id).then(b => finish(t, r.line, b));
+        }).catch(e => { K.busy(false); note(e.message); });
+    }
+    function update() {
+        var a = K.chipVal('iact')[0], x = K.val('vf_text').trim(), h = K.chipVal('happy')[0] || '', bad = [];
+        if (!x && S.files.length && a === 'work') { K.busy(true); upload(S.cur.id).then(b => finish('แนบไฟล์แล้ว', '', b)); return; } // แนบไฟล์อย่างเดียว
+        if (!x) bad.push(['text', a === 'void' ? 'ระบุเหตุผล' : 'ระบุ' + $('isTl').textContent]); if (a === 'done' && !h) bad.push(['happy', 'เลือกความพอใจของลูกค้า']);
+        K.errs(bad); if (bad.length) return; K.busy(true);
+        if (a === 'void') S.files = [];
+        put(S.cur, { act: a, text: x, happy: h, prevent: K.val('vf_prevent').trim() }, { work: 'บันทึกผลแล้ว', done: 'ปิดเรื่องแล้ว', op: 'บันทึกความเห็นแล้ว', void: 'ลบเรื่องแล้ว' }[a]);
+    }
+    function openFile(id, b) {
+        var t = b.innerHTML, w = window.open('', '_blank'); b.disabled = true; b.innerHTML = '<i class="fas fa-circle-notch fa-spin"></i> กำลังเปิดไฟล์';
+        K.run('getIssueFile', { id: S.cur.id, file: id }).then(function (r) {
+            K.need(r); if (!/^(image\/(jpeg|png|webp)|application\/pdf)$/.test(r.mime)) throw new Error('ชนิดไฟล์ไม่รองรับ');
+            var s = atob(r.data), a = new Uint8Array(s.length); for (var i = 0; i < s.length; i++) a[i] = s.charCodeAt(i);
+            var u = URL.createObjectURL(new Blob([a], { type: r.mime })); if (w) w.location.href = u; else { var l = document.createElement('a'); l.href = u; l.download = r.name; l.click(); } setTimeout(() => URL.revokeObjectURL(u), 120000);
+        }).catch(e => { if (w) w.close(); note(e.message); if (!$('vfMsg')) K.fail('เปิดไฟล์ไม่สำเร็จ', e); }).then(() => { b.disabled = false; b.innerHTML = t; });
+    }
+
+    // ---------- รายงาน ----------
+    var area = () => { var z = $('isOffice').value.split('\n').filter(Boolean); if (z.length === 1) { var o = S.offices.filter(x => x.zip === z[0])[0]; return o ? K.oName(o) : z[0]; } return z.length ? z.length + ' ที่ทำการ' : S.role !== 'user' ? 'ปข.10' : S.offices.length > 1 ? 'จังหวัด' + S.offices[0].prov : S.offices[0] ? K.oName(S.offices[0]) : ''; };
+    var fD = d => K.beD(d).replace(/\//g, '');
+    function pdf() {
+        var l = shown(), k = count(l), e = K.esc; if (!l.length) { K.toast('ไม่มีข้อมูลในช่วงนี้', 'info'); return; }
+        var grp = f => { var m = {}; l.forEach(o => { var x = f(o); m[x] = (m[x] || 0) + 1; }); return Object.keys(m).map(x => [x, m[x]]).sort((a, b) => b[1] - a[1]).slice(0, 7); }, pv = {}; S.offices.forEach(o => { pv[o.zip] = o.prov; });
+        var bars = (t, a) => '<div style="border:1px solid #e5e7eb;border-radius:10px;padding:8px 12px 12px"><p class="ct" style="margin-bottom:6px">' + t + '</p>' + a.map(x => '<div style="display:flex;align-items:center;gap:8px;padding:2px 0"><span style="flex:0 0 46%">' + e(x[0]) + '</span><span style="flex:1"><span style="display:block;margin-top:10px;height:8px;border-radius:8px;background:#0b3d2e;width:' + (x[1] / a[0][1] * 100).toFixed(1) + '%"></span></span><b style="flex:0 0 26px;text-align:right">' + x[1] + '</b></div>').join('') + '</div>';
+        var row = o => ({ c: ['<b style="font-weight:600">' + e(o.name) + '</b><br>' + e(o.type) + '<small>' + e(o.detail) + '</small>', e(K.oName(o)) + '<small>แจ้ง ' + K.dS(o.made) + '</small>', '<b style="font-weight:600;color:' + (stOf(o) === 'late' ? '#b91c1c' : o.status === 'done' ? '#047857' : '#1f2937') + '">' + ST[stOf(o)][0] + '</b><small>' + (o.status === 'done' ? (days(o) ? 'ใช้เวลา ' + days(o) + ' วัน' : 'เสร็จในวันที่แจ้ง') + '<br>' + (o.happy === 'ยังติดต่อไม่ได้' ? 'ยังติดต่อลูกค้าไม่ได้' : 'ลูกค้า' + e(o.happy)) : e(o.urg) + '<br>ภายใน ' + K.dS(o.due)) + '</small>', (o.result ? e(o.result) : 'ยังไม่มีการบันทึก') + (o.prevent ? '<small>ป้องกัน: ' + e(o.prevent) + '</small>' : '') + (o.suggest ? '<small>ข้อเสนอแนะ: ' + e(o.suggest) + '</small>' : '') + (o.exec || o.opinion ? '<small><b>ที่ปรึกษา:</b> ' + (e(o.opinion) || 'ยังไม่มีความเห็น') + '</small>' : '')] });
+        var rk = { late: 0, new: 1, work: 2, done: 3 }, sec = (t, a) => a.length ? [{ g: 1, c: [t + ' ' + a.length + ' เรื่อง'] }].concat(a.slice().sort((x, y) => rk[stOf(x)] - rk[stOf(y)] || (x.due < y.due ? -1 : 1)).map(row)) : [];
+        window.thpPdf({
+            title: 'รายงานปัญหาลูกค้าและผลการแก้ไข ' + area(), sub: 'ระหว่างวันที่ ' + K.rng(S.rf, S.rt) + (k.old ? ' · รวมเรื่องที่แจ้งก่อนช่วงนี้ ' + k.old + ' เรื่อง' : ''), file: 'รายงานปัญหาลูกค้า_' + fD(S.rf) + '-' + fD(S.rt) + '.pdf',
+            boxes: [['ปัญหาทั้งหมด', k.all + ' เรื่อง', 'เสนอผู้บริหาร ' + k.exec + ' เรื่อง'], ['แก้ไขแล้ว', k.done + ' เรื่อง', (k.done / k.all * 100).toFixed(2) + '%' + (k.avg ? ' · เฉลี่ย ' + k.avg + ' วัน' : '')], ['ยังไม่เสร็จ', k.open + ' เรื่อง', 'เกินกำหนด ' + k.late + ' เรื่อง']],
+            html: '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px">' + bars('ประเภทปัญหา', grp(o => sh(o.type))) + (S.offices.length > 1 ? bars(S.role === 'user' ? 'ที่ทำการ' : 'จังหวัด', grp(o => S.role === 'user' ? K.oName(o) : pv[o.zip] || 'อื่นๆ')) : bars('ความเร่งด่วน', grp(o => o.urg))) + '</div>',
+            cols: [{ t: 'ลูกค้าและปัญหา', w: 36 }, { t: 'ที่ทำการ', w: 17 }, { t: 'สถานะ', w: 16 }, { t: 'ผลและความเห็น', w: 31 }],
+            rows: sec('เรื่องที่เสนอผู้บริหารและที่ปรึกษา', l.filter(o => o.exec)).concat(sec('เรื่องอื่นที่ยังไม่เสร็จ', l.filter(o => !o.exec && o.status !== 'done')), sec('เรื่องอื่นที่แก้ไขแล้ว', l.filter(o => !o.exec && o.status === 'done')))
+        });
+    }
+    function xls() {
+        if (typeof XLSX === 'undefined') { K.toast('ตัวสร้างไฟล์ Excel ยังโหลดไม่เสร็จ', 'warning'); return; }
+        var l = shown(); if (!l.length) { K.toast('ไม่มีข้อมูลในช่วงนี้', 'info'); return; }
+        window.thpXlsx(K.sheet('ปัญหาลูกค้า', ['เลขที่', 'วันที่แจ้ง', 'ลูกค้า', 'รหัสไปรษณีย์', 'ที่ทำการ', 'ทีม', 'ประเภทปัญหา', 'รายละเอียด', 'หมายเลขสิ่งของ', 'ความเร่งด่วน', 'กำหนดเสร็จ', 'สถานะ', 'ผลล่าสุด', 'วันที่แก้ไขแล้ว', 'ใช้เวลา (วัน)', 'ความพอใจของลูกค้า', 'แนวทางป้องกัน', 'ข้อเสนอแนะ', 'เสนอผู้บริหาร', 'ความเห็นที่ปรึกษา'],
+            l.map(o => [o.id, K.beD(o.made.slice(0, 10)), o.name, o.zip, o.office, o.team, o.type, o.detail, o.track, o.urg, K.beD(o.due), ST[stOf(o)][0], o.result, o.doneAt ? K.beD(o.doneAt) : '', o.doneAt ? days(o) : '', o.happy, o.prevent, o.suggest, o.exec ? 'ใช่' : '', o.opinion]), [15, 12, 30, 13, 24, 22, 28, 44, 18, 13, 12, 13, 36, 14, 12, 18, 30, 30, 14, 34]), 'ปัญหาลูกค้า_' + fD(S.rf) + '-' + fD(S.rt) + '.xlsx');
+    }
+
+    // ---------- คลิกและตัวกรอง ----------
+    var A = {
+        rng: k => range(k), reload: () => load(), new: () => form(), save: save, open: k => detail(find(k)), upd: update, pdf: pdf, xls: xls, unfile: k => { S.files.splice(+k, 1); filesDraw(); }, file: (k, b) => openFile(k, b),
+        take: (k, b) => { b.disabled = true; put(S.cur, { act: 'take' }, 'รับเรื่องแล้ว', 1).then(() => { b.disabled = false; }); }, exec: (k, b) => { b.disabled = true; put(S.cur, { act: 'exec' }, S.cur.exec ? 'ยกเลิกการเสนอแล้ว' : 'เสนอผู้บริหารแล้ว', 1).then(() => { b.disabled = false; }); }
+    };
+    document.addEventListener('click', function (e) {
+        if (!e.target.closest) return; var b = e.target.closest('[data-is]'); if (b) { if (!b.disabled) A[b.dataset.is](b.dataset.k, b); return; }
+        if (e.target.closest('[data-chips="iact"]')) setTimeout(actChanged, 0);
+    });
+    document.addEventListener('change', function (e) {
+        var id = e.target && e.target.id;
+        if (/^is(Office|Type|Status|Exec)$/.test(id)) { if (S.items) draw(); }
+        else if (id === 'vfFiles') { filesAdd(e.target.files, 5 - (S.cur && $('isTl') ? S.cur.files.length : 0)); e.target.value = ''; }
+        else if (id === 'isFrom' || id === 'isTo') { paint(); var f = $('isFrom').value, t = $('isTo').value; if (!f || !t) return; if (t < f) { K.toast('วันที่สิ้นสุดต้องไม่ก่อนวันเริ่ม', 'warning'); return; } if (K.add(f, 366) < t) { K.toast('เลือกช่วงเวลาได้ไม่เกิน 1 ปี', 'warning'); return; } S.from = f; S.to = t; load(); }
+    });
+    window.thpIssue = {
+        page: function () {
+            K = window.thpVP && window.thpVP.kit; if (!K || !window.thpVP.allowed()) { $('isBody').innerHTML = '<div class="vs-card vs-emp">บัญชีนี้ใช้หน้าติดตามปัญหาไม่ได้</div>'; return; }
+            var w = S.want; if (S.who !== K.me()) { S = blank(); S.who = K.me(); }
+            if ($('isType').options.length < 2) $('isType').innerHTML = '<option value="">ทุกประเภท</option>' + TYPES.map(t => '<option value="' + t + '">' + sh(t) + '</option>').join('');
+            if (w) { S.want = ''; $('isStatus').value = w; $('isOffice').value = ''; $('isType').value = ''; $('isExec').checked = false; }
+            if (S.items && !w) load(true); else range(w || S.rk === 'pick' ? 'month' : S.rk);
+        },
+        go: function (st) { S.want = st; switchPage('issues'); },
+        clear: function () { var q = S.seq; S = blank(); S.seq = q + 1; if ($('isBody')) { $('isBody').innerHTML = ''; $('isKpi').innerHTML = ''; $('isStatus').value = ''; $('isOffice').value = ''; $('isType').value = ''; $('isExec').checked = false; } }
+    };
+})();
+</script>
+
+            </div>
+
             <!-- 📅 PAGE: แผนเข้าพบลูกค้า (ปฏิทิน 2026-12-29) + แผนรายเดือนเดิม (admin) + สคริปต์กระดิ่ง/ฟอร์ม ข้อ 13 -->
             <div id="page-revisit-plan" class="hidden animate-fade-in w-full pb-10">
                 <!-- ==========================================================================
@@ -28744,7 +28987,7 @@
     var val = id => { var e = $(id); return e ? e.value : ''; };
 
     var blank = () => ({ view: '', cur: nowYmd(), who: me(), plans: null, meets: [], offices: null, todo: [], today: nowYmd(), role: '', hub: false, seq: 0, rep: null, rv: 'time', rs: 'prov', rk: 'week', rf: '', rt: '', mt: null });
-    var D = blank(), H = { ym: '', plans: [], meets: [], at: 0, seq: 0, sel: '', err: '' }, I = { rem: [], meets: [], week: null, adds: [], seen: '', addsNew: false };
+    var D = blank(), H = { ym: '', plans: [], meets: [], at: 0, seq: 0, sel: '', err: '' }, I = { rem: [], meets: [], week: null, adds: [], seen: '', addsNew: false, iss: null };
 
     var stOf = p => p.status === 'plan' ? (p.date < D.today ? 'late' : 'wait') : p.status;
     var pill = s => '<span class="vs-pill ' + s + '"><i class="fas ' + ST[s][1] + '" aria-hidden="true"></i>' + ST[s][0] + '</span>';
@@ -28946,7 +29189,7 @@
         box.innerHTML = hit.map((c, i) => '<button type="button" data-vs="pick" data-k="' + i + '"><b>' + esc(c.name) + '</b><small>' + esc([c.member, c.zip, tel(c.phone)].filter(Boolean).join(' · ')) + '</small></button>').join('') + (hit.length ? '<button type="button" data-vs="pick" data-k="-1"><b style="color:#c2410c">+ ลูกค้าใหม่</b><small>ใช้ชื่อที่พิมพ์ “' + esc(val('vf_name').trim()) + '”</small></button>' : ''); $('vfMem').textContent = hit.length ? '' : 'ไม่พบในรายชื่อเดิม จะบันทึกเป็นลูกค้าใหม่';
     }
     var F = {};
-    function setZip(z) { var s = $('vf_zip'); if (!s) return; s.value = z; if (s.selectedIndex < 0) s.value = ''; var o = D.offices.filter(x => x.zip === z)[0]; if (o && o.team) { var t = $('vf_team'); t.value = o.team; if (t.selectedIndex < 0) t.value = ''; } }
+    function setZip(z) { var s = $('vf_zip'); if (!s) return; s.value = z; if (s.selectedIndex < 0) s.value = ''; if (s.value && s.closest('.vs-bad')) s.closest('.vs-bad').classList.remove('vs-bad'); var o = D.offices.filter(x => x.zip === z)[0]; if (o && o.team && $('vf_team')) { var t = $('vf_team'); t.value = o.team; if (t.selectedIndex < 0) t.value = ''; } }
     function openForm(p) {
         if (!canWrite()) return;
         p = p || {}; if (window.thpRevisit && window.thpRevisit.closePop) window.thpRevisit.closePop();
@@ -29342,14 +29585,15 @@
         if (!canWrite()) return Promise.resolve(); var u = me();
         return run('getVisitPlanInbox').then(function (r) {
             if (u !== me() || r.status !== 'success') return; D.today = r.today;
-            var keep = !r.adds.length && I.adds.length ? I.adds : r.adds; I = { rem: r.rem, meets: r.meets, week: r.week, adds: keep, addsNew: r.adds.length > 0, seen: r.seen || '' }; bell();
+            var keep = !r.adds.length && I.adds.length ? I.adds : r.adds; I = { rem: r.rem, meets: r.meets, week: r.week, adds: keep, addsNew: r.adds.length > 0, seen: r.seen || '', iss: r.iss }; bell();
         }).catch(() => { });
     }
     var soon = m => m.status === 'on' && m.date <= add(D.today, 1);
-    var bellCount = () => I.rem.length + I.meets.filter(m => !m.ack || soon(m)).length + (I.week && I.week.isNew ? 1 : 0) + (I.addsNew ? I.adds.length : 0);
+    var bellCount = () => I.rem.length + I.meets.filter(m => !m.ack || soon(m)).length + (I.week && I.week.isNew ? 1 : 0) + (I.addsNew ? I.adds.length : 0) + (I.iss ? I.iss.late + I.iss.nw + I.iss.op : 0);
     function bellHtml() {
         var b = (a, k, t, p) => '<button type="button" class="rv-btn' + (p ? ' pri' : '') + '" data-vs="' + a + '" data-k="' + esc(k) + '">' + t + '</button>', it = (t, m, x) => '<div class="rv-it"><div class="n">' + t + '</div><div class="m">' + m + '</div>' + (x ? '<div class="b">' + x + '</div>' : '') + '</div>';
-        var tg = (t, c) => ' <span class="rv-due ' + c + '">' + t + '</span>', h = '';
+        var tg = (t, c) => ' <span class="rv-due ' + c + '">' + t + '</span>', h = '', q = I.iss;
+        if (q && q.late + q.nw + q.op) h += it('ปัญหาลูกค้าที่ต้องติดตาม' + (q.late ? tg('เกินกำหนด ' + q.late, 'late') : ''), [q.nw ? 'รอรับเรื่อง ' + q.nw + ' เรื่อง' : '', q.op ? 'มีความเห็นที่ปรึกษา ' + q.op + ' เรื่อง' : ''].filter(Boolean).join(' · ') || 'เลยวันที่ต้องแก้ให้เสร็จ', b('issue', q.late ? 'late' : 'open', 'ดูรายการ', 1));
         I.meets.forEach(m => {
             h += it((m.status === 'on' ? 'แจ้งประชุม: ' : 'ยกเลิกประชุม: ') + esc(m.title) + (m.ack ? '' : tg('ใหม่', 'now')) + (soon(m) ? tg(m.date === D.today ? 'วันนี้' : 'พรุ่งนี้', 'late') : ''), mLine(m) + (m.status === 'on' ? '<br>' + esc(m.mode) + ' ' + place(m) + (m.note ? '<br>' + esc(m.note) : '') : ''), m.ack ? '' : b('ack', m.id, 'รับทราบ', 1));
             if (m.clash.length) h += it('นัดลูกค้าชนกับเวลาประชุม ' + m.clash.length + ' ราย' + tg('ต้องเลื่อน', 'now'), m.clash.map(p => dS(p.date) + ' · ' + hm(p.s) + ' ' + esc(p.name)).join('<br>'), m.clash.slice(0, 3).map(p => b('edit', p.id, 'เลื่อนนัด ' + hm(p.s) + ' น.')).join(''));
@@ -29399,11 +29643,12 @@
             var o = $('vf_other'); if (o && (n === 'acts' || n === 'why')) { o.hidden = chipVal(n).indexOf('อื่นๆ') === -1; if (!o.hidden && k === 'อื่นๆ') o.focus(); }
             if (n === 'aud') { $('vfAudBox').innerHTML = audBox(k, []); clashSoon(); } if (n === 'mode') $('vfPl').textContent = k === 'online' ? 'ลิงก์ประชุม' : 'สถานที่';
         },
-        pick: k => { var c = +k >= 0 ? F.sg[+k] : null; $('vfSg').innerHTML = ''; if (!c) { F.member = ''; $('vfMem').textContent = 'ลูกค้าใหม่'; return; } $('vf_name').value = c.name; F.member = c.member; F.pick = c.name; $('vfMem').textContent = [c.member, tel(c.phone)].filter(Boolean).join(' · '); setZip(c.zip); if (c.phone) $('vf_phone').value = c.phone; if (c.group) $('vf_group').value = c.group; formChanged(); },
+        pick: k => { var c = +k >= 0 ? F.sg[+k] : null; $('vfSg').innerHTML = ''; if (!c) { F.member = ''; $('vfMem').textContent = 'ลูกค้าใหม่'; return; } $('vf_name').value = c.name; F.member = c.member; F.pick = c.name; $('vfMem').textContent = [c.member, tel(c.phone)].filter(Boolean).join(' · '); setZip(c.zip); if (c.phone && $('vf_phone')) $('vf_phone').value = c.phone; if (c.group && $('vf_group')) $('vf_group').value = c.group; formChanged(); },
         slot: k => { var t = k.split('|'); $('vf_s').value = t[0]; $('vf_e').value = t[1]; $('vfAl').innerHTML = ''; errs([]); },
         todo: k => openTodo(+k), alltodo: () => { D.allTodo = true; draw(); }, old: () => { $('vsRoot').hidden = true; $('vsOld').hidden = false; window.loadRevisitPlanPage(); }, unold: () => { $('vsRoot').hidden = false; $('vsOld').hidden = true; },
         cpdf: k => pdfClosed(k), cxls: k => xlsClosed(k), mem: k => memDlg(k),
         mnew: () => meetForm(), medit: k => meetForm(D.mt.filter(m => m.id === k)[0]), mcancel: k => meetCancel(D.mt.filter(m => m.id === k)[0]), mrem: k => meetRemind(D.mt.filter(m => m.id === k)[0]), ack: (k, b) => ack(k, b),
+        issue: k => { closePop(); if (window.thpIssue) window.thpIssue.go(k); },
         week: () => { closePop(); weekDlg(); }, wpdf: () => { var r = F.wk; if (r) pdfReport(r, '', r.t, r.area); },
         goto: k => { closePop(); var a = k.split('|'); go({ date: a[0], zip: a[1] }); }, golate: () => { closePop(); go({ view: 'list', status: 'late', date: I.rem[0] && I.rem[0].date }); }
     };
@@ -29449,7 +29694,9 @@
         },
         month: function () { var el = $('visitSummaryClosed'), y = add(nowYmd(), -1).slice(0, 7); if (el) { el.hidden = !allowed(); closed(el, y + '-01', mEnd(y)); } },
         home: home,
-        clear: function () { H = { ym: '', plans: [], meets: [], at: 0, seq: H.seq + 1, sel: '', err: '' }; if ($('homePlanBody')) { $('homePlanBody').innerHTML = ''; $('hmKpiToday').innerHTML = ''; } D = blank(); D.who = ''; I = { rem: [], meets: [], week: null, adds: [], seen: '', addsNew: false }; CU = null; Object.keys(CL).forEach(k => { CL[k].q++; CL[k].items = null; if (CL[k].el) CL[k].el.innerHTML = ''; }); if ($('vsBody')) $('vsBody').innerHTML = ''; var l = $('vsLead'); if (l) { l.open = false; $('vsLeadBody').innerHTML = ''; } window.thpVisitPlanReset(); }
+        // เครื่องมือฟอร์ม/หน้าต่างที่ Module_Issue ใช้ร่วม
+        kit: { esc: esc, me: me, run: run, need: need, toast: toast, fail: fail, uid: uid, has: has, val: val, btn: btn, dlg: dlg, fld: fld, chips: chips, chipVal: chipVal, errs: errs, busy: busyBtn, sheet: sheet, oName: oName, dS: d => dS(d.slice(0, 10)), beD: beD, rng: rng, add: add, monday: monday, mEnd: mEnd, now: nowYmd, F: o => { F = o; }, ready: () => ready().then(() => { Swal.close(); return D.offices; }) },
+        clear: function () { H = { ym: '', plans: [], meets: [], at: 0, seq: H.seq + 1, sel: '', err: '' }; if ($('homePlanBody')) { $('homePlanBody').innerHTML = ''; $('hmKpiToday').innerHTML = ''; } D = blank(); D.who = ''; I = { rem: [], meets: [], week: null, adds: [], seen: '', addsNew: false, iss: null }; CU = null; Object.keys(CL).forEach(k => { CL[k].q++; CL[k].items = null; if (CL[k].el) CL[k].el.innerHTML = ''; }); if ($('vsBody')) $('vsBody').innerHTML = ''; var l = $('vsLead'); if (l) { l.open = false; $('vsLeadBody').innerHTML = ''; } window.thpVisitPlanReset(); }
     };
 })();
 </script>
@@ -36913,6 +37160,16 @@
         <li><b>รับทราบประชุม:</b> เมื่อ Admin แจ้งประชุม จะเห็นที่กระดิ่ง กด <b>"รับทราบ"</b> ช่วงเวลาประชุมจะวางแผนเข้าพบไม่ได้ ถ้ามีนัดเดิมชนกับประชุม ให้กดเลื่อนนัดจากกระดิ่ง</li>
         <li><b>รายงานสรุป:</b> กด <b>"รายงานสรุป"</b> ในหน้าแผน เลือกวัน สัปดาห์นี้ สัปดาห์หน้า เดือน หรือช่วงวันที่ แล้วเลือกมุมมอง <b>"ตามวันและเวลา"</b> (แต่ละเวลามีนัดกับลูกค้ารายใด หัวข้ออะไร) หรือ <b>"รายที่ทำการ"</b> (เปรียบเทียบแผน เข้าพบแล้ว และเลยกำหนดของแต่ละแห่ง สำหรับ Admin และ ปจ.) ดาวน์โหลดเป็น PDF หรือ Excel ได้ทั้งสองมุมมอง % ทำได้ตามแผนไม่นับนัดที่ยังไม่ถึงวัน ปจ. จะได้รับรายงานแผนของสัปดาห์หน้าที่กระดิ่งทุกวันศุกร์</li>
       </ol>
+
+      <h3 class="font-bold text-gray-800 text-base pt-2">3.4 ติดตามปัญหาลูกค้า</h3>
+      <ol class="list-decimal list-inside space-y-2 pl-1">
+        <li><b>แจ้งปัญหา:</b> เมนู เข้าพบลูกค้า › <b>"ติดตามปัญหาลูกค้า"</b> กด <b>"แจ้งปัญหา"</b> ใส่ลูกค้า ประเภท รายละเอียด และความเร่งด่วน หรือกรอกข้อ 10 "ปัญหาที่พบ" ในฟอร์มเข้าพบ ระบบจะสร้างเรื่องให้เอง</li>
+        <li><b>กำหนดเสร็จ:</b> ปกติ 10 วัน ด่วน 5 วัน ด่วนมาก 1 วัน เลยกำหนดจะเตือนที่กระดิ่ง</li>
+        <li><b>บันทึกผล:</b> กดชื่อลูกค้าในรายการ เลือก <b>"กำลังแก้ไข"</b> หรือ <b>"แก้ไขแล้ว"</b> พิมพ์ผล แล้วกดบันทึก บันทึกได้หลายครั้งและเก็บประวัติไว้ทุกครั้ง</li>
+        <li><b>เสนอผู้บริหารและที่ปรึกษา:</b> เลือกเมื่อที่ทำการแก้เองไม่ได้ Admin จะบันทึกความเห็นหรือข้อสั่งการกลับมาในเรื่องเดียวกัน</li>
+        <li><b>LINE:</b> ระบบแจ้งเมื่อมีเรื่องใหม่ เมื่อแก้ไขแล้ว และสรุปเรื่องเกินกำหนดตอนเช้าของวันทำการ ข้อความไม่มีชื่อลูกค้า</li>
+        <li><b>รายงาน:</b> เลือกช่วงเวลาและตัวกรอง แล้วกด <b>"รายงานผู้บริหาร (PDF)"</b> หรือ <b>"Excel"</b></li>
+      </ol>
     </div>
   </section>
 
@@ -38349,7 +38606,7 @@
         } catch(e) {}
         try {
             // 💡 เพิ่ม 'page-rateprice', 'page-biglot', 'page-biglot-report', 'page-fuze-agent' และ 'page-manual' ในรายการที่ต้องซ่อนก่อนสลับหน้า
-            const pages = ['page-home', 'page-form', 'page-data', 'page-revenue', 'page-revenue-report', 'page-target-plan', 'page-contract', 'page-contract-customer', 'page-contract-files', 'page-contract-packages', 'page-visit-plan', 'page-revisit-plan', 'page-postnews', 'page-settings', 'page-evaluation', 'page-rateprice', 'page-biglot', 'page-biglot-report', 'page-fuze-agent', 'page-manual'];
+            const pages = ['page-home', 'page-form', 'page-data', 'page-revenue', 'page-revenue-report', 'page-target-plan', 'page-contract', 'page-contract-customer', 'page-contract-files', 'page-contract-packages', 'page-visit-plan', 'page-revisit-plan', 'page-issues', 'page-postnews', 'page-settings', 'page-evaluation', 'page-rateprice', 'page-biglot', 'page-biglot-report', 'page-fuze-agent', 'page-manual'];
             pages.forEach(id => { const el = document.getElementById(id); if (el) el.classList.add('hidden'); });
 
             const inactiveClasses = ['text-gray-400', 'hover:bg-white/10', 'hover:text-white', 'border-l-4', 'border-transparent'];
@@ -38410,6 +38667,7 @@
                 'revenue-report': { page: 'page-revenue-report', menu: 'menu-revenue-report', title: 'สรุปการใช้บริการ', action: () => typeof loadRevenueReport === 'function' && loadRevenueReport() },
                 'visit-plan': { page: 'page-visit-plan', menu: 'menu-visit-plan', title: 'เป้าหมายการเข้าพบลูกค้า', action: () => typeof window.loadVisitPlanPage === 'function' && window.loadVisitPlanPage() },
                 'revisit-plan': { page: 'page-revisit-plan', menu: 'menu-revisit-plan', title: 'แผนเข้าพบลูกค้า', action: () => window.thpVP && window.thpVP.page() },
+                'issues': { page: 'page-issues', menu: 'menu-issues', title: 'ติดตามปัญหาลูกค้า', action: () => window.thpIssue && window.thpIssue.page() },
                 'target-plan': { page: 'page-target-plan', menu: 'menu-target-plan', title: 'วางแผนเป้าหมายรายได้', action: () => typeof window.loadTargetPlanPage === 'function' && window.loadTargetPlanPage() },
                 'contract': { page: 'page-contract', menu: 'menu-contract', title: 'สร้างสัญญาขนส่ง', action: () => typeof window.loadContractPage === 'function' && window.loadContractPage() },
                 'contract-customer': { page: 'page-contract-customer', menu: 'menu-contract-customer', title: 'เพิ่มข้อมูลลูกค้า', action: () => typeof window.loadContractCustomerPage === 'function' && window.loadContractCustomerPage() },
@@ -38766,7 +39024,7 @@
             const elVisitPlan = document.getElementById('menu-visit-plan');
             if (elVisitPlan) elVisitPlan.classList.remove('hidden');
             // เมนู แผนเข้าพบอีกครั้ง: เฉพาะ admin (ผู้ใช้ขอ 2026-12-15; หลังบ้านตรวจซ้ำ) · กระดิ่งแจ้งเตือนของผู้ใช้เริ่มตรวจที่นี่
-            { const elRv = document.getElementById('menu-revisit-plan'); if (elRv) elRv.classList.toggle('hidden', !(window.thpVP && window.thpVP.allowed())); const elLd = document.getElementById('vsLead'); if (elLd) elLd.classList.toggle('hidden', !(window.thpVP && window.thpVP.allowed())); }
+            { const elRv = document.getElementById('menu-revisit-plan'); if (elRv) elRv.classList.toggle('hidden', !(window.thpVP && window.thpVP.allowed())); const elIs = document.getElementById('menu-issues'); if (elIs) elIs.classList.toggle('hidden', !(window.thpVP && window.thpVP.allowed())); const elLd = document.getElementById('vsLead'); if (elLd) elLd.classList.toggle('hidden', !(window.thpVP && window.thpVP.allowed())); }
             if (typeof window.thpRevisitStart === 'function') window.thpRevisitStart();
             // เมนู เพิ่มข้อมูลลูกค้า: เฉพาะ admin (ผู้ใช้กำหนด 2026-11-19; หลังบ้านตรวจซ้ำ)
             const elCc = document.getElementById('menu-contract-customer');
@@ -38800,7 +39058,7 @@
         document.body.classList.remove('thp-de');
         if (typeof window.thpRsClear === 'function') window.thpRsClear(); // ล้างสรุปการใช้บริการของผู้ใช้ก่อน
         if (typeof window.thpRevisitStop === 'function') window.thpRevisitStop(); // ล้างกระดิ่ง/ตารางแผนเข้าพบ (มีชื่อลูกค้า)
-        { const elRv = document.getElementById('menu-revisit-plan'); if (elRv) elRv.classList.add('hidden'); }
+        { const elRv = document.getElementById('menu-revisit-plan'); if (elRv) elRv.classList.add('hidden'); const elIs = document.getElementById('menu-issues'); if (elIs) elIs.classList.add('hidden'); if (window.thpIssue) window.thpIssue.clear(); }
         window.postNewsInitialized = false;
         if (typeof window.thpCcClear === 'function') window.thpCcClear(); // ล้างผลค้นหาข้อมูลลูกค้า (ข้อมูลส่วนบุคคล)
         { const elCc = document.getElementById('menu-contract-customer'); if (elCc) elCc.classList.add('hidden'); }

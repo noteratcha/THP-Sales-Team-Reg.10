@@ -161,12 +161,12 @@
             '.tpd th,.tpd td{white-space:normal!important}.tpd td{padding:3px 7px 10px;border-bottom:1px solid #e5e7eb;font-size:11.5px;vertical-align:top;overflow-wrap:anywhere;text-align:left}.tpd td small{display:block;color:#4b5563;font-size:10.5px}' +
             '.tpd .r{text-align:right}.tpd .c{text-align:center}.tpd tr.g1 td{background:#f0f7f4;color:#0b3d2e;font-weight:600}.tpd tr.g2 td{font-weight:600}.tpd tr.tt td{background:#f1f5f4;font-weight:700}' +
             '.tpd .foot{position:absolute;left:40px;right:40px;bottom:20px;font-size:10.5px;color:#6b7280;border-top:1px solid #e5e7eb;padding-top:5px;display:flex;justify-content:space-between}';
-        // o = { title, sub, boxes:[[ป้าย, ตัวเลข, หมายเหตุ]], image:{title,src}, cols:[{t,w,a}], rows:[{g,c:[html]}], total:[html], file }
+        // o = { title, sub, boxes:[[ป้าย, ตัวเลข, หมายเหตุ]], image:{title,src}, html (ต่อจากกล่องสรุป ผู้เรียกต้อง escape เอง), cols:[{t,w,a}], rows:[{g,c:[html]}], total:[html], file }
         window.thpPdfPages = function (o) {
             var root = document.createElement('div'); root.className = 'tpd'; root.innerHTML = '<' + 'style>' + CSS + '</' + 'style>'; document.body.appendChild(root);
             var head = '<span class="pn"></span><div class="h"><b>' + esc(o.title) + '</b>' + (o.sub ? '<span>' + esc(o.sub) + '</span>' : '') + '</div>';
             var foot = '<div class="foot"><span>https://salesreg10.vercel.app</span><span>พิมพ์เมื่อ ' + window.thpPrintedAt() + '</span></div>';
-            var first = (o.boxes ? '<div class="sum">' + o.boxes.map(function (b) { return '<div class="bx"><small>' + esc(b[0]) + '</small><b>' + esc(b[1]) + '</b><small>' + esc(b[2] || '') + '</small></div>'; }).join('') + '</div>' : '') +
+            var first = (o.boxes ? '<div class="sum">' + o.boxes.map(function (b) { return '<div class="bx"><small>' + esc(b[0]) + '</small><b>' + esc(b[1]) + '</b><small>' + esc(b[2] || '') + '</small></div>'; }).join('') + '</div>' : '') + (o.html || '') +
                 (o.image && o.image.src ? '<div class="im"><p class="ct">' + esc(o.image.title) + '</p><img src="' + o.image.src + '"></div>' : '');
             var cols = '<colgroup>' + o.cols.map(function (c) { return '<col style="width:' + c.w + '%">'; }).join('') + '</colgroup><thead><tr>' + o.cols.map(function (c) { return '<th class="' + (c.a || '') + '">' + esc(c.t) + '</th>'; }).join('') + '</tr></thead>';
             var tr = function (r) { return '<tr class="' + (r.g ? 'g' + r.g : r.tt ? 'tt' : '') + '">' + r.c.map(function (x, i) { return '<td' + (r.c.length === 1 ? ' colspan="' + o.cols.length + '"' : '') + ' class="' + (o.cols[i].a || '') + '">' + x + '</td>'; }).join('') + '</tr>'; };
@@ -588,7 +588,7 @@
     // ตัวอย่างเช่น วันที่ 5 มิ.ย. 2026 เวลา 14:30 น. -> Ver. 2026.06.05.1430
     // เวลาอัพเดตโค้ดครั้งใหญ่ ควรเปลี่ยนเลขเวอร์ชันนี้ด้วย เพื่อล้างแคชเก่าออก
     // ---------------------------------------------------------
-    var APP_VERSION = 'Ver. 2026.1229.1056';
+    var APP_VERSION = 'Ver. 2026.1229.1128';
 
     // ฟังก์ชันซ่อน/แสดงข้อมูลส่วนตัวและ Footer ใน Sidebar
     function toggleSidebarInfo() {
@@ -840,6 +840,15 @@
                         <i class="far fa-calendar-check text-xs"></i>
                     </div>
                     <span class="tracking-wide ml-2 flex-1 whitespace-nowrap leading-[20px] pt-1">แผนเข้าพบลูกค้า</span>
+                </div>
+                <!-- ติดตามปัญหาลูกค้า (สิทธิ์เดียวกับแผนเข้าพบ — 2026-12-29; หลังบ้านตรวจซ้ำ) -->
+                <div onclick="switchPage('issues')" id="menu-issues"
+                    class="hidden nav-item group flex items-center px-3 py-2.5 my-0.5 rounded-lg text-[11px] font-medium transition-all duration-300 cursor-pointer text-gray-400 hover:bg-white/5 hover:text-white">
+                    <div
+                        class="w-6 flex justify-center transition-all duration-300 group-hover:scale-125 group-hover:-translate-y-1">
+                        <i class="fas fa-flag text-xs"></i>
+                    </div>
+                    <span class="tracking-wide ml-2 flex-1 whitespace-nowrap leading-[20px] pt-1">ติดตามปัญหาลูกค้า</span>
                 </div>
             </div>
 
@@ -2450,6 +2459,11 @@
                 <?!= include('Module_VisitPlan'); ?>
             </div>
 
+            <!-- 🚩 PAGE: ติดตามปัญหาลูกค้า -->
+            <div id="page-issues" class="hidden animate-fade-in w-full pb-10">
+                <?!= include('Module_Issue'); ?>
+            </div>
+
             <!-- 📅 PAGE: แผนเข้าพบลูกค้า (ปฏิทิน 2026-12-29) + แผนรายเดือนเดิม (admin) + สคริปต์กระดิ่ง/ฟอร์ม ข้อ 13 -->
             <div id="page-revisit-plan" class="hidden animate-fade-in w-full pb-10">
                 <?!= include('Module_VisitSchedule'); ?>
@@ -3389,7 +3403,7 @@
         } catch(e) {}
         try {
             // 💡 เพิ่ม 'page-rateprice', 'page-biglot', 'page-biglot-report', 'page-fuze-agent' และ 'page-manual' ในรายการที่ต้องซ่อนก่อนสลับหน้า
-            const pages = ['page-home', 'page-form', 'page-data', 'page-revenue', 'page-revenue-report', 'page-target-plan', 'page-contract', 'page-contract-customer', 'page-contract-files', 'page-contract-packages', 'page-visit-plan', 'page-revisit-plan', 'page-postnews', 'page-settings', 'page-evaluation', 'page-rateprice', 'page-biglot', 'page-biglot-report', 'page-fuze-agent', 'page-manual'];
+            const pages = ['page-home', 'page-form', 'page-data', 'page-revenue', 'page-revenue-report', 'page-target-plan', 'page-contract', 'page-contract-customer', 'page-contract-files', 'page-contract-packages', 'page-visit-plan', 'page-revisit-plan', 'page-issues', 'page-postnews', 'page-settings', 'page-evaluation', 'page-rateprice', 'page-biglot', 'page-biglot-report', 'page-fuze-agent', 'page-manual'];
             pages.forEach(id => { const el = document.getElementById(id); if (el) el.classList.add('hidden'); });
 
             const inactiveClasses = ['text-gray-400', 'hover:bg-white/10', 'hover:text-white', 'border-l-4', 'border-transparent'];
@@ -3450,6 +3464,7 @@
                 'revenue-report': { page: 'page-revenue-report', menu: 'menu-revenue-report', title: 'สรุปการใช้บริการ', action: () => typeof loadRevenueReport === 'function' && loadRevenueReport() },
                 'visit-plan': { page: 'page-visit-plan', menu: 'menu-visit-plan', title: 'เป้าหมายการเข้าพบลูกค้า', action: () => typeof window.loadVisitPlanPage === 'function' && window.loadVisitPlanPage() },
                 'revisit-plan': { page: 'page-revisit-plan', menu: 'menu-revisit-plan', title: 'แผนเข้าพบลูกค้า', action: () => window.thpVP && window.thpVP.page() },
+                'issues': { page: 'page-issues', menu: 'menu-issues', title: 'ติดตามปัญหาลูกค้า', action: () => window.thpIssue && window.thpIssue.page() },
                 'target-plan': { page: 'page-target-plan', menu: 'menu-target-plan', title: 'วางแผนเป้าหมายรายได้', action: () => typeof window.loadTargetPlanPage === 'function' && window.loadTargetPlanPage() },
                 'contract': { page: 'page-contract', menu: 'menu-contract', title: 'สร้างสัญญาขนส่ง', action: () => typeof window.loadContractPage === 'function' && window.loadContractPage() },
                 'contract-customer': { page: 'page-contract-customer', menu: 'menu-contract-customer', title: 'เพิ่มข้อมูลลูกค้า', action: () => typeof window.loadContractCustomerPage === 'function' && window.loadContractCustomerPage() },
@@ -3806,7 +3821,7 @@
             const elVisitPlan = document.getElementById('menu-visit-plan');
             if (elVisitPlan) elVisitPlan.classList.remove('hidden');
             // เมนู แผนเข้าพบอีกครั้ง: เฉพาะ admin (ผู้ใช้ขอ 2026-12-15; หลังบ้านตรวจซ้ำ) · กระดิ่งแจ้งเตือนของผู้ใช้เริ่มตรวจที่นี่
-            { const elRv = document.getElementById('menu-revisit-plan'); if (elRv) elRv.classList.toggle('hidden', !(window.thpVP && window.thpVP.allowed())); const elLd = document.getElementById('vsLead'); if (elLd) elLd.classList.toggle('hidden', !(window.thpVP && window.thpVP.allowed())); }
+            { const elRv = document.getElementById('menu-revisit-plan'); if (elRv) elRv.classList.toggle('hidden', !(window.thpVP && window.thpVP.allowed())); const elIs = document.getElementById('menu-issues'); if (elIs) elIs.classList.toggle('hidden', !(window.thpVP && window.thpVP.allowed())); const elLd = document.getElementById('vsLead'); if (elLd) elLd.classList.toggle('hidden', !(window.thpVP && window.thpVP.allowed())); }
             if (typeof window.thpRevisitStart === 'function') window.thpRevisitStart();
             // เมนู เพิ่มข้อมูลลูกค้า: เฉพาะ admin (ผู้ใช้กำหนด 2026-11-19; หลังบ้านตรวจซ้ำ)
             const elCc = document.getElementById('menu-contract-customer');
@@ -3840,7 +3855,7 @@
         document.body.classList.remove('thp-de');
         if (typeof window.thpRsClear === 'function') window.thpRsClear(); // ล้างสรุปการใช้บริการของผู้ใช้ก่อน
         if (typeof window.thpRevisitStop === 'function') window.thpRevisitStop(); // ล้างกระดิ่ง/ตารางแผนเข้าพบ (มีชื่อลูกค้า)
-        { const elRv = document.getElementById('menu-revisit-plan'); if (elRv) elRv.classList.add('hidden'); }
+        { const elRv = document.getElementById('menu-revisit-plan'); if (elRv) elRv.classList.add('hidden'); const elIs = document.getElementById('menu-issues'); if (elIs) elIs.classList.add('hidden'); if (window.thpIssue) window.thpIssue.clear(); }
         window.postNewsInitialized = false;
         if (typeof window.thpCcClear === 'function') window.thpCcClear(); // ล้างผลค้นหาข้อมูลลูกค้า (ข้อมูลส่วนบุคคล)
         { const elCc = document.getElementById('menu-contract-customer'); if (elCc) elCc.classList.add('hidden'); }
