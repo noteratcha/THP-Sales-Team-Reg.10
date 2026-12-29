@@ -110,6 +110,7 @@
         var mix = function (a, b) { return Object.assign({}, a, b); };
         var SEL = {
             rvpMonth: { name: 'เดือนที่วางแผน', unit: 'เดือน', multi: true, w: 280, cols: 1, bw: '180px' }, rvpTeam: TEAM, rvpOffice: ZIP, rvpStatus: { name: 'สถานะ', bw: '180px' },
+            vsOffice: ZIP, vsRpOffice: ZIP, vsTeam: mix(TEAM, { bw: '220px' }), vsStatus: { name: 'สถานะ', bw: '160px' },
             umFTeam: TEAM, umFStatus: { name: 'Status', unit: 'Status', multi: true, w: 280, cols: 1, bw: '180px' },
             tpTeamFilter: mix(TEAM, { bw: '240px' }), vpTeam: mix(TEAM, { bw: '240px' }), cfOffice: mix(ZIP, { bw: '300px' }),
             cpYear: { name: 'ปีที่ฝากส่ง', bw: '100%' }, cpMonth: { name: 'เดือนที่ฝากส่ง', bw: '100%' }, cpPkg: { name: 'Package', unit: 'Package', multi: true, w: 320, cols: 1, bw: '100%' }, cpTeam: mix(TEAM, { bw: '100%' }), cpZip: mix(ZIP, { bw: '100%' }),

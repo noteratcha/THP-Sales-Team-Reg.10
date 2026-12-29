@@ -1,0 +1,756 @@
+<!-- ==========================================================================
+     📅 แผนเข้าพบลูกค้า + แจ้งประชุม + รายงาน (ผู้ใช้ขอ 2026-12-29)
+     - ปฏิทิน เดือน/สัปดาห์/รายการ · วางแผน/แก้ไข/ยกเลิก/รายงานผล (เปิดฟอร์มเพิ่มข้อมูลใหม่เดิม ส่ง planId ไปกับ saveData)
+     - แผน = Lead เท่านั้น จนกว่าจะรายงานผล (Module_Visit generateVisitSummary ใช้ getVisitPlanLeads)
+     - กระดิ่ง (Module_Revisit) เรียก thpVP.bellHtml / bellCount · ลูกค้าที่ปิดการขายได้ thpVP.closed(el) ใช้ทั้งหน้านี้และหน้าต่างสรุปการเข้าพบ
+     หลังบ้าน: Code.js ส่วน "แผนเข้าพบลูกค้ารายวัน + แจ้งประชุม" (ตรวจสิทธิ์และช่องบังคับซ้ำทุกครั้ง)
+     ========================================================================== -->
+<style>
+    .vs { font-size: 14px; color: #1f2937; line-height: 1.55; text-align: left; }
+    .vs [hidden], .vs-pop [hidden] { display: none !important; }
+    .vs-card { background: #fff; border: 1px solid #e5e7eb; border-radius: 16px; box-shadow: 0 1px 3px rgba(0,0,0,.06); }
+    .vs-top { padding: 16px 20px; margin-bottom: 16px; }
+    .vs-bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .vs-bar + .vs-bar { margin-top: 12px; }
+    .vs-sp { flex: 1 1 0; }
+    .vs-b { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px; padding: 0 16px; border: 1px solid #d1d5db; border-radius: 999px; background: #fff; font-weight: 600; font-size: 13px; color: #374151; white-space: nowrap; cursor: pointer; text-decoration: none; }
+    .vs-b:hover { background: #fff7ed; border-color: #fdba74; color: #9a3412; }
+    .vs-b i { color: #c2410c; }
+    .vs-b.p { background: #c2410c; border-color: #c2410c; color: #fff; } .vs-b.p:hover { background: #9a3412; } .vs-b.p i { color: #fff; }
+    .vs-b.r { color: #b91c1c; } .vs-b.r i { color: #b91c1c; } .vs-b.rp { background: #b91c1c; border-color: #b91c1c; color: #fff; } .vs-b.rp:hover { background: #991b1b; }
+    .vs-b.s { min-height: 34px; padding: 0 12px; font-size: 12.5px; }
+    .vs-b.ic { width: 40px; padding: 0; }
+    .vs-b:disabled { opacity: .5; cursor: not-allowed; }
+    .vs-b:focus-visible, .vs button:focus-visible, .vs-in:focus-visible { outline: 2px solid #c2410c; outline-offset: 2px; }
+    .vs-seg { display: inline-flex; border: 1px solid #d1d5db; border-radius: 10px; overflow: hidden; }
+    .vs-seg button { padding: 0 16px; height: 38px; font-weight: 600; font-size: 13px; color: #4b5563; border-left: 1px solid #e5e7eb; background: #fff; cursor: pointer; white-space: nowrap; } .vs-seg button:first-child { border: 0; }
+    .vs-seg button[aria-pressed="true"] { background: #0b3d2e; color: #fff; }
+    .vs h3 { font-size: 18px; font-weight: 700; color: #0b3d2e; margin: 0; }
+    .vs small { color: #5b6472; font-size: 12.5px; line-height: 1.55; display: block; }
+    #vsTitle { min-width: 170px; text-align: center; }
+    .vs-kp { display: flex; gap: 8px 26px; align-items: baseline; flex-wrap: wrap; } .vs-kp div { white-space: nowrap; color: #4b5563; } .vs-kp b { font-size: 20px; margin-left: 6px; font-variant-numeric: tabular-nums; }
+    .vs-grid { display: grid; grid-template-columns: minmax(0,1fr) 290px; gap: 16px; align-items: start; }
+    .vs-cal { display: grid; grid-template-columns: repeat(5, minmax(0,1fr)) minmax(0,.72fr) minmax(0,.72fr); }
+    .vs-cal .h { padding: 8px 10px; font-weight: 700; font-size: 13px; color: #fff; background: #0b3d2e; }
+    .vs-d { min-height: 118px; border-right: 1px solid #e5e7eb; border-bottom: 1px solid #e5e7eb; padding: 5px; }
+    .vs-d.o { background: #f9fafb; } .vs-d.w { cursor: pointer; } .vs-d.w:hover { background: #fffaf5; } .vs-d.drop { background: #ffedd5; box-shadow: inset 0 0 0 2px #c2410c; }
+    .vs-dn { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 4px; background: none; border: 0; padding: 0 2px; margin-bottom: 4px; font-size: 13px; font-weight: 600; color: #4b5563; cursor: pointer; text-align: left; }
+    .vs-dn em { font-style: normal; font-weight: 400; color: #5b6472; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .vs-d.t .vs-dn span { background: #c2410c; color: #fff; border-radius: 99px; min-width: 26px; text-align: center; }
+    .vs-ev { display: flex; gap: 6px; align-items: center; width: 100%; border-radius: 7px; padding: 3px 7px; margin-bottom: 3px; font-size: 12.5px; line-height: 1.6; border: 1px solid; cursor: pointer; text-align: left; }
+    .vs-ev span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .vs-ev i { font-size: 10px; flex: none; }
+    .vs .wait, .vs-pop .wait { background: #fff7ed; color: #7c2d12; border-color: #fdba74; } .vs .done, .vs-pop .done { background: #ecfdf5; color: #065f46; border-color: #a7f3d0; }
+    .vs .late, .vs-pop .late { background: #fef2f2; color: #991b1b; border-color: #fecaca; } .vs .cancel, .vs-pop .cancel, .vs .extra, .vs-pop .extra { background: #f3f4f6; color: #4b5563; border-color: #d1d5db; } .vs .meet, .vs-pop .meet { background: #e6f0ec; color: #0b3d2e; border-color: #a7c9bb; }
+    .vs-more { background: none; border: 0; font-size: 12px; color: #c2410c; font-weight: 600; padding: 2px 6px; cursor: pointer; }
+    .vs-pill { display: inline-flex; gap: 6px; align-items: center; border-radius: 99px; padding: 2px 10px; font-size: 12px; font-weight: 600; white-space: nowrap; border: 1px solid; } .vs-pill i { font-size: 10px; }
+    .vs-todo { border-bottom: 1px solid #eceef1; padding: 12px 0; } .vs-todo:last-child { border: 0; } .vs-todo[draggable="true"] { cursor: grab; } .vs-todo b { display: block; overflow-wrap: anywhere; }
+    .vs-wk { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(180px, 1fr); gap: 12px; overflow-x: auto; padding: 16px; }
+    .vs-wd { background: #f8faf9; border: 1px solid #e5e7eb; border-radius: 12px; padding: 10px; min-height: 320px; } .vs-wd.t { border: 2px solid #c2410c; background: #fff; } .vs-wd h4 { margin: 0 0 10px; font-size: 14px; font-weight: 700; display: flex; justify-content: space-between; gap: 6px; color: #0b3d2e; } .vs-wd h4 em { font-style: normal; font-weight: 400; font-size: 12.5px; color: #5b6472; }
+    .vs-wc { display: block; width: 100%; text-align: left; background: #fff; border: 1px solid #e5e7eb; border-radius: 10px; padding: 10px; margin-bottom: 8px; cursor: pointer; } .vs-wc:hover { border-color: #fdba74; } .vs-wc b { display: block; overflow-wrap: anywhere; } .vs-wc .tm { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 4px; margin-bottom: 4px; font-size: 12.5px; color: #4b5563; font-weight: 600; }
+    .vs-add { width: 100%; background: none; border: 1px dashed #9ca3af; border-radius: 10px; text-align: center; padding: 9px; color: #4b5563; font-size: 13px; cursor: pointer; } .vs-add:hover { border-color: #c2410c; color: #9a3412; }
+    .vs-tw { overflow-x: auto; }
+    .vs-t { width: 100%; border-collapse: collapse; font-size: 13.5px; } .vs-t th { background: #0b3d2e; color: #fff; font-size: 13px; padding: 9px 12px; text-align: left; white-space: nowrap; } .vs-t td { padding: 9px 12px; border-bottom: 1px solid #eceef1; vertical-align: top; white-space: normal; } .vs-t .num { text-align: right; font-variant-numeric: tabular-nums; } .vs-t .nw { white-space: nowrap; } .vs-t tr.day td { background: #f0f7f4; font-weight: 700; color: #0b3d2e; }
+    .vs-t .nm { background: none; border: 0; padding: 0; font-weight: 700; color: #1f2937; text-align: left; cursor: pointer; } .vs-t button.nm:hover { color: #c2410c; text-decoration: underline; }
+    .vs-emp { padding: 34px 16px; text-align: center; color: #5b6472; }
+    .vs-ln { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 7px 0; border-bottom: 1px solid #eceef1; } .vs-ln b { font-size: 18px; font-variant-numeric: tabular-nums; }
+    .vs-note { background: #f0f7f4; border-radius: 10px; padding: 10px 14px; font-size: 13px; color: #0b3d2e; line-height: 1.6; }
+    /* หน้าต่าง */
+    .vs-pop { text-align: left !important; border-radius: 18px !important; padding: 20px 24px !important; } .vs-pop .swal2-html-container { margin: 0 !important; padding: 2px !important; text-align: left; overflow: visible; font-size: 14px; }
+    .vs-hd { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 14px; } .vs-hd h3 { overflow-wrap: anywhere; } .vs-x { flex: none; width: 36px; height: 36px; margin: -6px -8px 0 0; border: 0; border-radius: 99px; background: none; color: #4b5563; cursor: pointer; font-size: 16px; } .vs-x:hover { background: #f3f4f6; }
+    .vs-f { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 16px; } .vs-f > .full { grid-column: 1 / -1; } .vs-f3 { display: grid; grid-template-columns: 1.5fr 1fr 1fr; gap: 12px 16px; }
+    .vs-f label.q, .vs-f .q { display: block; font-weight: 600; font-size: 13px; margin-bottom: 5px; color: #374151; } .vs-f .q u { text-decoration: none; color: #b91c1c; } .vs-f .q span { font-weight: 400; color: #5b6472; }
+    .vs-in { width: 100%; border: 1px solid #c3c9d1; border-radius: 10px; min-height: 42px; padding: 8px 12px; font-size: 14px; background: #fff; color: #1f2937; position: relative; }
+    textarea.vs-in { min-height: 62px; resize: vertical; }
+    .vs-ch { display: inline-flex; align-items: center; gap: 6px; border: 1px solid #c3c9d1; border-radius: 99px; background: #fff; padding: 6px 14px; margin: 0 6px 6px 0; font-size: 13px; color: #374151; cursor: pointer; } .vs-ch[aria-pressed="true"] { background: #fff7ed; border-color: #c2410c; color: #9a3412; font-weight: 600; } .vs-ch[aria-pressed="true"]::before { content: "\f00c"; font-family: "Font Awesome 6 Free", "Font Awesome 5 Free"; font-weight: 900; font-size: 10px; }
+    .vs-er { display: none; color: #b91c1c; font-size: 12.5px; margin-top: 4px; } .vs-bad .vs-er { display: block; } .vs-bad .vs-in { border: 2px solid #b91c1c; background: #fef2f2; } .vs-bad .vs-ch { border-color: #b91c1c; }
+    .vs-al { border-radius: 10px; padding: 10px 14px; font-size: 13px; line-height: 1.65; border: 1px solid #fdba74; background: #fff7ed; color: #7c2d12; } .vs-al.e { border-color: #fecaca; background: #fef2f2; color: #991b1b; } .vs-al:empty { display: none; }
+    .vs-ft { display: flex; align-items: center; justify-content: flex-end; gap: 10px; flex-wrap: wrap; margin-top: 16px; } .vs-ft .msg { flex: 1 1 180px; font-size: 13px; color: #5b6472; } .vs-ft .msg.e { color: #b91c1c; font-weight: 600; }
+    .vs-dr { display: grid; grid-template-columns: 120px 1fr; gap: 10px; padding: 8px 0; border-bottom: 1px solid #eceef1; } .vs-dr > span:first-child { color: #5b6472; } .vs-dr > span { overflow-wrap: anywhere; }
+    .vs-sg { position: absolute; left: 0; right: 0; top: 100%; z-index: 5; background: #fff; border: 1px solid #d1d5db; border-radius: 10px; margin-top: 4px; max-height: 250px; overflow: auto; box-shadow: 0 12px 28px rgba(0,0,0,.16); } .vs-sg:empty { display: none; } .vs-sg button { display: block; width: 100%; text-align: left; border: 0; border-bottom: 1px solid #f3f4f6; background: #fff; padding: 8px 12px; cursor: pointer; font-size: 13.5px; } .vs-sg button:hover, .vs-sg button.on { background: #fff7ed; } .vs-sg small { color: #5b6472; font-size: 12px; display: block; }
+    .vs-ck { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 4px 10px; max-height: 180px; overflow: auto; border: 1px solid #d1d5db; border-radius: 10px; padding: 10px 12px; font-size: 13px; } .vs-ck label { display: flex; gap: 8px; align-items: flex-start; cursor: pointer; } .vs-ck input { margin-top: 4px; accent-color: #c2410c; }
+    #visitPlanNotice { background: #f0f7f4; border: 1px solid #a7c9bb; border-radius: 12px; padding: 12px 18px; margin-bottom: 16px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; color: #0b3d2e; font-size: 14px; } #visitPlanNotice small { display: block; color: #37564b; font-size: 12.5px; }
+    .vs-lead { padding: 0; margin-bottom: 24px; } .vs-lead summary { padding: 14px 20px; cursor: pointer; font-weight: 700; color: #0b3d2e; }
+    @media (max-width: 1100px) { .vs-grid { grid-template-columns: minmax(0,1fr); } }
+    @media (max-width: 767px) {
+        .vs-top { padding: 12px 14px; } #vsTitle { min-width: 0; flex: 1 1 0; font-size: 16px; } .vs-sp { display: none; } .vs-seg { width: 100%; } .vs-seg button { flex: 1 1 0; padding: 0 6px; } .vs-act { width: 100%; } .vs-act .vs-b { flex: 1 1 auto; padding: 0 10px; }
+        #vsFltArea { width: 100%; display: grid; grid-template-columns: 1fr 1fr; } .vs-top .tf-btn { width: 100% !important; } .vs-kp { width: 100%; justify-content: space-between; gap: 6px 10px; } .vs-kp b { font-size: 17px; margin-left: 4px; }
+        .vs-d { min-height: 58px; padding: 3px; } .vs-cal .h { padding: 6px 2px; text-align: center; font-size: 12px; } .vs-cal { grid-template-columns: repeat(7, minmax(0,1fr)); } .vs-d .vs-ev, .vs-d .vs-more { display: none; } .vs-dn { flex-direction: column; min-height: 50px; justify-content: flex-start; padding: 0; } .vs-dn em { font-size: 11px; background: #ffedd5; color: #7c2d12; border-radius: 99px; padding: 0 6px; font-weight: 600; } .vs-dn em.hd { background: none; padding: 0; font-weight: 400; max-width: 100%; }
+        .vs-wk { grid-auto-flow: row; grid-auto-columns: auto; padding: 12px; } .vs-wd { min-height: 0; }
+        .vs-pop { padding: 16px !important; } .vs-f { grid-template-columns: minmax(0,1fr); } .vs-f3 { grid-template-columns: 1fr 1fr; } .vs-f3 > :first-child { grid-column: 1 / -1; } .vs-dr { grid-template-columns: 96px 1fr; } .vs-ft .vs-b { flex: 1 1 auto; }
+        .vs-t.st thead { display: none; } .vs-t.st tr { display: block; border-bottom: 1px solid #e5e7eb; padding: 8px 0; } .vs-t.st td { display: block; border: 0; padding: 2px 14px; } .vs-t.st tr.day { padding: 0; } .vs-t.st tr.day td { padding: 6px 14px; } .vs-t.st td:empty { display: none; }
+    }
+</style>
+
+<div class="vs" id="vsRoot">
+    <div class="vs-card vs-top" id="vsTopCal">
+        <div class="vs-bar">
+            <button type="button" class="vs-b ic" data-vs="prev" aria-label="ช่วงก่อนหน้า"><i class="fas fa-chevron-left"></i></button>
+            <h3 id="vsTitle" aria-live="polite"></h3>
+            <button type="button" class="vs-b ic" data-vs="next" aria-label="ช่วงถัดไป"><i class="fas fa-chevron-right"></i></button>
+            <button type="button" class="vs-b" data-vs="today">วันนี้</button>
+            <span class="vs-seg" role="group" aria-label="รูปแบบการแสดงผล"><button type="button" data-vs="view" data-k="month">เดือน</button><button type="button" data-vs="view" data-k="week">สัปดาห์</button><button type="button" data-vs="view" data-k="list">รายการ</button></span>
+            <span class="vs-sp"></span>
+            <span class="vs-bar vs-act">
+                <button type="button" class="vs-b" data-vs="report"><i class="fas fa-chart-column"></i>รายงานสรุป</button>
+                <button type="button" class="vs-b" data-vs="meets" id="vsBtnMeet" hidden><i class="fas fa-users"></i>แจ้งประชุม</button>
+                <button type="button" class="vs-b p" data-vs="new" id="vsBtnNew"><i class="fas fa-plus"></i>วางแผนเข้าพบ</button>
+            </span>
+        </div>
+        <div class="vs-bar">
+            <span id="vsFltArea" class="vs-bar"><select id="vsOffice" aria-label="กรองที่ทำการ"></select><select id="vsTeam" aria-label="กรองทีม"></select></span>
+            <select id="vsStatus" aria-label="กรองสถานะ"><option value="">ทุกสถานะ</option><option value="wait">รอเข้าพบ</option><option value="late">เลยกำหนด</option><option value="done">เข้าพบแล้ว</option><option value="cancel">ยกเลิกนัด</option></select>
+            <span class="vs-sp"></span>
+            <div class="vs-kp" id="vsKpi"></div>
+        </div>
+    </div>
+    <div class="vs-card vs-top" id="vsTopRep" hidden>
+        <div class="vs-bar"><button type="button" class="vs-b" data-vs="back"><i class="fas fa-chevron-left"></i>กลับปฏิทิน</button><h3>รายงานแผนและการเข้าพบลูกค้า</h3><span class="vs-sp"></span>
+            <button type="button" class="vs-b" data-vs="rxls"><i class="fas fa-file-excel"></i>Excel</button><button type="button" class="vs-b p" data-vs="rpdf"><i class="fas fa-file-pdf"></i>ดาวน์โหลด PDF</button></div>
+        <div class="vs-bar"><span class="vs-seg" role="group" aria-label="ช่วงเวลาของรายงาน"><button type="button" data-vs="rng" data-k="day">วันนี้</button><button type="button" data-vs="rng" data-k="week">สัปดาห์นี้</button><button type="button" data-vs="rng" data-k="month">เดือนนี้</button><button type="button" data-vs="rng" data-k="pick">เลือกช่วงวันที่</button></span>
+            <span id="vsRngPick" class="vs-bar" hidden><input type="date" id="vsFrom" class="vs-in custom-date-th" style="width:160px" aria-label="ตั้งแต่วันที่">ถึง<input type="date" id="vsTo" class="vs-in custom-date-th" style="width:160px" aria-label="ถึงวันที่"></span>
+            <select id="vsRpOffice" aria-label="กรองที่ทำการในรายงาน"></select></div>
+    </div>
+    <div class="vs-card vs-top" id="vsTopMeet" hidden>
+        <div class="vs-bar"><button type="button" class="vs-b" data-vs="back"><i class="fas fa-chevron-left"></i>กลับปฏิทิน</button><h3>ประชุมที่แจ้งไว้</h3><span class="vs-sp"></span><button type="button" class="vs-b p" data-vs="mnew"><i class="fas fa-plus"></i>แจ้งประชุม</button></div>
+    </div>
+    <div id="vsBody"></div>
+</div>
+
+<script>
+;(function () {
+    var $ = id => document.getElementById(id);
+    var esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+    var DN = ['จันทร์', 'อังคาร', 'พุธ', 'พฤหัสบดี', 'ศุกร์', 'เสาร์', 'อาทิตย์'], DS = ['จ.', 'อ.', 'พ.', 'พฤ.', 'ศ.', 'ส.', 'อา.'];
+    var MN = ['มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน', 'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'], MS = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+    var HOL = { '01-01': 'วันขึ้นปีใหม่', '04-06': 'วันจักรี', '04-13': 'สงกรานต์', '04-14': 'สงกรานต์', '04-15': 'สงกรานต์', '05-01': 'วันแรงงาน', '05-04': 'วันฉัตรมงคล', '06-03': 'วันเฉลิมฯ พระราชินี', '07-28': 'วันเฉลิมฯ ร.10', '08-12': 'วันแม่แห่งชาติ', '10-13': 'วันนวมินทรมหาราช', '10-23': 'วันปิยมหาราช', '12-05': 'วันพ่อแห่งชาติ', '12-10': 'วันรัฐธรรมนูญ', '12-31': 'วันสิ้นปี' }; // เฉพาะวันหยุดที่วันที่คงเดิมทุกปี
+    var GROUPS = ['e-Commerce (ขล.)', 'ระหว่างประเทศ (ขร.)', 'ไปรษณียภัณฑ์/การเงิน/ค้าปลีก (ขป.)', 'Fuze Post'];
+    var ACTS = ['เข้าพบที่ร้าน', 'โทรนัดหมาย', 'เสนอราคา / Package', 'ติดตามลูกค้าที่หายไป', 'ต่อสัญญาขนส่ง'];
+    var SUBJ = { 'เข้าพบที่ร้าน': 'เข้าพบลูกค้ารายเดือน', 'โทรนัดหมาย': 'นัดโทรหาลูกค้า', 'เสนอราคา / Package': 'ส่งใบเสนอราคา', 'ติดตามลูกค้าที่หายไป': 'ติดตามลูกค้าที่หายไป' };
+    var ST = { wait: ['รอเข้าพบ', 'fa-clock'], done: ['เข้าพบแล้ว', 'fa-check'], late: ['เลยกำหนด', 'fa-exclamation'], cancel: ['ยกเลิกนัด', 'fa-ban'], extra: ['นอกแผน', 'fa-plus'], meet: ['ประชุม', 'fa-users'] };
+
+    // ---------- วันที่ (ข้อความ yyyy-MM-dd) ----------
+    var add = (d, n) => new Date(Date.parse(d + 'T00:00:00Z') + n * 864e5).toISOString().slice(0, 10);
+    var dow = d => (new Date(d + 'T00:00:00Z').getUTCDay() + 6) % 7;
+    var monday = d => add(d, -dow(d));
+    var addM = (ym, n) => { var a = +ym.slice(0, 4) * 12 + +ym.slice(5, 7) - 1 + n; return Math.floor(a / 12) + '-' + String(a % 12 + 1).padStart(2, '0'); };
+    var mEnd = ym => add(addM(ym, 1) + '-01', -1);
+    var be = d => +d.slice(0, 4) + 543;
+    var dS = d => +d.slice(8) + ' ' + MS[+d.slice(5, 7) - 1] + ' ' + be(d);
+    var dL = d => DN[dow(d)] + ' ' + +d.slice(8) + ' ' + MN[+d.slice(5, 7) - 1] + ' ' + be(d);
+    var mL = ym => MN[+ym.slice(5, 7) - 1] + ' ' + be(ym);
+    var rng = (a, b) => a === b ? dS(a) : a.slice(0, 7) === b.slice(0, 7) ? +a.slice(8) + ' – ' + dS(b) : dS(a) + ' – ' + dS(b);
+    var hm = t => String(t || '').replace(':', '.');
+    var tR = p => hm(p.s) + ' – ' + hm(p.e) + ' น.';
+    var num = n => Math.round(n || 0).toLocaleString('en-US'), num2 = n => (n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    var nowYmd = () => new Date(Date.now() + 7 * 36e5).toISOString().slice(0, 10);
+    var tel = p => String(p || '').replace(/^(\d{3})(\d{3})(\d{4})$/, '$1-$2-$3');
+    var gName = g => String(g || '').replace(/ \((ขร|ขป|ขล)\.\)/g, '');
+    var oName = p => p.zip + ' ' + (p.office || p.name || '');
+
+    var me = () => String((typeof currentUserInfo !== 'undefined' && currentUserInfo && currentUserInfo.user) || '').trim().toLowerCase();
+    var allowed = () => { var u = me(); return !!u && u !== 'prepost' && !(window.thpIsDataEntry && window.thpIsDataEntry()); };
+    var canWrite = () => allowed() && me() !== 'viewer';
+    var run = (fn, arg) => new Promise(function (ok, no) {
+        if (typeof google === 'undefined' || !google.script) { no(new Error('เชื่อมต่อระบบไม่ได้')); return; }
+        var r = google.script.run.withSuccessHandler(x => ok(x || { status: 'error', message: 'ไม่ได้รับข้อมูล' })).withFailureHandler(e => no(new Error((e && e.message) || e)));
+        if (arg === undefined) r[fn](); else r[fn](arg);
+    });
+    var need = r => { if (r.status !== 'success') throw new Error(r.message || 'ทำรายการไม่สำเร็จ'); return r; };
+    var toast = (t, i) => Swal.fire({ toast: true, position: 'top-end', icon: i || 'success', title: t, timer: 2800, showConfirmButton: false });
+    var uid = c => c + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+    var has = (v, x) => window.thpHas ? window.thpHas(v, x) : !v || v === x;
+    var val = id => { var e = $(id); return e ? e.value : ''; };
+
+    var blank = () => ({ view: '', cur: nowYmd(), who: me(), plans: null, meets: [], offices: null, todo: [], today: nowYmd(), role: '', hub: false, seq: 0, rep: null, rk: 'week', rf: '', rt: '', mt: null });
+    var D = blank(), I = { rem: [], meets: [], week: null, adds: [], seen: '', addsNew: false };
+
+    var stOf = p => p.status === 'plan' ? (p.date < D.today ? 'late' : 'wait') : p.status;
+    var pill = s => '<span class="vs-pill ' + s + '"><i class="fas ' + ST[s][1] + '" aria-hidden="true"></i>' + ST[s][0] + '</span>';
+    var btn = (a, t, ic, c, x) => '<button type="button" class="vs-b ' + (c || '') + '" data-vs="' + a + '"' + (x || '') + '>' + (ic ? '<i class="fas ' + ic + '" aria-hidden="true"></i>' : '') + t + '</button>';
+    var byT = (a, b) => (a.date + a.s < b.date + b.s ? -1 : a.date + a.s > b.date + b.s ? 1 : 0);
+
+    // ---------- โหลดข้อมูล ----------
+    function range() {
+        if (D.view === 'week') { var m = monday(D.cur); return { from: m, to: add(m, 6), a: m, b: add(m, 6) }; }
+        var ym = D.cur.slice(0, 7), a = ym + '-01', b = mEnd(ym);
+        return D.view === 'month' ? { from: monday(a), to: add(monday(b), 6), a: a, b: b } : { from: a, to: b, a: a, b: b };
+    }
+    function load(quiet) {
+        var r = range(), q = ++D.seq, who = me();
+        if (!quiet) { D.plans = null; draw(); }
+        return run('getVisitPlans', { from: r.from, to: r.to, base: true }).then(function (x) {
+            if (q !== D.seq || who !== me()) return;
+            need(x); base(x); D.plans = x.plans.sort(byT); D.meets = x.meets.sort(byT); D.todo = x.todo; draw();
+        }).catch(function (e) {
+            if (q !== D.seq || who !== me()) return;
+            if (quiet) toast('รีเฟรชแผนไม่สำเร็จ', 'warning');
+            else $('vsBody').innerHTML = '<div class="vs-card vs-emp">โหลดแผนไม่สำเร็จ: ' + esc(e.message) + '<br><br>' + btn('reload', 'ลองใหม่', 'fa-rotate') + '</div>';
+        });
+    }
+    function base(x) {
+        D.today = x.today; D.role = x.role; D.hub = x.hub; D.offices = x.offices;
+        var opt = (id, all, l) => { var s = $(id), v = s.value; s.innerHTML = '<option value="">' + all + '</option>' + l.map(o => '<option value="' + esc(o[0]) + '">' + esc(o[1]) + '</option>').join(''); s.value = v; if (s.selectedIndex < 0) s.value = ''; };
+        var zs = x.offices.map(o => [o.zip, oName(o)]), ts = Object.keys(x.offices.reduce((a, o) => { if (o.team) a[o.team] = 1; return a; }, {})).sort().map(t => [t, t]);
+        opt('vsOffice', 'ทุกที่ทำการ', zs); opt('vsRpOffice', 'ทุกที่ทำการ', zs); opt('vsTeam', 'ทุกทีม', ts);
+        $('vsFltArea').hidden = x.offices.length < 2; $('vsRpOffice').closest('.vs-bar').classList.toggle('one', x.offices.length < 2);
+        $('vsBtnMeet').hidden = x.role !== 'admin'; $('vsBtnNew').hidden = x.role === 'viewer';
+    }
+    // ต้องรู้รายชื่อที่ทำการก่อนเปิดฟอร์ม (เปิดจากหน้าอื่นได้)
+    function ready() {
+        if (D.offices && D.who === me()) return Promise.resolve();
+        Swal.fire({ title: 'กำลังเปิดฟอร์ม', allowOutsideClick: false, showConfirmButton: false, didOpen: () => Swal.showLoading() });
+        var t = nowYmd();
+        return run('getVisitPlans', { from: t, to: t, base: true }).then(x => { D.who = me(); base(need(x)); D.todo = x.todo; });
+    }
+    var fail = (t, e) => Swal.fire({ icon: 'error', title: t, text: (e && e.message) || String(e), confirmButtonText: 'ปิด', confirmButtonColor: '#c2410c' });
+
+    // ---------- วาดหน้า ----------
+    function shown(noStatus) {
+        var z = val('vsOffice'), t = val('vsTeam'), s = val('vsStatus');
+        return (D.plans || []).filter(p => has(z, p.zip) && has(t, p.team) && (noStatus || (s ? stOf(p) === s : p.status !== 'cancel')));
+    }
+    function draw() {
+        var v = D.view, cal = v === 'month' || v === 'week' || v === 'list', r;
+        $('vsTopCal').hidden = !cal; $('vsTopRep').hidden = v !== 'report'; $('vsTopMeet').hidden = v !== 'meet';
+        if (v === 'report') return drawReport();
+        if (v === 'meet') return drawMeets();
+        r = range();
+        $('vsTitle').textContent = v === 'week' ? rng(r.a, r.b) : mL(r.a);
+        document.querySelectorAll('[data-vs="view"]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.k === v)));
+        if (!D.plans) { $('vsKpi').innerHTML = ''; $('vsBody').innerHTML = '<div class="vs-card vs-emp" role="status"><i class="fas fa-circle-notch fa-spin"></i> กำลังโหลดแผน</div>'; return; }
+        var k = { wait: 0, done: 0, late: 0 }, n = 0;
+        shown(true).forEach(p => { if (p.status !== 'cancel' && p.date >= r.a && p.date <= r.b) { n++; k[stOf(p)]++; } });
+        $('vsKpi').innerHTML = [['แผน', n, '#1f2937'], ['เข้าพบแล้ว', k.done, '#047857'], ['รอเข้าพบ', k.wait, '#c2410c'], ['เลยกำหนด', k.late, '#b91c1c']].map(x => '<div>' + x[0] + '<b style="color:' + x[2] + '">' + x[1].toLocaleString() + '</b></div>').join('');
+        var l = shown(), m = val('vsStatus') ? [] : D.meets.filter(x => meetIn(x));
+        var main = v === 'month' ? monthHtml(r, l, m) : v === 'week' ? weekHtml(r, l, m) : listHtml(r, l, m);
+        $('vsBody').innerHTML = canWrite() && v !== 'week' ? '<div class="vs-grid"><div class="vs-card" style="overflow:hidden">' + main + '</div>' + todoHtml() + '</div>' : '<div class="vs-card" style="overflow:hidden">' + main + '</div>' + (canWrite() ? '<div style="margin-top:16px">' + todoHtml() + '</div>' : '');
+    }
+    var meetIn = m => { var z = val('vsOffice'); return !z || m.zips === 'ALL' || z.split('\n').some(x => (m.zips || '').split(',').indexOf(x) !== -1); };
+    var ev = p => '<button type="button" class="vs-ev ' + stOf(p) + '" data-vs="open" data-k="' + esc(p.id) + '" title="' + esc(hm(p.s) + ' ' + p.name + ' · ' + ST[stOf(p)][0]) + '"><i class="fas ' + ST[stOf(p)][1] + '" aria-hidden="true"></i><span>' + hm(p.s) + ' ' + esc(p.name) + '</span></button>';
+    var evM = m => '<button type="button" class="vs-ev meet" data-vs="mopen" data-k="' + esc(m.id) + '" title="' + esc('ประชุม ' + m.title) + '"><i class="fas fa-users" aria-hidden="true"></i><span>' + hm(m.s) + ' ประชุม ' + esc(m.title) + '</span></button>';
+    function monthHtml(r, l, m) {
+        var h = '<div class="vs-cal">' + (window.innerWidth < 768 ? DS : DN).map(x => '<div class="h">' + x + '</div>').join('');
+        for (var d = r.from; d <= r.to; d = add(d, 1)) {
+            var q = l.filter(p => p.date === d), g = m.filter(p => p.date === d), out = d < r.a || d > r.b, w = canWrite() && d >= D.today, hol = HOL[d.slice(5)], max = 3 - Math.min(g.length, 1), show = q.length > max ? max - 1 : max;
+            h += '<div class="vs-d ' + (out ? 'o ' : '') + (d === D.today ? 't ' : '') + (w ? 'w' : '') + '" data-day="' + d + '"><button type="button" class="vs-dn" data-vs="day" data-k="' + d + '" aria-label="' + dL(d) + (hol ? ' ' + hol : '') + ' มีแผน ' + q.length + ' ราย"><span>' + +d.slice(8) + '</span>' + (q.length + g.length ? '<em>' + (q.length ? q.length + ' ราย' : 'ประชุม') + '</em>' : hol ? '<em class="hd">' + hol + '</em>' : '') + '</button>'
+                + g.slice(0, 1).map(evM).join('') + q.slice(0, show).map(ev).join('') + (q.length > show || g.length > 1 ? '<button type="button" class="vs-more" data-vs="day" data-k="' + d + '">อีก ' + (q.length - Math.min(show, q.length) + Math.max(g.length - 1, 0)) + ' รายการ</button>' : '') + '</div>';
+        }
+        return h + '</div>';
+    }
+    function weekHtml(r, l, m) {
+        var h = '<div class="vs-wk">';
+        for (var i = 0; i < 7; i++) {
+            var d = add(r.a, i), q = l.filter(p => p.date === d), g = m.filter(p => p.date === d);
+            if (i > 4 && !q.length && !g.length) continue;
+            h += '<div class="vs-wd ' + (d === D.today ? 't' : '') + '" data-day="' + d + '"><h4><span>' + DN[i] + ' ' + +d.slice(8) + (d === D.today ? ' · วันนี้' : '') + '</span><em>' + q.length + ' ราย</em></h4>' + g.map(evM).join('')
+                + q.map(p => '<button type="button" class="vs-wc" data-vs="open" data-k="' + esc(p.id) + '"><span class="tm"><span>' + tR(p) + '</span>' + pill(stOf(p)) + '</span><b>' + esc(p.name) + '</b><small>' + esc(oName(p)) + '<br>' + esc(p.acts) + '</small></button>').join('')
+                + (canWrite() && d >= D.today ? '<button type="button" class="vs-add" data-vs="new" data-k="' + d + '"><i class="fas fa-plus" aria-hidden="true"></i> เพิ่มแผน</button>' : '') + '</div>';
+        }
+        return h + '</div>';
+    }
+    function listHtml(r, l, m) {
+        l = l.filter(p => p.date >= r.a && p.date <= r.b); m = m.filter(p => p.date >= r.a && p.date <= r.b);
+        if (!l.length && !m.length) return '<div class="vs-emp">ยังไม่มีแผนในเดือนนี้' + (val('vsOffice') || val('vsTeam') || val('vsStatus') ? ' ตามตัวกรองที่เลือก' : '') + (canWrite() ? '<br><br>' + btn('new', 'วางแผนเข้าพบ', 'fa-plus', 'p') : '') + '</div>';
+        var ds = Object.keys(l.concat(m).reduce((a, p) => { a[p.date] = 1; return a; }, {})).sort();
+        return '<div class="vs-tw"><table class="vs-t st"><thead><tr><th>เวลา</th><th>ลูกค้า</th><th>ที่ทำการ</th><th>กิจกรรม</th><th>สถานะ</th></tr></thead><tbody>' + ds.map(function (d) {
+            var q = l.filter(p => p.date === d);
+            return '<tr class="day"><td colspan="5">' + dL(d) + (d === D.today ? ' · วันนี้' : '') + (q.length ? ' · แผน ' + q.length + ' ราย' : '') + '</td></tr>' + m.filter(p => p.date === d).map(p => '<tr><td class="nw">' + tR(p) + '</td><td><button type="button" class="nm" data-vs="mopen" data-k="' + esc(p.id) + '">' + esc(p.title) + '</button></td><td>' + esc(p.aud) + '</td><td>' + esc(p.mode) + '</td><td>' + pill('meet') + '</td></tr>').join('')
+                + q.map(p => '<tr><td class="nw">' + tR(p) + '</td><td><button type="button" class="nm" data-vs="open" data-k="' + esc(p.id) + '">' + esc(p.name) + '</button></td><td>' + esc(oName(p)) + '<small>' + esc(p.team) + '</small></td><td>' + esc(p.acts) + '</td><td>' + pill(stOf(p)) + '</td></tr>').join('');
+        }).join('') + '</tbody></table></div>';
+    }
+    function todoHtml() {
+        var z = val('vsOffice'), l = D.todo.filter(t => has(z, t.zip)), all = D.allTodo ? l : l.slice(0, 20);
+        return '<div class="vs-card" style="padding:16px 18px"><h3 style="font-size:16px">ยังไม่กำหนดวัน <span style="color:#c2410c">' + l.length.toLocaleString() + ' ราย</span></h3>'
+            + (l.length ? '<small>ลากไปวางในปฏิทิน หรือกดกำหนดวัน</small>' : '<small>ลูกค้าที่วางแผนเป็นรายเดือนไว้จะแสดงที่นี่</small>')
+            + all.map(t => '<div class="vs-todo" draggable="true" data-todo="' + D.todo.indexOf(t) + '"><b>' + esc(t.name) + '</b><small>' + esc(oName(t)) + '<br>' + esc(t.why) + '<br>' + esc(t.from) + ' · ' + mL(t.month) + (t.late > 0 ? ' <span style="color:#b91c1c">เลยมา ' + t.late + ' เดือน</span>' : '') + '</small><div style="text-align:right;margin-top:6px">' + btn('todo', 'กำหนดวัน', 'fa-calendar-plus', 's', ' data-k="' + D.todo.indexOf(t) + '"') + '</div></div>').join('')
+            + (l.length > all.length ? '<div style="text-align:center;padding-top:10px">' + btn('alltodo', 'แสดงอีก ' + (l.length - all.length) + ' ราย', '', 's') + '</div>' : '')
+            + (me() === 'admin' ? '<div style="border-top:1px solid #eceef1;margin-top:10px;padding-top:12px">' + btn('old', 'ดูแผนรายเดือนทั้งหมด', 'fa-list', 's') + '</div>' : '') + '</div>';
+    }
+
+    // ---------- หน้าต่าง ----------
+    function dlg(title, body, foot, o) {
+        o = o || {};
+        return Swal.fire({ width: 'min(' + (o.w || 640) + 'px, 96vw)', customClass: { popup: 'vs-pop vs' }, showConfirmButton: false, allowOutsideClick: !o.lock, returnFocus: false, didOpen: function (p) { if (o.open) o.open(p); }, willClose: o.close,
+            html: '<div class="vs-hd"><div><h3 id="vsDlgT">' + title + '</h3>' + (o.sub ? '<small>' + o.sub + '</small>' : '') + '</div><button type="button" class="vs-x" data-vs="close" aria-label="ปิดหน้าต่าง"><i class="fas fa-times"></i></button></div>' + body + (foot ? '<div class="vs-ft">' + foot + '</div>' : '') });
+    }
+    var dr = (a, b) => b ? '<div class="vs-dr"><span>' + a + '</span><span>' + b + '</span></div>' : '';
+    var findP = id => (D.plans || []).concat(D.rep ? D.rep.plans : [], I.rem, I.meets.reduce((a, m) => a.concat(m.clash), []), D.lead || [], D.mt ? D.mt.reduce((a, m) => a.concat(m.clash), []) : []).filter(p => p.id === id)[0];
+    function detail(p) {
+        if (!p) return;
+        var s = stOf(p), act = p.can && p.status === 'plan', early = p.date > D.today;
+        var hist = String(p.hist || '').split('\n').filter(Boolean).map(x => esc(x.replace(/(\d{2}\/\d{2}\/)(20\d{2})/g, (m, a, y) => a + (+y + 543)).replace(/ \(([^()]*)\)$/, ' · $1'))).join('<br>');
+        dlg(esc(p.name) + ' ' + pill(s), dr('วันและเวลา', '<b>' + dL(p.date) + ' · ' + tR(p) + '</b>') + dr('กิจกรรม', esc(p.acts)) + dr('ที่ทำการ', esc(oName(p))) + dr('ผู้รับผิดชอบ', esc(p.team)) + dr('กลุ่มลูกค้า', esc(gName(p.group))) + dr('เลขสมาชิก', esc(p.member))
+            + dr('เบอร์โทร', p.phone && /^\d+$/.test(p.phone) ? '<a href="tel:' + p.phone + '" style="color:#c2410c;text-decoration:underline">' + esc(tel(p.phone)) + '</a>' : esc(p.phone)) + dr('สิ่งที่จะคุย', esc(p.note)) + dr('เหตุผลที่ยกเลิก', esc(p.reason)) + dr('ประวัติ', hist ? '<small>' + hist + '</small>' : ''),
+            act ? btn('edit', 'แก้ไข', 'fa-pen', '', ' data-k="' + esc(p.id) + '"') + btn('cancel', 'ยกเลิกนัด', 'fa-ban', 'r', ' data-k="' + esc(p.id) + '"') + '<span class="msg">' + (early ? 'รายงานผลได้ตั้งแต่วันนัด' : '') + '</span>' + btn('result', 'รายงานผลการเข้าพบ', 'fa-clipboard-check', 'p', ' data-k="' + esc(p.id) + '"' + (early ? ' disabled' : ''))
+                : p.status === 'done' ? '<span class="msg">รายงานผลแล้ว ดูรายละเอียดได้ที่หน้าข้อมูลการเข้าพบลูกค้า</span>' + btn('godata', 'ไปหน้าข้อมูลการเข้าพบ', 'fa-folder-open') : !p.can && p.status === 'plan' && me() !== 'viewer' ? '<span class="msg">แก้ไขได้เฉพาะที่ทำการเจ้าของแผน</span>' : '', { w: 620 });
+    }
+    function dayDlg(d) {
+        var q = shown().filter(p => p.date === d), m = D.meets.filter(x => x.date === d && meetIn(x)), w = canWrite() && d >= D.today;
+        if (!q.length && !m.length) { if (w) openForm({ date: d }); return; }
+        dlg(dL(d), m.map(evM).join('') + q.map(p => '<button type="button" class="vs-wc" data-vs="open" data-k="' + esc(p.id) + '"><span class="tm"><span>' + tR(p) + '</span>' + pill(stOf(p)) + '</span><b>' + esc(p.name) + '</b><small>' + esc(oName(p)) + ' · ' + esc(p.acts) + '</small></button>').join(''), w ? btn('new', 'เพิ่มแผน', 'fa-plus', 'p', ' data-k="' + d + '"') : '', { w: 520, sub: 'แผน ' + q.length + ' ราย' });
+    }
+
+    // ---------- เครื่องมือฟอร์ม ----------
+    var fld = (k, t, body, o) => '<div class="' + (o && o.full ? 'full' : '') + '" data-f="' + k + '"><' + (o && o.g ? 'span' : 'label for="vf_' + k + '"') + ' class="q">' + t + (o && o.opt ? ' <span>(ไม่บังคับ)</span>' : ' <u>*</u>') + '</' + (o && o.g ? 'span' : 'label') + '>' + body + '<div class="vs-er" id="ve_' + k + '" role="alert"></div></div>';
+    var chips = (k, l, on, one) => '<div role="group" data-chips="' + k + '"' + (one ? ' data-one="1"' : '') + '>' + l.map(x => '<button type="button" class="vs-ch" data-vs="chip" data-k="' + esc(x[0]) + '" aria-pressed="' + (on.indexOf(x[0]) !== -1) + '">' + esc(x[1]) + '</button>').join('') + '</div>';
+    var chipVal = k => Array.from(document.querySelectorAll('[data-chips="' + k + '"] [aria-pressed="true"]')).map(b => b.dataset.k);
+    function timeSel(k, v) {
+        var o = '<option value="">เลือกเวลา</option>', hit = !v;
+        for (var m = 360; m <= 1320; m += 15) { var t = String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); if (t === v) hit = true; o += '<option value="' + t + '"' + (t === v ? ' selected' : '') + '>' + hm(t) + ' น.</option>'; }
+        if (!hit) o += '<option value="' + esc(v) + '" selected>' + hm(v) + ' น.</option>';
+        return '<select id="vf_' + k + '" class="vs-in">' + o + '</select>';
+    }
+    var dateIn = (k, v) => '<input type="date" id="vf_' + k + '" class="vs-in custom-date-th" min="' + D.today + '" max="' + add(D.today, 730) + '" value="' + (v || '') + '" data-date="วว/ดด/ปปปป">';
+    var paintDates = () => ['vf_date', 'vsFrom', 'vsTo'].forEach(id => { var e = $(id); if (e) e.setAttribute('data-date', e.value ? e.value.slice(8) + '/' + e.value.slice(5, 7) + '/' + be(e.value) : 'วว/ดด/ปปปป'); });
+    var toMin = t => +t.slice(0, 2) * 60 + +t.slice(3), toT = m => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
+    function errs(list) {
+        document.querySelectorAll('.vs-pop .vs-bad').forEach(e => e.classList.remove('vs-bad'));
+        var first = null;
+        list.forEach(function (x) { var b = document.querySelector('.vs-pop [data-f="' + x[0] + '"]'); if (!b) return; b.classList.add('vs-bad'); $('ve_' + x[0]).innerHTML = '<i class="fas fa-circle-exclamation" aria-hidden="true"></i> ' + esc(x[1]); first = first || b; });
+        msg(list.length ? 'ยังกรอกไม่ครบ ' + list.length + ' ช่อง' : '', list.length);
+        if (first) { var f = first.querySelector('input,select,textarea,button'); if (f) f.focus(); first.scrollIntoView({ block: 'nearest' }); }
+    }
+    function msg(t, bad) { var m = $('vfMsg'); if (m) { m.textContent = t || m.dataset.t; m.classList.toggle('e', !!bad); } }
+    function fixed() { var n = document.querySelectorAll('.vs-pop .vs-bad').length; msg(n ? 'ยังกรอกไม่ครบ ' + n + ' ช่อง' : '', n); }
+    function busyBtn(on) { var b = $('vfSave'); if (!b) return; if (on) { b.dataset.t = b.innerHTML; b.innerHTML = '<i class="fas fa-circle-notch fa-spin"></i>กำลังบันทึก'; } else if (b.dataset.t) b.innerHTML = b.dataset.t; b.disabled = on; }
+
+    // ---------- รายชื่อลูกค้าให้เลือก (จากข้อมูลการเข้าพบและรายได้ที่โหลดไว้แล้ว เฉพาะที่ทำการในสิทธิ์) ----------
+    var CU = null;
+    function customers() {
+        if (CU && CU.who === me()) return CU.l;
+        var ok = {}, by = {}, l = [], push = function (o) {
+            o.name = String(o.name || '').trim(); o.zip = String(o.zip || '').replace(/\D/g, '').slice(0, 5); if (!o.name || !ok[o.zip]) return;
+            if (!/^THP-\d{8}$/.test(o.member)) o.member = '';
+            var k = o.member ? o.member + o.zip : o.zip + o.name.toLowerCase(), h = by[k];
+            if (h) { h.phone = h.phone || o.phone; h.group = h.group || o.group; return; }
+            by[k] = o; l.push(o);
+        };
+        (D.offices || []).forEach(o => { ok[o.zip] = o.name || '-'; });
+        var vis = (typeof globalAllFetchedRows !== 'undefined' && globalAllFetchedRows && globalAllFetchedRows.length) ? globalAllFetchedRows : [];
+        if (!vis.length) try { vis = JSON.parse(SafeStorage.getItem('thp_cache_visit_raw') || '[]'); } catch (e) { }
+        for (var i = vis.length - 1; i >= 0; i--) { var r = vis[i], ph = String(r[8] || '').replace(/\D/g, ''); push({ name: r[7], zip: r[5], member: String(r[17] || '').trim(), phone: /^0\d{8,9}$/.test(ph) ? ph : '', group: GROUPS.filter(g => String(r[2] || '').indexOf(gName(g)) !== -1)[0] || '' }); }
+        var rev = (typeof allRevenueRows !== 'undefined' && allRevenueRows && allRevenueRows.length) ? allRevenueRows : [];
+        if (!rev.length && window.thpRevCacheGet) try { rev = JSON.parse(window.thpRevCacheGet() || '[]'); } catch (e) { }
+        rev.forEach(r => push({ name: r[1], zip: r[0], member: String(r[2] || '').trim(), phone: '', group: '' }));
+        l.forEach(o => { o.q = (o.name + ' ' + o.member + ' ' + o.phone + ' ' + o.zip).toLowerCase(); });
+        CU = { who: me(), l: l }; if (!l.length) CU = null;
+        return l;
+    }
+    function suggest() {
+        var q = val('vf_name').trim().toLowerCase(), box = $('vfSg'); if (!box) return;
+        if (q.length < 2) { box.innerHTML = ''; return; }
+        var ph = q.replace(/\D/g, ''), hit = customers().filter(c => c.q.indexOf(q) !== -1 || (ph.length > 3 && ph === q && c.phone.indexOf(ph) !== -1)).slice(0, 8);
+        F.sg = hit;
+        box.innerHTML = hit.map((c, i) => '<button type="button" data-vs="pick" data-k="' + i + '"><b>' + esc(c.name) + '</b><small>' + esc([c.member, c.zip, tel(c.phone)].filter(Boolean).join(' · ')) + '</small></button>').join('') + (hit.length ? '<button type="button" data-vs="pick" data-k="-1"><b style="color:#c2410c">+ ลูกค้าใหม่</b><small>ใช้ชื่อที่พิมพ์ “' + esc(val('vf_name').trim()) + '”</small></button>' : ''); $('vfMem').textContent = hit.length ? '' : 'ไม่พบในรายชื่อเดิม จะบันทึกเป็นลูกค้าใหม่';
+    }
+    var F = {};
+    function setZip(z) { var s = $('vf_zip'); if (!s) return; s.value = z; if (s.selectedIndex < 0) s.value = ''; var o = D.offices.filter(x => x.zip === z)[0]; if (o && o.team) { var t = $('vf_team'); t.value = o.team; if (t.selectedIndex < 0) t.value = ''; } }
+    function openForm(p) {
+        if (!canWrite()) return;
+        p = p || {}; if (window.thpRevisit && window.thpRevisit.closePop) window.thpRevisit.closePop();
+        ready().then(function () {
+            var ed = !!p.id, mine = String((currentUserInfo || {}).zipcode || ''), z = p.zip || (D.offices.length === 1 ? D.offices[0].zip : D.offices.some(o => o.zip === mine) ? mine : ''), of = D.offices.filter(o => o.zip === z)[0];
+            if (ed && !of) D.offices = D.offices.concat(of = { zip: p.zip, name: p.office, team: p.team, prov: '' });
+            var teams = Object.keys(D.offices.reduce((a, o) => { if (o.team) a[o.team] = 1; return a; }, {})).sort(), team = p.team || (of && of.team) || '';
+            if (team && teams.indexOf(team) === -1) teams.push(team);
+            if (!teams.length) teams = [String((currentUserInfo || {}).name || me())];
+            var acts = String(p.acts || '').split(', ').filter(Boolean), known = acts.filter(a => ACTS.indexOf(a) !== -1), oth = acts.filter(a => ACTS.indexOf(a) === -1).join(', ').replace(/^อื่นๆ: /, '');
+            F = { id: p.id || uid('P'), ed: ed, rev: p.rev || '', src: p.src || '', member: p.member || '', force: false, done: false };
+            var g = GROUPS.filter(x => String(p.group || '').indexOf(gName(x)) !== -1)[0] || '';
+            var opt = (l, v, ph) => '<option value="">' + ph + '</option>' + l.map(x => '<option value="' + esc(x[0]) + '"' + (x[0] === v ? ' selected' : '') + '>' + esc(x[1]) + '</option>').join('');
+            dlg(ed ? 'แก้ไขแผนเข้าพบ' : 'วางแผนเข้าพบลูกค้า', '<div class="vs-f">'
+                + fld('name', 'ชื่อลูกค้า', '<div style="position:relative"><input id="vf_name" class="vs-in" autocomplete="off" maxlength="200" placeholder="ค้นหาชื่อ เลขสมาชิก หรือเบอร์โทร ไม่พบให้พิมพ์ชื่อใหม่ได้เลย" value="' + esc(p.name || '') + '"><div class="vs-sg" id="vfSg"></div></div><small id="vfMem">' + esc([F.member, p.why].filter(Boolean).join(' · ')) + '</small>', { full: 1 })
+                + fld('zip', 'ที่ทำการที่ดูแล', '<select id="vf_zip" class="vs-in">' + opt(D.offices.map(o => [o.zip, oName(o)]), z, 'เลือกที่ทำการ') + '</select>') + fld('team', 'ผู้รับผิดชอบ', '<select id="vf_team" class="vs-in">' + opt(teams.map(t => [t, t]), team || (teams.length === 1 ? teams[0] : ''), 'เลือกทีม') + '</select>')
+                + '<div class="full vs-f3">' + fld('date', 'วันที่เข้าพบ', dateIn('date', p.date)) + fld('s', 'เวลาเริ่ม', timeSel('s', p.s || '09:00')) + fld('e', 'เวลาสิ้นสุด', timeSel('e', p.e || (p.s ? toT(toMin(p.s) + 60) : '10:00'))) + '</div><div class="full vs-al" id="vfAl" role="alert"></div>'
+                + fld('acts', 'กิจกรรม', chips('acts', ACTS.concat('อื่นๆ').map(a => [a, a]), known.concat(oth ? 'อื่นๆ' : [])) + '<input id="vf_other" class="vs-in" maxlength="100" aria-label="ระบุกิจกรรมอื่นๆ" placeholder="ระบุกิจกรรมอื่นๆ" value="' + esc(oth) + '"' + (oth ? '' : ' hidden') + '>', { full: 1, g: 1 })
+                + fld('group', 'กลุ่มลูกค้า', '<select id="vf_group" class="vs-in">' + opt(GROUPS.map(x => [x, gName(x)]), g, 'เลือกกลุ่มลูกค้า') + '</select>') + fld('phone', 'เบอร์โทร', '<input id="vf_phone" class="vs-in" type="tel" inputmode="numeric" maxlength="12" placeholder="เช่น 0812345678" value="' + esc(String(p.phone || '').replace(/\D/g, '')) + '">', { opt: 1 })
+                + fld('note', 'สิ่งที่จะคุย / เตรียมไป', '<textarea id="vf_note" class="vs-in" maxlength="500" placeholder="เช่น เสนอ EMS Package">' + esc(p.note || '') + '</textarea>', { full: 1, opt: 1 })
+                + fld('remind', 'แจ้งเตือนที่กระดิ่ง', chips('remind', [['1', 'ล่วงหน้า 1 วัน'], ['0', 'เช้าวันเข้าพบ'], ['3', 'ล่วงหน้า 3 วัน']], ed ? String(p.remind || '').split(',') : ['1', '0']), { full: 1, opt: 1, g: 1 }) + '</div>',
+                '<span class="msg" id="vfMsg" data-t="' + (ed ? '' : 'บันทึกแล้วนับเป็น Lead ยังไม่นับเป็นการเข้าพบ') + '">' + (ed ? '' : 'บันทึกแล้วนับเป็น Lead ยังไม่นับเป็นการเข้าพบ') + '</span>' + btn('close', 'ยกเลิก') + btn('save', ed ? 'บันทึกการแก้ไข' : 'บันทึกแผน', '', 'p', ' id="vfSave"'),
+                { w: 740, lock: 1, sub: 'ช่องที่มี <b style="color:#b91c1c">*</b> ต้องกรอก', open: function () { paintDates(); F.len = toMin(val('vf_e') || '10:00') - toMin(val('vf_s') || '09:00'); var n = $(p.name ? 'vf_date' : 'vf_name'); if (n) n.focus(); } });
+        }).catch(e => fail('เปิดฟอร์มไม่สำเร็จ', e));
+    }
+    function formChanged(id) {
+        F.force = false; var b = $('vfSave'); if (b && b.dataset.t0) { b.innerHTML = b.dataset.t0; delete b.dataset.t0; }
+        var al = $('vfAl'); if (al && !al.dataset.keep) al.innerHTML = '';
+        if (id === 'vf_s' && val('vf_s')) { var e = toMin(val('vf_s')) + (F.len > 0 ? F.len : 60); $('vf_e').value = e <= 1320 ? toT(e) : ''; } // เลื่อนเวลาเริ่ม = เวลาสิ้นสุดเลื่อนตามความยาวเดิม
+        if (val('vf_s') && val('vf_e')) F.len = toMin(val('vf_e')) - toMin(val('vf_s'));
+        if (id === 'vf_zip') setZip(val('vf_zip'));
+        paintDates();
+        var f = document.activeElement && document.activeElement.closest && document.activeElement.closest('.vs-bad'); if (f) f.classList.remove('vs-bad'); fixed();
+    }
+    function savePlan() {
+        if (F.kind === 'meet') return saveMeet();
+        var acts = chipVal('acts'), oth = val('vf_other').trim(), bad = [];
+        var d = { id: F.id, isNew: !F.ed, rev: F.rev, src: F.src, member: F.member, name: val('vf_name').trim(), zip: val('vf_zip'), team: val('vf_team'), date: val('vf_date'), s: val('vf_s'), e: val('vf_e'), group: val('vf_group'), phone: val('vf_phone').replace(/\D/g, ''), note: val('vf_note').trim(), remind: chipVal('remind').map(Number), force: F.force };
+        if (!d.name) bad.push(['name', 'เลือกลูกค้า หรือพิมพ์ชื่อลูกค้าใหม่']);
+        if (!d.zip) bad.push(['zip', 'เลือกที่ทำการที่ดูแล']); if (!d.team) bad.push(['team', 'เลือกผู้รับผิดชอบ']);
+        if (!d.date) bad.push(['date', 'เลือกวันที่เข้าพบ']); else if (d.date < D.today && !F.ed) bad.push(['date', 'เลือกวันนี้หรือวันข้างหน้า']);
+        if (!d.s) bad.push(['s', 'เลือกเวลาเริ่ม']); if (!d.e) bad.push(['e', 'เลือกเวลาสิ้นสุด']); else if (d.s && d.e <= d.s) bad.push(['e', 'ต้องหลังเวลาเริ่ม ' + hm(d.s) + ' น.']);
+        if (!acts.length) bad.push(['acts', 'เลือกกิจกรรมอย่างน้อย 1 อย่าง']); else if (acts.indexOf('อื่นๆ') !== -1 && !oth) bad.push(['acts', 'ระบุกิจกรรมอื่นๆ']);
+        if (!d.group) bad.push(['group', 'เลือกกลุ่มลูกค้า']); if (d.phone && !/^0\d{8,9}$/.test(d.phone)) bad.push(['phone', 'เบอร์โทรต้องขึ้นต้นด้วย 0 และมี 9 หรือ 10 หลัก']);
+        d.acts = acts.map(a => a === 'อื่นๆ' ? 'อื่นๆ: ' + oth.replace(/, /g, ' ') : a);
+        errs(bad); if (bad.length) return;
+        var al = $('vfAl'); al.innerHTML = ''; busyBtn(true);
+        run('saveVisitPlan', d).then(function (r) {
+            busyBtn(false); if (!$('vfSave')) return;
+            if (r.status === 'success') { Swal.close(); toast(F.ed ? 'บันทึกการแก้ไขแล้ว' : 'บันทึกแผนแล้ว นับเป็น Lead'); after(r.plan.date); return; }
+            if (r.status === 'invalid') { errs(r.fields); return; }
+            if (r.status === 'warn') { F.force = true; al.className = 'full vs-al'; al.innerHTML = '<b><i class="fas fa-triangle-exclamation"></i> ตรวจสอบก่อนบันทึก</b><br>' + r.warnings.map(esc).join('<br>'); var b = $('vfSave'); b.dataset.t0 = b.innerHTML; b.innerHTML = 'ยืนยันบันทึก'; al.scrollIntoView({ block: 'nearest' }); return; }
+            if (r.status === 'busy') {
+                errs([]); ['s', 'e'].forEach(k => document.querySelector('.vs-pop [data-f="' + k + '"]').classList.add('vs-bad'));
+                var len = toMin(d.e) - toMin(d.s), free = []; for (var m = 510; m + len <= 1020; m += 30) if (!r.busy.some(x => toMin(x[0]) < m + len && m < toMin(x[1]))) free.push(m);
+                free.sort((a, b) => Math.abs(a - toMin(d.s)) - Math.abs(b - toMin(d.s))); free = free.slice(0, 4).sort((a, b) => a - b);
+                al.className = 'full vs-al e'; al.innerHTML = '<b><i class="fas fa-circle-exclamation"></i> ' + esc(r.message) + '</b> ' + esc(r.title) + '<br>' + (free.length ? 'เลือกเวลาที่ว่าง<div style="margin-top:6px">' + free.map(m => '<button type="button" class="vs-ch" data-vs="slot" data-k="' + toT(m) + '|' + toT(m + len) + '">' + hm(toT(m)) + ' – ' + hm(toT(m + len)) + '</button>').join('') + '</div>' : 'วันนี้ไม่มีช่วงว่างพอ กรุณาเลือกวันอื่น'); msg('บันทึกไม่ได้ ชนกับเวลาประชุม', 1); al.scrollIntoView({ block: 'nearest' }); return;
+            }
+            throw new Error(r.message || 'บันทึกไม่สำเร็จ');
+        }).catch(e => { busyBtn(false); msg(e.message, 1); });
+    }
+    function after(date) {
+        CU = null; if (window.__vsLeadsReset) window.__vsLeadsReset();
+        inbox();
+        if (window.__thpLastPageId !== 'revisit-plan') return;
+        if (D.view === 'report') { loadReport(); return; } if (D.view === 'meet') { loadMeets(); return; }
+        if (date && D.plans) { var r = range(); if (date < r.a || date > r.b) D.cur = date; }
+        load(true);
+    }
+    function cancelDlg(p) {
+        dlg('ยกเลิกนัดนี้', '<div class="vs-note" style="margin-bottom:14px"><b>' + esc(p.name) + '</b><br>' + dL(p.date) + ' · ' + tR(p) + '</div><div class="vs-f">' + fld('why', 'เหตุผลที่ยกเลิก', chips('why', ['ลูกค้าไม่สะดวก', 'ติดต่อลูกค้าไม่ได้', 'ลูกค้าไม่สนใจ', 'ทีมติดภารกิจ', 'บันทึกผิดหรือซ้ำ', 'อื่นๆ'].map(x => [x, x]), [], 1) + '<input id="vf_other" class="vs-in" maxlength="150" aria-label="ระบุเหตุผลอื่นๆ" placeholder="ระบุเหตุผล" hidden>', { full: 1, g: 1 }) + '</div><small>นัดจะหายจากปฏิทินและไม่นับเป็น Lead แต่ยังอยู่ในรายงานพร้อมเหตุผล</small>',
+            btn('edit', 'เลื่อนวันแทน', 'fa-calendar', '', ' data-k="' + esc(p.id) + '"') + '<span class="msg" id="vfMsg" data-t=""></span>' + btn('close', 'ไม่ยกเลิก') + btn('docancel', 'ยกเลิกนัด', '', 'rp', ' id="vfSave" data-k="' + esc(p.id) + '"'), { w: 580, lock: 1 });
+    }
+    function doCancel(p) {
+        var w = chipVal('why')[0] || '', o = val('vf_other').trim(); if (w === 'อื่นๆ') w = o ? 'อื่นๆ: ' + o : '';
+        errs(w ? [] : [['why', chipVal('why').length ? 'ระบุเหตุผล' : 'เลือกเหตุผลที่ยกเลิก']]); if (!w) return;
+        busyBtn(true);
+        run('cancelVisitPlan', { id: p.id, rev: p.rev, reason: w }).then(r => { need(r); Swal.close(); toast('ยกเลิกนัดแล้ว'); after(); }).catch(e => { busyBtn(false); msg(e.message, 1); });
+    }
+
+    // ---------- รายงานผล: เปิดฟอร์มเพิ่มข้อมูลใหม่เดิม ----------
+    function record(p) {
+        if (!p) return; Swal.close();
+        var hasDraft = false; try { hasDraft = !!localStorage.getItem('thp_visit_draft_' + String((currentUserInfo && currentUserInfo.user) || 'anon')); } catch (e) { }
+        var go = function () {
+            switchPage('form');
+            setTimeout(function () {
+                if (typeof resetForm === 'function') resetForm();
+                var set = (id, v) => { var el = $(id); if (el && v) { el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); } };
+                var s = $('subject'), sb = SUBJ[String(p.acts).split(', ')[0]]; if (s && sb) { s.value = sb; s.dispatchEvent(new Event('change', { bubbles: true })); }
+                set('entrepreneurName', p.name); set('entrepreneurPhone', String(p.phone || '').replace(/\D/g, ''));
+                document.querySelectorAll('#mainForm input[name="customerGroup"]').forEach(c => { c.checked = c.value === p.group; });
+                if (/^THP-\d{8}$/.test(p.member || '')) { document.querySelectorAll('#mainForm input[name="postFamilyStatus"]').forEach(c => { c.checked = c.value === 'เป็นสมาชิก'; }); if (typeof togglePostFamily === 'function') togglePostFamily(true); set('postFamilyID', p.member); }
+                var f = $('mainForm'); if (f) f.dispatchEvent(new Event('change', { bubbles: true }));
+                window.thpVisitPlanId = p.id;
+                var n = document.createElement('div'); n.id = 'visitPlanNotice'; n.setAttribute('role', 'status');
+                n.innerHTML = '<i class="fas fa-calendar-check" aria-hidden="true"></i><div style="flex:1 1 260px"><b>รายงานผลจากนัดวัน' + dL(p.date) + ' · ' + hm(p.s) + ' น.</b><small>เติมข้อมูลจากแผนให้แล้ว กรอกผลและแนบรูป เมื่อบันทึก นัดนี้จะเปลี่ยนเป็น “เข้าพบแล้ว”</small></div>' + btn('toplan', 'กลับไปที่แผน', 'fa-chevron-left', 's');
+                var old = $('visitPlanNotice'); if (old) old.remove(); if (f) f.parentElement.insertBefore(n, f);
+            }, 250);
+        };
+        if (!hasDraft) { go(); return; }
+        Swal.fire({ icon: 'question', title: 'มีข้อมูลที่กรอกค้างไว้', text: 'ล้างข้อมูลที่กรอกค้างไว้ แล้วรายงานผลของนัดนี้หรือไม่', showCancelButton: true, confirmButtonText: 'ล้างแล้วรายงานผล', cancelButtonText: 'ไปที่ข้อมูลที่ค้างไว้', confirmButtonColor: '#c2410c' })
+            .then(r => { if (r.isConfirmed) go(); else if (r.dismiss === Swal.DismissReason.cancel) switchPage('form'); });
+    }
+    window.thpVisitPlanReset = function () { window.thpVisitPlanId = ''; var n = $('visitPlanNotice'); if (n) n.remove(); }; // resetForm เรียก
+
+    // ---------- รายงาน ----------
+    function setRange(k) {
+        D.rk = k; var t = D.today;
+        if (k === 'day') { D.rf = D.rt = t; } else if (k === 'week') { D.rf = monday(t); D.rt = add(D.rf, 6); } else if (k === 'month') { D.rf = t.slice(0, 7) + '-01'; D.rt = mEnd(t.slice(0, 7)); }
+        $('vsFrom').value = D.rf; $('vsTo').value = D.rt; paintDates();
+        if (k !== 'pick') loadReport(); else draw();
+    }
+    function loadReport() {
+        var q = ++D.seq, who = me(); D.rep = null; draw();
+        run('getVisitPlanReport', { from: D.rf, to: D.rt }).then(r => { if (q !== D.seq || who !== me()) return; D.rep = need(r); D.rep.from = D.rf; D.rep.to = D.rt; draw(); closed($('vsClosed'), D.rf, D.rt); })
+            .catch(e => { if (q === D.seq && who === me()) $('vsBody').innerHTML = '<div class="vs-card vs-emp">โหลดรายงานไม่สำเร็จ: ' + esc(e.message) + '</div>'; });
+    }
+    function repRows(R, zip) {
+        var l = R.plans.concat(R.extra).filter(p => has(zip || '', p.zip)).sort(byT), k = { plan: 0, done: 0, wait: 0, late: 0, cancel: 0, extra: 0 }, a = {};
+        l.forEach(p => { var s = stOf(p); k[s]++; if (s !== 'cancel' && s !== 'extra') { k.plan++; String(p.acts).split(', ').forEach(x => { var n = /^อื่นๆ/.test(x) ? 'อื่นๆ' : ACTS.indexOf(x) !== -1 ? x : 'อื่นๆ'; a[n] = (a[n] || 0) + 1; }); } });
+        return { l: l, k: k, a: a, pc: k.plan ? k.done / k.plan * 100 : null, days: Object.keys(l.reduce((o, p) => { o[p.date] = 1; return o; }, {})).sort() };
+    }
+    var resT = p => { var s = stOf(p); return s === 'cancel' ? p.reason : s === 'late' ? 'ยังไม่รายงานผล' : s === 'wait' ? '' : [p.result, p.service].filter(x => x && x !== '-').join(' · '); };
+    var pcCol = p => p >= 100 ? '#22c55e' : p >= 50 ? '#f97316' : '#ef4444';
+    var acTxt = p => p.status === 'extra' ? p.acts || p.subject || '' : p.acts;
+    function drawReport() {
+        document.querySelectorAll('[data-vs="rng"]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.k === D.rk))); $('vsRngPick').hidden = D.rk !== 'pick';
+        var ok = !!D.rep; document.querySelectorAll('[data-vs="rxls"],[data-vs="rpdf"]').forEach(b => { b.disabled = !ok; });
+        if (!ok) { $('vsBody').innerHTML = '<div class="vs-card vs-emp" role="status"><i class="fas fa-circle-notch fa-spin"></i> กำลังโหลดรายงาน</div>'; return; }
+        var x = repRows(D.rep, val('vsRpOffice')), k = x.k, old = $('vsClosed');
+        $('vsBody').innerHTML = '<div class="vs-grid" style="grid-template-columns:' + (window.innerWidth > 1100 ? '300px minmax(0,1fr)' : 'minmax(0,1fr)') + '"><div class="vs-card" style="padding:18px"><h3 style="font-size:16px;margin-bottom:8px">' + rng(D.rep.from, D.rep.to) + '</h3>'
+            + [['แผนทั้งหมด (Lead)', k.plan, '#1f2937'], ['เข้าพบแล้ว', k.done, '#047857'], ['รอเข้าพบ', k.wait, '#c2410c'], ['เลยกำหนด', k.late, '#b91c1c'], ['ยกเลิกนัด', k.cancel, '#4b5563'], ['เข้าพบนอกแผน', k.extra, '#1f2937']].map(r => '<div class="vs-ln">' + r[0] + '<b style="color:' + r[2] + '">' + num(r[1]) + '</b></div>').join('')
+            + (x.pc === null ? '' : '<div style="margin-top:14px;font-weight:600">ทำได้ตามแผน ' + x.pc.toFixed(2) + '%</div><div style="height:9px;border-radius:9px;background:#e5e7eb;margin-top:6px;overflow:hidden"><div style="height:9px;background:' + pcCol(x.pc) + ';width:' + Math.min(x.pc, 100) + '%"></div></div>')
+            + (k.plan ? '<h3 style="font-size:15px;margin:18px 0 4px">แยกตามกิจกรรม</h3>' + ACTS.concat('อื่นๆ').filter(a => x.a[a]).map(a => '<div style="display:flex;justify-content:space-between;padding:4px 0">' + a + '<b>' + num(x.a[a]) + '</b></div>').join('') : '') + '</div><div class="vs-card" style="overflow:hidden">' + repTable(x) + '</div></div>';
+        if (!old || !old.parentElement) { old = document.createElement('div'); old.id = 'vsClosed'; old.style.marginTop = '16px'; }
+        $('vsBody').appendChild(D.cl && D.cl.from === D.rep.from && D.cl.to === D.rep.to && D.cl.el ? D.cl.el : old);
+    }
+    function repTable(x) {
+        if (!x.l.length) return '<div class="vs-emp">ไม่มีแผนหรือการเข้าพบในช่วงนี้</div>';
+        return '<div class="vs-tw"><table class="vs-t st"><thead><tr><th>เวลา</th><th>ลูกค้า</th><th>ที่ทำการ</th><th>กิจกรรม</th><th>สถานะ</th><th>ผล</th></tr></thead><tbody>' + x.days.map(function (d) {
+            var q = x.l.filter(p => p.date === d), n = q.filter(p => p.status === 'plan' || p.status === 'done').length;
+            return '<tr class="day"><td colspan="6">' + dL(d) + ' · แผน ' + n + ' ราย · เข้าพบแล้ว ' + q.filter(p => p.status === 'done').length + ' ราย</td></tr>' + q.map(p => '<tr><td class="nw">' + (p.e ? tR(p) : hm(p.s) + ' น.') + '</td><td>' + (p.id ? '<button type="button" class="nm" data-vs="open" data-k="' + esc(p.id) + '">' + esc(p.name) + '</button>' : '<b>' + esc(p.name) + '</b>') + '</td><td>' + esc(oName(p)) + '</td><td>' + esc(acTxt(p)) + '</td><td>' + pill(stOf(p)) + '</td><td>' + esc(resT(p)) + '</td></tr>').join('');
+        }).join('') + '</tbody></table></div>';
+    }
+    var who = zip => { var z = String(zip || '').split('\n').filter(Boolean); if (z.length === 1) { var o = (D.offices || []).filter(x => x.zip === z[0])[0]; return o ? oName(o) : z[0]; } if (z.length) return z.length + ' ที่ทำการ'; if (me() === 'admin' || me() === 'viewer') return 'ปข.10'; return D.hub && D.offices && D.offices[0] ? 'จังหวัด' + D.offices[0].prov : String((currentUserInfo || {}).name || ''); };
+    var fDate = d => d.slice(8) + d.slice(5, 7) + be(d);
+    function pdfReport(R, zip, title, area) {
+        var x = repRows(R, zip), k = x.k; if (!x.l.length) { toast('ไม่มีข้อมูลในช่วงนี้', 'info'); return; }
+        window.thpPdf({
+            title: (title || 'รายงานแผนและการเข้าพบลูกค้า') + ' ' + (area || who(zip)), sub: 'ระหว่างวันที่ ' + rng(R.from, R.to), file: 'รายงานแผนเข้าพบลูกค้า_' + fDate(R.from) + '-' + fDate(R.to) + '.pdf',
+            boxes: [['แผนทั้งหมด (Lead)', num(k.plan) + ' ราย', 'ยกเลิกนัด ' + num(k.cancel) + ' ราย'], ['เข้าพบแล้ว', num(k.done) + ' ราย', 'ทำได้ตามแผน ' + (x.pc || 0).toFixed(2) + '%'], ['ยังไม่ได้เข้าพบ', num(k.wait + k.late) + ' ราย', 'เลยกำหนด ' + num(k.late) + ' ราย · นอกแผน ' + num(k.extra) + ' ราย']],
+            cols: [{ t: 'วันและเวลา', w: 17 }, { t: 'ลูกค้า', w: 23 }, { t: 'ที่ทำการ', w: 18 }, { t: 'กิจกรรม', w: 17 }, { t: 'สถานะ', w: 11 }, { t: 'ผล', w: 14 }],
+            rows: x.days.reduce(function (a, d) { var q = x.l.filter(p => p.date === d); a.push({ g: 1, c: [DS[dow(d)] + ' ' + dS(d), 'แผน ' + q.filter(p => p.status === 'plan' || p.status === 'done').length + ' ราย', 'เข้าพบแล้ว ' + q.filter(p => p.status === 'done').length + ' ราย', '', '', ''] }); return a.concat(q.map(p => ({ c: [p.e ? tR(p) : hm(p.s) + ' น.', esc(p.name), esc(oName(p)), esc(acTxt(p)), ST[stOf(p)][0], esc(resT(p))] }))); }, [])
+        });
+    }
+    function sheet(name, head, rows, w, fmt) {
+        var ws = XLSX.utils.aoa_to_sheet([head].concat(rows)); ws['!cols'] = w.map(n => ({ wch: n })); ws['!autofilter'] = { ref: 'A1:' + XLSX.utils.encode_col(head.length - 1) + (rows.length + 1) };
+        (fmt || []).forEach(f => rows.forEach((r, i) => { var c = ws[f[0] + (i + 2)]; if (c && c.t === 'n') c.z = f[1]; }));
+        var wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, name); return wb;
+    }
+    var beD = d => d.slice(8) + '/' + d.slice(5, 7) + '/' + be(d);
+    function xlsReport(R, zip) {
+        if (typeof XLSX === 'undefined') { toast('ตัวสร้างไฟล์ Excel ยังโหลดไม่เสร็จ', 'warning'); return; }
+        var x = repRows(R, zip); if (!x.l.length) { toast('ไม่มีข้อมูลในช่วงนี้', 'info'); return; }
+        window.thpXlsx(sheet('แผนและการเข้าพบ', ['วันที่', 'เวลาเริ่ม', 'เวลาสิ้นสุด', 'ลูกค้า', 'เลขสมาชิก', 'เบอร์โทร', 'รหัสไปรษณีย์', 'ที่ทำการ', 'ผู้รับผิดชอบ', 'กลุ่มลูกค้า', 'กิจกรรม', 'สถานะ', 'ผลหรือเหตุผล'], x.l.map(p => [beD(p.date), hm(p.s), hm(p.e), p.name, p.member || '', p.phone || '', p.zip, p.office, p.team, gName(p.group), acTxt(p), ST[stOf(p)][0], resT(p)]), [12, 10, 11, 30, 15, 13, 13, 24, 22, 22, 28, 12, 34]), 'รายงานแผนเข้าพบลูกค้า_' + fDate(R.from) + '-' + fDate(R.to) + '.xlsx');
+    }
+
+    // ---------- ลูกค้าที่ปิดการขายได้ + การใช้บริการของเดือนนั้น ----------
+    var CL = {};
+    function closed(el, from, to) {
+        if (!el || !allowed()) return; var key = el.id, q = (CL[key] && CL[key].q || 0) + 1, u = me(); CL[key] = { q: q, from: from, to: to, el: el, items: null };
+        if (key === 'vsClosed') D.cl = CL[key]; drawClosed(key);
+        run('getClosedSales', { from: from, to: to }).then(r => { if (CL[key].q !== q || u !== me()) return; need(r); CL[key].items = r.items; CL[key].latest = r.latest; drawClosed(key); }).catch(e => { if (CL[key].q === q && u === me()) { CL[key].err = e.message; drawClosed(key); } });
+    }
+    var clRows = key => { var z = key === 'vsClosed' ? val('vsRpOffice') : ''; return (CL[key].items || []).filter(o => has(z, o.zip)); };
+    var clNote = 'เป็นยอดทั้งเดือนของลูกค้า รวมงานที่ส่งก่อนวันปิดการขาย จับคู่ด้วยเลขสมาชิก Post Family';
+    var clState = (o, c) => o.state === 'nomember' ? 'ยังไม่มีเลขสมาชิก Post Family จึงดึงข้อมูลไม่ได้' : o.state === 'wait' ? 'รอข้อมูลของเดือน' + mL(o.ym) + (c && c.latest ? ' (มีข้อมูลถึง ' + mL(c.latest) + ')' : '') : 'ยังไม่พบการใช้บริการในเดือนนี้';
+    var sum = (o, i) => o.used.reduce((a, u) => a + u[i], 0);
+    function drawClosed(key) {
+        var c = CL[key], h, modal = key !== 'vsClosed', l = clRows(key), ms = '';
+        if (modal) { for (var i = 0; i < 12; i++) { var ym = addM(nowYmd().slice(0, 7), -i); ms += '<option value="' + ym + '"' + (ym === c.from.slice(0, 7) ? ' selected' : '') + '>' + mL(ym) + '</option>'; } ms = '<select class="vs-in" style="width:auto;min-height:36px" data-vsm="' + key + '" aria-label="เดือนที่ปิดการขาย">' + ms + '</select>'; }
+        if (c.err) h = '<div class="vs-emp">โหลดข้อมูลไม่สำเร็จ: ' + esc(c.err) + '</div>';
+        else if (!c.items) h = '<div class="vs-emp" role="status"><i class="fas fa-circle-notch fa-spin"></i> กำลังโหลดการใช้บริการ</div>';
+        else if (!l.length) h = '<div class="vs-emp">ไม่มีลูกค้าที่ปิดการขายได้ในช่วงนี้</div>';
+        else h = '<div class="vs-tw"><table class="vs-t" style="min-width:860px"><thead><tr><th>วันที่ปิดได้</th><th>ลูกค้า</th><th>บริการที่เสนอ</th><th>บริการที่ใช้ในเดือนนั้น</th><th class="num">ชิ้นงาน</th><th class="num">รายได้ (บาท)</th><th class="num">ชิ้นงานเดือนก่อน</th><th class="num">เพิ่ม/ลด</th></tr></thead><tbody>' + l.map(function (o, ix) {
+            var n = Math.max(o.used.length, 1), a = '<td rowspan="' + n + '" class="nw">' + dS(o.date) + (o.times > 1 ? '<small>ปิดได้ ' + o.times + ' ครั้ง</small>' : '') + '</td><td rowspan="' + n + '"><b>' + esc(o.name) + '</b><small>' + esc(o.member || 'ไม่มีเลขสมาชิก') + '<br>' + esc(oName(o)) + '</small></td><td rowspan="' + n + '">' + esc(o.service || '-') + '</td>';
+            if (o.state !== 'ok') return '<tr>' + a + '<td colspan="5" style="color:' + (o.state === 'nomember' ? '#9a3412' : '#5b6472') + '"><div class="vs-bar" style="justify-content:space-between"><span>' + clState(o, c) + '</span>' + (o.sig ? btn('mem', 'ใส่เลขสมาชิก', '', 's', ' data-k="' + key + '|' + c.items.indexOf(o) + '"') : '') + '</div></td></tr>';
+            var df = sum(o, 1) - o.prev;
+            return o.used.map((u, i) => '<tr>' + (i ? '' : a) + '<td>' + esc(u[0]) + '</td><td class="num"><b>' + num(u[1]) + '</b></td><td class="num">' + num2(u[2]) + '</td>' + (i ? '' : '<td rowspan="' + n + '" class="num">' + num(o.prev) + '</td><td rowspan="' + n + '" class="num"><b style="color:' + (df < 0 ? '#b91c1c' : '#047857') + '">' + (df > 0 ? '+' : '') + num(df) + '</b></td>') + '</tr>').join('');
+        }).join('') + '<tr class="day"><td colspan="4">รวม ' + num(l.length) + ' ราย</td><td class="num">' + num(l.reduce((s, o) => s + sum(o, 1), 0)) + '</td><td class="num">' + num2(l.reduce((s, o) => s + sum(o, 2), 0)) + '</td><td></td><td></td></tr></tbody></table></div>';
+        c.el.innerHTML = '<div class="vs vs-card" style="overflow:hidden"><div class="vs-bar" style="padding:14px 18px"><div style="flex:1 1 300px"><h3 style="font-size:16px">ลูกค้าที่ปิดการขายได้ และการใช้บริการของเดือนนั้น</h3><small>' + clNote + '</small></div>' + ms + (l.length ? btn('cxls', 'Excel', 'fa-file-excel', 's', ' data-k="' + key + '"') + btn('cpdf', 'PDF', 'fa-file-pdf', 's', ' data-k="' + key + '"') : '') + '</div>' + h + '</div>';
+    }
+    function pdfClosed(key) {
+        var c = CL[key], l = clRows(key), q = l.reduce((s, o) => s + sum(o, 1), 0), r = l.reduce((s, o) => s + sum(o, 2), 0), ok = l.filter(o => o.state === 'ok').length, mo = c.from.slice(8) === '01' && c.to === mEnd(c.from.slice(0, 7));
+        window.thpPdf({
+            title: 'ลูกค้าที่ปิดการขายได้ ' + who(key === 'vsClosed' ? val('vsRpOffice') : ''), sub: (mo ? 'เดือน' + mL(c.from) : 'ระหว่างวันที่ ' + rng(c.from, c.to)) + ' · ' + clNote, file: 'ลูกค้าที่ปิดการขายได้_' + fDate(c.from) + '-' + fDate(c.to) + '.pdf',
+            boxes: [['ปิดการขายได้', num(l.length) + ' ราย', 'พบการใช้บริการ ' + num(ok) + ' ราย'], ['ชิ้นงานของเดือนที่ปิดได้', num(q) + ' ชิ้น', 'เดือนก่อน ' + num(l.reduce((s, o) => s + o.prev, 0)) + ' ชิ้น'], ['รายได้ของเดือนที่ปิดได้', num2(r) + ' บาท', '']],
+            cols: [{ t: 'วันที่ปิดได้', w: 14 }, { t: 'ลูกค้าและบริการที่ใช้', w: 40 }, { t: 'ชิ้นงาน', w: 11, a: 'r' }, { t: 'รายได้ (บาท)', w: 14, a: 'r' }, { t: 'เดือนก่อน', w: 11, a: 'r' }, { t: 'เพิ่ม/ลด', w: 10, a: 'r' }],
+            rows: l.reduce(function (a, o) { var ok = o.state === 'ok', d = sum(o, 1) - o.prev; a.push({ g: 1, c: [dS(o.date), esc(o.name) + '<small>' + esc((o.member || 'ไม่มีเลขสมาชิก') + ' · ' + oName(o)) + '<br>เสนอ ' + esc(o.service || '-') + '</small>', ok ? num(sum(o, 1)) : '', ok ? num2(sum(o, 2)) : '', ok ? num(o.prev) : '', ok ? (d > 0 ? '+' : '') + num(d) : ''] }); return a.concat(ok ? o.used.map(u => ({ c: ['', esc(u[0]), num(u[1]), num2(u[2]), '', ''] })) : [{ c: ['', clState(o, c), '', '', '', ''] }]); }, []),
+            total: ['รวม', num(l.length) + ' ราย', num(q), num2(r), '', '']
+        });
+    }
+    function xlsClosed(key) {
+        if (typeof XLSX === 'undefined') { toast('ตัวสร้างไฟล์ Excel ยังโหลดไม่เสร็จ', 'warning'); return; }
+        var c = CL[key], rows = [];
+        clRows(key).forEach(o => (o.state === 'ok' ? o.used : [null]).forEach((u, i) => rows.push([beD(o.date), o.name, o.member, o.zip, o.office, o.team, o.service, u ? u[0] : clState(o, c), u ? u[1] : '', u ? u[2] : '', u && !i ? o.prev : '', u && !i ? sum(o, 1) - o.prev : ''])));
+        window.thpXlsx(sheet('ปิดการขายได้', ['วันที่ปิดได้', 'ลูกค้า', 'เลขสมาชิก', 'รหัสไปรษณีย์', 'ที่ทำการ', 'ทีม', 'บริการที่เสนอ', 'บริการที่ใช้ในเดือนนั้น', 'ชิ้นงาน', 'รายได้ (บาท)', 'ชิ้นงานเดือนก่อน', 'เพิ่ม/ลด (ชิ้น)'], rows, [13, 32, 15, 13, 24, 22, 26, 34, 11, 15, 16, 14], [['I', '#,##0'], ['J', '#,##0.00'], ['K', '#,##0'], ['L', '#,##0']]), 'ลูกค้าที่ปิดการขายได้_' + fDate(c.from) + '-' + fDate(c.to) + '.xlsx');
+    }
+    function memDlg(k) {
+        var a = k.split('|'), c = CL[a[0]], o = c.items[+a[1]]; if (!o) return;
+        Swal.fire({ title: 'ใส่เลขสมาชิก Post Family', text: o.name, input: 'text', inputValue: 'THP-', inputAttributes: { maxlength: '12', 'aria-label': 'เลขสมาชิก' }, showCancelButton: true, confirmButtonText: 'บันทึก', cancelButtonText: 'ยกเลิก', confirmButtonColor: '#c2410c', showLoaderOnConfirm: true, allowOutsideClick: () => !Swal.isLoading(),
+            preConfirm: v => { v = String(v || '').trim().toUpperCase(); if (!/^THP-\d{8}$/.test(v)) { Swal.showValidationMessage('ใส่ THP- ตามด้วยตัวเลข 8 หลัก'); return false; } return run('saveVisitMember', { sig: o.sig, member: v }).then(need).catch(e => { Swal.showValidationMessage(esc(e.message)); return false; }); }
+        }).then(r => { if (r.isConfirmed && r.value) { toast('บันทึกเลขสมาชิกแล้ว'); closed(c.el, c.from, c.to); } });
+    }
+
+    // ---------- ประชุม (admin) ----------
+    var mLine = m => dL(m.date) + ' เวลา ' + tR(m);
+    var place = m => /^https?:\/\//i.test(m.place) ? '<a href="' + esc(m.place) + '" target="_blank" rel="noopener noreferrer" style="color:#c2410c;text-decoration:underline">' + esc(m.place) + '</a>' : esc(m.place);
+    function loadMeets() {
+        var q = ++D.seq, u = me(); D.mt = null; draw();
+        run('getSalesMeetings').then(r => { if (q !== D.seq || u !== me()) return; need(r); D.today = r.today; D.mt = r.items; draw(); }).catch(e => { if (q === D.seq) $('vsBody').innerHTML = '<div class="vs-card vs-emp">โหลดไม่สำเร็จ: ' + esc(e.message) + '</div>'; });
+    }
+    function drawMeets() {
+        if (!D.mt) { $('vsBody').innerHTML = '<div class="vs-card vs-emp" role="status"><i class="fas fa-circle-notch fa-spin"></i> กำลังโหลด</div>'; return; }
+        if (!D.mt.length) { $('vsBody').innerHTML = '<div class="vs-card vs-emp">ยังไม่มีการแจ้งประชุม<br><br>' + btn('mnew', 'แจ้งประชุม', 'fa-plus', 'p') + '</div>'; return; }
+        $('vsBody').innerHTML = D.mt.map(function (m) {
+            var ak = m.offices.filter(o => o.ack).length, on = m.status === 'on', fut = on && m.date >= D.today, tm = {};
+            m.offices.forEach(o => { var k = (o.prov || '') + '|' + (o.team || 'ไม่ระบุทีม'), t = tm[k] || (tm[k] = { z: [], a: 0, c: 0 }); t.z.push(o); if (o.ack) t.a++; t.c += m.clash.filter(p => p.zip === o.zip).length; });
+            return '<div class="vs-card" style="overflow:hidden;margin-bottom:16px"><div class="vs-bar" style="padding:16px 20px"><div style="flex:1 1 300px"><h3>' + esc(m.title) + (on ? '' : ' ' + pill('cancel').replace('ยกเลิกนัด', 'ยกเลิกแล้ว')) + '</h3><small>' + mLine(m) + ' · ' + esc(m.mode) + ' ' + place(m) + '<br>ผู้เข้าร่วม ' + esc(m.aud) + (m.note ? '<br>' + esc(m.note) : '') + '</small></div><div class="vs-kp"><div>รับทราบแล้ว<b style="color:#047857">' + ak + '</b> จาก ' + m.offices.length + ' ที่ทำการ</div>' + (on ? '<div>นัดชน<b style="color:' + (m.clash.length ? '#c2410c' : '#1f2937') + '">' + m.clash.length + '</b> ราย</div>' : '') + '</div></div>'
+                + (on ? '<details' + (fut ? ' open' : '') + '><summary style="padding:8px 20px;cursor:pointer;font-weight:600;color:#9a3412">การรับทราบแยกตามทีม</summary><div class="vs-tw"><table class="vs-t"><thead><tr><th>จังหวัด</th><th>ทีม</th><th>ที่ทำการ</th><th class="num">รับทราบ</th><th class="num">นัดที่ต้องเลื่อน</th></tr></thead><tbody>' + Object.keys(tm).sort().map(function (k) { var t = tm[k], n = k.split('|'); return '<tr><td><b>' + esc(n[0]) + '</b></td><td class="nw">' + esc(n[1]) + '</td><td>' + t.z.map(o => '<span title="' + esc(o.name + (o.ack ? ' รับทราบ ' + o.ack : ' ยังไม่รับทราบ')) + '"' + (o.ack ? '' : ' style="color:#9a3412;font-weight:600"') + '>' + o.zip + '</span>').join(', ') + '</td><td class="num"><b style="color:' + (t.a === t.z.length ? '#047857' : '#c2410c') + '">' + t.a + '/' + t.z.length + '</b></td><td class="num">' + (t.c ? t.c + ' ราย' : '–') + '</td></tr>'; }).join('') + '</tbody></table></div></details>' : '')
+                + (m.clash.length ? '<div style="padding:12px 20px" class="vs-bar"><b>นัดที่ชน</b>' + m.clash.map(p => '<button type="button" class="vs-ch" data-vs="open" data-k="' + esc(p.id) + '" style="margin:0">' + hm(p.s) + ' ' + esc(p.name) + ' (' + p.zip + ')</button>').join('') + '</div>' : '')
+                + (fut ? '<div class="vs-ft" style="padding:0 20px 16px;margin-top:12px">' + (ak < m.offices.length ? btn('mrem', 'แจ้งซ้ำใน LINE ที่ยังไม่รับทราบ (' + (m.offices.length - ak) + ')', 'fa-bell', '', ' data-k="' + esc(m.id) + '"') : '') + btn('medit', 'แก้ไขหรือเลื่อน', 'fa-pen', '', ' data-k="' + esc(m.id) + '"') + btn('mcancel', 'ยกเลิกประชุม', 'fa-ban', 'r', ' data-k="' + esc(m.id) + '"') + '</div>' : '') + '</div>';
+        }).join('');
+    }
+    function audBox(t, on) {
+        if (t === 'all') return '<div class="vs-note">แจ้งทุกที่ทำการ ' + D.offices.length + ' แห่ง</div>';
+        var u = f => Object.keys(D.offices.reduce((a, o) => { if (f(o)) a[f(o)] = (a[f(o)] || 0) + 1; return a; }, {})).sort(), l = t === 'prov' ? u(o => o.prov).map(x => [x, x]) : t === 'team' ? u(o => o.team).map(x => [x, x]) : t === 'office' ? D.offices.map(o => [o.zip, oName(o)]) : [];
+        return l.length ? '<div class="vs-ck">' + l.map(x => '<label><input type="checkbox" name="vfAud" value="' + esc(x[0]) + '"' + (on.indexOf(x[0]) !== -1 ? ' checked' : '') + '><span>' + esc(x[1]) + '</span></label>').join('') + '</div>' : '';
+    }
+    function meetForm(m) {
+        if (me() !== 'admin') return;
+        ready().then(function () {
+            var ed = !!m; m = m || {};
+            var t = !ed ? '' : m.zips === 'ALL' ? 'all' : /^จังหวัด/.test(m.aud) ? 'prov' : /^ทีม/.test(m.aud) ? 'team' : 'office', on = !ed || t === 'all' ? [] : t === 'office' ? m.zips.split(',') : m.aud.replace(/^[^:]+: /, '').split(', '), md = m.mode === 'ออนไลน์' ? 'online' : ed ? 'room' : '';
+            F = { kind: 'meet', id: m.id || uid('M'), ed: ed, rev: m.rev || '' };
+            var hint = 'บันทึกแล้วจองเวลาในปฏิทินของทุกทีมที่เลือกทันที';
+            dlg(ed ? 'แก้ไขหรือเลื่อนประชุม' : 'แจ้งประชุม', '<div class="vs-f">' + fld('title', 'หัวข้อประชุม', '<input id="vf_title" class="vs-in" maxlength="200" value="' + esc(m.title || '') + '">', { full: 1 })
+                + '<div class="full vs-f3">' + fld('date', 'วันที่ประชุม', dateIn('date', m.date)) + fld('s', 'เวลาเริ่ม', timeSel('s', m.s || '09:00')) + fld('e', 'เวลาสิ้นสุด', timeSel('e', m.e || '12:00')) + '</div>'
+                + fld('mode', 'รูปแบบ', chips('mode', [['room', 'ห้องประชุม'], ['online', 'ออนไลน์']], [md], 1), { g: 1 }) + fld('place', '<span id="vfPl" style="font-weight:600;color:#374151">' + (md === 'online' ? 'ลิงก์ประชุม' : 'สถานที่') + '</span>', '<input id="vf_place" class="vs-in" maxlength="500" value="' + esc(m.place || '') + '">')
+                + fld('aud', 'ผู้เข้าร่วม', chips('aud', [['all', 'ทุกที่ทำการ'], ['prov', 'เลือกตามจังหวัด'], ['team', 'เลือกตามทีม'], ['office', 'เลือกที่ทำการ']], [t], 1) + '<div id="vfAudBox">' + audBox(t, on) + '</div>', { full: 1, g: 1 })
+                + fld('note', 'รายละเอียด', '<textarea id="vf_note" class="vs-in" maxlength="1000">' + esc(m.note || '') + '</textarea>', { full: 1, opt: 1 })
+                + '<label class="full" style="display:flex;gap:10px;cursor:pointer"><input type="checkbox" id="vfLine" style="margin-top:5px;accent-color:#c2410c"><span><b>ส่งเข้า LINE ด้วย</b><small>ที่ทำการเห็นที่กระดิ่งเสมอจนกว่าจะรับทราบ และเตือนซ้ำก่อนประชุม 1 วันกับเช้าวันประชุม</small></span></label>'
+                + '<div class="full vs-al" id="vfAl" data-keep="1"></div></div>', '<span class="msg" id="vfMsg" data-t="' + hint + '">' + hint + '</span>' + btn('close', 'ยกเลิก') + btn('save', ed ? 'บันทึกและแจ้งใหม่' : 'บันทึกและแจ้งที่ทำการ', '', 'p', ' id="vfSave"'), { w: 740, lock: 1, sub: ed ? 'แก้ไขแล้วทุกที่ทำการต้องกดรับทราบใหม่' : 'ช่องที่มี <b style="color:#b91c1c">*</b> ต้องกรอก', open: () => { paintDates(); F.len = toMin(val('vf_e')) - toMin(val('vf_s')); if (ed) clashSoon(); $('vf_title').focus(); } });
+        }).catch(e => fail('เปิดฟอร์มไม่สำเร็จ', e));
+    }
+    var audVal = () => ({ t: chipVal('aud')[0] || '', v: Array.from(document.querySelectorAll('input[name="vfAud"]:checked')).map(c => c.value) });
+    var clT = null;
+    function clashSoon() {
+        clearTimeout(clT); clT = setTimeout(function () {
+            var al = $('vfAl'), d = { date: val('vf_date'), s: val('vf_s'), e: val('vf_e'), aud: audVal() }; if (!al || F.kind !== 'meet') return;
+            if (!d.date || !d.s || d.e <= d.s || !d.aud.t || (d.aud.t !== 'all' && !d.aud.v.length)) { al.innerHTML = ''; return; }
+            var q = F.cq = (F.cq || 0) + 1;
+            run('checkMeetingClash', d).then(function (r) {
+                if (q !== F.cq || !$('vfAl') || r.status !== 'success') return; var l = r.items;
+                $('vfAl').innerHTML = !l.length ? '' : '<b><i class="fas fa-triangle-exclamation"></i> มีนัดลูกค้าชนกับเวลานี้ ' + l.length + ' ราย</b><br>' + l.slice(0, 6).map(p => hm(p.s) + ' ' + esc(p.name) + ' (' + esc(p.team) + ')').join(' · ') + (l.length > 6 ? ' และอีก ' + (l.length - 6) + ' ราย' : '') + '<br>เมื่อบันทึก ระบบจะแจ้งที่ทำการให้เลื่อนนัดเอง';
+            }).catch(() => { });
+        }, 500);
+    }
+    function saveMeet() {
+        var d = { id: F.id, isNew: !F.ed, rev: F.rev, title: val('vf_title').trim(), date: val('vf_date'), s: val('vf_s'), e: val('vf_e'), mode: chipVal('mode')[0] || '', place: val('vf_place').trim(), aud: audVal(), note: val('vf_note').trim(), line: $('vfLine').checked }, bad = [];
+        if (!d.title) bad.push(['title', 'ระบุหัวข้อประชุม']); if (!d.date) bad.push(['date', 'เลือกวันที่ประชุม']); else if (d.date < D.today) bad.push(['date', 'เลือกวันนี้หรือวันข้างหน้า']);
+        if (!d.s) bad.push(['s', 'เลือกเวลาเริ่ม']); if (!d.e) bad.push(['e', 'เลือกเวลาสิ้นสุด']); else if (d.e <= d.s) bad.push(['e', 'ต้องหลังเวลาเริ่ม']);
+        if (!d.mode) bad.push(['mode', 'เลือกรูปแบบ']); if (!d.place) bad.push(['place', d.mode === 'online' ? 'ระบุลิงก์ประชุม' : 'ระบุสถานที่']); else if (d.mode === 'online' && !/^https?:\/\/\S+$/i.test(d.place)) bad.push(['place', 'ลิงก์ต้องขึ้นต้นด้วย https://']);
+        if (!d.aud.t || (d.aud.t !== 'all' && !d.aud.v.length)) bad.push(['aud', 'เลือกผู้เข้าร่วม']);
+        errs(bad); if (bad.length) return; busyBtn(true);
+        run('saveSalesMeeting', d).then(function (r) {
+            busyBtn(false); if (r.status === 'invalid') { errs(r.fields); return; } need(r); lineDone('แจ้งประชุมแล้ว' + (r.clash.length ? ' มีนัดที่ต้องเลื่อน ' + r.clash.length + ' ราย' : ''), r.line); D.view = 'meet'; loadMeets();
+        }).catch(e => { busyBtn(false); msg(e.message, 1); });
+    }
+    function lineDone(t, line) { if (line && line !== 'ok') Swal.fire({ icon: 'warning', title: t, text: line + ' แต่ที่ทำการเห็นที่กระดิ่งแล้ว', confirmButtonText: 'ปิด', confirmButtonColor: '#c2410c' }); else { Swal.close(); toast(t + (line === 'ok' ? ' และส่ง LINE แล้ว' : '')); } }
+    function meetCancel(m) {
+        Swal.fire({ icon: 'question', title: 'ยกเลิกประชุมนี้หรือไม่', html: '<b>' + esc(m.title) + '</b><br>' + mLine(m), input: 'checkbox', inputPlaceholder: 'ส่งเข้า LINE ด้วย', showCancelButton: true, confirmButtonText: 'ยกเลิกประชุม', cancelButtonText: 'ไม่ยกเลิก', confirmButtonColor: '#b91c1c', showLoaderOnConfirm: true, allowOutsideClick: () => !Swal.isLoading(),
+            preConfirm: v => run('cancelSalesMeeting', { id: m.id, line: !!v }).then(need).catch(e => { Swal.showValidationMessage(esc(e.message)); return false; }) }).then(r => { if (r.isConfirmed && r.value) { lineDone('ยกเลิกประชุมแล้ว', r.value.line); loadMeets(); } });
+    }
+    function meetRemind(m) {
+        Swal.fire({ icon: 'question', title: 'แจ้งซ้ำใน LINE', text: 'ส่งข้อความพร้อมรายชื่อที่ทำการที่ยังไม่กดรับทราบ', showCancelButton: true, confirmButtonText: 'ส่ง LINE', cancelButtonText: 'ไม่ส่ง', confirmButtonColor: '#c2410c', showLoaderOnConfirm: true, allowOutsideClick: () => !Swal.isLoading(), preConfirm: () => run('remindSalesMeeting', { id: m.id }).then(need).catch(e => { Swal.showValidationMessage(esc(e.message)); return false; }) }).then(r => { if (r.isConfirmed && r.value) toast('ส่ง LINE แล้ว'); });
+    }
+    function meetDetail(id) {
+        var ib = I.meets.filter(x => x.id === id)[0], m = D.meets.filter(x => x.id === id)[0] || ib; if (!m) return;
+        dlg(esc(m.title) + ' ' + pill('meet'), dr('วันและเวลา', '<b>' + mLine(m) + '</b>') + dr('รูปแบบ', esc(m.mode)) + dr(m.mode === 'ออนไลน์' ? 'ลิงก์' : 'สถานที่', place(m)) + dr('ผู้เข้าร่วม', esc(m.aud)) + dr('รายละเอียด', esc(m.note)), me() === 'admin' ? btn('meets', 'ดูการรับทราบ', 'fa-list-check') : ib && !ib.ack ? btn('ack', 'รับทราบ', 'fa-check', 'p', ' data-k="' + esc(id) + '"') : '', { w: 600 });
+    }
+    function ack(id, b) {
+        var m = I.meets.filter(x => x.id === id)[0]; if (!m) return; if (b) b.disabled = true;
+        run('ackSalesMeeting', { id: id, rev: m.rev }).then(r => { if (r.code === 'STALE') { toast(r.message, 'warning'); inbox(); if (b) b.disabled = false; return; } need(r); m.ack = true; if (Swal.isVisible() && b && b.closest('.vs-pop')) Swal.close(); if (m.status !== 'on') I.meets = I.meets.filter(x => x !== m); toast('รับทราบแล้ว'); bell(); }).catch(e => { if (b) b.disabled = false; toast(e.message, 'error'); });
+    }
+
+    // ---------- กล่องข้อความ (Module_Revisit เรียก bellHtml/bellCount) ----------
+    var bell = () => { if (window.thpRevisit && window.thpRevisit.render) window.thpRevisit.render(); };
+    function inbox() {
+        if (!canWrite()) return Promise.resolve(); var u = me();
+        return run('getVisitPlanInbox').then(function (r) {
+            if (u !== me() || r.status !== 'success') return; D.today = r.today;
+            var keep = !r.adds.length && I.adds.length ? I.adds : r.adds; I = { rem: r.rem, meets: r.meets, week: r.week, adds: keep, addsNew: r.adds.length > 0, seen: r.seen || '' }; bell();
+        }).catch(() => { });
+    }
+    var soon = m => m.status === 'on' && m.date <= add(D.today, 1);
+    var bellCount = () => I.rem.length + I.meets.filter(m => !m.ack || soon(m)).length + (I.week && I.week.isNew ? 1 : 0) + (I.addsNew ? I.adds.length : 0);
+    function bellHtml() {
+        var b = (a, k, t, p) => '<button type="button" class="rv-btn' + (p ? ' pri' : '') + '" data-vs="' + a + '" data-k="' + esc(k) + '">' + t + '</button>', it = (t, m, x) => '<div class="rv-it"><div class="n">' + t + '</div><div class="m">' + m + '</div>' + (x ? '<div class="b">' + x + '</div>' : '') + '</div>';
+        var tg = (t, c) => ' <span class="rv-due ' + c + '">' + t + '</span>', h = '';
+        I.meets.forEach(m => {
+            h += it((m.status === 'on' ? 'แจ้งประชุม: ' : 'ยกเลิกประชุม: ') + esc(m.title) + (m.ack ? '' : tg('ใหม่', 'now')) + (soon(m) ? tg(m.date === D.today ? 'วันนี้' : 'พรุ่งนี้', 'late') : ''), mLine(m) + (m.status === 'on' ? '<br>' + esc(m.mode) + ' ' + place(m) + (m.note ? '<br>' + esc(m.note) : '') : ''), m.ack ? '' : b('ack', m.id, 'รับทราบ', 1));
+            if (m.clash.length) h += it('นัดลูกค้าชนกับเวลาประชุม ' + m.clash.length + ' ราย' + tg('ต้องเลื่อน', 'now'), m.clash.map(p => dS(p.date) + ' · ' + hm(p.s) + ' ' + esc(p.name)).join('<br>'), m.clash.slice(0, 3).map(p => b('edit', p.id, 'เลื่อนนัด ' + hm(p.s) + ' น.')).join(''));
+        });
+        var late = I.rem.filter(p => p.date < D.today), up = I.rem.filter(p => p.date >= D.today);
+        up.forEach(p => { var n = Math.round((Date.parse(p.date) - Date.parse(D.today)) / 864e5); h += it(esc(p.name) + tg(n === 0 ? 'วันนี้ ' + hm(p.s) + ' น.' : n === 1 ? 'พรุ่งนี้ ' + hm(p.s) + ' น.' : 'อีก ' + n + ' วัน', n ? 'late' : 'now'), 'นัดเข้าพบ ' + dS(p.date) + ' · ' + tR(p) + '<br>' + esc(oName(p) + ' · ' + p.acts) + (p.note ? '<br>เตรียม: ' + esc(p.note) : ''), b('open', p.id, 'ดูนัด', 1) + (n ? '' : b('result', p.id, 'รายงานผล'))); });
+        if (late.length) h += '<div class="rv-pop-h" style="border-top:1px solid #f3f4f6">เลยกำหนด ยังไม่รายงานผล <small>' + late.length + ' ราย</small></div>' + late.slice(-10).reverse().map(p => it(esc(p.name), dS(p.date) + ' · ' + tR(p) + '<br>' + esc(oName(p)), b('result', p.id, 'รายงานผล', 1) + b('edit', p.id, 'เลื่อนวัน') + b('cancel', p.id, 'ยกเลิกนัด'))).join('') + (late.length > 10 ? '<div class="rv-it"><div class="b">' + b('golate', '', 'ดูทั้งหมด ' + late.length + ' ราย') + '</div></div>' : '');
+        if (I.week) h += it('แผนเข้าพบ' + (I.week.next ? 'สัปดาห์หน้า' : 'สัปดาห์นี้') + ' ' + esc(I.week.prov ? 'จ.' + I.week.prov : 'ปข.10') + (I.week.isNew ? tg('ใหม่', 'now') : ''), rng(I.week.from, I.week.to) + ' · ' + I.week.n + ' ราย · ' + I.week.offices + ' ที่ทำการ', b('week', '', 'ดูรายงานและ PDF', 1));
+        I.adds.forEach(a => { h += it(esc(a.office || a.zip) + ' เพิ่มแผน ' + a.n + ' ราย' + (I.addsNew ? tg('ใหม่', 'now') : ''), dS(a.first) + ' · ' + esc(a.name) + (a.n > 1 ? ' และอีก ' + (a.n - 1) + ' ราย' : ''), b('goto', a.first + '|' + a.zip, 'ดูแผน')); });
+        return h;
+    }
+    function bellOpened() { if (I.addsNew && I.seen) { var s = I.seen; setTimeout(() => { I.addsNew = false; run('markVisitPlanInbox', { seen: s }).catch(() => { }); }, 1500); } }
+    function weekDlg() {
+        var w = I.week; if (!w) return; if (w.isNew) { w.isNew = false; bell(); run('markVisitPlanInbox', { week: w.from }).catch(() => { }); }
+        var t = 'แผนเข้าพบ' + (w.next ? 'สัปดาห์หน้า' : 'สัปดาห์นี้');
+        dlg(t + ' ' + esc(w.prov ? 'จังหวัด' + w.prov : 'ปข.10'), '<div id="vsWk" class="vs-emp"><i class="fas fa-circle-notch fa-spin"></i> กำลังโหลด</div>', btn('close', 'ปิด') + btn('wpdf', 'ดาวน์โหลด PDF', 'fa-file-pdf', 'p', ' disabled'), { w: 980, sub: rng(w.from, w.to) + ' · แผน ' + w.n + ' ราย · ' + w.offices + ' ที่ทำการ' });
+        run('getVisitPlanReport', { from: w.from, to: w.to }).then(function (r) { need(r); r.from = w.from; r.to = w.to; r.t = t; r.area = w.prov ? 'จังหวัด' + w.prov : 'ปข.10'; F = { wk: r }; r.extra = []; var e = $('vsWk'); if (!e) return; e.className = ''; e.style.cssText = 'max-height:60vh;overflow:auto'; e.innerHTML = repTable(repRows(r, '')); var b = document.querySelector('.vs-pop [data-vs="wpdf"]'); if (b) b.disabled = false; }).catch(e => { if ($('vsWk')) $('vsWk').textContent = 'โหลดไม่สำเร็จ: ' + e.message; });
+    }
+
+    // ---------- Lead บนหน้าข้อมูลการเข้าพบลูกค้า ----------
+    document.addEventListener('toggle', function (e) {
+        var t = e.target; if (!t || t.id !== 'vsLead' || !t.open) return; var b = $('vsLeadBody'), u = me(), d = nowYmd();
+        b.innerHTML = '<div class="vs-emp" role="status"><i class="fas fa-circle-notch fa-spin"></i> กำลังโหลด</div>';
+        run('getVisitPlans', { from: add(d, -90), to: add(d, 180) }).then(function (r) {
+            if (u !== me()) return; need(r); D.today = r.today; D.lead = r.plans.filter(p => p.status === 'plan').sort(byT);
+            b.innerHTML = !D.lead.length ? '<div class="vs-emp">ไม่มีแผนที่รอเข้าพบ</div>' : '<div class="vs-tw" style="max-height:420px;overflow:auto"><table class="vs-t st"><thead><tr><th>วันที่</th><th>เวลา</th><th>ลูกค้า</th><th>ที่ทำการ</th><th>กลุ่มลูกค้า</th><th>กิจกรรม</th><th>สถานะ</th></tr></thead><tbody>' + D.lead.map(p => '<tr><td class="nw">' + dS(p.date) + '</td><td class="nw">' + tR(p) + '</td><td><button type="button" class="nm" data-vs="open" data-k="' + esc(p.id) + '">' + esc(p.name) + '</button></td><td>' + esc(oName(p)) + '</td><td>' + esc(gName(p.group)) + '</td><td>' + esc(p.acts) + '</td><td>' + pill(stOf(p)) + '</td></tr>').join('') + '</tbody></table></div>';
+        }).catch(e => { b.innerHTML = '<div class="vs-emp">โหลดไม่สำเร็จ: ' + esc(e.message) + '</div>'; });
+    }, true);
+
+    // ---------- คลิก/พิมพ์/ลาก ----------
+    var closePop = () => { if (window.thpRevisit && window.thpRevisit.closePop) window.thpRevisit.closePop(); };
+    var A = {
+        prev: () => step(-1), next: () => step(1), today: () => { D.cur = D.today; load(); }, reload: () => load(),
+        view: k => { D.view = k; load(); }, back: () => { D.view = D.last || 'month'; load(); },
+        report: () => { D.last = D.view; D.view = 'report'; setRange(D.rk === 'pick' ? 'week' : D.rk); },
+        meets: () => { Swal.close(); if (D.view !== 'meet' && D.view !== 'report') D.last = D.view; D.view = 'meet'; loadMeets(); },
+        rng: k => setRange(k), rpdf: () => pdfReport(D.rep, val('vsRpOffice')), rxls: () => xlsReport(D.rep, val('vsRpOffice')),
+        new: k => openForm({ date: k || '' }), day: k => dayDlg(k), open: k => { closePop(); detail(findP(k)); }, mopen: k => meetDetail(k),
+        edit: k => { closePop(); var p = findP(k); if (p) openForm(p); }, cancel: k => { closePop(); var p = findP(k); if (p) cancelDlg(p); }, docancel: k => doCancel(findP(k)), result: k => { closePop(); record(findP(k)); },
+        save: () => savePlan(), close: () => Swal.close(), godata: () => { Swal.close(); switchPage('data'); }, toplan: () => switchPage('revisit-plan'),
+        chip: (k, b) => {
+            var g = b.closest('[data-chips]'), on = b.getAttribute('aria-pressed') !== 'true', n = g.dataset.chips; if (g.dataset.one) g.querySelectorAll('.vs-ch').forEach(x => x.setAttribute('aria-pressed', 'false'));
+            b.setAttribute('aria-pressed', String(on || !!g.dataset.one)); var f = b.closest('.vs-bad'); if (f) { f.classList.remove('vs-bad'); fixed(); }
+            var o = $('vf_other'); if (o && (n === 'acts' || n === 'why')) { o.hidden = chipVal(n).indexOf('อื่นๆ') === -1; if (!o.hidden && k === 'อื่นๆ') o.focus(); }
+            if (n === 'aud') { $('vfAudBox').innerHTML = audBox(k, []); clashSoon(); } if (n === 'mode') $('vfPl').textContent = k === 'online' ? 'ลิงก์ประชุม' : 'สถานที่';
+        },
+        pick: k => { var c = +k >= 0 ? F.sg[+k] : null; $('vfSg').innerHTML = ''; if (!c) { F.member = ''; $('vfMem').textContent = 'ลูกค้าใหม่'; return; } $('vf_name').value = c.name; F.member = c.member; F.pick = c.name; $('vfMem').textContent = [c.member, tel(c.phone)].filter(Boolean).join(' · '); setZip(c.zip); if (c.phone) $('vf_phone').value = c.phone; if (c.group) $('vf_group').value = c.group; formChanged(); },
+        slot: k => { var t = k.split('|'); $('vf_s').value = t[0]; $('vf_e').value = t[1]; $('vfAl').innerHTML = ''; errs([]); },
+        todo: k => openTodo(+k), alltodo: () => { D.allTodo = true; draw(); }, old: () => { $('vsRoot').hidden = true; $('vsOld').hidden = false; window.loadRevisitPlanPage(); }, unold: () => { $('vsRoot').hidden = false; $('vsOld').hidden = true; },
+        cpdf: k => pdfClosed(k), cxls: k => xlsClosed(k), mem: k => memDlg(k),
+        mnew: () => meetForm(), medit: k => meetForm(D.mt.filter(m => m.id === k)[0]), mcancel: k => meetCancel(D.mt.filter(m => m.id === k)[0]), mrem: k => meetRemind(D.mt.filter(m => m.id === k)[0]), ack: (k, b) => ack(k, b),
+        week: () => { closePop(); weekDlg(); }, wpdf: () => { var r = F.wk; if (r) pdfReport(r, '', r.t, r.area); },
+        goto: k => { closePop(); var a = k.split('|'); go({ date: a[0], zip: a[1] }); }, golate: () => { closePop(); go({ view: 'list', status: 'late', date: I.rem[0] && I.rem[0].date }); }
+    };
+    function openTodo(i, d) { var t = D.todo[i]; if (t) openForm({ date: d || '', name: t.name, member: t.member, zip: t.zip, phone: t.phone, group: t.group, src: t.src, why: t.why, note: t.from === 'ลูกค้าที่ควรติดตาม' ? t.why : '', acts: t.from === 'ลูกค้าที่ควรติดตาม' ? 'ติดตามลูกค้าที่หายไป' : '' }); }
+    function step(n) { D.cur = D.view === 'week' ? add(monday(D.cur), n * 7) : addM(D.cur.slice(0, 7), n) + '-01'; load(); }
+    function go(o) { D.want = o; switchPage('revisit-plan'); }
+    document.addEventListener('click', function (e) {
+        var b = e.target.closest && e.target.closest('[data-vs]');
+        if (b) { if (b.disabled) return; if (b.closest('.rv-pop')) e.stopPropagation(); A[b.dataset.vs](b.dataset.k, b); return; }
+        var sg = $('vfSg'); if (sg && sg.innerHTML && !e.target.closest('[data-f="name"]')) sg.innerHTML = '';
+        var d = e.target.closest && e.target.closest('.vs-d.w'); if (d) dayDlg(d.dataset.day);
+    }, true);
+    document.addEventListener('change', function (e) {
+        var t = e.target, id = t && t.id;
+        if (id === 'vsOffice' || id === 'vsTeam' || id === 'vsStatus') draw();
+        else if (id === 'vsRpOffice') { if (D.rep) { draw(); if (CL.vsClosed) drawClosed('vsClosed'); } }
+        else if (id === 'vsFrom' || id === 'vsTo') { paintDates(); var f = val('vsFrom'), o = val('vsTo'); if (f && o) { if (o < f) { toast('วันที่สิ้นสุดต้องไม่ก่อนวันเริ่ม', 'warning'); return; } if (add(f, 366) < o) { toast('เลือกช่วงเวลาได้ไม่เกิน 1 ปี', 'warning'); return; } D.rf = f; D.rt = o; loadReport(); } }
+        else if (t && t.dataset && t.dataset.vsm) closed(CL[t.dataset.vsm].el, t.value + '-01', mEnd(t.value));
+        else if (t && t.closest && t.closest('.vs-pop') && $('vfSave')) { formChanged(id); if (F.kind === 'meet') clashSoon(); }
+    });
+    document.addEventListener('input', function (e) { if (e.target.id !== 'vf_name') return; if (F.pick !== e.target.value) { F.member = ''; F.pick = ''; $('vfMem').textContent = ''; } var f = e.target.closest('.vs-bad'); if (f) f.classList.remove('vs-bad'); suggest(); });
+    document.addEventListener('keydown', function (e) {
+        var sg = $('vfSg'); if (!sg || !sg.innerHTML || !e.target.closest('[data-f="name"]')) return;
+        if (e.key === 'Escape') { sg.innerHTML = ''; e.stopPropagation(); $('vf_name').focus(); return; }
+        if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return; e.preventDefault(); var l = Array.from(sg.querySelectorAll('button')), i = l.indexOf(document.activeElement) + (e.key === 'ArrowDown' ? 1 : -1); (i < 0 ? $('vf_name') : l[Math.min(i, l.length - 1)]).focus();
+    }, true);
+    var drag = null, cell = e => { var c = e.target.closest && e.target.closest('[data-day]'); return drag !== null && c && c.dataset.day >= D.today ? c : null; };
+    document.addEventListener('dragstart', e => { var t = e.target.closest && e.target.closest('[data-todo]'); drag = t ? +t.dataset.todo : null; if (t) { e.dataTransfer.setData('text/plain', 'plan'); e.dataTransfer.effectAllowed = 'move'; } });
+    document.addEventListener('dragover', e => { var c = cell(e); if (c) { e.preventDefault(); c.classList.add('drop'); } });
+    document.addEventListener('dragleave', e => { var c = e.target.closest && e.target.closest('.drop'); if (c && !c.contains(e.relatedTarget)) c.classList.remove('drop'); });
+    document.addEventListener('drop', e => { var c = cell(e); if (!c) return; e.preventDefault(); c.classList.remove('drop'); openTodo(drag, c.dataset.day); });
+    document.addEventListener('dragend', () => { drag = null; });
+
+    window.thpVP = {
+        allowed: allowed, form: openForm, closed: closed, inbox: inbox, bellHtml: bellHtml, bellCount: bellCount, bellOpened: bellOpened,
+        page: function () {
+            if (!allowed()) { $('vsBody').innerHTML = '<div class="vs-card vs-emp">บัญชีนี้ใช้แผนเข้าพบไม่ได้</div>'; return; }
+            A.unold(); var w = D.want; if (D.who !== me()) { D = blank(); }
+            if (!D.view || D.view === 'report' || D.view === 'meet') D.view = window.innerWidth < 768 ? 'list' : 'month';
+            var first = !!w; if (w) { D.view = w.view || (window.innerWidth < 768 ? 'list' : 'week'); D.cur = w.date || D.today; $('vsStatus').value = w.status || ''; $('vsTeam').value = ''; $('vsOffice').value = ''; D.want = null; }
+            load().then(function () { if (first && w.zip) { $('vsOffice').value = w.zip; draw(); } });
+        },
+        month: function () { var el = $('visitSummaryClosed'), y = add(nowYmd(), -1).slice(0, 7); if (el) { el.hidden = !allowed(); closed(el, y + '-01', mEnd(y)); } },
+        clear: function () { D = blank(); D.who = ''; I = { rem: [], meets: [], week: null, adds: [], seen: '', addsNew: false }; CU = null; Object.keys(CL).forEach(k => { CL[k].q++; CL[k].items = null; if (CL[k].el) CL[k].el.innerHTML = ''; }); if ($('vsBody')) $('vsBody').innerHTML = ''; var l = $('vsLead'); if (l) { l.open = false; $('vsLeadBody').innerHTML = ''; } window.thpVisitPlanReset(); }
+    };
+})();
+</script>

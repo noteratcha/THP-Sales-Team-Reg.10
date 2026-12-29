@@ -396,6 +396,9 @@
         <div class="relative h-64 w-full"><canvas id="monthlyVisitChart"></canvas></div>
     </div>
 
+    <!-- แผนที่ยังไม่ได้เข้าพบ (นับเป็น Lead เท่านั้น) — Module_VisitSchedule -->
+    <details id="vsLead" class="vs vs-card vs-lead"><summary>แผนที่ยังไม่ได้เข้าพบ (Lead)</summary><div id="vsLeadBody"></div></details>
+
     <div class="bg-white custom-radius shadow-md w-full">
         <div class="p-6">
             <div
@@ -1038,6 +1041,7 @@
             trySetInput('zipCode', currentUserInfo.zipcode);
             trySetInput('salesName', currentUserInfo.team || (currentUserInfo.name + " (ทีมขาย)"));
         }
+        if (window.thpVisitPlanReset) window.thpVisitPlanReset(); // ไม่ผูกกับแผนเข้าพบแล้ว (Module_VisitSchedule)
         if (window.updateFormValidationUI) window.updateFormValidationUI('subject');
         if (typeof window.clearVisitDraft === 'function') window.clearVisitDraft(); // บันทึกสำเร็จ/กดล้างข้อมูล = ไม่ต้องเก็บร่าง
     }
@@ -1190,7 +1194,8 @@
             offerResult: getRadio('offerResult'),
             recommendedService: getVal('recommendedService'),
             lostReason: lostReasonVal,
-            revisitMonth: window.thpRevisit ? window.thpRevisit.value('') : '' // แผนเข้าพบอีกครั้ง (Module_Revisit)
+            revisitMonth: window.thpRevisit ? window.thpRevisit.value('') : '', // แผนเข้าพบอีกครั้ง (Module_Revisit)
+            planId: window.thpVisitPlanId || '' // รายงานผลจากแผนเข้าพบ (Module_VisitSchedule)
         };
 
         Swal.fire({ title: 'กำลังบันทึกข้อมูลลงฐานข้อมูล...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
@@ -1203,6 +1208,7 @@
         if (res && res.status === 'success') {
             successSound.play().catch(e => { });
             Swal.fire({ title: 'สำเร็จ', text: 'บันทึกข้อมูลเรียบร้อย', icon: 'success', timer: 1500, showConfirmButton: false });
+            if (window.__vsLeadsReset) window.__vsLeadsReset();
             if (typeof window.thpRevisitRefresh === 'function') setTimeout(window.thpRevisitRefresh, 1500); // เข้าพบลูกค้าที่ถึงกำหนดแล้ว → กระดิ่งปิดเอง
 
             setTimeout(() => {
@@ -1298,6 +1304,8 @@
                     <!-- Tables will be injected here -->
                     <div class="text-center py-8 text-gray-500">กำลังประมวลผลข้อมูล...</div>
                 </div>
+                <!-- ลูกค้าที่ปิดการขายได้ (มีชื่อลูกค้า จึงอยู่นอก #visitSummaryContent ที่ใช้ทำรูปส่ง LINE) — Module_VisitSchedule -->
+                <div id="visitSummaryClosed" class="mt-6"></div>
             </div>
         </div>
     </div>
@@ -4787,6 +4795,7 @@
     // 5. สรุปการเข้าพบลูกค้า (Summary Modal)
     // ==========================================
     function openVisitSummaryModal() {
+        if (window.thpVP) window.thpVP.month();
         const modal = document.getElementById('visitSummaryModal');
 
         // Check if admin to show LINE OA button
@@ -4923,8 +4932,28 @@
             <div class="mt-2 text-[11px] text-gray-400 flex items-center gap-1.5"><i class="fas fa-hand-pointer"></i> คลิกชื่อจังหวัด ทีม หรือที่ทำการในตาราง เพื่อดูรายการเข้าพบ · แถวสีเหลืองอ่อน = มีความเคลื่อนไหว</div>`;
     }
 
+    // แผนเข้าพบ = Lead เท่านั้น: [วันที่วางแผน, รหัส, กลุ่ม, 'วันที่|รหัส' ของแถวเข้าพบที่มาจากแผน, ที่ทำการ, ทีม]
+    let visitPlanLeads = null, visitPlanLeadsAt = 0, visitPlanLeadsWho = '';
+    window.__vsLeadsReset = function () { visitPlanLeadsAt = 0; };
+    function loadVisitPlanLeads() {
+        const who = String((currentUserInfo || {}).user || '');
+        if (visitPlanLeadsWho !== who) { visitPlanLeads = null; visitPlanLeadsAt = 0; visitPlanLeadsWho = who; }
+        if (!who || Date.now() - visitPlanLeadsAt < 5 * 60 * 1000) return;
+        visitPlanLeadsAt = Date.now();
+        google.script.run.withSuccessHandler(r => {
+            if (!r || r.status !== 'success' || visitPlanLeadsWho !== who) return; // ดึงไม่ได้ = นับ Lead จากการเข้าพบแบบเดิม
+            const changed = JSON.stringify(r.items) !== JSON.stringify(visitPlanLeads || []);
+            visitPlanLeads = r.items;
+            const m = document.getElementById('visitSummaryModal');
+            if (changed && m && !m.classList.contains('hidden')) generateVisitSummary();
+        }).withFailureHandler(() => { visitPlanLeadsAt = 0; }).getVisitPlanLeads();
+    }
+
     function generateVisitSummary() {
         const content = document.getElementById('visitSummaryContent');
+        loadVisitPlanLeads();
+        const planLeads = visitPlanLeads || [], fromPlan = {};
+        planLeads.forEach(x => { if (x[3]) fromPlan[x[3]] = (fromPlan[x[3]] || 0) + 1; });
         if (typeof globalAllFetchedRows === 'undefined' || !globalAllFetchedRows || globalAllFetchedRows.length === 0) {
             let dbgType = typeof allFetchedRows;
             let dbgLen = globalAllFetchedRows ? globalAllFetchedRows.length : 'N/A';
@@ -4983,8 +5012,19 @@
             }
         });
 
+        const officeOfZip = {};
+        Object.keys(globalOfficeMap).forEach(n => { if (!officeOfZip[globalOfficeMap[n].zip]) officeOfZip[globalOfficeMap[n].zip] = n; });
+        planLeads.forEach(x => { // ที่ทำการที่มีแผนแต่ยังไม่เคยเข้าพบ
+            if (officeOfZip[x[1]] || !x[4] || !x[5]) return;
+            const prov = x[1] === '34010' ? 'ศป.อุบลราชธานี' : x[1] === '47010' ? 'ศป.สกลนคร' : customProvOrder.find(p => x[5].includes(p));
+            if (!prov) return;
+            const name = prov.startsWith('ศป.') ? x[4] : x[4].replace(/^(ปณ\.?|ปปณ\.?|ปจ\.?|ศป\.?|ที่ทำการไปรษณีย์)\s*/, '');
+            if (globalOfficeMap[name]) return;
+            globalOfficeMap[name] = { team: x[5], province: prov, zip: x[1] }; officeOfZip[x[1]] = name;
+        });
+
         const processData = (predicate) => {
-            const summary = {};
+            const summary = {}, used = Object.assign({}, fromPlan);
 
             // Initialize summary structure based on globalOfficeMap
             Object.values(globalOfficeMap).forEach(info => {
@@ -5069,13 +5109,22 @@
 
                     let t = summary[province][teamName];
 
-                    if (ecomCount > 0) { t.lead_ecom += ecomCount; t.visit_ecom += ecomCount; }
-                    if (interCount > 0) { t.lead_inter += interCount; t.visit_inter += interCount; }
-                    if (fuzeCount > 0) { t.lead_fuze += fuzeCount; t.visit_fuze += fuzeCount; }
+                    // แถวที่มาจากแผน: Lead นับไปแล้วในวันที่วางแผน
+                    const pk = String(row[0]).trim() + '|' + zip, planned = used[pk] > 0;
+                    if (planned) used[pk]--;
+                    if (ecomCount > 0) { if (!planned) t.lead_ecom += ecomCount; t.visit_ecom += ecomCount; }
+                    if (interCount > 0) { if (!planned) t.lead_inter += interCount; t.visit_inter += interCount; }
+                    if (fuzeCount > 0) { if (!planned) t.lead_fuze += fuzeCount; t.visit_fuze += fuzeCount; }
 
                     if (isSuccess) t.success += totalCount;
                     if (isFail) t.fail += totalCount;
                 }
+            });
+            planLeads.forEach(x => {
+                const p = x[0].split('-'), info = globalOfficeMap[officeOfZip[x[1]]];
+                if (!info || !predicate(new Date(+p[0], +p[1] - 1, +p[2]))) return;
+                const t = summary[info.province][info.team || 'ไม่ระบุทีม'], g = String(x[2]);
+                if (g.includes('ระหว่างประเทศ')) t.lead_inter++; else if (g.includes('Fuze')) t.lead_fuze++; else t.lead_ecom++;
             });
             return summary;
         };

@@ -339,6 +339,9 @@
         var n = nowAbs(), y = Math.floor(RS.D.ref / 12);
         var why = c.season ? 'ใกล้ถึงช่วงส่งตามฤดูกาล (' + seasonTxt(c) + ') รายได้ครั้งก่อน ' + f(c.season.est) + ' บาท'
             : (c.group === 4 ? 'ไม่ได้ส่งตั้งแต่หลัง ' + absL(c.last) : 'รายได้ลดลง ' + dropTxt(c).slice(1)) + (c.lost ? ' รายได้หายไป ' + f(c.lost) + ' บาท เทียบช่วงเดียวกันของปี ' + be(y - 1) : '');
+        if (window.thpVP && window.thpVP.allowed()) { // วางแผนแบบระบุวันและเวลา (Module_VisitSchedule)
+            window.thpVP.form({ name: c.name, member: c.member, zip: String(c.zip || ''), src: 'follow', why: why, note: why, acts: c.season ? '' : 'ติดตามลูกค้าที่หายไป' }); return;
+        }
         var opt = ''; for (var i = 0; i < 12; i++) { var a = n + i; opt += '<option value="' + Math.floor(a / 12) + '-' + ('0' + (a % 12 + 1)).slice(-2) + '"' + (i === 1 ? ' selected' : '') + '>' + absL(a, true) + '</option>'; }
         Swal.fire({
             title: 'วางแผนเข้าพบลูกค้า', width: 560, showCancelButton: true, confirmButtonText: 'บันทึกแผน', cancelButtonText: 'ยกเลิก', confirmButtonColor: '#c2410c', showLoaderOnConfirm: true, allowOutsideClick: function () { return !Swal.isLoading(); },

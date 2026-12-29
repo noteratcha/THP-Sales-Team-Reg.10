@@ -559,6 +559,8 @@ function saveData_(data, actor) {
     }
 
     sheet.appendRow(newRow);
+    // แผนเข้าพบของลูกค้ารายนี้ → เข้าพบแล้ว (ผิดพลาดไม่กระทบการบันทึก)
+    try { vpLinkVisit_(data, actor, newRow[0]); } catch (eVp) { if (typeof sendErrorToLine_ === 'function') sendErrorToLine_(eVp, 'vpLinkVisit_'); }
 
     // อัปเดตไปยังชีตลูกค้า ปก. อัตโนมัติ (ฟังก์ชันจะอยู่ใน Code_PK.gs)
     if (typeof updatePKSheet === 'function') {
@@ -761,11 +763,12 @@ function revisitBellAllowed_(actor) {
 function getMyRevisitAlerts_(actor) {
   try {
     if (!revisitBellAllowed_(actor)) return { status: 'success', items: [] };
-    var items = readRevisitPlans_({ user: actor.user, zip: actor.zipcode }).filter(function (p) { return p.status === 'due'; });
+    var set = vpScheduled_(); // กำหนดวันในแผนเข้าพบลูกค้าแล้ว = เตือนตามวันแทน
+    var items = readRevisitPlans_({ user: actor.user, zip: actor.zipcode }).filter(function (p) { return p.status === 'due' && !set[vpSrcKey_(p.zip, p.month, p.name)]; });
     items.sort(function (a, b) { return a.month < b.month ? -1 : a.month > b.month ? 1 : a.row - b.row; });
     return {
       status: 'success', items: items.map(function (p) {
-        return { row: p.row, month: p.month, late: p.late, date: p.date, name: p.name, phone: p.phone, group: p.group,
+        return { row: p.row, month: p.month, late: p.late, date: p.date, name: p.name, zip: p.zip, office: p.office, member: p.member || '', phone: p.phone, group: p.group,
           subject: p.subject, needs: p.needs, problems: p.problems, service: p.service, src: p.src || '', reason: p.reason || '' };
       })
     };
@@ -9418,6 +9421,565 @@ function updateA12PhoneIdFromContracts() {
   Logger.log('อัปเดตเบอร์โทร/เลขบัตร ปข.10: ' + JSON.stringify(st));
 }
 
+// ==========================================
+// 📅 SECTION: แผนเข้าพบลูกค้ารายวัน + แจ้งประชุม (ผู้ใช้ขอ 2026-12-29)
+// ==========================================
+// แผน = ชีตแยก ไม่ปนกับ 'ข้อมูลการเข้าพบ' → นับเป็น Lead เท่านั้น (getVisitPlanLeads_) เมื่อรายงานผลผ่าน saveData_ จึงนับเป็นเข้าพบ
+// ขอบเขต: admin ทั้งหมด · viewer ทั้งหมดแบบปิดบัง · ปจ. ดูทั้งจังหวัด (revInScope_) แต่แก้ได้เฉพาะของ ปจ. เองหรือที่ ปจ. สร้าง · ที่ทำการ เฉพาะของตน
+// ทุกช่องเก็บเป็นข้อความ: วันที่ yyyy-MM-dd (ค.ศ.) เวลา HH:mm
+var VP_SHEET = 'แผนเข้าพบลูกค้า';
+var VP_HEADERS = ['รหัสแผน', 'สร้างเมื่อ', 'ผู้สร้าง', 'วันที่เข้าพบ', 'เวลาเริ่ม', 'เวลาสิ้นสุด', 'รหัสไปรษณีย์', 'ที่ทำการ', 'ผู้รับผิดชอบ', 'ชื่อลูกค้า', 'เลขสมาชิก', 'เบอร์โทร',
+  'กลุ่มลูกค้า', 'กิจกรรม', 'สิ่งที่จะคุย', 'แจ้งเตือนล่วงหน้า (วัน)', 'สถานะ', 'เหตุผลที่ยกเลิก', 'ประวัติ', 'บันทึกผลเมื่อ', 'ที่มา', 'แก้ไขล่าสุด'];
+var VP_KEYS = ['id', 'made', 'by', 'date', 's', 'e', 'zip', 'office', 'team', 'name', 'member', 'phone', 'group', 'acts', 'note', 'remind', 'status', 'reason', 'hist', 'doneAt', 'src', 'rev'];
+var VP_GROUPS = ['ระหว่างประเทศ (ขร.)', 'ไปรษณียภัณฑ์/การเงิน/ค้าปลีก (ขป.)', 'e-Commerce (ขล.)', 'Fuze Post'];
+var VP_ACTS = ['เข้าพบที่ร้าน', 'โทรนัดหมาย', 'เสนอราคา / Package', 'ติดตามลูกค้าที่หายไป', 'ต่อสัญญาขนส่ง'];
+var VM_SHEET = 'ประชุมทีมขาย';
+var VM_HEADERS = ['รหัสประชุม', 'สร้างเมื่อ', 'ผู้แจ้ง', 'หัวข้อ', 'วันที่ประชุม', 'เวลาเริ่ม', 'เวลาสิ้นสุด', 'รูปแบบ', 'สถานที่/ลิงก์', 'ผู้เข้าร่วม', 'รหัสที่ทำการที่เข้าร่วม', 'รายละเอียด', 'สถานะ', 'รับทราบ', 'แก้ไขล่าสุด'];
+var VM_KEYS = ['id', 'made', 'by', 'title', 'date', 's', 'e', 'mode', 'place', 'aud', 'zips', 'note', 'status', 'acks', 'rev'];
+var VP_BUSY_MSG = 'ระบบกำลังบันทึกรายการอื่นอยู่ กรุณาลองใหม่';
+var VP_STALE_MSG = 'รายการนี้ถูกแก้ไขไปแล้ว กรุณารีเฟรชแล้วลองใหม่';
+
+function vpNow_(f) { return Utilities.formatDate(new Date(), 'Asia/Bangkok', f || 'yyyy-MM-dd'); }
+function vpAdd_(ymd, n) { return new Date(Date.parse(ymd + 'T00:00:00Z') + n * 86400000).toISOString().slice(0, 10); }
+function vpIsDate_(s) { return /^20\d{2}-\d{2}-\d{2}$/.test(s) && !isNaN(Date.parse(s + 'T00:00:00Z')) && vpAdd_(s, 0) === s; }
+function vpIsTime_(s) { return /^([01]\d|2[0-3]):[0-5]\d$/.test(s); }
+function vpText_(s, n) { return String(s == null ? '' : s).replace(/[\u0000-\u001f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n); }
+function vpHit_(a, b) { return a.date === b.date && a.s < b.e && b.s < a.e; }
+function vpLogin_(actor) { return String((actor && actor.user) || '').trim().toLowerCase(); }
+function vpRole_(actor) {
+  var u = vpLogin_(actor);
+  if (u === 'admin' || u === 'viewer') return u;
+  return revisitBellAllowed_(actor) ? 'user' : '';
+}
+function vpZip_(actor) { return String((actor && actor.zipcode) || '').trim(); }
+function vpSee_(actor, p) { var r = vpRole_(actor); return r === 'admin' || r === 'viewer' || (r === 'user' && (revInScope_(vpZip_(actor), p.zip) || p.by === vpLogin_(actor))); }
+function vpEdit_(actor, p) { var r = vpRole_(actor); return r === 'admin' || (r === 'user' && (p.zip === vpZip_(actor) || p.by === vpLogin_(actor))); }
+
+// ---------- อ่าน/เขียนชีต ----------
+function vpTable_(name, headers, create) {
+  var ss = SpreadsheetApp.openById(SPREADSHEET_ID), sh = ss.getSheetByName(name);
+  if (!sh && create) {
+    sh = ss.insertSheet(name);
+    sh.getRange(1, 1, sh.getMaxRows(), headers.length).setNumberFormat('@');
+    sh.getRange(1, 1, 1, headers.length).setValues([headers]).setFontWeight('bold');
+    sh.setFrozenRows(1);
+  }
+  return sh;
+}
+function vpLoad_(name, headers, keys) {
+  var sh = vpTable_(name, headers, false);
+  if (!sh || sh.getLastRow() < 2) return [];
+  return sh.getRange(2, 1, sh.getLastRow() - 1, headers.length).getDisplayValues().map(function (r, i) {
+    var o = { row: i + 2 };
+    keys.forEach(function (k, j) { o[k] = String(r[j] || ''); });
+    return o;
+  }).filter(function (o) { return o.id; });
+}
+function vpPlans_() { return vpLoad_(VP_SHEET, VP_HEADERS, VP_KEYS); }
+function vpMeets_() { return vpLoad_(VM_SHEET, VM_HEADERS, VM_KEYS); }
+function vpWrite_(name, headers, keys, o) {
+  var sh = vpTable_(name, headers, true), row = o.row;
+  if (!row) { row = sh.getLastRow() + 1; if (row > sh.getMaxRows()) sh.insertRowsAfter(sh.getMaxRows(), 200); }
+  o.rev = String(Date.now());
+  sh.getRange(row, 1, 1, headers.length).setNumberFormat('@').setValues([keys.map(function (k) { return String(o[k] == null ? '' : o[k]); })]);
+  SpreadsheetApp.flush();
+  o.row = row;
+  return o;
+}
+function vpSavePlan_(o) { return vpWrite_(VP_SHEET, VP_HEADERS, VP_KEYS, o); }
+function vpSaveMeet_(o) { return vpWrite_(VM_SHEET, VM_HEADERS, VM_KEYS, o); }
+function vpHist_(o, actor, text) { o.hist = (o.hist ? o.hist + '\n' : '') + vpNow_('dd/MM/yyyy HH:mm') + ' ' + text + ' (' + vpLogin_(actor) + ')'; }
+function vpById_(list, id) { for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i]; return null; }
+
+function vpOffices_() {
+  var us = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName('user');
+  if (!us || us.getLastRow() < 2) return [];
+  return us.getRange(2, 1, us.getLastRow() - 1, 7).getDisplayValues().filter(function (u) {
+    var z = String(u[0]).trim();
+    return /^\d{5}$/.test(z) && EXCLUDED_ZIPCODES.indexOf(z) === -1 && String(u[3]).trim().toLowerCase() !== 'dataentry';
+  }).map(function (u) {
+    var z = String(u[0]).trim();
+    return { zip: z, name: String(u[2]).trim(), team: String(u[6]).trim(), prov: contractProvinceOfZip_(z) || 'อื่นๆ', off: String(u[3]).trim().toLowerCase() === 'inactive' };
+  }).sort(function (a, b) { return a.zip < b.zip ? -1 : 1; });
+}
+function vmHas_(m, zip) { var z = String(zip || ''); return !!z && (m.zips === 'ALL' ? /^\d{5}$/.test(z) : m.zips.split(',').indexOf(z) !== -1); }
+function vmAcks_(m) { try { return JSON.parse(m.acks || '{}') || {}; } catch (e) { return {}; } }
+
+// แผนรายเดือนเดิม (ฟอร์มข้อ 13 และหน้าสรุปการใช้บริการ) ที่กำหนดวันแล้ว = ไม่ต้องแสดง/เตือนซ้ำ
+function vpSrcKey_(zip, month, name) { return 'm|' + zip + '|' + month + '|' + revisitNormName_(name); }
+function vpScheduled_() {
+  var o = {};
+  vpPlans_().forEach(function (p) { if (p.src && p.status !== 'cancel') o[p.src] = 1; });
+  return o;
+}
+
+function vpOut_(p, actor) {
+  var v = vpRole_(actor) === 'viewer';
+  return {
+    id: p.id, date: p.date, s: p.s, e: p.e, zip: p.zip, office: p.office, team: p.team, group: p.group, acts: p.acts, remind: p.remind, status: p.status, reason: p.reason, rev: p.rev,
+    name: v ? revMaskName_(p.name) : p.name, member: v ? revMaskMember_(p.member) : p.member, phone: v ? visitMaskPhone_(p.phone) : p.phone,
+    note: v ? '' : p.note, hist: v ? '' : p.hist, by: p.by, can: vpEdit_(actor, p)
+  };
+}
+function vmOut_(m, actor) {
+  return { id: m.id, title: m.title, date: m.date, s: m.s, e: m.e, mode: m.mode, place: vpRole_(actor) === 'viewer' ? '' : m.place, aud: m.aud, note: m.note, status: m.status, rev: m.rev, zips: m.zips };
+}
+function vmSee_(actor, m, offices) {
+  var r = vpRole_(actor), z = vpZip_(actor);
+  if (r !== 'user') return !!r;
+  return vmHas_(m, z) || (!!PROVINCIAL_HUBS[z] && offices.some(function (o) { return revInScope_(z, o.zip) && vmHas_(m, o.zip); }));
+}
+
+// ---------- หน้าแผน ----------
+// payload = { from, to, base } · base = ส่งรายชื่อที่ทำการและแผนที่ยังไม่กำหนดวันด้วย
+function getVisitPlans_(payload, actor) {
+  try {
+    var role = vpRole_(actor); if (!role) return { status: 'error', message: 'บัญชีนี้ใช้แผนเข้าพบไม่ได้' };
+    var from = String((payload || {}).from || ''), to = String((payload || {}).to || '');
+    if (!vpIsDate_(from) || !vpIsDate_(to) || to < from) return { status: 'error', message: 'ช่วงวันที่ไม่ถูกต้อง' };
+    var offices = vpOffices_(), all = vpPlans_(), out = {
+      status: 'success', role: role, today: vpNow_(), hub: !!PROVINCIAL_HUBS[vpZip_(actor)],
+      plans: all.filter(function (p) { return p.date >= from && p.date <= to && vpSee_(actor, p); }).map(function (p) { return vpOut_(p, actor); }),
+      meets: vpMeets_().filter(function (m) { return m.status === 'on' && m.date >= from && m.date <= to && vmSee_(actor, m, offices); }).map(function (m) { return vmOut_(m, actor); })
+    };
+    if ((payload || {}).base) {
+      out.offices = offices.filter(function (o) { return !o.off && (role !== 'user' || revInScope_(vpZip_(actor), o.zip)); });
+      out.todo = role === 'viewer' ? [] : vpTodo_(actor, all);
+    }
+    return out;
+  } catch (e) {
+    if (typeof sendErrorToLine_ === 'function') sendErrorToLine_(e, 'getVisitPlans_');
+    return { status: 'error', message: e.toString() };
+  }
+}
+function vpTodo_(actor, all) {
+  var u = vpLogin_(actor), z = vpZip_(actor), done = {};
+  all.forEach(function (p) { if (p.src && p.status !== 'cancel') done[p.src] = 1; });
+  var seen = {};
+  return readRevisitPlans_(u === 'admin' ? {} : { user: u, zip: z }).filter(function (p) {
+    var k = vpSrcKey_(p.zip, p.month, p.name);
+    if ((p.status !== 'due' && p.status !== 'wait') || done[k] || seen[k]) return false;
+    return (seen[k] = true);
+  }).sort(function (a, b) { return a.month < b.month ? -1 : a.month > b.month ? 1 : 0; }).map(function (p) {
+    return { src: vpSrcKey_(p.zip, p.month, p.name), month: p.month, late: p.late, zip: p.zip, office: p.office, name: p.name, member: p.member || '', phone: p.phone, group: p.group,
+      from: p.src === 'rev' ? 'ลูกค้าที่ควรติดตาม' : 'แผนเข้าพบอีกครั้ง', why: p.src === 'rev' ? p.reason : 'ปิดไม่ได้เมื่อ ' + String(p.date).split(/[ ,]/)[0] };
+  });
+}
+
+function vpCleanPlan_(p, actor, offices) {
+  var role = vpRole_(actor), bad = [], o = {
+    date: vpText_(p.date, 10), s: vpText_(p.s, 5), e: vpText_(p.e, 5), zip: vpText_(p.zip, 5), team: vpText_(p.team, 80), name: vpText_(p.name, 200).replace(/^[=+@]+/, ''),
+    member: vpText_(p.member, 20), phone: String(p.phone || '').replace(/\D/g, ''), group: vpText_(p.group, 60), note: vpText_(p.note, 500)
+  };
+  var off = offices.filter(function (x) { return x.zip === o.zip; })[0];
+  if (!o.name) bad.push(['name', 'กรุณาระบุชื่อลูกค้า']);
+  if (!off || (role !== 'admin' && !revInScope_(vpZip_(actor), o.zip))) bad.push(['zip', 'กรุณาเลือกที่ทำการในพื้นที่ของคุณ']);
+  if (!o.team) bad.push(['team', 'กรุณาระบุผู้รับผิดชอบ']);
+  if (!vpIsDate_(o.date)) bad.push(['date', 'กรุณาเลือกวันที่เข้าพบ']);
+  if (!vpIsTime_(o.s)) bad.push(['s', 'กรุณาเลือกเวลาเริ่ม']);
+  if (!vpIsTime_(o.e)) bad.push(['e', 'กรุณาเลือกเวลาสิ้นสุด']); else if (vpIsTime_(o.s) && o.e <= o.s) bad.push(['e', 'ต้องหลังเวลาเริ่ม']);
+  if (VP_GROUPS.indexOf(o.group) === -1) bad.push(['group', 'กรุณาเลือกกลุ่มลูกค้า']);
+  var acts = (Array.isArray(p.acts) ? p.acts : []).map(function (a) { return vpText_(a, 120); }).filter(function (a) { return VP_ACTS.indexOf(a) !== -1 || /^อื่นๆ: ./.test(a); });
+  if (!acts.length) bad.push(['acts', 'กรุณาเลือกกิจกรรม']);
+  if (o.phone && !/^0\d{8,9}$/.test(o.phone)) bad.push(['phone', 'เบอร์โทรต้องขึ้นต้นด้วย 0 และมี 9 หรือ 10 หลัก']);
+  o.acts = acts.join('\n').replace(/\n/g, ', ');
+  o.office = off ? off.name : '';
+  o.remind = (Array.isArray(p.remind) ? p.remind : []).map(Number).filter(function (n) { return n === 0 || n === 1 || n === 3; }).join(',');
+  return { o: o, bad: bad };
+}
+// payload = ข้อมูลฟอร์ม + { id, isNew, rev, src, force } · คืน busy = ชนประชุม (บันทึกไม่ได้), warn = ซ้ำ (ส่ง force ซ้ำเพื่อยืนยัน), invalid = ช่องไม่ครบ
+function saveVisitPlan_(payload, actor) {
+  var lock = LockService.getScriptLock(), locked = false;
+  try {
+    var role = vpRole_(actor), p = payload || {};
+    if (role !== 'admin' && role !== 'user') return { status: 'error', message: 'บัญชีนี้วางแผนเข้าพบไม่ได้' };
+    if (!/^P[\w-]{6,40}$/.test(String(p.id || ''))) return { status: 'error', message: 'ข้อมูลไม่ถูกต้อง' };
+    var offices = vpOffices_(), c = vpCleanPlan_(p, actor, offices);
+    if (c.bad.length) return { status: 'invalid', message: 'ข้อมูลยังไม่ครบ', fields: c.bad };
+    locked = lock.tryLock(20000);
+    if (!locked) return { status: 'error', message: VP_BUSY_MSG };
+    var all = vpPlans_(), old = vpById_(all, p.id), n = c.o, today = vpNow_();
+    if (p.isNew && old) return old.by === vpLogin_(actor) ? { status: 'success', plan: vpOut_(old, actor) } : { status: 'error', message: 'ข้อมูลไม่ถูกต้อง' }; // ส่งซ้ำเพราะเน็ตหลุด
+    if (!p.isNew) {
+      if (!old) return { status: 'error', message: 'ไม่พบแผนนี้ กรุณารีเฟรช' };
+      if (!vpEdit_(actor, old)) return { status: 'error', message: 'แก้ไขได้เฉพาะแผนของตนเอง' };
+      if (old.status !== 'plan') return { status: 'error', message: old.status === 'done' ? 'แผนนี้รายงานผลแล้ว แก้ได้ที่หน้าข้อมูลการเข้าพบลูกค้า' : 'แผนนี้ถูกยกเลิกแล้ว' };
+      if (String(p.rev || '') !== old.rev) return { status: 'error', message: VP_STALE_MSG };
+    }
+    var moved = !old || old.date !== n.date || old.s !== n.s || old.e !== n.e, placed = moved || old.zip !== n.zip;
+    if (n.date < today && (!old || old.date !== n.date)) return { status: 'invalid', message: 'ข้อมูลยังไม่ครบ', fields: [['date', 'เลือกวันนี้หรือวันข้างหน้า']] };
+    var others = all.filter(function (x) { return x.id !== p.id && x.status !== 'cancel' && x.date === n.date; });
+    if (placed) {
+      var mt = vpMeets_().filter(function (m) { return m.status === 'on' && m.date === n.date && vmHas_(m, n.zip); }), hit = mt.filter(function (m) { return vpHit_(m, n); });
+      if (hit.length) return {
+        status: 'busy', message: 'มีประชุม ' + hit.map(function (m) { return m.s.replace(':', '.') + ' – ' + m.e.replace(':', '.') + ' น.'; }).join(', '), title: hit[0].title,
+        busy: mt.concat(others.filter(function (x) { return x.team === n.team; })).map(function (x) { return [x.s, x.e]; })
+      };
+    }
+    if (!p.force && placed) {
+      var w = [], nm = revisitNormName_(n.name), show = function (x) { return x.s.replace(':', '.') + ' น. ' + x.name; };
+      var same = others.filter(function (x) { return x.zip === n.zip && revisitNormName_(x.name) === nm; }), over = others.filter(function (x) { return x.team === n.team && vpHit_(x, n) && same.indexOf(x) === -1; });
+      if (same.length) w.push('ลูกค้ารายนี้มีแผนในวันเดียวกันแล้ว (' + same[0].s.replace(':', '.') + ' น.)');
+      if (over.length) w.push(n.team + ' มีนัดเวลาทับกัน: ' + over.slice(0, 3).map(function (x) { return vpSee_(actor, x) ? show(x) : x.s.replace(':', '.') + ' น.'; }).join(', '));
+      if (w.length) return { status: 'warn', warnings: w };
+    }
+    var o = old || { id: p.id, made: vpNow_('yyyy-MM-dd HH:mm:ss'), by: vpLogin_(actor), status: 'plan', reason: '', hist: '', doneAt: '', src: /^(m\||follow$)/.test(String(p.src || '')) ? vpText_(p.src, 300) : '' };
+    if (!old) vpHist_(o, actor, 'สร้างแผน');
+    else if (moved) vpHist_(o, actor, 'เลื่อนจาก ' + old.date.split('-').reverse().join('/') + ' ' + old.s.replace(':', '.') + ' น. เป็น ' + n.date.split('-').reverse().join('/') + ' ' + n.s.replace(':', '.') + ' น.');
+    else vpHist_(o, actor, 'แก้ไขข้อมูล');
+    for (var k in n) o[k] = n[k];
+    return { status: 'success', plan: vpOut_(vpSavePlan_(o), actor) };
+  } catch (e) {
+    if (typeof sendErrorToLine_ === 'function') sendErrorToLine_(e, 'saveVisitPlan_');
+    return { status: 'error', message: e.toString() };
+  } finally { if (locked) lock.releaseLock(); }
+}
+function cancelVisitPlan_(payload, actor) {
+  var lock = LockService.getScriptLock(), locked = false;
+  try {
+    var p = payload || {}, reason = vpText_(p.reason, 200);
+    if (!reason) return { status: 'error', message: 'กรุณาเลือกเหตุผลที่ยกเลิก' };
+    locked = lock.tryLock(20000);
+    if (!locked) return { status: 'error', message: VP_BUSY_MSG };
+    var o = vpById_(vpPlans_(), String(p.id || ''));
+    if (!o) return { status: 'error', message: 'ไม่พบแผนนี้ กรุณารีเฟรช' };
+    if (!vpEdit_(actor, o)) return { status: 'error', message: 'ยกเลิกได้เฉพาะแผนของตนเอง' };
+    if (o.status === 'cancel') return { status: 'success' };
+    if (o.status !== 'plan') return { status: 'error', message: 'แผนนี้รายงานผลแล้ว ยกเลิกไม่ได้' };
+    if (String(p.rev || '') !== o.rev) return { status: 'error', message: VP_STALE_MSG };
+    o.status = 'cancel'; o.reason = reason; vpHist_(o, actor, 'ยกเลิก: ' + reason);
+    vpSavePlan_(o);
+    return { status: 'success' };
+  } catch (e) {
+    if (typeof sendErrorToLine_ === 'function') sendErrorToLine_(e, 'cancelVisitPlan_');
+    return { status: 'error', message: e.toString() };
+  } finally { if (locked) lock.releaseLock(); }
+}
+// เรียกจาก saveData_ หลังบันทึกการเข้าพบ: ปิดแผนที่กดรายงานผล (data.planId) หรือแผนของลูกค้ารายเดียวกันที่ถึงวันแล้ว
+function vpLinkVisit_(data, actor, at) {
+  var lock = LockService.getScriptLock(), locked = false;
+  try {
+    if (!vpTable_(VP_SHEET, VP_HEADERS, false)) return;
+    locked = lock.tryLock(10000);
+    if (!locked) throw new Error(VP_BUSY_MSG);
+    var all = vpPlans_().filter(function (p) { return p.status === 'plan'; }), today = vpNow_(), hit = null;
+    if (data.planId) { hit = vpById_(all, String(data.planId)); if (hit && !vpEdit_(actor, hit)) hit = null; }
+    else {
+      var nm = revisitNormName_(data.entrepreneurName), ph = revisitNormPhone_(data.entrepreneurPhone), z = String(data.zipCode || '').trim();
+      hit = all.filter(function (p) { return p.zip === z && p.date <= today && (revisitNormName_(p.name) === nm || (ph && p.phone === ph)); }).sort(function (a, b) { return a.date < b.date ? 1 : -1; })[0];
+    }
+    if (!hit) return;
+    hit.status = 'done'; hit.doneAt = String(at.getTime()); vpHist_(hit, actor || { user: data.zipCode }, 'รายงานผล: ' + vpText_(data.offerResult || 'เข้าพบแล้ว', 40));
+    vpSavePlan_(hit);
+  } finally { if (locked) lock.releaseLock(); }
+}
+
+// ---------- Lead ----------
+function vpVisitTime_(v) {
+  if (v instanceof Date || (v && typeof v.getTime === 'function')) return v.getTime();
+  var m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:[ ,]+(\d{1,2}):(\d{2})(?::(\d{2}))?)?/.exec(String(v || '')); if (!m) return 0;
+  var y = Number(m[3]) > 2400 ? Number(m[3]) - 543 : Number(m[3]), z = function (n) { return ('0' + (n || 0)).slice(-2); };
+  return Date.parse(y + '-' + z(m[2]) + '-' + z(m[1]) + 'T' + z(m[4]) + ':' + z(m[5]) + ':' + z(m[6]) + '+07:00') || 0;
+}
+// จับคู่แผนที่รายงานผลแล้วกับแถวการเข้าพบ (เวลาบันทึกตรงกันในหน่วยวินาที) → { id แผน: ลำดับแถว }
+function vpMatch_(plans, times) {
+  var by = {}, out = {};
+  times.forEach(function (t, i) { if (t) { var k = Math.floor(t / 1000); (by[k] = by[k] || []).push(i); } });
+  plans.forEach(function (p) {
+    var t = Number(p.doneAt); if (p.status !== 'done' || !t) return;
+    var k = Math.floor(t / 1000), c = (by[k] || []).concat(by[k - 1] || [], by[k + 1] || []).filter(function (i) { return Math.abs(times[i] - t) < 1100; });
+    c.sort(function (a, b) { return Math.abs(times[a] - t) - Math.abs(times[b] - t); });
+    if (c.length) out[p.id] = c[0];
+  });
+  return out;
+}
+// ตัวเลขรวมสำหรับตารางสรุป Lead/เข้าพบ (ไม่มีชื่อลูกค้า): [วันที่วางแผน, รหัสไปรษณีย์, กลุ่มลูกค้า, 'วันที่ในตารางการเข้าพบ|รหัส' ถ้าเข้าพบแล้ว]
+function getVisitPlanLeads_(actor) {
+  try {
+    if (!vpLogin_(actor)) return { status: 'error', message: 'กรุณาเข้าสู่ระบบใหม่' };
+    var since = vpAdd_(vpNow_(), -45), ms = Date.parse(since + 'T00:00:00+07:00');
+    var ps = vpPlans_().filter(function (p) { return p.status !== 'cancel' && (p.made.slice(0, 10) >= since || Number(p.doneAt) >= ms); }), key = {};
+    if (ps.some(function (p) { return p.status === 'done'; })) {
+      var sh = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName('ข้อมูลการเข้าพบ'), n = sh ? sh.getLastRow() - 1 : 0;
+      if (n > 0) {
+        var a = sh.getRange(2, 1, n, 6), v = a.getValues(), d = a.getDisplayValues(), hit = vpMatch_(ps, v.map(function (r) { return vpVisitTime_(r[0]); }));
+        for (var id in hit) key[id] = d[hit[id]][0] + '|' + normVisitCell_(d[hit[id]][5]);
+      }
+    }
+    var off = {}; vpOffices_().forEach(function (o) { off[o.zip] = o; });
+    return { status: 'success', items: ps.map(function (p) { var o = off[p.zip] || {}; return [p.made.slice(0, 10), p.zip, p.group, key[p.id] || '', o.name || p.office, o.team || p.team]; }) };
+  } catch (e) { return { status: 'error', message: e.toString() }; }
+}
+
+// ---------- รายงานแผนและการเข้าพบ ----------
+function vpVisitRows_() {
+  var sh = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName('ข้อมูลการเข้าพบ'), n = sh ? sh.getLastRow() - 1 : 0;
+  if (n < 1) return [];
+  var g = sh.getRange(2, 1, n, 21), v = g.getValues(), d = g.getDisplayValues();
+  return v.map(function (r, i) {
+    var x = d[i], t = vpVisitTime_(r[0]);
+    return { t: t, date: t ? Utilities.formatDate(new Date(t), 'Asia/Bangkok', 'yyyy-MM-dd') : '', time: t ? Utilities.formatDate(new Date(t), 'Asia/Bangkok', 'HH:mm') : '', at: x[0], subject: x[1], group: x[2], office: x[4], zip: normVisitCell_(x[5]), team: x[6],
+      name: normVisitCell_(x[7]), phone: normVisitCell_(x[8]), member: normVisitCell_(x[17]), result: normVisitCell_(x[19]), service: normVisitCell_(x[20]) };
+  });
+}
+function vpRange_(p) {
+  var f = String((p || {}).from || ''), t = String((p || {}).to || '');
+  if (!vpIsDate_(f) || !vpIsDate_(t) || t < f) throw new Error('ช่วงวันที่ไม่ถูกต้อง');
+  if (vpAdd_(f, 370) < t) throw new Error('เลือกช่วงเวลาได้ไม่เกิน 1 ปี');
+  return [f, t];
+}
+function getVisitPlanReport_(payload, actor) {
+  try {
+    var role = vpRole_(actor); if (!role) return { status: 'error', message: 'บัญชีนี้ใช้แผนเข้าพบไม่ได้' };
+    var r = vpRange_(payload), all = vpPlans_(), vis = vpVisitRows_(), hit = vpMatch_(all, vis.map(function (x) { return x.t; })), used = {}, id;
+    for (id in hit) used[hit[id]] = 1;
+    var plans = all.filter(function (p) { return p.date >= r[0] && p.date <= r[1] && vpSee_(actor, p); }).map(function (p) {
+      var o = vpOut_(p, actor), v = vis[hit[p.id]];
+      if (p.status === 'done') { o.result = v ? v.result || 'เข้าพบแล้ว' : 'ไม่พบบันทึกการเข้าพบ'; o.service = v ? v.service : ''; o.visited = v ? v.date : ''; }
+      return o;
+    });
+    var extra = vis.filter(function (v, i) {
+      return !used[i] && v.date >= r[0] && v.date <= r[1] && EXCLUDED_ZIPCODES.indexOf(v.zip) === -1 && (role !== 'user' || revInScope_(vpZip_(actor), v.zip));
+    }).map(function (v) {
+      return { date: v.date, s: v.time, zip: v.zip, office: v.office, team: v.team, name: role === 'viewer' ? revMaskName_(v.name) : v.name, acts: v.subject, result: v.result, service: v.service, status: 'extra' };
+    });
+    return { status: 'success', today: vpNow_(), plans: plans, extra: extra };
+  } catch (e) {
+    return { status: 'error', message: e && e.message ? e.message : String(e) };
+  }
+}
+
+// ---------- ลูกค้าที่ปิดการขายได้ + การใช้บริการของเดือนที่ปิดได้ ----------
+// จับคู่ด้วยเลขสมาชิก Post Family เท่านั้น (ชื่อซ้ำกันได้) · ข้อมูลรายได้เป็นรายเดือน จึงเป็นยอดทั้งเดือน · ปิดได้หลายครั้งในเดือนเดียวกัน = นับชิ้นงานครั้งเดียว
+function vpMember_(s) { var d = String(s || '').replace(/\D/g, ''); return d.length >= 7 ? d : ''; }
+function vpUsage_(members, months, zip) { // zip = ขอบเขตของผู้ใช้ ('' = ทั้งหมด) → { latest, m: { 'สมาชิก|yyyy-MM': { บริการ: [ชิ้น, บาท] } } }
+  var want = {}, mw = {}, src = members.slice().sort().join() + '#' + months.slice().sort().join() + '#' + zip, h = 5381;
+  for (var i = 0; i < src.length; i++) h = ((h * 33) ^ src.charCodeAt(i)) >>> 0;
+  var ck = 'vp_usage_' + h + '_' + src.length, c = getChunkedCache_(ck);
+  if (c) return JSON.parse(c);
+  members.forEach(function (m) { want[m] = 1; }); months.forEach(function (m) { mw[m] = 1; });
+  var TH = { 'มกราคม': 1, 'กุมภาพันธ์': 2, 'มีนาคม': 3, 'เมษายน': 4, 'พฤษภาคม': 5, 'มิถุนายน': 6, 'กรกฎาคม': 7, 'สิงหาคม': 8, 'กันยายน': 9, 'ตุลาคม': 10, 'พฤศจิกายน': 11, 'ธันวาคม': 12 };
+  var full = revenueReportFull_(), out = { latest: '', m: {} };
+  if (full.status !== 'success') throw new Error(full.message);
+  full.data.forEach(function (r) {
+    var mi = TH[String(r[5]).trim()], y = parseInt(r[6], 10); if (!mi || !y) return;
+    var ym = (y > 2400 ? y - 543 : y) + '-' + ('0' + mi).slice(-2), mem = vpMember_(r[2]);
+    if (Number(r[8]) > 0 && ym > out.latest) out.latest = ym;
+    if (!mem || !want[mem] || !mw[ym] || (zip && !revInScope_(zip, r[0]))) return;
+    var o = out.m[mem + '|' + ym] || (out.m[mem + '|' + ym] = {}), s = o[r[4]] || (o[r[4]] = [0, 0]);
+    s[0] += Number(r[7]) || 0; s[1] += Number(r[8]) || 0;
+  });
+  putChunkedCache_(ck, JSON.stringify(out), 1800);
+  return out;
+}
+function getClosedSales_(payload, actor) {
+  try {
+    var role = vpRole_(actor); if (!role) return { status: 'error', message: 'บัญชีนี้ดูข้อมูลนี้ไม่ได้' };
+    var r = vpRange_(payload), zip = vpZip_(actor), by = {}, list = [];
+    vpVisitRows_().forEach(function (v) {
+      if (!/^(ปิดได้|จัดได้)$/.test(v.result) || v.date < r[0] || v.date > r[1] || EXCLUDED_ZIPCODES.indexOf(v.zip) !== -1 || (role === 'user' && !revInScope_(zip, v.zip))) return;
+      var ym = v.date.slice(0, 7), mem = vpMember_(v.member), k = ym + '|' + (mem || v.zip + revisitNormName_(v.name)), o = by[k];
+      if (o) { o.times++; if (v.service && o.service.indexOf(v.service) === -1) o.service += (o.service ? ', ' : '') + v.service; return; }
+      var can = canEditVisitRow_(actor, [0, 0, 0, 0, 0, v.zip]);
+      o = by[k] = { date: v.date, ym: ym, zip: v.zip, office: v.office, team: v.team, name: v.name, member: mem ? v.member : '', mem: mem, service: v.service, times: 1, sig: can && !mem ? [v.at, v.zip, v.name, v.phone] : null };
+      list.push(o);
+    });
+    var prev = function (ym) { return vpAdd_(ym + '-01', -1).slice(0, 7); }, ms = {}, mo = {}, U = { latest: '', m: {} };
+    list.forEach(function (o) { if (o.mem) { ms[o.mem] = 1; mo[o.ym] = 1; mo[prev(o.ym)] = 1; } });
+    if (Object.keys(ms).length) U = vpUsage_(Object.keys(ms), Object.keys(mo), role === 'user' ? zip : '');
+    list.sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : a.zip < b.zip ? -1 : 1; });
+    return {
+      status: 'success', latest: U.latest, items: list.map(function (o) {
+        var u = U.m[o.mem + '|' + o.ym] || {}, pv = U.m[o.mem + '|' + prev(o.ym)] || {}, v = role === 'viewer', pq = 0;
+        for (var s in pv) pq += pv[s][0];
+        return { date: o.date, ym: o.ym, zip: o.zip, office: o.office, team: o.team, service: o.service, times: o.times, sig: o.sig, name: v ? revMaskName_(o.name) : o.name, member: v ? revMaskMember_(o.member) : o.member,
+          state: !o.mem ? 'nomember' : o.ym > U.latest ? 'wait' : Object.keys(u).length ? 'ok' : 'none', prev: pq,
+          used: Object.keys(u).map(function (n) { return [n, u[n][0], Math.round(u[n][1] * 100) / 100]; }).sort(function (a, b) { return b[2] - a[2]; }) };
+      })
+    };
+  } catch (e) {
+    if (typeof sendErrorToLine_ === 'function') sendErrorToLine_(e, 'getClosedSales_');
+    return { status: 'error', message: e && e.message ? e.message : String(e) };
+  }
+}
+// เติมเลขสมาชิกในแถวการเข้าพบที่ยังไม่มี · payload = { sig: [วันที่, รหัส, ชื่อ, เบอร์], member }
+function saveVisitMember_(payload, actor) {
+  var lock = LockService.getScriptLock(), locked = false;
+  try {
+    var m = String((payload || {}).member || '').trim().toUpperCase();
+    if (!/^THP-\d{8}$/.test(m)) return { status: 'error', message: 'เลขสมาชิกต้องเป็น THP- ตามด้วยตัวเลข 8 หลัก' };
+    locked = lock.tryLock(20000);
+    if (!locked) return { status: 'error', message: VP_BUSY_MSG };
+    var sh = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName('ข้อมูลการเข้าพบ'), f = resolveVisitRow_(sh, 0, (payload || {}).sig);
+    if (f.error) return { status: 'error', message: f.error };
+    if (!canEditVisitRow_(actor, f.values)) return { status: 'error', message: 'แก้ไขได้เฉพาะข้อมูลของที่ทำการตนเอง' };
+    var g = sh.getRange(f.row, 17, 1, 2);
+    if (vpMember_(g.getDisplayValues()[0][1])) return { status: 'error', message: 'รายการนี้มีเลขสมาชิกแล้ว กรุณารีเฟรช' };
+    g.setValues([['เป็นสมาชิก', m]]);
+    return { status: 'success' };
+  } catch (e) { return { status: 'error', message: e.toString() }; } finally { if (locked) lock.releaseLock(); }
+}
+
+// ---------- ประชุม (admin) ----------
+function vmZips_(aud, offices) { // aud = { t: all|prov|team|office, v: [] } → { zips, label }
+  var t = String((aud || {}).t || ''), v = (Array.isArray((aud || {}).v) ? aud.v : []).map(String);
+  if (t === 'all') return { zips: 'ALL', label: 'ทุกที่ทำการ' };
+  var hit = offices.filter(function (o) { return v.indexOf(t === 'prov' ? o.prov : t === 'team' ? o.team : t === 'office' ? o.zip : '\u0000') !== -1; });
+  if (!hit.length) return null;
+  var names = t === 'office' ? hit.map(function (o) { return o.zip + ' ' + o.name; }) : v.filter(function (x) { return hit.some(function (o) { return x === (t === 'prov' ? o.prov : o.team); }); });
+  return { zips: hit.map(function (o) { return o.zip; }).join(','), label: (t === 'prov' ? 'จังหวัด' : t === 'team' ? 'ทีม' : 'ที่ทำการ') + ': ' + names.join(', ') };
+}
+function vmClean_(p, offices) {
+  var o = { title: vpText_(p.title, 200), date: vpText_(p.date, 10), s: vpText_(p.s, 5), e: vpText_(p.e, 5), mode: p.mode === 'online' ? 'ออนไลน์' : p.mode === 'room' ? 'ห้องประชุม' : '', place: vpText_(p.place, 500), note: vpText_(p.note, 1000) }, bad = [], z = vmZips_(p.aud, offices);
+  if (!o.title) bad.push(['title', 'กรุณาระบุหัวข้อประชุม']);
+  if (!vpIsDate_(o.date) || o.date < vpNow_()) bad.push(['date', 'เลือกวันนี้หรือวันข้างหน้า']);
+  if (!vpIsTime_(o.s)) bad.push(['s', 'กรุณาเลือกเวลาเริ่ม']);
+  if (!vpIsTime_(o.e)) bad.push(['e', 'กรุณาเลือกเวลาสิ้นสุด']); else if (o.e <= o.s) bad.push(['e', 'ต้องหลังเวลาเริ่ม']);
+  if (!o.mode) bad.push(['mode', 'กรุณาเลือกรูปแบบ']);
+  if (!o.place) bad.push(['place', o.mode === 'ออนไลน์' ? 'กรุณาระบุลิงก์ประชุม' : 'กรุณาระบุสถานที่']);
+  else if (o.mode === 'ออนไลน์' && !/^https?:\/\/\S+$/i.test(o.place)) bad.push(['place', 'ลิงก์ต้องขึ้นต้นด้วย https://']);
+  if (!z) bad.push(['aud', 'กรุณาเลือกผู้เข้าร่วม']); else { o.zips = z.zips; o.aud = z.label; }
+  return { o: o, bad: bad };
+}
+function vmClash_(m, plans, actor) { return plans.filter(function (p) { return p.status === 'plan' && vmHas_(m, p.zip) && vpHit_(p, m); }).map(function (p) { return vpOut_(p, actor); }); }
+function checkMeetingClash_(payload, actor) {
+  try {
+    if (vpRole_(actor) !== 'admin') return { status: 'error', message: 'เฉพาะผู้ดูแลระบบ (admin)' };
+    var p = payload || {}, z = vmZips_(p.aud, vpOffices_());
+    if (!z || !vpIsDate_(String(p.date)) || !vpIsTime_(String(p.s)) || !vpIsTime_(String(p.e)) || p.e <= p.s) return { status: 'success', items: [] };
+    return { status: 'success', items: vmClash_({ date: p.date, s: p.s, e: p.e, zips: z.zips }, vpPlans_(), actor) };
+  } catch (e) { return { status: 'error', message: e.toString() }; }
+}
+var VP_TH_MONTHS = ['มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน', 'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'];
+function vpThai_(ymd) { var p = ymd.split('-'); return 'วัน' + ['อาทิตย์', 'จันทร์', 'อังคาร', 'พุธ', 'พฤหัสบดี', 'ศุกร์', 'เสาร์'][new Date(ymd + 'T00:00:00Z').getUTCDay()] + 'ที่ ' + Number(p[2]) + ' ' + VP_TH_MONTHS[Number(p[1]) - 1] + ' ' + (Number(p[0]) + 543); }
+function vmLine_(head, m, tail) { // ส่งไปปลายทาง LINE เดิมของระบบ (ไม่มีชื่อลูกค้า) → ข้อความผลลัพธ์
+  try {
+    var t = head + '\n' + m.title + '\n' + vpThai_(m.date) + '\nเวลา ' + m.s.replace(':', '.') + ' – ' + m.e.replace(':', '.') + ' น.\n' + m.mode + ': ' + m.place + '\nผู้เข้าร่วม ' + m.aud + (tail ? '\n' + tail : '') + '\n\nดูรายละเอียดและกดรับทราบที่ https://salesreg10.vercel.app';
+    var r = sendLinePushWithFailover_({ to: getLineDestinationId_(0), messages: [{ type: 'text', text: t.slice(0, 4900) }] });
+    return r.success ? 'ok' : r.quotaMessage || 'ส่ง LINE ไม่สำเร็จ (' + r.responseCode + ')';
+  } catch (e) { return 'ส่ง LINE ไม่สำเร็จ: ' + (e && e.message ? e.message : e); }
+}
+// payload = { id, isNew, rev, title, date, s, e, mode: room|online, place, aud: {t, v}, note, line }
+function saveSalesMeeting_(payload, actor) {
+  var lock = LockService.getScriptLock(), locked = false, o, clash, isNew;
+  try {
+    if (vpRole_(actor) !== 'admin') return { status: 'error', message: 'แจ้งประชุมได้เฉพาะผู้ดูแลระบบ (admin)' };
+    var p = payload || {}; if (!/^M[\w-]{6,40}$/.test(String(p.id || ''))) return { status: 'error', message: 'ข้อมูลไม่ถูกต้อง' };
+    var c = vmClean_(p, vpOffices_()); if (c.bad.length) return { status: 'invalid', message: 'ข้อมูลยังไม่ครบ', fields: c.bad };
+    locked = lock.tryLock(20000); if (!locked) return { status: 'error', message: VP_BUSY_MSG };
+    var old = vpById_(vpMeets_(), p.id); isNew = !old;
+    if (p.isNew && old) return { status: 'success', id: old.id, clash: [] }; // ส่งซ้ำเพราะเน็ตหลุด (ไม่ส่ง LINE ซ้ำ)
+    if (!p.isNew && (!old || old.status !== 'on')) return { status: 'error', message: 'ไม่พบประชุมนี้ หรือถูกยกเลิกแล้ว' };
+    if (old && String(p.rev || '') !== old.rev) return { status: 'error', message: VP_STALE_MSG };
+    o = old || { id: p.id, made: vpNow_('yyyy-MM-dd HH:mm:ss'), by: vpLogin_(actor), status: 'on' };
+    if (old && old.zips !== 'ALL' && c.o.zips !== 'ALL') { // ที่ทำการที่ถูกเอาออก ต้องรู้ว่าไม่ต้องประชุมแล้ว: เก็บเป็นรายการยกเลิกแยก
+      var gone = old.zips.split(',').filter(function (z) { return !vmHas_(c.o, z); });
+      if (gone.length) { var g = {}; VM_KEYS.forEach(function (k) { g[k] = old[k]; }); g.id = 'MX' + Date.now().toString(36) + 'cancel'; g.zips = gone.join(','); g.status = 'cancel'; g.acks = '{}'; vpSaveMeet_(g); }
+    }
+    for (var k in c.o) o[k] = c.o[k];
+    o.acks = '{}'; // เปลี่ยนรายละเอียด = ทุกที่ทำการต้องรับทราบใหม่
+    vpSaveMeet_(o);
+    clash = vmClash_(o, vpPlans_(), actor);
+  } catch (e) {
+    if (typeof sendErrorToLine_ === 'function') sendErrorToLine_(e, 'saveSalesMeeting_');
+    return { status: 'error', message: e.toString() };
+  } finally { if (locked) lock.releaseLock(); }
+  return { status: 'success', id: o.id, clash: clash, line: payload.line ? vmLine_(isNew ? '📅 แจ้งกำหนดการประชุม' : '📅 เปลี่ยนแปลงกำหนดการประชุม', o, o.note) : '' };
+}
+function cancelSalesMeeting_(payload, actor) {
+  var lock = LockService.getScriptLock(), locked = false, o;
+  try {
+    if (vpRole_(actor) !== 'admin') return { status: 'error', message: 'เฉพาะผู้ดูแลระบบ (admin)' };
+    locked = lock.tryLock(20000); if (!locked) return { status: 'error', message: VP_BUSY_MSG };
+    o = vpById_(vpMeets_(), String((payload || {}).id || ''));
+    if (!o) return { status: 'error', message: 'ไม่พบประชุมนี้ กรุณารีเฟรช' };
+    if (o.status === 'cancel') return { status: 'success' };
+    o.status = 'cancel'; o.acks = '{}'; vpSaveMeet_(o);
+  } catch (e) { return { status: 'error', message: e.toString() }; } finally { if (locked) lock.releaseLock(); }
+  return { status: 'success', line: payload.line ? vmLine_('❌ ยกเลิกการประชุม', o) : '' };
+}
+function ackSalesMeeting_(payload, actor) {
+  var lock = LockService.getScriptLock(), locked = false;
+  try {
+    locked = lock.tryLock(20000); if (!locked) return { status: 'error', message: VP_BUSY_MSG };
+    var o = vpById_(vpMeets_(), String((payload || {}).id || '')), z = vpZip_(actor);
+    if (vpRole_(actor) !== 'user' || !o || !vmHas_(o, z)) return { status: 'error', message: 'ไม่พบประชุมนี้' };
+    if (String((payload || {}).rev || '') !== o.rev && !vmAcks_(o)[z]) { if (Number((payload || {}).rev) < Number(o.rev) && !(payload || {}).seen) return { status: 'error', code: 'STALE', message: 'รายละเอียดประชุมเปลี่ยนแปลง กรุณาอ่านอีกครั้ง' }; }
+    var a = vmAcks_(o), rev = o.rev; a[z] = vpNow_('dd/MM/yyyy HH:mm');
+    var sh = vpTable_(VM_SHEET, VM_HEADERS, false);
+    sh.getRange(o.row, VM_KEYS.indexOf('acks') + 1).setValue(JSON.stringify(a)); // ไม่เปลี่ยน rev: ที่ทำการอื่นยังกดรับทราบได้
+    return { status: 'success', rev: rev };
+  } catch (e) { return { status: 'error', message: e.toString() }; } finally { if (locked) lock.releaseLock(); }
+}
+function getSalesMeetings_(actor) {
+  try {
+    if (vpRole_(actor) !== 'admin') return { status: 'error', message: 'เฉพาะผู้ดูแลระบบ (admin)' };
+    var offices = vpOffices_().filter(function (o) { return !o.off; }), plans = vpPlans_(), since = vpAdd_(vpNow_(), -60);
+    return {
+      status: 'success', today: vpNow_(), items: vpMeets_().filter(function (m) { return m.date >= since && m.id.indexOf('MX') !== 0; }).sort(function (a, b) { return a.date + a.s < b.date + b.s ? 1 : -1; }).map(function (m) {
+        var o = vmOut_(m, actor), a = vmAcks_(m);
+        o.offices = offices.filter(function (x) { return vmHas_(m, x.zip); }).map(function (x) { return { zip: x.zip, name: x.name, team: x.team, prov: x.prov, ack: a[x.zip] || '' }; });
+        o.clash = m.status === 'on' ? vmClash_(m, plans, actor) : [];
+        return o;
+      })
+    };
+  } catch (e) { return { status: 'error', message: e.toString() }; }
+}
+function remindSalesMeeting_(payload, actor) {
+  try {
+    if (vpRole_(actor) !== 'admin') return { status: 'error', message: 'เฉพาะผู้ดูแลระบบ (admin)' };
+    var m = vpById_(vpMeets_(), String((payload || {}).id || '')); if (!m || m.status !== 'on') return { status: 'error', message: 'ไม่พบประชุมนี้' };
+    var a = vmAcks_(m), left = vpOffices_().filter(function (o) { return !o.off && vmHas_(m, o.zip) && !a[o.zip]; });
+    if (!left.length) return { status: 'error', message: 'ทุกที่ทำการรับทราบแล้ว' };
+    var r = vmLine_('🔔 ขอให้กดรับทราบการประชุม', m, 'ยังไม่รับทราบ ' + left.length + ' แห่ง: ' + left.map(function (o) { return o.zip + ' ' + o.name; }).join(', '));
+    return r === 'ok' ? { status: 'success', n: left.length } : { status: 'error', message: r };
+  } catch (e) { return { status: 'error', message: e.toString() }; }
+}
+
+// ---------- กล่องข้อความ ----------
+// rem = แผนของตนที่ถึงเวลาเตือน/เลยกำหนด · meets = ประชุมที่ต้องเข้าร่วม · week = รายงานแผนรายสัปดาห์ (ปจ./admin: วันศุกร์เป็นต้นไป = สัปดาห์หน้า) · adds = แผนที่ที่ทำการในสังกัดเพิ่ม (ปจ.)
+function getVisitPlanInbox_(actor) {
+  try {
+    var role = vpRole_(actor), out = { status: 'success', today: vpNow_(), now: vpNow_('HH:mm'), rem: [], meets: [], week: null, adds: [] };
+    if (role !== 'admin' && role !== 'user') return out;
+    var u = vpLogin_(actor), z = vpZip_(actor), today = out.today, all = vpPlans_(), props = PropertiesService.getScriptProperties(), hub = !!PROVINCIAL_HUBS[z];
+    var mine = all.filter(function (p) { return p.status === 'plan' && (p.zip === z || p.by === u); });
+    out.rem = mine.filter(function (p) {
+      if (p.date < today) return true;
+      return p.remind !== '' && p.date <= vpAdd_(today, Math.max.apply(null, p.remind.split(',').map(Number)));
+    }).sort(function (a, b) { return a.date + a.s < b.date + b.s ? -1 : 1; }).slice(-100).map(function (p) { return vpOut_(p, actor); });
+    if (role === 'user') out.meets = vpMeets_().filter(function (m) { return vmHas_(m, z) && (m.date > today || (m.date === today && m.e >= out.now)); }).sort(function (a, b) { return a.date + a.s < b.date + b.s ? -1 : 1; }).map(function (m) {
+      var o = vmOut_(m, actor); delete o.zips; o.ack = !!vmAcks_(m)[z];
+      o.clash = m.status === 'on' ? mine.filter(function (p) { return vmHas_(m, p.zip) && vpHit_(p, m); }).map(function (p) { return vpOut_(p, actor); }) : [];
+      return o;
+    }).filter(function (m) { return m.status === 'on' || !m.ack; });
+    if (hub || role === 'admin') {
+      var dow = (new Date(today + 'T00:00:00Z').getUTCDay() + 6) % 7, from = vpAdd_(today, (dow >= 4 ? 7 : 0) - dow), to = vpAdd_(from, 6), ofs = {};
+      var wk = all.filter(function (p) { return p.status !== 'cancel' && p.date >= from && p.date <= to && vpSee_(actor, p); });
+      wk.forEach(function (p) { ofs[p.zip] = 1; });
+      if (wk.length) out.week = { from: from, to: to, n: wk.length, offices: Object.keys(ofs).length, next: dow >= 4, prov: hub ? PROVINCIAL_HUBS[z].province : '', isNew: (props.getProperty('VP_WEEK_' + u) || '') < from };
+    }
+    if (hub) {
+      var seen = props.getProperty('VP_SEEN_' + u) || vpAdd_(today, -7) + ' 00:00:00', g = {};
+      all.forEach(function (p) {
+        if (p.status !== 'plan' || p.made <= seen || p.by === u || p.zip === z || !revInScope_(z, p.zip)) return;
+        var o = g[p.zip] || (g[p.zip] = { zip: p.zip, office: p.office, n: 0, first: '', name: '' });
+        o.n++; if (!o.first || p.date < o.first) { o.first = p.date; o.name = p.name; }
+      });
+      out.adds = Object.keys(g).sort().map(function (k) { return g[k]; });
+      out.seen = vpNow_('yyyy-MM-dd HH:mm:ss');
+    }
+    return out;
+  } catch (e) { return { status: 'error', message: e.toString() }; }
+}
+function markVisitPlanInbox_(payload, actor) {
+  var u = vpLogin_(actor), p = payload || {}, props = PropertiesService.getScriptProperties();
+  if (!u) return { status: 'error', message: 'กรุณาเข้าสู่ระบบใหม่' };
+  if (vpIsDate_(String(p.week || ''))) props.setProperty('VP_WEEK_' + u, String(p.week));
+  if (/^20\d{2}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(String(p.seen || ''))) props.setProperty('VP_SEEN_' + u, String(p.seen));
+  return { status: 'success' };
+}
+
 var API_ALLOWED_FUNCTIONS = [
   'endSession',
   'getRevenueAnalysisReport',
@@ -9449,7 +10011,9 @@ var API_ALLOWED_FUNCTIONS = [
   'uploadSplitSource', 'getSplitSource', 'listSplitSources', 'uploadSplitSourceStart', 'uploadSplitSourceChunk', 'getSplitSourceChunk', 'closeSplitSource', 'uploadContractSigned', 'listExtensionPackages', 'getExtensionPackage',
   'listUsers', 'saveUser', 'deleteUser', 'bulkUpdateUsers', 'getAdminDashboard',
   'getMyRevisitAlerts', 'dismissRevisitAlert', 'getRevisitPlans',
-  'saveCustomerGoods', 'saveRevenueVisitPlan', 'getMyFollowupDigest', 'markFollowupDigestRead'
+  'saveCustomerGoods', 'saveRevenueVisitPlan', 'getMyFollowupDigest', 'markFollowupDigestRead',
+  'getVisitPlans', 'saveVisitPlan', 'cancelVisitPlan', 'getVisitPlanLeads', 'getVisitPlanReport', 'getClosedSales', 'saveVisitMember', 'getVisitPlanInbox', 'markVisitPlanInbox',
+  'getSalesMeetings', 'saveSalesMeeting', 'cancelSalesMeeting', 'remindSalesMeeting', 'checkMeetingClash', 'ackSalesMeeting'
 ];
 
 
@@ -9532,7 +10096,13 @@ var AUTH_SESSION_USER_ARG = {
   saveCustomerGoods: 1,          // (payload, actor) — admin เท่านั้น (เติมประเภทสินค้า 2026-12-27)
   saveRevenueVisitPlan: 1,       // (payload, actor) — admin หรือที่ทำการของลูกค้า
   getMyFollowupDigest: 0,        // (actor, fullYm) — สรุปลูกค้าติดตามทุกวันที่ 5 ตามสิทธิ์
-  markFollowupDigestRead: 1      // (payload, actor)
+  markFollowupDigestRead: 1,     // (payload, actor)
+  getVisitPlans: 1, saveVisitPlan: 1, cancelVisitPlan: 1, // (payload, actor) — แผนเข้าพบรายวัน ตามขอบเขตพื้นที่ (2026-12-29)
+  getVisitPlanLeads: 0, getVisitPlanInbox: 0, // (actor)
+  getVisitPlanReport: 1, getClosedSales: 1, saveVisitMember: 1, markVisitPlanInbox: 1, // (payload, actor)
+  getSalesMeetings: 0,           // (actor) — admin เท่านั้น
+  saveSalesMeeting: 1, cancelSalesMeeting: 1, remindSalesMeeting: 1, checkMeetingClash: 1, // (payload, actor) — admin เท่านั้น
+  ackSalesMeeting: 1             // (payload, actor) — ที่ทำการที่เข้าร่วม
 };
 // ฟังก์ชันที่ใช้ผู้ใช้จาก session ถ้ามี แต่ไม่บังคับ (ไม่มี session ก็ทำงานต่อแบบเดิม) — saveData: บันทึกผู้บันทึกแผนเข้าพบอีกครั้ง
 var AUTH_OPTIONAL_ACTOR_ARG = { saveData: 1 };

@@ -832,14 +832,14 @@
                     </div>
                     <span class="tracking-wide ml-2 flex-1 whitespace-nowrap leading-[20px] pt-1">เป้าหมายการเข้าพบลูกค้า</span>
                 </div>
-                <!-- แผนเข้าพบอีกครั้ง (admin เท่านั้น — ผู้ใช้ขอ 2026-12-15; หลังบ้านตรวจซ้ำ) -->
+                <!-- แผนเข้าพบลูกค้า (ทุกคนที่มีกล่องข้อความ — ผู้ใช้ขอ 2026-12-29; หลังบ้านตรวจซ้ำ) -->
                 <div onclick="switchPage('revisit-plan')" id="menu-revisit-plan"
                     class="hidden nav-item group flex items-center px-3 py-2.5 my-0.5 rounded-lg text-[11px] font-medium transition-all duration-300 cursor-pointer text-gray-400 hover:bg-white/5 hover:text-white">
                     <div
                         class="w-6 flex justify-center transition-all duration-300 group-hover:scale-125 group-hover:-translate-y-1">
                         <i class="far fa-calendar-check text-xs"></i>
                     </div>
-                    <span class="tracking-wide ml-2 flex-1 whitespace-nowrap leading-[20px] pt-1">แผนเข้าพบอีกครั้ง</span>
+                    <span class="tracking-wide ml-2 flex-1 whitespace-nowrap leading-[20px] pt-1">แผนเข้าพบลูกค้า</span>
                 </div>
             </div>
 
@@ -2591,9 +2591,13 @@
                 <?!= include('Module_VisitPlan'); ?>
             </div>
 
-            <!-- 🔔 PAGE: แผนเข้าพบอีกครั้ง (admin) + สคริปต์กระดิ่ง/ฟอร์ม ข้อ 13 (2026-12-15) -->
+            <!-- 📅 PAGE: แผนเข้าพบลูกค้า (ปฏิทิน 2026-12-29) + แผนรายเดือนเดิม (admin) + สคริปต์กระดิ่ง/ฟอร์ม ข้อ 13 -->
             <div id="page-revisit-plan" class="hidden animate-fade-in w-full pb-10">
-                <?!= include('Module_Revisit'); ?>
+                <?!= include('Module_VisitSchedule'); ?>
+                <div id="vsOld" hidden>
+                    <button type="button" class="vs-b" data-vs="unold" style="margin-bottom:12px"><i class="fas fa-chevron-left"></i>กลับปฏิทิน</button>
+                    <?!= include('Module_Revisit'); ?>
+                </div>
             </div>
 
             <!-- PAGE: SETTINGS -->
@@ -3588,7 +3592,7 @@
                 'revenue': { page: 'page-revenue', menu: 'menu-revenue', title: 'นำเข้าข้อมูลรายได้' },
                 'revenue-report': { page: 'page-revenue-report', menu: 'menu-revenue-report', title: 'สรุปการใช้บริการ', action: () => typeof loadRevenueReport === 'function' && loadRevenueReport() },
                 'visit-plan': { page: 'page-visit-plan', menu: 'menu-visit-plan', title: 'เป้าหมายการเข้าพบลูกค้า', action: () => typeof window.loadVisitPlanPage === 'function' && window.loadVisitPlanPage() },
-                'revisit-plan': { page: 'page-revisit-plan', menu: 'menu-revisit-plan', title: 'แผนเข้าพบลูกค้าอีกครั้ง', action: () => typeof window.loadRevisitPlanPage === 'function' && window.loadRevisitPlanPage() },
+                'revisit-plan': { page: 'page-revisit-plan', menu: 'menu-revisit-plan', title: 'แผนเข้าพบลูกค้า', action: () => window.thpVP && window.thpVP.page() },
                 'target-plan': { page: 'page-target-plan', menu: 'menu-target-plan', title: 'วางแผนเป้าหมายรายได้', action: () => typeof window.loadTargetPlanPage === 'function' && window.loadTargetPlanPage() },
                 'contract': { page: 'page-contract', menu: 'menu-contract', title: 'สร้างสัญญาขนส่ง', action: () => typeof window.loadContractPage === 'function' && window.loadContractPage() },
                 'contract-customer': { page: 'page-contract-customer', menu: 'menu-contract-customer', title: 'เพิ่มข้อมูลลูกค้า', action: () => typeof window.loadContractCustomerPage === 'function' && window.loadContractCustomerPage() },
@@ -3945,7 +3949,7 @@
             const elVisitPlan = document.getElementById('menu-visit-plan');
             if (elVisitPlan) elVisitPlan.classList.remove('hidden');
             // เมนู แผนเข้าพบอีกครั้ง: เฉพาะ admin (ผู้ใช้ขอ 2026-12-15; หลังบ้านตรวจซ้ำ) · กระดิ่งแจ้งเตือนของผู้ใช้เริ่มตรวจที่นี่
-            { const elRv = document.getElementById('menu-revisit-plan'); if (elRv) elRv.classList.toggle('hidden', userRole !== 'admin'); }
+            { const elRv = document.getElementById('menu-revisit-plan'); if (elRv) elRv.classList.toggle('hidden', !(window.thpVP && window.thpVP.allowed())); const elLd = document.getElementById('vsLead'); if (elLd) elLd.classList.toggle('hidden', !(window.thpVP && window.thpVP.allowed())); }
             if (typeof window.thpRevisitStart === 'function') window.thpRevisitStart();
             // เมนู เพิ่มข้อมูลลูกค้า: เฉพาะ admin (ผู้ใช้กำหนด 2026-11-19; หลังบ้านตรวจซ้ำ)
             const elCc = document.getElementById('menu-contract-customer');
