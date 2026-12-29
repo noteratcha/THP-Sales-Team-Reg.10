@@ -51,6 +51,7 @@
     .vs-tw { overflow-x: auto; }
     .vs-t { width: 100%; border-collapse: collapse; font-size: 13.5px; } .vs-t th { background: #0b3d2e; color: #fff; font-size: 13px; padding: 9px 12px; text-align: left; white-space: nowrap; } .vs-t td { padding: 9px 12px; border-bottom: 1px solid #eceef1; vertical-align: top; white-space: normal; } .vs-t .num { text-align: right; font-variant-numeric: tabular-nums; } .vs-t .nw { white-space: nowrap; } .vs-t tr.day td { background: #f0f7f4; font-weight: 700; color: #0b3d2e; }
     .vs-t .nm { background: none; border: 0; padding: 0; font-weight: 700; color: #1f2937; text-align: left; cursor: pointer; } .vs-t button.nm:hover { color: #c2410c; text-decoration: underline; }
+    .vs small.vs-hol { color: #b91c1c; font-weight: 600; } .vs-hol:empty { display: none; } .vs-wd .vs-hol { margin: -6px 0 8px; } .vs-dn em.hd { color: #b91c1c; }
     .vs-emp { padding: 34px 16px; text-align: center; color: #5b6472; }
     .vs-ln { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 7px 0; border-bottom: 1px solid #eceef1; } .vs-ln b { font-size: 18px; font-variant-numeric: tabular-nums; }
     .vs-note { background: #f0f7f4; border-radius: 10px; padding: 10px 14px; font-size: 13px; color: #0b3d2e; line-height: 1.6; }
@@ -122,7 +123,9 @@
     var esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
     var DN = ['จันทร์', 'อังคาร', 'พุธ', 'พฤหัสบดี', 'ศุกร์', 'เสาร์', 'อาทิตย์'], DS = ['จ.', 'อ.', 'พ.', 'พฤ.', 'ศ.', 'ส.', 'อา.'];
     var MN = ['มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน', 'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'], MS = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
-    var HOL = { '01-01': 'วันขึ้นปีใหม่', '04-06': 'วันจักรี', '04-13': 'สงกรานต์', '04-14': 'สงกรานต์', '04-15': 'สงกรานต์', '05-01': 'วันแรงงาน', '05-04': 'วันฉัตรมงคล', '06-03': 'วันเฉลิมฯ พระราชินี', '07-28': 'วันเฉลิมฯ ร.10', '08-12': 'วันแม่แห่งชาติ', '10-13': 'วันนวมินทรมหาราช', '10-23': 'วันปิยมหาราช', '12-05': 'วันพ่อแห่งชาติ', '12-10': 'วันรัฐธรรมนูญ', '12-31': 'วันสิ้นปี' }; // เฉพาะวันหยุดที่วันที่คงเดิมทุกปี
+    var HOL = { '01-01': 'วันขึ้นปีใหม่', '04-06': 'วันจักรี', '04-13': 'สงกรานต์', '04-14': 'สงกรานต์', '04-15': 'สงกรานต์', '05-01': 'วันแรงงาน', '05-04': 'วันฉัตรมงคล', '06-03': 'วันเฉลิมฯ พระราชินี', '07-28': 'วันเฉลิมฯ ร.10', '08-12': 'วันแม่แห่งชาติ', '10-13': 'วันนวมินทรมหาราช', '10-23': 'วันปิยมหาราช', '12-05': 'วันพ่อแห่งชาติ', '12-10': 'วันรัฐธรรมนูญ', '12-31': 'วันสิ้นปี' }; // ใช้เมื่อหลังบ้านโหลดปฏิทินวันหยุดของปีนั้นไม่ได้ (เฉพาะวันที่คงเดิมทุกปี)
+    var HX = {}, holY = {}; // วันหยุดจริงจากปฏิทิน Google (getVisitPlans base) รวมวันพระใหญ่และวันชดเชย
+    var holOf = d => holY[d.slice(0, 4)] ? HX[d] || '' : HOL[d.slice(5)] || '';
     var GROUPS = ['e-Commerce (ขล.)', 'ระหว่างประเทศ (ขร.)', 'ไปรษณียภัณฑ์/การเงิน/ค้าปลีก (ขป.)', 'Fuze Post'];
     var ACTS = ['เข้าพบที่ร้าน', 'โทรนัดหมาย', 'เสนอราคา / Package', 'ติดตามลูกค้าที่หายไป', 'ต่อสัญญาขนส่ง'];
     var SUBJ = { 'เข้าพบที่ร้าน': 'เข้าพบลูกค้ารายเดือน', 'โทรนัดหมาย': 'นัดโทรหาลูกค้า', 'เสนอราคา / Package': 'ส่งใบเสนอราคา', 'ติดตามลูกค้าที่หายไป': 'ติดตามลูกค้าที่หายไป' };
@@ -162,7 +165,7 @@
     var val = id => { var e = $(id); return e ? e.value : ''; };
 
     var blank = () => ({ view: '', cur: nowYmd(), who: me(), plans: null, meets: [], offices: null, todo: [], today: nowYmd(), role: '', hub: false, seq: 0, rep: null, rk: 'week', rf: '', rt: '', mt: null });
-    var D = blank(), I = { rem: [], meets: [], week: null, adds: [], seen: '', addsNew: false };
+    var D = blank(), H = { ym: '', plans: [], meets: [], at: 0, seq: 0, sel: '', err: '' }, I = { rem: [], meets: [], week: null, adds: [], seen: '', addsNew: false };
 
     var stOf = p => p.status === 'plan' ? (p.date < D.today ? 'late' : 'wait') : p.status;
     var pill = s => '<span class="vs-pill ' + s + '"><i class="fas ' + ST[s][1] + '" aria-hidden="true"></i>' + ST[s][0] + '</span>';
@@ -188,7 +191,8 @@
         });
     }
     function base(x) {
-        D.today = x.today; D.role = x.role; D.hub = x.hub; D.offices = x.offices;
+        D.today = x.today; D.role = x.role; D.hub = x.hub; D.offices = x.offices; D.who = me();
+        if (x.hol) { HX = x.hol; holY = {}; Object.keys(HX).forEach(d => { holY[d.slice(0, 4)] = 1; }); window.realTimeThaiHolidays = Object.keys(HX).map(beD); } // กราฟ 10 วันหน้าหลักใช้ด้วย
         var opt = (id, all, l) => { var s = $(id), v = s.value; s.innerHTML = '<option value="">' + all + '</option>' + l.map(o => '<option value="' + esc(o[0]) + '">' + esc(o[1]) + '</option>').join(''); s.value = v; if (s.selectedIndex < 0) s.value = ''; };
         var zs = x.offices.map(o => [o.zip, oName(o)]), ts = Object.keys(x.offices.reduce((a, o) => { if (o.team) a[o.team] = 1; return a; }, {})).sort().map(t => [t, t]);
         opt('vsOffice', 'ทุกที่ทำการ', zs); opt('vsRpOffice', 'ทุกที่ทำการ', zs); opt('vsTeam', 'ทุกทีม', ts);
@@ -231,7 +235,7 @@
     function monthHtml(r, l, m) {
         var h = '<div class="vs-cal">' + (window.innerWidth < 768 ? DS : DN).map(x => '<div class="h">' + x + '</div>').join('');
         for (var d = r.from; d <= r.to; d = add(d, 1)) {
-            var q = l.filter(p => p.date === d), g = m.filter(p => p.date === d), out = d < r.a || d > r.b, w = canWrite() && d >= D.today, hol = HOL[d.slice(5)], max = 3 - Math.min(g.length, 1), show = q.length > max ? max - 1 : max;
+            var q = l.filter(p => p.date === d), g = m.filter(p => p.date === d), out = d < r.a || d > r.b, w = canWrite() && d >= D.today, hol = holOf(d), max = 3 - Math.min(g.length, 1), show = q.length > max ? max - 1 : max;
             h += '<div class="vs-d ' + (out ? 'o ' : '') + (d === D.today ? 't ' : '') + (w ? 'w' : '') + '" data-day="' + d + '"><button type="button" class="vs-dn" data-vs="day" data-k="' + d + '" aria-label="' + dL(d) + (hol ? ' ' + hol : '') + ' มีแผน ' + q.length + ' ราย"><span>' + +d.slice(8) + '</span>' + (q.length + g.length ? '<em>' + (q.length ? q.length + ' ราย' : 'ประชุม') + '</em>' : hol ? '<em class="hd">' + hol + '</em>' : '') + '</button>'
                 + g.slice(0, 1).map(evM).join('') + q.slice(0, show).map(ev).join('') + (q.length > show || g.length > 1 ? '<button type="button" class="vs-more" data-vs="day" data-k="' + d + '">อีก ' + (q.length - Math.min(show, q.length) + Math.max(g.length - 1, 0)) + ' รายการ</button>' : '') + '</div>';
         }
@@ -241,8 +245,8 @@
         var h = '<div class="vs-wk">';
         for (var i = 0; i < 7; i++) {
             var d = add(r.a, i), q = l.filter(p => p.date === d), g = m.filter(p => p.date === d);
-            if (i > 4 && !q.length && !g.length) continue;
-            h += '<div class="vs-wd ' + (d === D.today ? 't' : '') + '" data-day="' + d + '"><h4><span>' + DN[i] + ' ' + +d.slice(8) + (d === D.today ? ' · วันนี้' : '') + '</span><em>' + q.length + ' ราย</em></h4>' + g.map(evM).join('')
+            if (i > 4 && !q.length && !g.length) continue; 
+            h += '<div class="vs-wd ' + (d === D.today ? 't' : '') + '" data-day="' + d + '"><h4><span>' + DN[i] + ' ' + +d.slice(8) + (d === D.today ? ' · วันนี้' : '') + '</span><em>' + q.length + ' ราย</em></h4>' + (holOf(d) ? '<small class="vs-hol">' + esc(holOf(d)) + '</small>' : '') + g.map(evM).join('')
                 + q.map(p => '<button type="button" class="vs-wc" data-vs="open" data-k="' + esc(p.id) + '"><span class="tm"><span>' + tR(p) + '</span>' + pill(stOf(p)) + '</span><b>' + esc(p.name) + '</b><small>' + esc(oName(p)) + '<br>' + esc(p.acts) + '</small></button>').join('')
                 + (canWrite() && d >= D.today ? '<button type="button" class="vs-add" data-vs="new" data-k="' + d + '"><i class="fas fa-plus" aria-hidden="true"></i> เพิ่มแผน</button>' : '') + '</div>';
         }
@@ -254,7 +258,7 @@
         var ds = Object.keys(l.concat(m).reduce((a, p) => { a[p.date] = 1; return a; }, {})).sort();
         return '<div class="vs-tw"><table class="vs-t st"><thead><tr><th>เวลา</th><th>ลูกค้า</th><th>ที่ทำการ</th><th>กิจกรรม</th><th>สถานะ</th></tr></thead><tbody>' + ds.map(function (d) {
             var q = l.filter(p => p.date === d);
-            return '<tr class="day"><td colspan="5">' + dL(d) + (d === D.today ? ' · วันนี้' : '') + (q.length ? ' · แผน ' + q.length + ' ราย' : '') + '</td></tr>' + m.filter(p => p.date === d).map(p => '<tr><td class="nw">' + tR(p) + '</td><td><button type="button" class="nm" data-vs="mopen" data-k="' + esc(p.id) + '">' + esc(p.title) + '</button></td><td>' + esc(p.aud) + '</td><td>' + esc(p.mode) + '</td><td>' + pill('meet') + '</td></tr>').join('')
+            return '<tr class="day"><td colspan="5">' + dL(d) + (d === D.today ? ' · วันนี้' : '') + (holOf(d) ? ' · ' + esc(holOf(d)) : '') + (q.length ? ' · แผน ' + q.length + ' ราย' : '') + '</td></tr>' + m.filter(p => p.date === d).map(p => '<tr><td class="nw">' + tR(p) + '</td><td><button type="button" class="nm" data-vs="mopen" data-k="' + esc(p.id) + '">' + esc(p.title) + '</button></td><td>' + esc(p.aud) + '</td><td>' + esc(p.mode) + '</td><td>' + pill('meet') + '</td></tr>').join('')
                 + q.map(p => '<tr><td class="nw">' + tR(p) + '</td><td><button type="button" class="nm" data-vs="open" data-k="' + esc(p.id) + '">' + esc(p.name) + '</button></td><td>' + esc(oName(p)) + '<small>' + esc(p.team) + '</small></td><td>' + esc(p.acts) + '</td><td>' + pill(stOf(p)) + '</td></tr>').join('');
         }).join('') + '</tbody></table></div>';
     }
@@ -267,6 +271,25 @@
             + (me() === 'admin' ? '<div style="border-top:1px solid #eceef1;margin-top:10px;padding-top:12px">' + btn('old', 'ดูแผนรายเดือนทั้งหมด', 'fa-list', 's') + '</div>' : '') + '</div>';
     }
 
+    // ---------- เพิ่มลงปฏิทินมือถือ (.ics) — โทรศัพท์เตือนเอง ไม่ต้องเปิดเว็บ · uid คงเดิม เพิ่มซ้ำหลังเลื่อนนัด = แทนรายการเดิม ----------
+    function ics(o, meet) {
+        var tx = v => String(v || '').replace(/\\/g, '\\\\').replace(/\r?\n/g, '\\n').replace(/([,;])/g, '\\$1'), utc = t => new Date(t).toISOString().replace(/[-:]|\.\d{3}/g, ''), at = t => utc(o.date + 'T' + t + ':00+07:00');
+        var al = [60], now = Date.now(), t0 = Date.parse(o.date + 'T' + o.s + ':00+07:00');
+        if (meet || String(o.remind || '').split(',').indexOf('3') === -1) al.push(1440); else al.push(1440, 4320);
+        var L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//THP Sales Team Reg.10//TH', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', 'BEGIN:VEVENT', 'UID:' + o.id + '@salesreg10', 'DTSTAMP:' + utc(now), 'SEQUENCE:' + Math.floor(now / 6e4) % 2147483647, 'DTSTART:' + at(o.s), 'DTEND:' + at(o.e),
+            'SUMMARY:' + tx(meet ? 'ประชุม: ' + o.title : 'เข้าพบ: ' + o.name), 'DESCRIPTION:' + tx(meet ? [o.mode, o.note].filter(Boolean).join('\n') : [o.acts, o.phone ? 'โทร ' + tel(o.phone) : '', o.note, 'ที่ทำการ ' + oName(o)].filter(Boolean).join('\n'))]
+            .concat(meet ? 'LOCATION:' + tx(o.place) : [], al.filter(m => t0 - m * 6e4 > now).reduce((a, m) => a.concat('BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:' + tx(meet ? o.title : 'เข้าพบ ' + o.name), 'TRIGGER:-PT' + m + 'M', 'END:VALARM'), []), 'END:VEVENT', 'END:VCALENDAR');
+        // บรรทัดยาวเกิน 75 ไบต์ต้องตัดต่อบรรทัด (อักษรไทย 3 ไบต์ต่อตัว)
+        var enc = new TextEncoder(), fold = l => { var r = '', n = 0; Array.from(l).forEach(ch => { var b = enc.encode(ch).length; if (n + b > 73) { r += '\r\n '; n = 1; } r += ch; n += b; }); return r; };
+        return L.map(fold).join('\r\n') + '\r\n';
+    }
+    function saveIcs(o, meet) {
+        if (!o) return; var a = document.createElement('a'), u = URL.createObjectURL(new Blob([ics(o, meet)], { type: 'text/calendar;charset=utf-8' }));
+        a.href = u; a.download = (meet ? 'ประชุม_' : 'นัดเข้าพบ_') + o.date.slice(8) + o.date.slice(5, 7) + be(o.date) + '_' + o.s.replace(':', '') + '.ics'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000);
+        var n = $('vsIcsMsg'); if (n) { var lf = Date.parse(o.date + 'T' + o.s + ':00+07:00') - Date.now(); n.textContent = 'ดาวน์โหลดแล้ว เปิดไฟล์แล้วกดเพิ่มหรือบันทึก' + (lf > 864e5 ? ' โทรศัพท์จะเตือนล่วงหน้า 1 วันและ 1 ชั่วโมง' : lf > 36e5 ? ' โทรศัพท์จะเตือนล่วงหน้า 1 ชั่วโมง' : ''); }
+    }
+    var icsBtn = (k, id) => '<div class="vs-bar" style="margin-top:12px">' + btn('ics', 'เพิ่มลงปฏิทินมือถือ', 'fa-mobile-screen-button', 's', ' data-k="' + k + '|' + esc(id) + '"') + '<small id="vsIcsMsg" role="status" style="flex:1 1 200px">ให้โทรศัพท์เตือนเอง แม้ไม่ได้เปิดเว็บ</small></div>';
+
     // ---------- หน้าต่าง ----------
     function dlg(title, body, foot, o) {
         o = o || {};
@@ -274,20 +297,20 @@
             html: '<div class="vs-hd"><div><h3 id="vsDlgT">' + title + '</h3>' + (o.sub ? '<small>' + o.sub + '</small>' : '') + '</div><button type="button" class="vs-x" data-vs="close" aria-label="ปิดหน้าต่าง"><i class="fas fa-times"></i></button></div>' + body + (foot ? '<div class="vs-ft">' + foot + '</div>' : '') });
     }
     var dr = (a, b) => b ? '<div class="vs-dr"><span>' + a + '</span><span>' + b + '</span></div>' : '';
-    var findP = id => (D.plans || []).concat(D.rep ? D.rep.plans : [], I.rem, I.meets.reduce((a, m) => a.concat(m.clash), []), D.lead || [], D.mt ? D.mt.reduce((a, m) => a.concat(m.clash), []) : []).filter(p => p.id === id)[0];
+    var findP = id => (D.plans || []).concat(H.plans, D.rep ? D.rep.plans : [], I.rem, I.meets.reduce((a, m) => a.concat(m.clash), []), D.lead || [], D.mt ? D.mt.reduce((a, m) => a.concat(m.clash), []) : []).filter(p => p.id === id)[0];
     function detail(p) {
         if (!p) return;
         var s = stOf(p), act = p.can && p.status === 'plan', early = p.date > D.today;
         var hist = String(p.hist || '').split('\n').filter(Boolean).map(x => esc(x.replace(/(\d{2}\/\d{2}\/)(20\d{2})/g, (m, a, y) => a + (+y + 543)).replace(/ \(([^()]*)\)$/, ' · $1'))).join('<br>');
         dlg(esc(p.name) + ' ' + pill(s), dr('วันและเวลา', '<b>' + dL(p.date) + ' · ' + tR(p) + '</b>') + dr('กิจกรรม', esc(p.acts)) + dr('ที่ทำการ', esc(oName(p))) + dr('ผู้รับผิดชอบ', esc(p.team)) + dr('กลุ่มลูกค้า', esc(gName(p.group))) + dr('เลขสมาชิก', esc(p.member))
-            + dr('เบอร์โทร', p.phone && /^\d+$/.test(p.phone) ? '<a href="tel:' + p.phone + '" style="color:#c2410c;text-decoration:underline">' + esc(tel(p.phone)) + '</a>' : esc(p.phone)) + dr('สิ่งที่จะคุย', esc(p.note)) + dr('เหตุผลที่ยกเลิก', esc(p.reason)) + dr('ประวัติ', hist ? '<small>' + hist + '</small>' : ''),
+            + dr('เบอร์โทร', p.phone && /^\d+$/.test(p.phone) ? '<a href="tel:' + p.phone + '" style="color:#c2410c;text-decoration:underline">' + esc(tel(p.phone)) + '</a>' : esc(p.phone)) + dr('สิ่งที่จะคุย', esc(p.note)) + dr('เหตุผลที่ยกเลิก', esc(p.reason)) + dr('ประวัติ', hist ? '<small>' + hist + '</small>' : '') + (p.status === 'plan' && p.date >= D.today && me() !== 'viewer' ? icsBtn('p', p.id) : ''),
             act ? btn('edit', 'แก้ไข', 'fa-pen', '', ' data-k="' + esc(p.id) + '"') + btn('cancel', 'ยกเลิกนัด', 'fa-ban', 'r', ' data-k="' + esc(p.id) + '"') + '<span class="msg">' + (early ? 'รายงานผลได้ตั้งแต่วันนัด' : '') + '</span>' + btn('result', 'รายงานผลการเข้าพบ', 'fa-clipboard-check', 'p', ' data-k="' + esc(p.id) + '"' + (early ? ' disabled' : ''))
                 : p.status === 'done' ? '<span class="msg">รายงานผลแล้ว ดูรายละเอียดได้ที่หน้าข้อมูลการเข้าพบลูกค้า</span>' + btn('godata', 'ไปหน้าข้อมูลการเข้าพบ', 'fa-folder-open') : !p.can && p.status === 'plan' && me() !== 'viewer' ? '<span class="msg">แก้ไขได้เฉพาะที่ทำการเจ้าของแผน</span>' : '', { w: 620 });
     }
     function dayDlg(d) {
         var q = shown().filter(p => p.date === d), m = D.meets.filter(x => x.date === d && meetIn(x)), w = canWrite() && d >= D.today;
         if (!q.length && !m.length) { if (w) openForm({ date: d }); return; }
-        dlg(dL(d), m.map(evM).join('') + q.map(p => '<button type="button" class="vs-wc" data-vs="open" data-k="' + esc(p.id) + '"><span class="tm"><span>' + tR(p) + '</span>' + pill(stOf(p)) + '</span><b>' + esc(p.name) + '</b><small>' + esc(oName(p)) + ' · ' + esc(p.acts) + '</small></button>').join(''), w ? btn('new', 'เพิ่มแผน', 'fa-plus', 'p', ' data-k="' + d + '"') : '', { w: 520, sub: 'แผน ' + q.length + ' ราย' });
+        dlg(dL(d), m.map(evM).join('') + q.map(p => '<button type="button" class="vs-wc" data-vs="open" data-k="' + esc(p.id) + '"><span class="tm"><span>' + tR(p) + '</span>' + pill(stOf(p)) + '</span><b>' + esc(p.name) + '</b><small>' + esc(oName(p)) + ' · ' + esc(p.acts) + '</small></button>').join(''), w ? btn('new', 'เพิ่มแผน', 'fa-plus', 'p', ' data-k="' + d + '"') : '', { w: 520, sub: 'แผน ' + q.length + ' ราย' + (holOf(d) ? ' · ' + esc(holOf(d)) : '') });
     }
 
     // ---------- เครื่องมือฟอร์ม ----------
@@ -300,8 +323,8 @@
         if (!hit) o += '<option value="' + esc(v) + '" selected>' + hm(v) + ' น.</option>';
         return '<select id="vf_' + k + '" class="vs-in">' + o + '</select>';
     }
-    var dateIn = (k, v) => '<input type="date" id="vf_' + k + '" class="vs-in custom-date-th" min="' + D.today + '" max="' + add(D.today, 730) + '" value="' + (v || '') + '" data-date="วว/ดด/ปปปป">';
-    var paintDates = () => ['vf_date', 'vsFrom', 'vsTo'].forEach(id => { var e = $(id); if (e) e.setAttribute('data-date', e.value ? e.value.slice(8) + '/' + e.value.slice(5, 7) + '/' + be(e.value) : 'วว/ดด/ปปปป'); });
+    var dateIn = (k, v) => '<input type="date" id="vf_' + k + '" class="vs-in custom-date-th" min="' + D.today + '" max="' + add(D.today, 730) + '" value="' + (v || '') + '" data-date="วว/ดด/ปปปป"><small id="vfHol" class="vs-hol" aria-live="polite"></small>';
+    var paintDates = () => ['vf_date', 'vsFrom', 'vsTo'].forEach(id => { var e = $(id); if (e) e.setAttribute('data-date', e.value ? e.value.slice(8) + '/' + e.value.slice(5, 7) + '/' + be(e.value) : 'วว/ดด/ปปปป'); if (e && id === 'vf_date') { var h = $('vfHol'), t = e.value && holOf(e.value); if (h) h.textContent = t ? 'วันหยุดราชการ: ' + t : ''; } });
     var toMin = t => +t.slice(0, 2) * 60 + +t.slice(3), toT = m => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
     function errs(list) {
         document.querySelectorAll('.vs-pop .vs-bad').forEach(e => e.classList.remove('vs-bad'));
@@ -408,7 +431,7 @@
     }
     function after(date) {
         CU = null; if (window.__vsLeadsReset) window.__vsLeadsReset();
-        inbox();
+        inbox(); H.at = 0; if (H.ym && $('page-home') && !$('page-home').classList.contains('hidden')) homeLoad(true);
         if (window.__thpLastPageId !== 'revisit-plan') return;
         if (D.view === 'report') { loadReport(); return; } if (D.view === 'meet') { loadMeets(); return; }
         if (date && D.plans) { var r = range(); if (date < r.a || date > r.b) D.cur = date; }
@@ -633,13 +656,48 @@
     function meetRemind(m) {
         Swal.fire({ icon: 'question', title: 'แจ้งซ้ำใน LINE', text: 'ส่งข้อความพร้อมรายชื่อที่ทำการที่ยังไม่กดรับทราบ', showCancelButton: true, confirmButtonText: 'ส่ง LINE', cancelButtonText: 'ไม่ส่ง', confirmButtonColor: '#c2410c', showLoaderOnConfirm: true, allowOutsideClick: () => !Swal.isLoading(), preConfirm: () => run('remindSalesMeeting', { id: m.id }).then(need).catch(e => { Swal.showValidationMessage(esc(e.message)); return false; }) }).then(r => { if (r.isConfirmed && r.value) toast('ส่ง LINE แล้ว'); });
     }
+    var findM = id => D.meets.concat(H.meets, I.meets).filter(x => x.id === id)[0];
     function meetDetail(id) {
-        var ib = I.meets.filter(x => x.id === id)[0], m = D.meets.filter(x => x.id === id)[0] || ib; if (!m) return;
-        dlg(esc(m.title) + ' ' + pill('meet'), dr('วันและเวลา', '<b>' + mLine(m) + '</b>') + dr('รูปแบบ', esc(m.mode)) + dr(m.mode === 'ออนไลน์' ? 'ลิงก์' : 'สถานที่', place(m)) + dr('ผู้เข้าร่วม', esc(m.aud)) + dr('รายละเอียด', esc(m.note)), me() === 'admin' ? btn('meets', 'ดูการรับทราบ', 'fa-list-check') : ib && !ib.ack ? btn('ack', 'รับทราบ', 'fa-check', 'p', ' data-k="' + esc(id) + '"') : '', { w: 600 });
+        var ib = I.meets.filter(x => x.id === id)[0], m = findM(id); if (!m) return;
+        dlg(esc(m.title) + ' ' + pill('meet'), dr('วันและเวลา', '<b>' + mLine(m) + '</b>') + dr('รูปแบบ', esc(m.mode)) + dr(m.mode === 'ออนไลน์' ? 'ลิงก์' : 'สถานที่', place(m)) + dr('ผู้เข้าร่วม', esc(m.aud)) + dr('รายละเอียด', esc(m.note)) + (m.status === 'on' && m.date >= D.today && me() !== 'viewer' ? icsBtn('m', id) : ''), me() === 'admin' ? btn('meets', 'ดูการรับทราบ', 'fa-list-check') : ib && !ib.ack ? btn('ack', 'รับทราบ', 'fa-check', 'p', ' data-k="' + esc(id) + '"') : '', { w: 600 });
     }
     function ack(id, b) {
         var m = I.meets.filter(x => x.id === id)[0]; if (!m) return; if (b) b.disabled = true;
         run('ackSalesMeeting', { id: id, rev: m.rev }).then(r => { if (r.code === 'STALE') { toast(r.message, 'warning'); inbox(); if (b) b.disabled = false; return; } need(r); m.ack = true; if (Swal.isVisible() && b && b.closest('.vs-pop')) Swal.close(); if (m.status !== 'on') I.meets = I.meets.filter(x => x !== m); toast('รับทราบแล้ว'); bell(); }).catch(e => { if (b) b.disabled = false; toast(e.message, 'error'); });
+    }
+
+    // ---------- หน้าหลัก: ปฏิทินย่อ + นัดวันนี้และพรุ่งนี้ + ตัวเลข "นัดวันนี้" (ผู้ใช้ขอ 2026-12-29) ----------
+    function home(force) {
+        var ok = allowed(), c = $('homePlanCard'), k = $('hmKpiToday'), b = $('homePlanBtn'); if (!c) return;
+        c.hidden = !ok; k.hidden = !ok; b.hidden = !canWrite(); if (!ok) return;
+        if (H.who !== me()) H = { ym: nowYmd().slice(0, 7), plans: [], meets: [], at: 0, seq: H.seq + 1, sel: '', err: '', who: me() };
+        if (!force && H.at && Date.now() - H.at < 60000) { homeDraw(); return; }
+        homeLoad(!!H.at);
+    }
+    // โหลดตั้งแต่ 90 วันก่อน (นับที่เลยกำหนด) ถึงสิ้นเดือนปัจจุบันหรือเดือนที่เลือก
+    function homeLoad(quiet) {
+        var t = nowYmd(), a = H.ym + '-01', f = monday(a), e = add(monday(mEnd(H.ym)), 6), q = ++H.seq, u = me(), lo = add(t, -90), hi = add(t, 1);
+        H.err = ''; if (!quiet) H.at = 0; homeDraw();
+        run('getVisitPlans', { from: f < lo ? f : lo, to: e > hi ? e : hi, base: true }).then(function (x) {
+            if (q !== H.seq || u !== me()) return; need(x); base(x); H.plans = x.plans.sort(byT); H.meets = x.meets.sort(byT); H.at = Date.now(); homeDraw();
+        }).catch(e => { if (q === H.seq && u === me()) { H.err = e.message; homeDraw(); } });
+    }
+    function homeDraw() {
+        var c = $('homePlanBody'); if (!c) return; var t = D.today, L = H.plans.filter(p => p.status !== 'cancel'), ld = !H.at, k = $('hmKpiToday');
+        if (H.err && ld) { c.innerHTML = '<div class="vs-emp">โหลดนัดหมายไม่สำเร็จ: ' + esc(H.err) + '<br><br>' + btn('hre', 'ลองใหม่', 'fa-rotate', 's') + '</div>'; k.innerHTML = '<small>นัดวันนี้</small><div class="v">–</div><small>โหลดไม่สำเร็จ</small>'; return; }
+        var td = L.filter(p => p.date === t), dn = td.filter(p => p.status === 'done').length, lt = L.filter(p => stOf(p) === 'late').length;
+        k.innerHTML = ld ? '<small>นัดวันนี้</small><div class="v"><span class="thp-skel" style="height:26px;width:90px;margin:5px 0"></span></div><div class="bar"></div><small>กำลังโหลด</small>' : '<small>นัดวันนี้</small><div class="v">' + td.length.toLocaleString() + ' <em>ราย</em></div><div class="bar"><i style="width:' + (td.length ? dn / td.length * 100 : 0) + '%;background:#0b3d2e"></i></div><small>เข้าพบแล้ว ' + dn + (lt ? ' · <button type="button" data-vs="hlate" title="ดูนัดที่เลยกำหนดและยังไม่รายงานผล">เลยกำหนด ' + lt.toLocaleString() + ' ราย</button>' : ' · ไม่มีเลยกำหนด') + '</small>';
+        var a = H.ym + '-01', z = mEnd(H.ym), h = DS.map((x, i) => '<div class="h' + (i > 4 ? ' we' : '') + '">' + x + '</div>').join('');
+        for (var d = monday(a), e = add(monday(z), 6); d <= e; d = add(d, 1)) {
+            var out = d < a || d > z, q = out || ld ? [] : L.filter(p => p.date === d), g = out || ld ? [] : H.meets.filter(m => m.date === d), ho = holOf(d), has3 = ['late', 'wait', 'done'].filter(s => q.some(p => stOf(p) === s)).concat(g.length ? 'meet' : []);
+            h += '<button type="button" class="d' + (out ? ' o' : '') + (d === t ? ' t' : '') + (d === H.sel ? ' s' : '') + (ho ? ' hd' : '') + '" data-vs="hday" data-k="' + d + '"' + (out ? ' disabled' : '') + ' aria-pressed="' + (d === H.sel) + '"' + (ho ? ' title="' + esc(ho) + '"' : '') + ' aria-label="' + dL(d) + (ho ? ' ' + esc(ho) : '') + ' มีนัด ' + q.length + ' ราย' + (g.length ? ' ประชุม ' + g.length : '') + '">' + +d.slice(8) + (has3.length ? '<u>' + has3.map(s => '<i class="' + s + '"></i>').join('') + '</u>' : '') + '</button>';
+        }
+        var holM = Object.keys(HX).concat(holY[H.ym.slice(0, 4)] ? [] : Object.keys(HOL).map(x => H.ym.slice(0, 5) + x)).filter(d => d.slice(0, 7) === H.ym).sort();
+        var row = (o, m) => '<button type="button" class="ag" data-vs="' + (m ? 'mopen' : 'open') + '" data-k="' + esc(o.id) + '"><span class="tm">' + hm(o.s) + '</span><span class="nm"><b>' + esc(m ? o.title : o.name) + '</b><small>' + esc(m ? o.mode + ' · ' + o.aud : o.acts + ' · ' + oName(o)) + '</small></span>' + pill(m ? 'meet' : stOf(o)) + '</button>';
+        var day = (d, n) => { var g = H.meets.filter(m => m.date === d), q = L.filter(p => p.date === d), l = g.map(m => [m.s, row(m, 1)]).concat(q.map(p => [p.s, row(p)])).sort((x, y) => x[0] < y[0] ? -1 : 1), all = n === 'sel', cut = all ? l.length : d === t ? 4 : 2; return '<div class="agd"><span>' + (d === t ? 'วันนี้ · ' : d === add(t, 1) ? 'พรุ่งนี้ · ' : '') + dL(d) + (holOf(d) ? ' <em>' + esc(holOf(d)) + '</em>' : '') + '</span><small>' + (q.length ? q.length + ' ราย' : '') + '</small></div>' + (l.length ? '<div' + (all ? ' class="sc"' : '') + '>' + l.slice(0, cut).map(x => x[1]).join('') + '</div>' + (l.length > cut ? '<button type="button" class="lk" data-vs="hday" data-k="' + d + '">ดูอีก ' + (l.length - cut) + ' รายการ</button>' : '') : '<p class="no">ไม่มีนัด</p>'); };
+        c.innerHTML = '<div class="cl"><div><div class="mh"><button type="button" class="vs-b ic s" data-vs="hnav" data-k="-1" aria-label="เดือนก่อนหน้า"><i class="fas fa-chevron-left"></i></button><b aria-live="polite">' + mL(H.ym) + '</b><button type="button" class="vs-b ic s" data-vs="hnav" data-k="1" aria-label="เดือนถัดไป"><i class="fas fa-chevron-right"></i></button></div><div class="mc">' + h + '</div>'
+            + '<div class="lg"><span><i class="done"></i>เข้าพบแล้ว</span><span><i class="wait"></i>รอเข้าพบ</span><span><i class="late"></i>เลยกำหนด</span><span><i class="meet"></i>ประชุม</span></div>' + (holM.length ? '<small class="hl">วันหยุด: ' + holM.map(d => +d.slice(8) + ' ' + esc(holOf(d))).join(', ') + '</small>' : '') + '</div><div class="agw">'
+            + (ld ? '<span class="thp-skel" style="height:44px;margin-bottom:10px"></span>'.repeat(4) : H.sel ? day(H.sel, 'sel') + '<div class="vs-bar" style="margin-top:12px">' + (canWrite() && H.sel >= t ? btn('new', 'วางแผนวันนี้'.replace('วันนี้', H.sel === t ? 'วันนี้' : 'วันที่ ' + +H.sel.slice(8)), 'fa-plus', 's', ' data-k="' + H.sel + '"') : '') + btn('hnow', 'กลับไปวันนี้', '', 's') + '</div>' : day(t) + day(add(t, 1)) + (H.ym !== t.slice(0, 7) ? '<div class="vs-bar" style="margin-top:12px">' + btn('hnow', 'กลับไปเดือนนี้', '', 's') + '</div>' : '')) + '</div></div>';
     }
 
     // ---------- กล่องข้อความ (Module_Revisit เรียก bellHtml/bellCount) ----------
@@ -693,6 +751,8 @@
         report: () => { D.last = D.view; D.view = 'report'; setRange(D.rk === 'pick' ? 'week' : D.rk); },
         meets: () => { Swal.close(); if (D.view !== 'meet' && D.view !== 'report') D.last = D.view; D.view = 'meet'; loadMeets(); },
         rng: k => setRange(k), rpdf: () => pdfReport(D.rep, val('vsRpOffice')), rxls: () => xlsReport(D.rep, val('vsRpOffice')),
+        ics: k => { var a = k.split('|'); saveIcs(a[0] === 'm' ? findM(a[1]) : findP(a[1]), a[0] === 'm'); },
+        hnav: k => { H.sel = ''; H.ym = addM(H.ym, +k); homeLoad(); }, hday: k => { H.sel = H.sel === k ? '' : k; homeDraw(); }, hnow: () => { H.sel = ''; var c = D.today.slice(0, 7), same = H.ym === c; H.ym = c; if (same) homeDraw(); else homeLoad(); }, hre: () => homeLoad(), hall: () => switchPage('revisit-plan'), hlate: () => { var l = H.plans.filter(p => stOf(p) === 'late').sort(byT); go({ view: 'list', status: 'late', date: l.length ? l[l.length - 1].date : D.today }); },
         new: k => openForm({ date: k || '' }), day: k => dayDlg(k), open: k => { closePop(); detail(findP(k)); }, mopen: k => meetDetail(k),
         edit: k => { closePop(); var p = findP(k); if (p) openForm(p); }, cancel: k => { closePop(); var p = findP(k); if (p) cancelDlg(p); }, docancel: k => doCancel(findP(k)), result: k => { closePop(); record(findP(k)); },
         save: () => savePlan(), close: () => Swal.close(), godata: () => { Swal.close(); switchPage('data'); }, toplan: () => switchPage('revisit-plan'),
@@ -750,7 +810,8 @@
             load().then(function () { if (first && w.zip) { $('vsOffice').value = w.zip; draw(); } });
         },
         month: function () { var el = $('visitSummaryClosed'), y = add(nowYmd(), -1).slice(0, 7); if (el) { el.hidden = !allowed(); closed(el, y + '-01', mEnd(y)); } },
-        clear: function () { D = blank(); D.who = ''; I = { rem: [], meets: [], week: null, adds: [], seen: '', addsNew: false }; CU = null; Object.keys(CL).forEach(k => { CL[k].q++; CL[k].items = null; if (CL[k].el) CL[k].el.innerHTML = ''; }); if ($('vsBody')) $('vsBody').innerHTML = ''; var l = $('vsLead'); if (l) { l.open = false; $('vsLeadBody').innerHTML = ''; } window.thpVisitPlanReset(); }
+        home: home,
+        clear: function () { H = { ym: '', plans: [], meets: [], at: 0, seq: H.seq + 1, sel: '', err: '' }; if ($('homePlanBody')) { $('homePlanBody').innerHTML = ''; $('hmKpiToday').innerHTML = ''; } D = blank(); D.who = ''; I = { rem: [], meets: [], week: null, adds: [], seen: '', addsNew: false }; CU = null; Object.keys(CL).forEach(k => { CL[k].q++; CL[k].items = null; if (CL[k].el) CL[k].el.innerHTML = ''; }); if ($('vsBody')) $('vsBody').innerHTML = ''; var l = $('vsLead'); if (l) { l.open = false; $('vsLeadBody').innerHTML = ''; } window.thpVisitPlanReset(); }
     };
 })();
 </script>

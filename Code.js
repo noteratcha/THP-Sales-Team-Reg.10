@@ -9531,7 +9531,40 @@ function vmSee_(actor, m, offices) {
 }
 
 // ---------- หน้าแผน ----------
-// payload = { from, to, base } · base = ส่งรายชื่อที่ทำการและแผนที่ยังไม่กำหนดวันด้วย
+// วันหยุดราชการจากปฏิทิน Google (รวมวันพระใหญ่และวันชดเชย ซึ่งวันที่เปลี่ยนทุกปี) คืน { 'yyyy-MM-dd': ชื่อย่อ } ปีก่อนถึงปีหน้า
+// โหลดไม่ได้ = ใช้ชุดล่าสุดที่เก็บไว้ ไม่มีเลย = {} แล้วหน้าเว็บใช้วันหยุดที่วันที่คงเดิมทุกปีแทน
+function vpHolidays_() {
+  var KEY = 'VP_HOLIDAYS_V1', cache = null, raw = null, props = PropertiesService.getScriptProperties();
+  try { cache = CacheService.getScriptCache(); raw = cache.get(KEY); if (raw) return JSON.parse(raw); } catch (e0) { }
+  try {
+    var res = UrlFetchApp.fetch('https://calendar.google.com/calendar/ical/' + encodeURIComponent('th.th.official#holiday@group.v.calendar.google.com') + '/public/basic.ics', { muteHttpExceptions: true });
+    if (res.getResponseCode() !== 200) throw new Error('HTTP ' + res.getResponseCode());
+    var out = vpParseHolidays_(res.getContentText('UTF-8'), Number(vpNow_().slice(0, 4)));
+    if (!Object.keys(out).length) throw new Error('ไม่มีข้อมูล');
+    raw = JSON.stringify(out);
+    try { props.setProperty(KEY, raw); } catch (e1) { }
+    if (cache) try { cache.put(KEY, raw, 21600); } catch (e2) { }
+    return out;
+  } catch (e) {
+    raw = props.getProperty(KEY) || '{}';
+    if (cache) try { cache.put(KEY, raw, 1800); } catch (e3) { } // ไม่ยิงซ้ำทุกครั้งระหว่างที่ปฏิทินมีปัญหา
+    try { return JSON.parse(raw); } catch (e4) { return {}; }
+  }
+}
+function vpParseHolidays_(ics, year) {
+  var SHORT = [[/สวรรคต/, 'วันนวมินทรมหาราช'], [/วันพ่อแห่งชาติ/, 'วันพ่อแห่งชาติ'], [/วันแม่แห่งชาติ/, 'วันแม่แห่งชาติ'], [/สุทิดา/, 'วันเฉลิมฯ พระราชินี'], [/วชิราลงกรณ/, 'วันเฉลิมฯ ร.10'], [/ฌาปนกิจ/, 'พระราชพิธีถวายพระเพลิงฯ'], [/ขื้นปีใหม่|ขึ้นปีใหม่/, 'วันขึ้นปีใหม่'], [/^นักขัตฤกษ์$|วันหยุดราชการ/, 'วันหยุดพิเศษ']], out = {};
+  String(ics || '').replace(/\r/g, '').replace(/\n[ \t]/g, '').split('BEGIN:VEVENT').slice(1).forEach(function (ev) {
+    var d = /DTSTART[^:\n]*:(\d{4})(\d{2})(\d{2})/.exec(ev), n = /\nSUMMARY:(.*)/.exec(ev);
+    if (!d || !n || Math.abs(Number(d[1]) - year) > 1) return;
+    var t = n[1].replace(/[\u200b\ufeff]/g, '').replace(/\\(.)/g, '$1').trim(), sub = /ชดเชย/.test(t);
+    t = t.replace(/^(วันหยุด)?ชดเชย/, '');
+    for (var i = 0; i < SHORT.length; i++) if (SHORT[i][0].test(t)) { t = SHORT[i][1]; break; }
+    out[d[1] + '-' + d[2] + '-' + d[3]] = (sub ? 'ชดเชย' : '') + t.slice(0, 60);
+  });
+  return out;
+}
+
+// payload = { from, to, base } · base = ส่งรายชื่อที่ทำการ แผนที่ยังไม่กำหนดวัน และวันหยุดราชการด้วย
 function getVisitPlans_(payload, actor) {
   try {
     var role = vpRole_(actor); if (!role) return { status: 'error', message: 'บัญชีนี้ใช้แผนเข้าพบไม่ได้' };
@@ -9545,6 +9578,7 @@ function getVisitPlans_(payload, actor) {
     if ((payload || {}).base) {
       out.offices = offices.filter(function (o) { return !o.off && (role !== 'user' || revInScope_(vpZip_(actor), o.zip)); });
       out.todo = role === 'viewer' ? [] : vpTodo_(actor, all);
+      out.hol = vpHolidays_();
     }
     return out;
   } catch (e) {
@@ -9596,6 +9630,7 @@ function saveVisitPlan_(payload, actor) {
     if (!/^P[\w-]{6,40}$/.test(String(p.id || ''))) return { status: 'error', message: 'ข้อมูลไม่ถูกต้อง' };
     var offices = vpOffices_(), c = vpCleanPlan_(p, actor, offices);
     if (c.bad.length) return { status: 'invalid', message: 'ข้อมูลยังไม่ครบ', fields: c.bad };
+    var hol = p.force ? '' : vpHolidays_()[c.o.date] || ''; // เตือนเมื่อวางแผนตรงวันหยุดราชการ (โหลดก่อนล็อก)
     locked = lock.tryLock(20000);
     if (!locked) return { status: 'error', message: VP_BUSY_MSG };
     var all = vpPlans_(), old = vpById_(all, p.id), n = c.o, today = vpNow_();
@@ -9619,6 +9654,7 @@ function saveVisitPlan_(payload, actor) {
     if (!p.force && placed) {
       var w = [], nm = revisitNormName_(n.name), show = function (x) { return x.s.replace(':', '.') + ' น. ' + x.name; };
       var same = others.filter(function (x) { return x.zip === n.zip && revisitNormName_(x.name) === nm; }), over = others.filter(function (x) { return x.team === n.team && vpHit_(x, n) && same.indexOf(x) === -1; });
+      if (hol && (!old || old.date !== n.date)) w.push('วันที่เลือกเป็นวันหยุดราชการ (' + hol + ') ตรวจสอบว่าลูกค้าสะดวกและที่ทำการเปิดบริการ');
       if (same.length) w.push('ลูกค้ารายนี้มีแผนในวันเดียวกันแล้ว (' + same[0].s.replace(':', '.') + ' น.)');
       if (over.length) w.push(n.team + ' มีนัดเวลาทับกัน: ' + over.slice(0, 3).map(function (x) { return vpSee_(actor, x) ? show(x) : x.s.replace(':', '.') + ' น.'; }).join(', '));
       if (w.length) return { status: 'warn', warnings: w };
