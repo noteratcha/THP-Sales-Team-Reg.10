@@ -826,7 +826,7 @@
             var o = $('vf_other'); if (o && (n === 'acts' || n === 'why')) { o.hidden = chipVal(n).indexOf('อื่นๆ') === -1; if (!o.hidden && k === 'อื่นๆ') o.focus(); }
             if (n === 'aud') { $('vfAudBox').innerHTML = audBox(k, []); clashSoon(); } if (n === 'mode') $('vfPl').textContent = k === 'online' ? 'ลิงก์ประชุม' : 'สถานที่';
         },
-        pick: k => { var c = +k >= 0 ? F.sg[+k] : null; $('vfSg').innerHTML = ''; if (!c) { F.member = ''; $('vfMem').textContent = 'ลูกค้าใหม่'; return; } $('vf_name').value = c.name; F.member = c.member; F.pick = c.name; $('vfMem').textContent = [c.member, tel(c.phone)].filter(Boolean).join(' · '); setZip(c.zip); if (c.phone && $('vf_phone')) $('vf_phone').value = c.phone; if (c.group && $('vf_group')) $('vf_group').value = c.group; formChanged(); },
+        pick: k => { var c = +k >= 0 ? F.sg[+k] : null; $('vfSg').innerHTML = ''; if (!c) { F.member = ''; if ($('vf_member')) $('vf_member').value = ''; $('vfMem').textContent = 'ลูกค้าใหม่'; return; } $('vf_name').value = c.name; F.member = c.member; if ($('vf_member')) $('vf_member').value = c.member || ''; F.pick = c.name; $('vfMem').textContent = [c.member, tel(c.phone)].filter(Boolean).join(' · '); setZip(c.zip); if (c.phone && $('vf_phone')) $('vf_phone').value = c.phone; if (c.group && $('vf_group')) $('vf_group').value = c.group; formChanged(); },
         slot: k => { var t = k.split('|'); $('vf_s').value = t[0]; $('vf_e').value = t[1]; $('vfAl').innerHTML = ''; errs([]); },
         todo: k => openTodo(+k), alltodo: () => { D.allTodo = true; draw(); }, old: () => { $('vsRoot').hidden = true; $('vsOld').hidden = false; window.loadRevisitPlanPage(); }, unold: () => { $('vsRoot').hidden = false; $('vsOld').hidden = true; },
         cpdf: k => pdfClosed(k), cxls: k => xlsClosed(k), mem: k => memDlg(k),
@@ -877,8 +877,9 @@
         },
         month: function () { var el = $('visitSummaryClosed'), y = add(nowYmd(), -1).slice(0, 7); if (el) { el.hidden = !allowed(); closed(el, y + '-01', mEnd(y)); } },
         home: home,
-        // เครื่องมือฟอร์ม/หน้าต่างที่ Module_Issue ใช้ร่วม
-        kit: { esc: esc, me: me, run: run, need: need, toast: toast, fail: fail, uid: uid, has: has, val: val, btn: btn, dlg: dlg, fld: fld, chips: chips, chipVal: chipVal, errs: errs, busy: busyBtn, sheet: sheet, oName: oName, dS: d => dS(d.slice(0, 10)), beD: beD, rng: rng, add: add, monday: monday, mEnd: mEnd, now: nowYmd, F: o => { F = o; }, ready: () => ready().then(() => { Swal.close(); return D.offices; }) },
+        changed: () => after(), // มีการเข้าพบ/แผนใหม่จากหน้าอื่น → โหลดปฏิทิน กระดิ่ง และรายชื่อลูกค้าใหม่
+        // เครื่องมือฟอร์ม/หน้าต่างที่ Module_Issue และ Module_Durian ใช้ร่วม
+        kit: { esc: esc, me: me, run: run, need: need, toast: toast, fail: fail, uid: uid, has: has, val: val, btn: btn, dlg: dlg, fld: fld, chips: chips, chipVal: chipVal, errs: errs, busy: busyBtn, sheet: sheet, dateIn: dateIn, timeSel: timeSel, paint: paintDates, oName: oName, dS: d => dS(d.slice(0, 10)), beD: beD, rng: rng, add: add, monday: monday, mEnd: mEnd, now: nowYmd, F: o => { F = o; }, ready: () => ready().then(() => { Swal.close(); return D.offices; }) },
         clear: function () { H = { ym: '', plans: [], meets: [], at: 0, seq: H.seq + 1, sel: '', err: '' }; if ($('homePlanBody')) { $('homePlanBody').innerHTML = ''; $('hmKpiToday').innerHTML = ''; } D = blank(); D.who = ''; I = { rem: [], meets: [], week: null, adds: [], seen: '', addsNew: false, iss: null }; CU = null; Object.keys(CL).forEach(k => { CL[k].q++; CL[k].items = null; if (CL[k].el) CL[k].el.innerHTML = ''; }); if ($('vsBody')) $('vsBody').innerHTML = ''; var l = $('vsLead'); if (l) { l.open = false; $('vsLeadBody').innerHTML = ''; } window.thpVisitPlanReset(); }
     };
 })();

@@ -10020,6 +10020,153 @@ function markVisitPlanInbox_(payload, actor) {
 }
 
 // ==========================================
+// 🌱 SECTION: สำรวจสวนทุเรียน (ผู้ใช้อนุมัติ 2026-12-29)
+// ==========================================
+// 1 แถว = 1 ครั้งที่สำรวจ สวนเดิมสำรวจซ้ำได้ ยอดรวมใช้ครั้งล่าสุด (last) · ขอบเขตเดียวกับแผนเข้าพบ (vpSee_/vpEdit_)
+// ไปที่สวน → saveData_ (นับเป็นการเข้าพบ) · โทรศัพท์/ออนไลน์ → saveVisitPlan_ (นับเป็น Lead จนกว่าจะรายงานผล)
+var DR_SHEET = 'สำรวจสวนทุเรียน';
+var DR_BOX = ['กล่องผลไม้ S', 'กล่องผลไม้ M', 'กล่องผลไม้ M+', 'กล่องผลไม้ L', 'ตะกร้าผลไม้ 5 กก.'];
+var DR_HEADERS = ['รหัสสำรวจ', 'สำรวจเมื่อ', 'ผู้บันทึก', 'วิธีสำรวจ', 'ชื่อสวน/ร้านค้า', 'เลขสมาชิก Post Family', 'เบอร์โทร', 'รหัสไปรษณีย์', 'ที่ทำการ', 'ทีม', 'ชิ้นงาน/เดือน']
+  .concat(DR_BOX.map(function (b) { return b + ' (ใบ/เดือน)'; }), ['ต้องการสำรองที่สวน'], DR_BOX.map(function (b) { return 'สำรอง ' + b; }), ['ชนิดสินค้า', 'ช่องทางจำหน่าย', 'เดือนที่เก็บเกี่ยว', 'หมายเหตุ', 'รหัสแผนเข้าพบ', 'การส่งต่อ', 'สถานะ', 'แก้ไขล่าสุด']);
+var DR_KEYS = ['id', 'made', 'by', 'how', 'name', 'member', 'phone', 'zip', 'office', 'team', 'qty', 'b0', 'b1', 'b2', 'b3', 'b4', 'keep', 'k0', 'k1', 'k2', 'k3', 'k4', 'goods', 'chan', 'months', 'note', 'plan', 'link', 'status', 'rev'];
+var DR_GOODS = ['ทุเรียนสดทั้งลูก', 'ทุเรียนแกะเนื้อ', 'ทุเรียนแปรรูป', 'ต้นพันธุ์', 'ผลไม้อื่น'];
+var DR_CHAN = ['Facebook', 'TikTok', 'LINE Shop', 'Shopee', 'Lazada'];
+
+function drAll_() { return vpLoad_(DR_SHEET, DR_HEADERS, DR_KEYS); }
+function drSave_(o) { return vpWrite_(DR_SHEET, DR_HEADERS, DR_KEYS, o); }
+function drOk_(o) { return o.status !== 'void' && (o.link === 'visit' || o.link === 'plan'); } // link ว่าง/fail = บันทึกการเข้าพบไม่สำเร็จ ยังไม่นับ
+function drSame_(a, b) { return a.zip === b.zip && ((!!a.member && a.member === b.member) || revisitNormName_(a.name) === revisitNormName_(b.name)); }
+function drOut_(o, actor, plans) {
+  var v = vpRole_(actor) === 'viewer', p = plans[o.plan], nm = v ? revMaskName_(o.name) : o.name, tx = function (s) { return v ? issueMask_(s, o.name, nm) : s; };
+  return {
+    id: o.id, made: o.made, by: o.by, how: o.how, name: nm, member: v ? revMaskMember_(o.member) : o.member, phone: v ? visitMaskPhone_(o.phone) : o.phone, zip: o.zip, office: o.office, team: o.team, qty: Number(o.qty) || 0,
+    box: [0, 1, 2, 3, 4].map(function (i) { return Number(o['b' + i]) || 0; }), keep: o.keep === 'ต้องการ', spare: [0, 1, 2, 3, 4].map(function (i) { return Number(o['k' + i]) || 0; }),
+    goods: tx(o.goods), chan: tx(o.chan), months: o.months, note: tx(o.note), st: o.link === 'visit' ? 'done' : p ? p.status : 'cancel', date: o.link === 'plan' && p ? p.date : '', last: !!o.last, rev: o.rev, can: vpEdit_(actor, o)
+  };
+}
+function drPlans_() { var m = {}; vpPlans_().forEach(function (p) { m[p.id] = p; }); return m; }
+function getDurianSurveys_(payload, actor) {
+  try {
+    var role = vpRole_(actor); if (!role) return { status: 'error', message: 'บัญชีนี้ใช้หน้าสำรวจสวนทุเรียนไม่ได้' };
+    var all = drAll_().filter(function (o) { return drOk_(o) && vpSee_(actor, o); }), seen = {}, plans = all.length ? drPlans_() : {};
+    all.sort(function (a, b) { return a.made === b.made ? b.row - a.row : a.made < b.made ? 1 : -1; });
+    all.forEach(function (o) { // ล่าสุดของแต่ละสวน (เลขสมาชิกหรือชื่อตรงกัน ที่ทำการเดียวกัน)
+      var ks = [o.zip + '|' + revisitNormName_(o.name)].concat(o.member ? [o.zip + '|' + o.member] : []);
+      o.last = !ks.some(function (k) { return seen[k]; }); var root = ks.map(function (k) { return seen[k]; }).filter(Boolean)[0] || o.id;
+      ks.forEach(function (k) { seen[k] = root; }); o.root = root;
+    });
+    return { status: 'success', role: role, today: vpNow_(), offices: vpOffices_().filter(function (o) { return !o.off && (role !== 'user' || revInScope_(vpZip_(actor), o.zip)); }),
+      items: all.map(function (o) { var x = drOut_(o, actor, plans); x.root = o.root; return x; }) };
+  } catch (e) {
+    if (typeof sendErrorToLine_ === 'function') sendErrorToLine_(e, 'getDurianSurveys_');
+    return { status: 'error', message: e.toString() };
+  }
+}
+
+function drText_(s, n) { return vpText_(s, n).replace(/^[=+@\-\s]+/, ''); } // กันสูตรในชีต
+function drNum_(x) { var s = String(x == null ? '' : x).trim(); return s === '' ? 0 : /^\d{1,6}$/.test(s) ? Number(s) : -1; }
+function drPick_(l, ok) { // ตัวเลือก + "อื่นๆ: ข้อความ"
+  return (Array.isArray(l) ? l : []).map(function (a) { return vpText_(a, 100); }).filter(function (a, i, all) { return (ok.indexOf(a) !== -1 || /^อื่นๆ: ./.test(a)) && all.indexOf(a) === i; }).join(', ');
+}
+// ส่วนที่แก้ภายหลังได้ (ใช้ทั้งสร้างและแก้ไข)
+function drClean_(p, o, bad) {
+  o.phone = String(p.phone || '').replace(/\D/g, ''); o.member = vpText_(p.member, 20).toUpperCase(); o.qty = String(drNum_(p.qty)); o.note = drText_(p.note, 500);
+  var box = Array.isArray(p.box) ? p.box : [], spare = Array.isArray(p.spare) ? p.spare : [], any = false, sum = 0;
+  for (var i = 0; i < DR_BOX.length; i++) {
+    var b = drNum_(box[i]), k = p.keep === true ? drNum_(spare[i]) : 0; if (String(box[i] == null ? '' : box[i]).trim() !== '') any = true;
+    if (b < 0 || k < 0) bad.push(['box', 'จำนวนกล่องต้องเป็นตัวเลขไม่เกิน 6 หลัก']);
+    o['b' + i] = String(b); o['k' + i] = String(k); sum += k;
+  }
+  if (!any) bad.push(['box', 'ใส่จำนวนอย่างน้อย 1 ชนิด ถ้าไม่ต้องการกล่องให้ใส่ 0']);
+  if (p.keep !== true && p.keep !== false) bad.push(['keep', 'เลือกว่าต้องการสำรองกล่องไว้ที่สวนหรือไม่']); else if (p.keep && sum <= 0) bad.push(['box', 'ใส่จำนวนที่ต้องการสำรองอย่างน้อย 1 ชนิด']);
+  o.keep = p.keep === true ? 'ต้องการ' : 'ไม่ต้องการ';
+  o.goods = drPick_(p.goods, DR_GOODS); o.chan = drPick_(p.chan, DR_CHAN);
+  o.months = (Array.isArray(p.months) ? p.months : []).map(Number).filter(function (m, i, l) { return m >= 1 && m <= 12 && m % 1 === 0 && l.indexOf(m) === i; }).sort(function (a, b) { return a - b; }).join(',');
+  if (!/^0\d{8,9}$/.test(o.phone)) bad.push(['phone', 'เบอร์โทรต้องขึ้นต้นด้วย 0 และมี 9 หรือ 10 หลัก']);
+  if (o.member && !/^THP-\d{8}$/.test(o.member)) bad.push(['member', 'รูปแบบเลขสมาชิกคือ THP- ตามด้วยตัวเลข 8 หลัก']);
+  if (Number(o.qty) < 1) bad.push(['qty', 'ใส่จำนวนชิ้นงานต่อเดือนโดยประมาณ']);
+  if (!o.goods) bad.push(['goods', 'เลือกชนิดสินค้าอย่างน้อย 1 อย่าง']); if (!o.chan) bad.push(['chan', 'เลือกช่องทางจำหน่ายอย่างน้อย 1 ช่องทาง']);
+}
+function drBoxText_(o, k) { return DR_BOX.map(function (b, i) { return Number(o[k + i]) ? b + ' ' + o[k + i] + ' ใบ' : ''; }).filter(Boolean).join(', '); }
+function drNeeds_(o) { var b = drBoxText_(o, 'b'), k = drBoxText_(o, 'k'); return 'วัสดุหุ้มห่อ/กล่อง/ซอง: ' + (b ? b + ' ต่อเดือน' : 'ไม่ต้องการกล่อง') + (k ? ' · สำรองที่สวน ' + k : ''); }
+function drRange_(n) { // ช่วงเดียวกับข้อ 7 ในฟอร์มเข้าพบ
+  return [[49, '0 - 49'], [99, '50 - 99'], [199, '100 - 199'], [999, '200 - 999'], [3999, '1,000 - 3,999'], [5999, '4,000 - 5,999'], [7999, '6,000 - 7,999'], [9999, '8,000 - 9,999']].filter(function (r) { return n <= r[0]; }).map(function (r) { return r[1]; })[0] || '10,000 ขึ้นไป';
+}
+
+// payload = { id:'D…', how:'site'|'phone', name, zip, phone, member, qty, box[5], keep, spare[5], goods[], chan[], months[], note,
+//   site: carrier, service, result, fileData, fileName · phone: date, s, e, force }
+function saveDurianSurvey_(payload, actor) {
+  var lock = LockService.getScriptLock(), locked = false, o, dup = null;
+  try {
+    var role = vpRole_(actor), p = payload || {}, bad = [], site = p.how === 'site';
+    if (role !== 'admin' && role !== 'user') return { status: 'error', message: 'บัญชีนี้บันทึกการสำรวจไม่ได้' };
+    if (!/^D[\w-]{6,38}$/.test(String(p.id || '')) || (!site && p.how !== 'phone')) return { status: 'error', message: 'ข้อมูลไม่ถูกต้อง' };
+    o = { id: String(p.id), made: vpNow_('yyyy-MM-dd HH:mm'), by: vpLogin_(actor), how: site ? 'ไปที่สวน' : 'โทรศัพท์หรือออนไลน์', name: drText_(p.name, 200), zip: vpText_(p.zip, 5), plan: '', link: '', status: 'on' };
+    var of = vpOffices_().filter(function (x) { return x.zip === o.zip && !x.off && (role === 'admin' || revInScope_(vpZip_(actor), x.zip)); })[0];
+    if (!o.name) bad.push(['name', 'ระบุชื่อสวนหรือร้านค้า']); if (!of) bad.push(['zip', 'เลือกที่ทำการที่ใช้บริการ']);
+    drClean_(p, o, bad);
+    var carrier = drText_(p.carrier, 200), service = drText_(p.service, 200);
+    if (site) {
+      if (!carrier) bad.push(['carrier', 'ระบุผู้ขนส่งที่ใช้ปัจจุบัน']); if (!service) bad.push(['service', 'เลือกบริการที่แนะนำ']);
+      if (p.result !== 'ปิดได้' && p.result !== 'ปิดไม่ได้') bad.push(['result', 'เลือกผลการนำเสนอ']);
+      if (!/^data:image\/(jpeg|png|webp);base64,/.test(String(p.fileData || ''))) bad.push(['photo', 'แนบรูปภาพสวน']);
+    }
+    if (bad.length) return { status: 'invalid', message: 'ข้อมูลยังไม่ครบ', fields: bad };
+    o.office = of.name; o.team = of.team;
+    if (!site) { // สร้างแผนก่อน (รหัสเดิมส่งซ้ำได้ ไม่เกิดแผนซ้ำ) ชนประชุม/วันซ้ำ → ส่งคำตอบของแผนกลับไปให้แก้
+      o.plan = 'P' + o.id;
+      var r = saveVisitPlan_({ id: o.plan, isNew: true, force: p.force === true, date: p.date, s: p.s, e: p.e, zip: o.zip, team: o.team || String((actor && actor.name) || o.by), name: o.name, member: o.member, phone: o.phone, group: 'e-Commerce (ขล.)', acts: ['เข้าพบที่ร้าน'], note: 'สำรวจสวนทุเรียน: ' + drNeeds_(o), remind: [1, 0] }, actor);
+      if (r.status !== 'success') return r;
+      o.link = 'plan';
+    }
+    locked = lock.tryLock(20000); if (!locked) return { status: 'error', message: VP_BUSY_MSG };
+    var all = drAll_(), old = vpById_(all, o.id);
+    if (old) {
+      if (old.by !== o.by) return { status: 'error', message: 'ข้อมูลไม่ถูกต้อง' };
+      if (drOk_(old)) return { status: 'success', id: old.id, how: p.how }; // ส่งซ้ำเพราะเน็ตหลุด
+      if (old.link !== 'fail' && Date.now() - Number(old.rev) < 120000) return { status: 'error', message: 'ระบบกำลังบันทึกรายการนี้อยู่ รอสักครู่แล้วเปิดหน้านี้ใหม่' };
+      o.row = old.row;
+    }
+    if (site) { // นัดที่ค้างจากการสำรวจครั้งก่อนของสวนนี้ → ปิดด้วยการเข้าพบครั้งนี้ (ไม่นับ Lead ซ้ำ)
+      var plans = drPlans_(); all.forEach(function (x) { if (x.link === 'plan' && x.status !== 'void' && plans[x.plan] && plans[x.plan].status === 'plan' && drSame_(x, o)) dup = x.plan; });
+    }
+    drSave_(o); lock.releaseLock(); locked = false;
+    if (site) {
+      var v = saveData_({
+        subject: o.member ? 'เข้าพบลูกค้ารายเดือน' : 'ติดตามลูกค้าใหม่', customerGroup: 'e-Commerce (ขล.)', officeRegion: 'ปข.10', officeName: o.office, zipCode: o.zip, salesName: o.team, entrepreneurName: o.name, entrepreneurPhone: o.phone,
+        productType: o.goods, salesChannel: o.chan, shippingVolume: drRange_(Number(o.qty)), currentCarrier: carrier, needs: drNeeds_(o), problems: '', suggestions: '', postFamilyStatus: o.member ? 'เป็นสมาชิก' : 'ไม่เป็นสมาชิก', postFamilyID: o.member,
+        fileData: String(p.fileData), fileName: 'สวนทุเรียน_' + o.id + '.jpg', offerResult: p.result, recommendedService: service, lostReason: '', planId: dup || ''
+      }, actor);
+      o.link = v.status === 'success' ? 'visit' : 'fail'; drSave_(o);
+      if (o.link === 'fail') return { status: 'error', message: 'บันทึกการเข้าพบไม่สำเร็จ: ' + (v.message || '') };
+    }
+    return { status: 'success', id: o.id, how: p.how };
+  } catch (e) {
+    if (typeof sendErrorToLine_ === 'function') sendErrorToLine_(e, 'saveDurianSurvey_');
+    return { status: 'error', message: e.toString() };
+  } finally { if (locked) lock.releaseLock(); }
+}
+// payload = { id, rev, act:'edit'|'void', …ข้อมูลสำรวจ } · แก้เฉพาะข้อมูลสำรวจ ไม่กระทบข้อมูลการเข้าพบ/แผนที่ส่งต่อไปแล้ว
+function updateDurianSurvey_(payload, actor) {
+  var lock = LockService.getScriptLock(), locked = false;
+  try {
+    var p = payload || {}, n = {}, bad = [];
+    if (p.act !== 'edit' && p.act !== 'void') return { status: 'error', message: 'ข้อมูลไม่ถูกต้อง' };
+    if (p.act === 'edit') { drClean_(p, n, bad); if (bad.length) return { status: 'invalid', message: 'ข้อมูลยังไม่ครบ', fields: bad }; }
+    locked = lock.tryLock(20000); if (!locked) return { status: 'error', message: VP_BUSY_MSG };
+    var o = vpById_(drAll_(), String(p.id || '')); if (!o || !drOk_(o)) return { status: 'error', message: 'ไม่พบรายการนี้ กรุณารีเฟรช' };
+    if (!vpEdit_(actor, o)) return { status: 'error', message: 'แก้ไขได้เฉพาะรายการของที่ทำการตนเอง' };
+    if (o.rev !== String(p.rev || '')) return { status: 'error', message: VP_STALE_MSG };
+    if (p.act === 'void') o.status = 'void'; else for (var k in n) o[k] = n[k];
+    drSave_(o);
+    return { status: 'success', id: o.id };
+  } catch (e) {
+    if (typeof sendErrorToLine_ === 'function') sendErrorToLine_(e, 'updateDurianSurvey_');
+    return { status: 'error', message: e.toString() };
+  } finally { if (locked) lock.releaseLock(); }
+}
+
+// ==========================================
 // 🚩 SECTION: ติดตามปัญหาลูกค้า (ผู้ใช้อนุมัติ 2026-12-29)
 // ==========================================
 // ที่มา: กดแจ้งเอง หรือข้อ 10 ในฟอร์มเข้าพบ (issueFromVisit_) · ขอบเขตเดียวกับแผนเข้าพบ (vpSee_/vpEdit_): ปจ. ดูทั้งจังหวัด แก้ของตน · viewer ดูแบบปิดบัง
@@ -10263,7 +10410,8 @@ var API_ALLOWED_FUNCTIONS = [
   'saveCustomerGoods', 'saveRevenueVisitPlan', 'getMyFollowupDigest', 'markFollowupDigestRead',
   'getVisitPlans', 'saveVisitPlan', 'cancelVisitPlan', 'getVisitPlanLeads', 'getVisitPlanReport', 'getClosedSales', 'saveVisitMember', 'getVisitPlanInbox', 'markVisitPlanInbox',
   'getSalesMeetings', 'saveSalesMeeting', 'cancelSalesMeeting', 'remindSalesMeeting', 'checkMeetingClash', 'ackSalesMeeting',
-  'getIssues', 'saveIssue', 'updateIssue', 'addIssueFile', 'getIssueFile'
+  'getIssues', 'saveIssue', 'updateIssue', 'addIssueFile', 'getIssueFile',
+  'getDurianSurveys', 'saveDurianSurvey', 'updateDurianSurvey'
 ];
 
 
@@ -10352,6 +10500,7 @@ var AUTH_SESSION_USER_ARG = {
   getVisitPlanReport: 1, getClosedSales: 1, saveVisitMember: 1, markVisitPlanInbox: 1, // (payload, actor)
   getSalesMeetings: 0,           // (actor) — admin เท่านั้น
   saveSalesMeeting: 1, cancelSalesMeeting: 1, remindSalesMeeting: 1, checkMeetingClash: 1, // (payload, actor) — admin เท่านั้น
+  getDurianSurveys: 1, saveDurianSurvey: 1, updateDurianSurvey: 1, // (payload, actor) — สำรวจสวนทุเรียน ตามขอบเขตพื้นที่ (2026-12-29)
   getIssues: 1, saveIssue: 1, updateIssue: 1, addIssueFile: 1, getIssueFile: 1, // (payload, actor) — ติดตามปัญหาลูกค้า ตามขอบเขตพื้นที่ (2026-12-29)
   ackSalesMeeting: 1             // (payload, actor) — ที่ทำการที่เข้าร่วม
 };

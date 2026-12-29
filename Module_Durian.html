@@ -1,0 +1,178 @@
+<!-- =====================================================================
+    🌱 สำรวจสวนทุเรียน (ผู้ใช้อนุมัติ 2026-12-29)
+     - หลังบ้าน: Code.js ส่วน "สำรวจสวนทุเรียน" (getDurianSurveys / saveDurianSurvey / updateDurianSurvey)
+     - ใช้หน้าต่าง ฟอร์ม และสไตล์ .vs-* จาก Module_VisitSchedule ผ่าน thpVP.kit
+     - ไปที่สวน = ลงข้อมูลการเข้าพบ · โทรศัพท์/ออนไลน์ = สร้างแผนเข้าพบ (Lead)
+===================================================================== -->
+<style>
+    .dr-bx { display: grid; grid-template-columns: minmax(130px, 1.3fr) 1fr; gap: 8px 14px; align-items: center; max-width: 520px; } .dr-bx.k { grid-template-columns: minmax(118px, 1.3fr) 1fr 1fr; max-width: 700px; } .dr-bx > b { font-size: 13px; font-weight: 600; color: #4b5563; } .dr-bx label { font-weight: 600; font-size: 14px; } .dr-bx:not(.k) .sp { display: none; }
+    .dr-n { text-align: right !important; font-variant-numeric: tabular-nums; } .dr-t tr.tt td { background: #f0f7f4; font-weight: 700; } .dr-ph { display: block; max-width: 220px; max-height: 150px; border-radius: 10px; margin-top: 8px; }
+</style>
+<div class="vs" id="drRoot">
+    <div class="vs-card vs-top">
+        <div class="vs-bar"><h3>สำรวจสวนทุเรียน</h3><span class="vs-seg" role="group" aria-label="มุมมอง"><button type="button" data-dr="view" data-k="list">รายสวน</button><button type="button" data-dr="view" data-k="sum">สรุปกล่องที่ต้องการ</button></span><span class="vs-sp"></span>
+            <button type="button" class="vs-b" data-dr="xls"><i class="fas fa-file-excel"></i>Excel</button><button type="button" class="vs-b" data-dr="pdf"><i class="fas fa-file-pdf"></i>รายงาน (PDF)</button><button type="button" class="vs-b p" data-dr="new" id="drNew"><i class="fas fa-plus"></i>สำรวจสวนใหม่</button></div>
+        <div class="vs-bar"><select id="drOffice" aria-label="กรองที่ทำการ"><option value="">ทุกที่ทำการ</option></select><select id="drBox" aria-label="กรองชนิดกล่อง"><option value="">ทุกชนิดกล่อง</option></select><select id="drChan" aria-label="กรองช่องทางจำหน่าย"><option value="">ทุกช่องทางจำหน่าย</option></select>
+            <select id="drMonth" aria-label="กรองเดือนที่เก็บเกี่ยว"><option value="">ทุกเดือนที่เก็บเกี่ยว</option></select><select id="drKeep" aria-label="กรองการสำรองกล่อง"><option value="">สำรองที่สวน: ทั้งหมด</option><option value="y">ต้องการสำรอง</option><option value="n">ไม่ต้องการสำรอง</option></select></div>
+        <div class="vs-bar vs-kp" id="drKpi" style="margin-top:14px"></div>
+    </div>
+    <div id="drBody"></div>
+</div>
+<script>
+;(function () {
+    var $ = id => document.getElementById(id), K = null;
+    var BOX = ['กล่องผลไม้ S', 'กล่องผลไม้ M', 'กล่องผลไม้ M+', 'กล่องผลไม้ L', 'ตะกร้าผลไม้ 5 กก.'], BS = ['S', 'M', 'M+', 'L', 'ตะกร้า 5 กก.']; // ลำดับตรงกับ DR_BOX ใน Code.js
+    var GOODS = ['ทุเรียนสดทั้งลูก', 'ทุเรียนแกะเนื้อ', 'ทุเรียนแปรรูป', 'ต้นพันธุ์', 'ผลไม้อื่น'], CHAN = ['Facebook', 'TikTok', 'LINE Shop', 'Shopee', 'Lazada'], MO = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+    var blank = () => ({ who: '', items: null, offices: [], role: '', seq: 0, view: 'list', img: '', cur: null, id: '' }), S = blank();
+    var sum = a => a.reduce((x, y) => x + y, 0), nf = n => Number(n).toLocaleString('en-US'), btn = (a, t, ic, c, x) => K.btn(a, t, ic, c, x).replace('data-vs=', 'data-dr=');
+    var boxes = (a, sep) => a.map((n, i) => n ? (BS[i] + ' ' + nf(n)).replace(/ /g, '\u00a0') : '').filter(Boolean).join(sep || ' · '), mons = s => String(s || '').split(',').filter(Boolean).map(m => MO[m - 1]).join(', ');
+    var split = s => String(s || '').split(', ').filter(Boolean), find = id => (S.items || []).filter(o => o.id === id)[0];
+    var pill = o => o.st === 'done' ? '<span class="vs-pill done"><i class="fas fa-check" aria-hidden="true"></i>เข้าพบแล้ว</span>' : o.st === 'plan' ? '<span class="vs-pill wait"><i class="fas fa-clock" aria-hidden="true"></i>Lead นัด ' + K.dS(o.date) + '</span>' : '<span class="vs-pill extra">ยกเลิกนัดแล้ว</span>';
+    var stT = o => o.st === 'done' ? 'เข้าพบแล้ว' : o.st === 'plan' ? 'Lead นัด ' + K.dS(o.date) : 'ยกเลิกนัดแล้ว';
+
+    // ---------- โหลดและวาด ----------
+    function load(quiet) {
+        var q = ++S.seq, u = K.me(); if (!quiet) { S.items = null; draw(); }
+        return K.run('getDurianSurveys', {}).then(function (r) {
+            if (q !== S.seq || u !== K.me()) return; K.need(r); S.items = r.items; S.role = r.role; S.offices = r.offices;
+            var s = $('drOffice'), v = s.value; s.innerHTML = '<option value="">ทุกที่ทำการ</option>' + r.offices.map(o => '<option value="' + K.esc(o.zip) + '">' + K.esc(K.oName(o)) + '</option>').join(''); s.value = v; draw();
+        }).catch(e => { if (q === S.seq && u === K.me()) $('drBody').innerHTML = '<div class="vs-card vs-emp">โหลดข้อมูลไม่สำเร็จ: ' + K.esc(e.message) + '<br><br>' + btn('reload', 'ลองใหม่', 'fa-rotate') + '</div>'; });
+    }
+    function shown() {
+        var z = $('drOffice').value, b = $('drBox').value, c = $('drChan').value, m = $('drMonth').value, k = $('drKeep').value, any = (v, f) => !v || v.split('\n').some(f);
+        return (S.items || []).filter(o => o.last && K.has(z, o.zip) && any(b, i => o.box[i] > 0 || o.spare[i] > 0) && any(c, x => x === 'อื่นๆ' ? /(^|, )อื่นๆ: /.test(o.chan) : split(o.chan).indexOf(x) !== -1) && any(m, x => (',' + o.months + ',').indexOf(',' + x + ',') !== -1) && (!k || (k === 'y') === o.keep));
+    }
+    var tot = (l, k) => BOX.map((_, i) => sum(l.map(o => o[k][i])));
+    function byOffice(l) {
+        var m = {}; l.forEach(o => { (m[o.zip] = m[o.zip] || { zip: o.zip, office: o.office, l: [] }).l.push(o); });
+        return Object.keys(m).map(z => { var g = m[z]; g.box = tot(g.l, 'box'); g.spare = tot(g.l, 'spare'); return g; }).sort((a, b) => sum(b.box) - sum(a.box) || (a.zip < b.zip ? -1 : 1));
+    }
+    function draw() {
+        document.querySelectorAll('[data-dr="view"]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.k === S.view))); $('drNew').hidden = K.me() === 'viewer';
+        var ok = !!S.items; document.querySelectorAll('[data-dr="xls"],[data-dr="pdf"]').forEach(b => { b.disabled = !ok; });
+        if (!ok) { $('drKpi').innerHTML = ''; $('drBody').innerHTML = '<div class="vs-card vs-emp" role="status"><i class="fas fa-circle-notch fa-spin"></i> กำลังโหลดข้อมูล</div>'; return; }
+        var l = shown(), e = K.esc;
+        $('drKpi').innerHTML = [['สวนที่สำรวจ', l.length], ['กล่องที่ต้องการ/เดือน', sum(tot(l, 'box'))], ['สวนที่ต้องการสำรอง', l.filter(o => o.keep).length], ['กล่องสำรอง', sum(tot(l, 'spare'))], ['ชิ้นงาน/เดือน', sum(l.map(o => o.qty))], ['สมาชิก Post Family', l.filter(o => o.member).length]].map(x => '<div>' + x[0] + '<b>' + nf(x[1]) + '</b></div>').join('');
+        if (!l.length) { $('drBody').innerHTML = '<div class="vs-card vs-emp">' + (S.items.length ? 'ไม่มีสวนที่ตรงกับตัวกรอง' : 'ยังไม่มีข้อมูลสำรวจ' + (K.me() === 'viewer' ? '' : ' กด "สำรวจสวนใหม่" เพื่อเริ่ม')) + '</div>'; return; }
+        $('drBody').innerHTML = '<div class="vs-card" style="overflow:hidden"><div class="vs-tw">' + (S.view === 'sum' ? sumTable(l) : '<table class="vs-t st"><thead><tr><th>วันที่สำรวจ</th><th style="width:20%">สวน</th><th>ที่ทำการที่ใช้บริการ</th><th>กล่องที่ต้องการ/เดือน</th><th>สำรองที่สวน</th><th>ช่องทางจำหน่าย</th><th class="dr-n">ชิ้นงาน/เดือน</th><th>Lead / เข้าพบ</th></tr></thead><tbody>' + l.map(o => '<tr><td class="nw">' + K.dS(o.made) + '<small>' + e(o.how) + '</small></td><td><button type="button" class="nm" data-dr="open" data-k="' + e(o.id) + '">' + e(o.name) + '</button><small>' + (e(o.member) || 'ยังไม่เป็นสมาชิก Post Family') + '</small><small>' + e(o.goods) + (o.months ? ' · เก็บเกี่ยว ' + mons(o.months) : '') + '</small></td><td>' + e(K.oName(o)) + '</td><td>' + (boxes(o.box) || 'ไม่ต้องการกล่อง') + '</td><td>' + (o.keep ? '<b style="font-weight:600;color:#c2410c">' + boxes(o.spare) + '</b>' : 'ไม่ต้องการ') + '</td><td>' + e(o.chan) + '</td><td class="dr-n">' + nf(o.qty) + '</td><td>' + pill(o) + '</td></tr>').join('') + '</tbody></table>') + '</div></div>';
+    }
+    function sumTable(l) {
+        var g = byOffice(l), c = (n, s) => '<td class="dr-n">' + nf(n) + (s ? '<small>สำรอง ' + nf(s) + '</small>' : '') + '</td>', row = (t, n, b, s, x) => '<tr' + (x || '') + '><td>' + t + '</td>' + c(n) + b.map((v, i) => c(v, s[i])).join('') + c(sum(b), sum(s)) + '</tr>';
+        return '<table class="vs-t dr-t"><thead><tr><th>ที่ทำการ</th><th class="dr-n">สวน</th>' + BS.map((b, i) => '<th class="dr-n">' + (i < 4 ? 'กล่อง ' : '') + b + '</th>').join('') + '<th class="dr-n">รวม/เดือน</th></tr></thead><tbody>' + g.map(x => row(K.esc(K.oName(x)), x.l.length, x.box, x.spare)).join('') + row('รวมทั้งหมด', l.length, tot(l, 'box'), tot(l, 'spare'), ' class="tt"') + '</tbody></table>';
+    }
+
+    // ---------- ฟอร์ม (สร้าง / สำรวจซ้ำ / แก้ไข) ----------
+    function form(o, edit) {
+        if (window.thpRevisit && window.thpRevisit.closePop) window.thpRevisit.closePop();
+        if (window.thpEnsureServices) window.thpEnsureServices();
+        K.ready().then(function (of) {
+            o = o || {}; var f = K.fld, e = K.esc, mine = String((currentUserInfo || {}).zipcode || ''), z = o.zip || (of.length === 1 ? of[0].zip : of.some(x => x.zip === mine) ? mine : '');
+            var H = t => '<h3 class="is-h full" style="margin:6px 0 -4px!important">' + t + '</h3>', inp = (k, v, x) => '<input id="vf_' + k + '" class="vs-in" value="' + e(v == null ? '' : v) + '" ' + (x || '') + '>', num = 'type="text" inputmode="numeric" maxlength="6" autocomplete="off"';
+            var multi = function (k, l, v) { var a = split(v), oth = a.filter(x => l.indexOf(x) === -1).join(' ').replace(/^อื่นๆ: /, ''); return K.chips(k, l.concat('อื่นๆ').map(x => [x, x]), a.filter(x => l.indexOf(x) !== -1).concat(oth ? 'อื่นๆ' : [])) + '<input id="vf_' + k + 'O" class="vs-in" style="margin-top:8px" maxlength="90" aria-label="ระบุอื่นๆ" placeholder="ระบุเพิ่ม" value="' + e(oth) + '"' + (oth ? '' : ' hidden') + '>'; };
+            S.img = ''; S.cur = edit ? o : null; S.id = K.uid('D'); K.F({ kind: 'durian', member: o.member || '', len: 60 });
+            var has = !!o.id;
+            K.dlg(edit ? 'แก้ไขข้อมูลสำรวจ' : 'สำรวจสวนทุเรียน', '<div class="vs-f">' + H('ข้อมูลสวน')
+                + (edit ? '<div class="full"><b>' + e(o.name) + '</b><small style="display:block">' + e(K.oName(o)) + '</small></div>' : f('name', 'ชื่อสวน / ร้านค้า', '<div style="position:relative">' + inp('name', o.name, 'autocomplete="off" maxlength="200" placeholder="ค้นหาชื่อ เลขสมาชิก หรือเบอร์โทร"') + '<div class="vs-sg" id="vfSg"></div></div><small id="vfMem"></small>')
+                    + f('zip', 'ที่ทำการที่ใช้บริการ', '<select id="vf_zip" class="vs-in"><option value="">เลือกที่ทำการ</option>' + of.map(x => '<option value="' + e(x.zip) + '"' + (x.zip === z ? ' selected' : '') + '>' + e(K.oName(x)) + '</option>').join('') + '</select>'))
+                + f('phone', 'เบอร์โทร', inp('phone', o.phone, 'type="tel" inputmode="numeric" maxlength="12"')) + f('member', 'เลขสมาชิก Post Family', inp('member', o.member, 'maxlength="12" placeholder="THP-00000000 ถ้ายังไม่เป็นสมาชิกให้เว้นว่าง"'), { opt: 1 })
+                + H('กล่องที่ต้องการ') + f('keep', 'ต้องการสำรองกล่องไว้ที่สวน', K.chips('keep', [['y', 'ต้องการ'], ['n', 'ไม่ต้องการ']], has ? [o.keep ? 'y' : 'n'] : [], 1), { full: 1, g: 1 })
+                + '<div class="full" data-f="box"><div class="dr-bx' + (o.keep ? ' k' : '') + '" id="drBx"><b>ชนิด</b><b>ใช้ต่อเดือน (ใบ)</b><b class="sp">สำรองที่สวน (ใบ)</b>' + BOX.map((b, i) => '<label for="vf_b' + i + '">' + b + '</label>' + inp('b' + i, has ? o.box[i] : '', num + ' placeholder="0"') + '<input id="vf_k' + i + '" class="vs-in sp" value="' + (has && o.spare[i] ? o.spare[i] : '') + '" ' + num + ' placeholder="0" aria-label="สำรอง' + b + '">').join('') + '</div><div class="vs-er" id="ve_box" role="alert"></div></div>'
+                + H('สินค้าและการขาย') + f('goods', 'ชนิดสินค้า', multi('goods', GOODS, o.goods), { full: 1, g: 1 }) + f('chan', 'ช่องทางการจำหน่าย', multi('chan', CHAN, o.chan), { full: 1, g: 1 }) + f('months', 'เดือนที่เก็บเกี่ยว', K.chips('months', MO.map((m, i) => [String(i + 1), m]), String(o.months || '').split(',')), { full: 1, opt: 1, g: 1 })
+                + f('qty', 'ชิ้นงานต่อเดือน (โดยประมาณ)', inp('qty', o.qty, num)) + f('note', 'หมายเหตุ', inp('note', o.note, 'maxlength="500"'), { opt: 1 })
+                + (edit ? '' : H('ส่งต่อไป Lead และการเข้าพบลูกค้า') + f('how', 'วิธีสำรวจ', K.chips('how', [['site', 'ไปที่สวน'], ['phone', 'โทรศัพท์หรือออนไลน์']], ['site'], 1) + '<small id="drHow"></small>', { full: 1, g: 1 })
+                    + '<div class="full vs-f" id="drSite">' + f('carrier', 'ผู้ขนส่งที่ใช้ปัจจุบัน', inp('carrier', '', 'list="currentCarrierList" maxlength="200" placeholder="เลือกหรือพิมพ์"')) + f('service', 'บริการที่แนะนำ', '<select id="vf_service" class="vs-in"></select>') + f('result', 'ผลการนำเสนอ', K.chips('result', [['ปิดได้', 'ปิดได้'], ['ปิดไม่ได้', 'ปิดไม่ได้']], [], 1), { g: 1 }) + f('photo', 'รูปภาพสวน', '<label class="vs-add" style="display:block;cursor:pointer"><i class="fas fa-camera" aria-hidden="true"></i> ถ่ายรูปหรือเลือกรูป<input type="file" id="drPhoto" accept="image/jpeg,image/png,image/webp" style="position:absolute;opacity:0;width:1px;height:1px"></label><img id="drPv" class="dr-ph" alt="รูปที่เลือก" hidden>', { g: 1 }) + '</div>'
+                    + '<div class="full vs-f3" id="drPhone" hidden>' + f('date', 'วันที่นัดเข้าพบ', K.dateIn('date', '')) + f('s', 'เวลาเริ่ม', K.timeSel('s', '09:00')) + f('e', 'เวลาสิ้นสุด', K.timeSel('e', '10:00')) + '</div><div class="full vs-al" id="vfAl" role="alert"></div>') + '</div>',
+                '<span class="msg" id="vfMsg" data-t=""></span>' + K.btn('close', 'ยกเลิก') + btn('save', edit ? 'บันทึกการแก้ไข' : 'บันทึกการสำรวจ', 'fa-check', 'p', ' id="vfSave"'), { w: 820, lock: 1, sub: 'ช่องที่มี <b style="color:#b91c1c">*</b> ต้องกรอก', open: function () { K.paint(); if (!edit) { how(); services(0); if (!o.name) $('vf_name').focus(); } } });
+        }).catch(e => K.fail('เปิดฟอร์มไม่สำเร็จ', e));
+    }
+    // รายการบริการชุดเดียวกับข้อ 14 ในฟอร์มเข้าพบ (อาจกำลังโหลดอยู่)
+    function services(n) {
+        var t = $('vf_service'), s = $('recommendedService'); if (!t) return; var ok = s && s.options.length > 1, v = t.value;
+        t.innerHTML = '<option value="">' + (ok ? 'เลือกบริการ' : n > 25 ? 'โหลดรายการบริการไม่สำเร็จ ปิดแล้วเปิดฟอร์มใหม่' : 'กำลังโหลดรายการบริการ') + '</option>' + (ok ? Array.from(s.options).filter(x => x.value).map(x => '<option value="' + K.esc(x.value) + '">' + K.esc(x.text) + '</option>').join('') : ''); t.value = v || '';
+        if (!ok && n <= 25) setTimeout(() => services(n + 1), 600);
+    }
+    function how() { var p = K.chipVal('how')[0] === 'phone'; if (!$('drSite')) return; $('drSite').hidden = p; $('drPhone').hidden = !p; $('drHow').textContent = p ? 'สร้างนัดในแผนเข้าพบลูกค้า และนับเป็น Lead' : 'ลงข้อมูลการเข้าพบลูกค้าให้ด้วย ไม่ต้องกรอกซ้ำ'; }
+    function save() {
+        var ed = S.cur, bad = [], n = k => K.val('vf_' + k).replace(/[,\s]/g, ''), idx = [0, 1, 2, 3, 4], many = function (k, name) { var a = K.chipVal(k), t = K.val('vf_' + k + 'O').replace(/,/g, ' ').trim(); if (!a.length) bad.push([k, 'เลือก' + name + 'อย่างน้อย 1 อย่าง']); else if (a.indexOf('อื่นๆ') !== -1 && !t) bad.push([k, 'ระบุ' + name + 'อื่นๆ']); return a.map(x => x === 'อื่นๆ' ? 'อื่นๆ: ' + t : x); };
+        var kp = K.chipVal('keep')[0], mem = K.val('vf_member').trim().toUpperCase().replace(/^(THP)?-?(\d{8})$/, 'THP-$2');
+        var d = { id: ed ? ed.id : S.id, phone: K.val('vf_phone').replace(/\D/g, ''), member: mem, keep: kp ? kp === 'y' : null, box: idx.map(i => n('b' + i)), spare: idx.map(i => n('k' + i)), months: K.chipVal('months').map(Number), qty: n('qty'), note: K.val('vf_note').trim() };
+        if (!ed) { d.name = K.val('vf_name').trim(); d.zip = K.val('vf_zip'); d.how = K.chipVal('how')[0] || 'site'; if (!d.name) bad.push(['name', 'ระบุชื่อสวนหรือร้านค้า']); if (!d.zip) bad.push(['zip', 'เลือกที่ทำการที่ใช้บริการ']); }
+        if (!/^0\d{8,9}$/.test(d.phone)) bad.push(['phone', 'เบอร์โทรต้องขึ้นต้นด้วย 0 และมี 9 หรือ 10 หลัก']); if (mem && !/^THP-\d{8}$/.test(mem)) bad.push(['member', 'รูปแบบเลขสมาชิกคือ THP- ตามด้วยตัวเลข 8 หลัก']);
+        if (!kp) bad.push(['keep', 'เลือกว่าต้องการสำรองกล่องไว้ที่สวนหรือไม่']);
+        if (d.box.concat(kp === 'y' ? d.spare : []).some(x => x && !/^\d+$/.test(x))) bad.push(['box', 'จำนวนกล่องต้องเป็นตัวเลข']); else if (!d.box.some(x => x !== '')) bad.push(['box', 'ใส่จำนวนอย่างน้อย 1 ชนิด ถ้าไม่ต้องการกล่องให้ใส่ 0']); else if (kp === 'y' && !sum(d.spare.map(Number))) bad.push(['box', 'ใส่จำนวนที่ต้องการสำรองอย่างน้อย 1 ชนิด']);
+        d.goods = many('goods', 'ชนิดสินค้า'); d.chan = many('chan', 'ช่องทางจำหน่าย'); if (!/^\d+$/.test(d.qty) || !+d.qty) bad.push(['qty', 'ใส่จำนวนชิ้นงานต่อเดือนโดยประมาณ']);
+        if (!ed && d.how === 'site') {
+            d.carrier = K.val('vf_carrier').trim(); d.service = K.val('vf_service'); d.result = K.chipVal('result')[0] || ''; d.fileData = S.img;
+            if (!d.carrier) bad.push(['carrier', 'ระบุผู้ขนส่งที่ใช้ปัจจุบัน']); if (!d.service) bad.push(['service', 'เลือกบริการที่แนะนำ']); if (!d.result) bad.push(['result', 'เลือกผลการนำเสนอ']); if (!d.fileData) bad.push(['photo', 'แนบรูปภาพสวน']);
+        } else if (!ed) {
+            d.date = K.val('vf_date'); d.s = K.val('vf_s'); d.e = K.val('vf_e'); d.force = !!$('vfSave').dataset.t0;
+            if (!d.date) bad.push(['date', 'เลือกวันที่นัดเข้าพบ']); if (!d.s) bad.push(['s', 'เลือกเวลาเริ่ม']); if (!d.e) bad.push(['e', 'เลือกเวลาสิ้นสุด']); else if (d.s && d.e <= d.s) bad.push(['e', 'ต้องหลังเวลาเริ่ม']);
+        }
+        K.errs(bad); if (bad.length) return; if ($('vfAl')) $('vfAl').innerHTML = ''; K.busy(true);
+        if (ed) { d.act = 'edit'; d.rev = ed.rev; }
+        K.run(ed ? 'updateDurianSurvey' : 'saveDurianSurvey', d).then(function (r) {
+            K.busy(false); if (r.status === 'invalid') { K.errs(r.fields); return; }
+            if (r.status === 'warn') { var b = $('vfSave'); if (!b) return; $('vfAl').className = 'full vs-al'; $('vfAl').innerHTML = '<b>ตรวจสอบก่อนบันทึก</b><br>' + r.warnings.map(K.esc).join('<br>'); b.dataset.t0 = b.innerHTML; b.innerHTML = 'ยืนยันบันทึก'; $('vfAl').scrollIntoView({ block: 'nearest' }); return; }
+            if (r.status === 'busy') { K.errs([['s', 'เลือกเวลาอื่น']]); $('vfAl').className = 'full vs-al e'; $('vfAl').innerHTML = '<b>' + K.esc(r.message) + '</b> ' + K.esc(r.title); return; }
+            K.need(r); S.img = ''; Swal.close(); K.toast(ed ? 'บันทึกการแก้ไขแล้ว' : d.how === 'site' ? 'บันทึกแล้ว และลงข้อมูลการเข้าพบให้แล้ว' : 'บันทึกแล้ว และสร้างนัดเข้าพบ (Lead) ให้แล้ว');
+            if (!ed) { window.thpVP.changed(); if (d.how === 'site' && typeof loadVisitData === 'function') loadVisitData(); }
+            load(true);
+        }).catch(e => { K.busy(false); note(e.message); });
+    }
+    var note = t => { var m = $('vfMsg'); if (m) { m.textContent = t; m.classList.add('e'); } };
+    function photo(f) {
+        if (!f) return; if (!/^image\/(jpeg|png|webp)$/.test(f.type)) { note('เลือกไฟล์รูป JPG, PNG หรือ WEBP'); return; }
+        compressImageClientSide(f, 1200, 1200, 0.7).then(function (u) { S.img = u; var p = $('drPv'); if (!p) return; p.src = u; p.hidden = false; var b = p.closest('.vs-bad'); if (b) b.classList.remove('vs-bad'); }).catch(() => note('อ่านรูปนี้ไม่ได้ เลือกรูปอื่น'));
+    }
+
+    // ---------- รายละเอียด ----------
+    function detail(o) {
+        if (!o) return; var e = K.esc, dr = (a, b) => b ? '<div class="vs-dr"><span>' + a + '</span><span>' + b + '</span></div>' : '', w = S.role === 'admin' || S.role === 'user', old = S.items.filter(x => x.root === o.root && x.id !== o.id); S.cur = o;
+        K.dlg(e(o.name) + ' ' + pill(o), dr('Post Family', e(o.member) || 'ยังไม่เป็นสมาชิก') + dr('เบอร์โทร', /^\d+$/.test(o.phone) ? '<a href="tel:' + o.phone + '" style="color:#c2410c;text-decoration:underline">' + o.phone + '</a>' : e(o.phone)) + dr('ที่ทำการ', e(K.oName(o)) + (o.team ? '<small>' + e(o.team) + '</small>' : '')) + dr('กล่องต่อเดือน', boxes(o.box, '<br>') || 'ไม่ต้องการกล่อง') + dr('สำรองที่สวน', o.keep ? boxes(o.spare, '<br>') : 'ไม่ต้องการ') + dr('ชนิดสินค้า', e(o.goods)) + dr('ช่องทางจำหน่าย', e(o.chan)) + dr('เดือนที่เก็บเกี่ยว', mons(o.months)) + dr('ชิ้นงาน/เดือน', nf(o.qty)) + dr('หมายเหตุ', e(o.note))
+            + dr('ครั้งอื่นของสวนนี้', old.map(x => '<button type="button" data-dr="open" data-k="' + e(x.id) + '" style="color:#c2410c;text-decoration:underline">' + K.dS(x.made) + '</button> กล่อง ' + nf(sum(x.box)) + ' ใบ/เดือน').join('<br>')),
+            (o.can && w ? btn('void', 'ลบ', 'fa-trash', 'r') + btn('edit', 'แก้ไข', 'fa-pen') : '') + '<span class="msg" id="vfMsg" data-t="">' + (!o.can && w ? 'รายการของที่ทำการอื่น ดูได้อย่างเดียว' : '') + '</span>' + (w && o.st === 'plan' ? btn('plan', 'ไปหน้าแผนเข้าพบ', 'fa-calendar-check') : '') + (w ? btn('again', 'สำรวจอีกครั้ง', 'fa-plus', 'p') : K.btn('close', 'ปิด')), { w: 640, sub: 'สำรวจ ' + K.dS(o.made) + ' · ' + e(o.how) + ' · ' + e(o.by) + (o.last ? '' : ' · ไม่ใช่ครั้งล่าสุด') });
+    }
+    function del() {
+        var o = S.cur; Swal.fire({ icon: 'warning', title: 'ลบข้อมูลสำรวจนี้', text: 'ลบเฉพาะข้อมูลสำรวจ ข้อมูลการเข้าพบและนัดที่สร้างไว้ยังอยู่', showCancelButton: true, confirmButtonText: 'ลบ', cancelButtonText: 'ไม่ลบ', confirmButtonColor: '#b91c1c' }).then(function (x) {
+            if (!x.isConfirmed) return; Swal.fire({ title: 'กำลังลบ', allowOutsideClick: false, showConfirmButton: false, didOpen: () => Swal.showLoading() });
+            K.run('updateDurianSurvey', { id: o.id, rev: o.rev, act: 'void' }).then(r => { K.need(r); Swal.close(); K.toast('ลบแล้ว'); load(true); }).catch(e => K.fail('ลบไม่สำเร็จ', e));
+        });
+    }
+
+    // ---------- รายงาน ----------
+    var area = () => { var z = $('drOffice').value.split('\n').filter(Boolean); if (z.length === 1) { var o = S.offices.filter(x => x.zip === z[0])[0]; return o ? K.oName(o) : z[0]; } return z.length ? z.length + ' ที่ทำการ' : S.role !== 'user' ? 'ปข.10' : S.offices.length > 1 ? 'จังหวัด' + S.offices[0].prov : S.offices[0] ? K.oName(S.offices[0]) : ''; };
+    function pdf() {
+        var l = shown(), e = K.esc; if (!l.length) { K.toast('ไม่มีข้อมูลให้ออกรายงาน', 'info'); return; }
+        var t = K.now(), v = S.view === 'sum', b = tot(l, 'box'), s = tot(l, 'spare'), mb = l.filter(o => o.member).length, cell = (n, k) => nf(n) + (k ? '<small>สำรอง ' + nf(k) + '</small>' : '');
+        var o = { title: (v ? 'สรุปกล่องผลไม้ที่สวนทุเรียนต้องการ ' : 'รายงานสำรวจสวนทุเรียน ') + area(), sub: 'ข้อมูลสำรวจครั้งล่าสุดของแต่ละสวน ณ วันที่ ' + K.dS(t), file: (v ? 'สรุปกล่องสวนทุเรียน_' : 'สำรวจสวนทุเรียน_') + K.beD(t).replace(/\//g, '') + '.pdf',
+            boxes: [['สวนที่สำรวจ', nf(l.length) + ' สวน', 'สมาชิก Post Family ' + mb + ' สวน'], ['กล่องที่ต้องการ', nf(sum(b)) + ' ใบ/เดือน', 'ชิ้นงาน ' + nf(sum(l.map(x => x.qty))) + ' ชิ้น/เดือน'], ['สำรองที่สวน', nf(sum(s)) + ' ใบ', l.filter(x => x.keep).length + ' สวนต้องการสำรอง']] };
+        if (v) { o.cols = [{ t: 'ที่ทำการ', w: 28 }, { t: 'สวน', w: 7, a: 'r' }].concat(BS.map((x, i) => ({ t: (i < 4 ? 'กล่อง ' : '') + x, w: i < 4 ? 10 : 12, a: 'r' })), [{ t: 'รวม', w: 13, a: 'r' }]); var r = (n, c, x, y) => [n, nf(c)].concat(x.map((q, i) => cell(q, y[i])), [cell(sum(x), sum(y))]); o.rows = byOffice(l).map(g => ({ c: r(e(K.oName(g)), g.l.length, g.box, g.spare) })); o.total = r('รวมทั้งหมด', l.length, b, s); }
+        else { o.cols = [{ t: 'สวน', w: 25 }, { t: 'กล่องที่ต้องการ/เดือน', w: 20 }, { t: 'สำรองที่สวน', w: 18 }, { t: 'ช่องทางและสินค้า', w: 23 }, { t: 'ชิ้นงาน/เดือน', w: 14, a: 'r' }]; o.rows = byOffice(l).reduce((a, g) => a.concat({ g: 1, c: [e(K.oName(g)) + ' ' + g.l.length + ' สวน กล่อง ' + nf(sum(g.box)) + ' ใบ/เดือน'] }, g.l.map(x => ({ c: ['<b style="font-weight:600">' + e(x.name) + '</b><small>' + (e(x.member) || 'ยังไม่เป็นสมาชิก') + '</small><small>' + stT(x) + '</small>', boxes(x.box, '<br>') || 'ไม่ต้องการกล่อง', x.keep ? boxes(x.spare, '<br>') : 'ไม่ต้องการ', e(x.chan) + '<small>' + e(x.goods) + (x.months ? '<br>เก็บเกี่ยว ' + mons(x.months) : '') + '</small>', nf(x.qty)] }))), []); }
+        window.thpPdf(o);
+    }
+    function xls() {
+        if (typeof XLSX === 'undefined') { K.toast('ตัวสร้างไฟล์ Excel ยังโหลดไม่เสร็จ', 'warning'); return; }
+        var l = shown(); if (!l.length) { K.toast('ไม่มีข้อมูลให้ส่งออก', 'info'); return; }
+        var wb = K.sheet('รายสวน', ['วันที่สำรวจ', 'วิธีสำรวจ', 'ชื่อสวน', 'เลขสมาชิก Post Family', 'เบอร์โทร', 'รหัสไปรษณีย์', 'ที่ทำการ', 'ทีม'].concat(BOX.map(b => b + ' (ใบ/เดือน)'), BOX.map(b => 'สำรอง ' + b), ['ชนิดสินค้า', 'ช่องทางจำหน่าย', 'เดือนที่เก็บเกี่ยว', 'ชิ้นงาน/เดือน', 'สถานะ', 'หมายเหตุ']), l.map(o => [K.beD(o.made.slice(0, 10)), o.how, o.name, o.member, o.phone, o.zip, o.office, o.team].concat(o.box, o.spare, [o.goods, o.chan, mons(o.months), o.qty, stT(o), o.note])), [12, 20, 30, 18, 13, 12, 24, 22].concat(BOX.map(() => 16), BOX.map(() => 18), [28, 28, 20, 13, 22, 30]));
+        var g = byOffice(l), rw = (z, n, c, x, y) => [z, n, c].concat(x, [sum(x)], y, [sum(y)]), w2 = K.sheet('สรุปที่ทำการ', ['รหัสไปรษณีย์', 'ที่ทำการ', 'สวน'].concat(BOX, ['รวม/เดือน'], BOX.map(b => 'สำรอง ' + b), ['รวมสำรอง']), g.map(x => rw(x.zip, x.office, x.l.length, x.box, x.spare)).concat([rw('รวม', '', l.length, tot(l, 'box'), tot(l, 'spare'))]), [13, 26, 8].concat(BOX.map(() => 16), [12], BOX.map(() => 20), [12]));
+        XLSX.utils.book_append_sheet(wb, w2.Sheets['สรุปที่ทำการ'], 'สรุปที่ทำการ'); window.thpXlsx(wb, 'สำรวจสวนทุเรียน_' + K.beD(K.now()).replace(/\//g, '') + '.xlsx');
+    }
+
+    var A = { view: k => { S.view = k; draw(); }, reload: () => load(), new: () => form(), save: save, open: k => detail(find(k)), edit: () => form(S.cur, true), again: () => form(Object.assign({}, S.cur)), void: del, plan: () => { Swal.close(); switchPage('revisit-plan'); }, pdf: pdf, xls: xls };
+    document.addEventListener('click', function (e) {
+        if (!e.target.closest) return; var b = e.target.closest('[data-dr]'); if (b) { if (!b.disabled) A[b.dataset.dr](b.dataset.k, b); return; }
+        var c = e.target.closest('[data-chips]'); if (!c || !$('drBx')) return;
+        setTimeout(function () { var k = c.dataset.chips; if (k === 'keep') $('drBx').classList.toggle('k', K.chipVal('keep')[0] === 'y'); if (k === 'how') how(); if (k === 'goods' || k === 'chan') { var i = $('vf_' + k + 'O'), on = K.chipVal(k).indexOf('อื่นๆ') !== -1; if (i) { if (on && i.hidden) { i.hidden = false; i.focus(); } else i.hidden = !on; } } }, 0);
+    });
+    document.addEventListener('change', function (e) { var id = e.target && e.target.id; if (/^dr(Office|Box|Chan|Month|Keep)$/.test(id)) { if (S.items) draw(); } else if (id === 'drPhoto') { photo(e.target.files[0]); e.target.value = ''; } });
+    window.thpDurian = {
+        page: function () {
+            K = window.thpVP && window.thpVP.kit; if (!K || !window.thpVP.allowed()) { $('drBody').innerHTML = '<div class="vs-card vs-emp">บัญชีนี้ใช้หน้าสำรวจสวนทุเรียนไม่ได้</div>'; return; }
+            if (S.who !== K.me()) { S = blank(); S.who = K.me(); }
+            if ($('drBox').options.length < 2) { $('drBox').insertAdjacentHTML('beforeend', BOX.map((b, i) => '<option value="' + i + '">' + b + '</option>').join('')); $('drChan').insertAdjacentHTML('beforeend', CHAN.concat('อื่นๆ').map(c => '<option value="' + c + '">' + c + '</option>').join('')); $('drMonth').insertAdjacentHTML('beforeend', MO.map((m, i) => '<option value="' + (i + 1) + '">' + m + '</option>').join('')); }
+            load(!!S.items);
+        },
+        clear: function () { var q = S.seq; S = blank(); S.seq = q + 1; if ($('drBody')) { $('drBody').innerHTML = ''; $('drKpi').innerHTML = ''; ['drOffice', 'drBox', 'drChan', 'drMonth', 'drKeep'].forEach(i => { $(i).value = ''; }); } }
+    };
+})();
+</script>
